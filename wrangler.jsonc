@@ -1,6 +1,8 @@
 {
   // 单个 Worker：静态资源在 web/build/client，只有 /api/* 进入 Worker。
-  // 不绑定 D1、服务或自定义域名。本文件不能出现密钥。
+  // 不绑定 D1、KV、服务或自定义域名。本文件不能出现密钥。
+  // DeepSeek 密钥只来自 Worker secret DEEPSEEK_API_KEY（Cloudflare 后台或
+  // wrangler secret put 设置），本地放 .dev.vars。没配置时 POST /api/chat 返回 503。
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "huansite-web-v2",
   "main": "./api/dist/index.js",
@@ -11,7 +13,7 @@
   "triggers": { "crons": [] },
   "build": {
     "command": "pnpm run build",
-    "watch_dir": ["./api/src", "./web/app", "./web/public"]
+    "watch_dir": ["./api/src", "./web/app", "./web/public", "./web/data"]
   },
   "assets": {
     "directory": "./web/build/client",
@@ -19,6 +21,25 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/api/*"]
   },
-  // wrangler preview 要求有这个块。预览沿用顶层资源，不另绑数据库或服务。
-  "previews": {}
+  // Workers Rate Limiting：POST /api/chat 按 CF-Connecting-IP 每 60 秒 10 次。
+  // ratelimits 不从顶层继承，previews 必须再写一份，namespace_id 互不重复。
+  // 从 24001 起，避开 pay-center 的 21001–21006、invest 的 22001–22205、
+  // app-launch-kit 的 23001–23205。上线前再确认 24001 与 24101 在账号内未被占用。
+  "ratelimits": [
+    {
+      "name": "RL_CHAT",
+      "namespace_id": "24001",
+      "simple": { "limit": 10, "period": 60 }
+    }
+  ],
+  // wrangler preview 要求有这个块。预览不另绑数据库或服务，只单独计数限流。
+  "previews": {
+    "ratelimits": [
+      {
+        "name": "RL_CHAT",
+        "namespace_id": "24101",
+        "simple": { "limit": 10, "period": 60 }
+      }
+    ]
+  }
 }
