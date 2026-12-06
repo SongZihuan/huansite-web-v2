@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import { afterEach, describe, test } from 'node:test';
+import {
+  appendDelta,
+  type ChatMessage,
+  failureFromStatus,
+  HISTORY_MESSAGES,
+  linkSegments,
+  requestMessages,
+  retryBase,
+  streamChat,
+  withoutEmptyReplies,
+} from './chat.ts';
+
+const realFetch = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+function message(id: string, role: ChatMessage['role'], content: string) {
+  return { id, role, content };
+}
+
+describe('对话请求', () => {
+  test('503 对应 unavailable，429 对应 rate_limited', () => {
+    assert.equal(failureFromStatus(503), 'unavailable');
+    assert.equal(failureFromStatus(429), 'rate_limited');
+  });
+
+  test('请求只带最近 HISTORY_MESSAGES 条，且从 user 开始', () => {
+    const list = Array.from({ length: HISTORY_MESSAGES + 3 }, (_, index) =>
+      message(
+        String(index),
+        index % 2 ? 'assistant' : 'user',
+        `第 ${index} 条`,
+      ),
+    );
+    const sent = requestMessages(list);
+    assert.equal(sent.length <= HISTORY_MESSAGES, true);
+    assert.equal(sent[0]?.role, 'user');
+  });
+
+  test('请求里没有空的回答', () => {
+    const sent = requestMessages([
+      message('1', 'user', '你好'),
+      message('2', 'assistant', ''),
+      message('3', 'user', '在吗'),
+    ]);
+    assert.deepEqual(
+      sent.map((item) => item.content),
+      ['你好', '在吗'],
+    );
+  });
+
+  test('streamChat 收到 503 时 failure 是 unavailable', async () => {
+    globalThis.fetch = async () =>
+      new Response('{"error":"unavailable"}', { status: 503 });
+    const result = await streamChat({
+      messages: [message('1', 'user', '你好')],
+      signal: new AbortController().signal,
+      onDelta: () => {},
+    });
+    assert.deepEqual(result, { ok: false, failure: 'unavailable' });
+  });
+
+  test('streamChat 网络出错时 failure 是 network', async () => {
+    globalThis.fetch = async () => {
+      throw new TypeError('offline');
+    };
+    const result = await streamChat({
+      messages: [message('1', 'user', '你好')],
+      signal: new AbortController().signal,
+      onDelta: () => {},
+    });
+    assert.deepEqual(result, { ok: false, failure: 'network' });
+  });
+
+  test('streamChat 读到 done 时 ok 是 true，增量依次交出', async () => {
+    globalThis.fetch = async () =>
+      new Response(
+        'data: {"type":"delta","text":"嗨"}\n\ndata: {"type":"done"}\n\n',
+        { headers: { 'content-type': 'text/event-stream' } },
+      );
+    const texts: string[] = [];
+    const result = await streamChat({
+      messages: [message('1', 'user', '你好')],
+      signal: new AbortController().signal,
+      onDelta: (text) => texts.push(text),
+    });
+    assert.deepEqual([result, texts], [{ ok: true }, ['嗨']]);
+  });
+});
+
+describe('消息列表', () => {
+  test('appendDelta 只改指定 id 的内容', () => {
+    const list = appendDelta(
+      [message('a', 'user', '问'), message('b', 'assistant', '答')],
+      'b',
+      '案',
+    );
+    assert.equal(list[1]?.content, '答案');
+  });
+
+  test('withoutEmptyReplies 去掉空的回答', () => {
+    const list = withoutEmptyReplies([
+      message('a', 'user', '问'),
+      message('b', 'assistant', ''),
+    ]);
+    assert.deepEqual(
+      list.map((item) => item.id),
+      ['a'],
+    );
+  });
+
+  test('retryBase 退回到最后一个问题之前', () => {
+    const result = retryBase([
+      message('a', 'user', '一'),
+      message('b', 'assistant', '答'),
+      message('c', 'user', '二'),
+    ]);
+    assert.deepEqual(
+      [result?.base.map((item) => item.id), result?.question],
+      [['a', 'b'], '二'],
+    );
+  });
+
+  test('linkSegments 切出站内长文路径和完整网址', () => {
+    const links = linkSegments(
+      '看 /writing/anchor，或 https://invest.song-zh.com 。',
+    )
+      .filter((segment) => segment.kind === 'link')
+      .map((segment) => segment.text);
+    assert.deepEqual(links, ['/writing/anchor', 'https://invest.song-zh.com']);
+  });
+
+  test('linkSegments 不把 a/projects 当成站内路径', () => {
+    const segments = linkSegments('a/projects');
+    assert.deepEqual(segments, [
+      { kind: 'text', start: 0, text: 'a/projects' },
+    ]);
+  });
+});
