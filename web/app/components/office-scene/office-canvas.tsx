@@ -82,6 +82,7 @@ export default function OfficeCanvas(props: {
           />
         ))}
         <AdaptiveFrameGuard
+          active={props.active}
           tier={tier}
           majorCaveat={props.majorCaveat}
           onTierChange={setTier}

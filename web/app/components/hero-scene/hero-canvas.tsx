@@ -17,18 +17,72 @@ import {
   type PerformanceTier,
   tierDpr,
 } from '#/lib/scene-performance.ts';
-import { createToyBalls, stepToyBalls } from './ball-physics.ts';
+import {
+  type BallBody,
+  createToyBalls,
+  DEMAND_POINTER_ACTIVE_MS,
+  decideDemandStep,
+  settleBallsToDesk,
+  stepToyBalls,
+} from './ball-physics.ts';
 import { ToyDesktopWorld } from './toy-props.tsx';
 
 const BALL_COUNT = 34;
-const DEMAND_INTERACTION_FRAMES = 18;
+
+function syncBallMatrices(
+  mesh: THREE.InstancedMesh,
+  balls: readonly BallBody[],
+  dummy: THREE.Object3D,
+): void {
+  for (let i = 0; i < balls.length; i++) {
+    const ball = balls[i];
+    if (!ball) continue;
+    dummy.position.set(ball.x, ball.y, ball.z);
+    dummy.scale.setScalar(ball.radius);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+}
+
+type InteractionState = { active: boolean; lastTs: number };
+
+function effectivePointer(
+  pointer: { x: number; z: number; active: boolean },
+  onDemand: boolean,
+  elapsedMs: number,
+) {
+  if (onDemand && elapsedMs > DEMAND_POINTER_ACTIVE_MS) {
+    return { x: pointer.x, z: pointer.z, active: false };
+  }
+  return pointer;
+}
+
+function finishDemandStep(
+  balls: BallBody[],
+  interaction: InteractionState,
+  elapsedMs: number,
+  invalidate: () => void,
+): void {
+  const decision = decideDemandStep(balls, interaction.active, elapsedMs);
+  if (decision === 'settle') {
+    settleBallsToDesk(balls);
+    interaction.active = false;
+    return;
+  }
+  if (decision === 'continue') {
+    invalidate();
+    return;
+  }
+  interaction.active = false;
+}
 
 function ToyBallpit(props: { tier: PerformanceTier }) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const invalidate = useThree((state) => state.invalidate);
   const balls = useMemo(() => createToyBalls(BALL_COUNT), []);
   const pointer = useRef({ x: 0, z: 0, active: false });
-  const burstFrames = useRef(0);
+  const interaction = useRef<InteractionState>({ active: false, lastTs: 0 });
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const tempColor = useMemo(() => new THREE.Color(), []);
   const onDemand = props.tier === 'demand';
@@ -42,38 +96,31 @@ function ToyBallpit(props: { tier: PerformanceTier }) {
       if (!ball) continue;
       tempColor.set(ball.color);
       mesh.setColorAt(i, tempColor);
-      dummy.position.set(ball.x, ball.y, ball.z);
-      dummy.scale.setScalar(ball.radius);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
     }
-    mesh.instanceMatrix.needsUpdate = true;
+    syncBallMatrices(mesh, balls, dummy);
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [balls, dummy, tempColor]);
 
   useFrame((state, delta) => {
     const mesh = meshRef.current;
     if (!mesh) return;
+    const elapsedMs = performance.now() - interaction.current.lastTs;
+    const activePointer = effectivePointer(
+      pointer.current,
+      onDemand,
+      elapsedMs,
+    );
     stepToyBalls(
       balls,
       delta,
-      pointer.current,
+      activePointer,
       state.clock.elapsedTime,
       allowHop,
     );
-    for (let i = 0; i < balls.length; i++) {
-      const ball = balls[i];
-      if (!ball) continue;
-      dummy.position.set(ball.x, ball.y, ball.z);
-      dummy.scale.setScalar(ball.radius);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
+    if (onDemand) {
+      finishDemandStep(balls, interaction.current, elapsedMs, state.invalidate);
     }
-    mesh.instanceMatrix.needsUpdate = true;
-    if (onDemand && burstFrames.current > 0) {
-      burstFrames.current -= 1;
-      state.invalidate();
-    }
+    syncBallMatrices(mesh, balls, dummy);
   });
 
   const handleMove = (event: ThreeEvent<PointerEvent>) => {
@@ -81,13 +128,18 @@ function ToyBallpit(props: { tier: PerformanceTier }) {
     pointer.current.z = event.point.z;
     pointer.current.active = true;
     if (onDemand) {
-      burstFrames.current = DEMAND_INTERACTION_FRAMES;
+      interaction.current.active = true;
+      interaction.current.lastTs = performance.now();
       invalidate();
     }
   };
 
   const handleOut = () => {
     pointer.current.active = false;
+    if (onDemand && interaction.current.active) {
+      interaction.current.lastTs = performance.now();
+      invalidate();
+    }
   };
 
   return (
@@ -204,6 +256,7 @@ export default function HeroCanvas(props: {
       <ToyBallpit tier={tier} />
       <CameraDrift onDemand={onDemand} />
       <AdaptiveFrameGuard
+        active={props.active}
         tier={tier}
         majorCaveat={props.majorCaveat}
         onTierChange={setTier}
