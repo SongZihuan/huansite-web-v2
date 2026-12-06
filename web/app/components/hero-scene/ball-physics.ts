@@ -86,7 +86,7 @@ export function stepToyBalls(
 export function hasActiveBallMotion(balls: readonly BallBody[]): boolean {
   for (const ball of balls) {
     const speedSq = ball.vx * ball.vx + ball.vy * ball.vy + ball.vz * ball.vz;
-    if (speedSq > 0.0025 || ball.y > ball.radius + 0.015) return true;
+    if (speedSq > 0.0025 || ball.y > ball.radius) return true;
   }
   return false;
 }
@@ -103,13 +103,11 @@ export function settleBallsToDesk(balls: BallBody[]): void {
 
 export function decideDemandStep(
   balls: readonly BallBody[],
-  interactionActive: boolean,
-  elapsedSinceInteractionMs: number,
+  elapsedSinceOriginMs: number,
   maxSettleMs = DEMAND_MAX_SETTLE_MS,
 ): DemandStepDecision {
-  if (!interactionActive) return 'stop';
   if (!hasActiveBallMotion(balls)) return 'stop';
-  if (elapsedSinceInteractionMs >= maxSettleMs) return 'settle';
+  if (elapsedSinceOriginMs >= maxSettleMs) return 'settle';
   return 'continue';
 }
 
