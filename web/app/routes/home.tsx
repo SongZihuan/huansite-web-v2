@@ -3,16 +3,30 @@ import {
   type HeroMetrics,
   SiteChrome,
 } from '#/components/layout/site-chrome.tsx';
-import { ActivityPanel, Guide, Hero } from '#/components/sections/index.ts';
+import {
+  ActivityPanel,
+  BusinessCards,
+  FeaturedProjects,
+  Guide,
+  Hero,
+} from '#/components/sections/index.ts';
+import { businesses } from '#/lib/businesses.ts';
+import { catalog, featuredProjects, githubData } from '#/lib/catalog.ts';
 import { pageMeta } from '#/lib/meta.ts';
 import { pageByPath } from '#/lib/pages.ts';
 import {
   heroCollapseProgress,
   prefersReducedMotion,
 } from '#/lib/scene-runtime.ts';
+import { xFollowers } from '#/lib/social.ts';
+import config from '#config';
 import { text } from './text.ts';
 
 const page = pageByPath('/');
+const featured = featuredProjects(catalog);
+const followers = xFollowers
+  ? { href: config.site.x, count: xFollowers.followers }
+  : null;
 
 export const meta = () =>
   pageMeta({
@@ -99,7 +113,24 @@ export default function Home() {
       <div id="home-sections" className="home-sections">
         <ActivityPanel
           title={text.activityTitle}
-          summary={text.activitySummary}
+          totalPrefix={text.activityTotalPrefix}
+          totalSuffix={text.activityTotalSuffix}
+          emptyText={text.activityEmpty}
+          profileHref={config.site.github}
+          profileLabel={text.activityProfile}
+          contributions={githubData.contributions}
+          followers={followers}
+        />
+        <FeaturedProjects
+          title={text.featuredTitle}
+          moreLabel={text.featuredMore}
+          moreHref="/projects"
+          items={featured}
+        />
+        <BusinessCards
+          title={text.businessTitle}
+          linkLabel={text.businessLink}
+          items={businesses}
         />
         <Guide
           title={text.guideTitle}

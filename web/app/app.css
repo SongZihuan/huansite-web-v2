@@ -27,6 +27,11 @@
   --line-strong: #93c5fd;
   --link: #1d4ed8;
   --focus: #c81e1e;
+  --heat-0: #e3ecf7;
+  --heat-1: #fde68a;
+  --heat-2: #facc15;
+  --heat-3: #f97316;
+  --heat-4: #c81e1e;
   --lang-go: #0ea5e9;
   --lang-python: #2563eb;
   --lang-c: #64748b;
@@ -792,6 +797,222 @@ button:focus-visible,
   margin-top: 1rem;
 }
 
+/* Shared Toy Pills & Cards (Home) */
+.toy-pill-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.45rem 1rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 800;
+  text-decoration: none;
+  border: 2px solid var(--line-strong);
+  box-shadow: 0 3px 0 #c5dcf5;
+  transition:
+    transform 0.14s ease,
+    background-color 0.14s ease;
+}
+
+.toy-pill-link:hover {
+  background: var(--toy-yellow-soft);
+  transform: translateY(-2px);
+}
+
+.toy-pill-link strong {
+  color: var(--toy-blue);
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toy-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-tint);
+  border: 2px solid var(--line);
+  box-shadow: 0 4px 0 #d4e4f7;
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.toy-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--line-strong);
+}
+
+.toy-card p {
+  margin: 0;
+  flex: 1;
+}
+
+.toy-card h3 {
+  margin: 0;
+}
+
+.toy-card .toy-cta-link {
+  margin-top: 0.4rem;
+}
+
+.toy-card-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.15rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: var(--toy-blue-soft);
+  color: var(--toy-blue);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.toy-card-title {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--toy-blue);
+  text-decoration: none;
+}
+
+.toy-card-title:hover {
+  text-decoration: underline;
+}
+
+.toy-card--business {
+  border-top-width: 8px;
+}
+
+.toy-card--yellow {
+  border-top-color: var(--toy-yellow);
+}
+
+.toy-card--yellow .toy-card-kicker {
+  background: var(--toy-yellow-soft);
+  color: var(--toy-yellow-ink);
+}
+
+.toy-card--blue {
+  border-top-color: var(--toy-blue-bright);
+}
+
+.toy-card--red {
+  border-top-color: var(--toy-red-bright);
+}
+
+.toy-card--red .toy-card-kicker {
+  background: var(--toy-red-soft);
+  color: var(--toy-red);
+}
+
+.toy-card--green {
+  border-top-color: var(--toy-green);
+}
+
+.toy-card--green .toy-card-kicker {
+  background: var(--toy-green-soft);
+  color: var(--toy-green);
+}
+
+/* Contribution Heatmap */
+.activity-total {
+  margin: 0 0 1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.activity-total strong {
+  font-size: 1.5rem;
+  color: var(--toy-red);
+}
+
+.activity-profile {
+  margin-top: 0.85rem;
+  font-weight: 700;
+}
+
+.heatmap-wrap {
+  padding: 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 2px solid #f3d5a5;
+  box-shadow: inset 0 -3px 0 #f6e3c2;
+}
+
+.heatmap {
+  display: grid;
+  grid-template-columns: repeat(var(--heat-weeks, 53), minmax(0, 1fr));
+  gap: 3px;
+}
+
+.heat-week {
+  display: grid;
+  grid-template-rows: repeat(7, auto);
+  gap: 3px;
+}
+
+.heat-cell {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 -2px 0 rgba(28, 36, 52, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.heat-cell--blank {
+  box-shadow: none;
+}
+
+.heat-cell--0 {
+  background: var(--heat-0);
+}
+
+.heat-cell--1 {
+  background: var(--heat-1);
+}
+
+.heat-cell--2 {
+  background: var(--heat-2);
+}
+
+.heat-cell--3 {
+  background: var(--heat-3);
+}
+
+.heat-cell--4 {
+  background: var(--heat-4);
+}
+
+.heat-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 0.6rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.heat-legend .heat-cell {
+  width: 12px;
+}
+
 /* Language Dots & Project Meta */
 .lang-dot {
   display: inline-block;
@@ -1512,10 +1733,14 @@ button:focus-visible,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .toy-pill-link,
+  .toy-card,
   .finder-item-select {
     transition: none;
   }
 
+  .toy-pill-link:hover,
+  .toy-card:hover,
   .finder-item-select:hover {
     transform: none;
   }
@@ -1534,6 +1759,18 @@ button:focus-visible,
 }
 
 @media (max-width: 640px) {
+  .heatmap {
+    grid-template-columns: repeat(var(--heat-recent, 26), minmax(0, 1fr));
+  }
+
+  .heat-week--older {
+    display: none;
+  }
+
+  .heatmap-wrap {
+    padding: 0.6rem;
+  }
+
   .finder-body {
     grid-template-columns: minmax(0, 1fr);
   }
