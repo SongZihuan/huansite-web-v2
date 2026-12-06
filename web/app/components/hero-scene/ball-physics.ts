@@ -1,6 +1,6 @@
 /**
  * 依赖输入：彩球数量、桌面边界与鼠标指针在桌面平面上的世界坐标。
- * 目标输出：无 WASM 的轻量 3D 弹跳与鼠标排斥物理状态更新函数。
+ * 目标输出：无 WASM 的轻量 3D 弹跳与鼠标排斥物理状态更新、落稳判定与兜底接地函数。
  * 任务边界：纯数值仿真，不创建 Three.js 网格或触发 React 状态更新。
  */
 
@@ -14,6 +14,11 @@ export type BallBody = {
   radius: number;
   color: string;
 };
+
+export type DemandStepDecision = 'continue' | 'settle' | 'stop';
+
+export const DEMAND_MAX_SETTLE_MS = 2000;
+export const DEMAND_POINTER_ACTIVE_MS = 240;
 
 const PALETTE = [
   '#ef4444',
@@ -58,10 +63,7 @@ export function createToyBalls(count: number): BallBody[] {
   for (let s = 0; s < 36; s++) {
     stepToyBalls(balls, 0.025, idlePointer, 0, false);
   }
-  for (const ball of balls) {
-    ball.vx *= 0.2;
-    ball.vz *= 0.2;
-  }
+  settleBallsToDesk(balls);
   return balls;
 }
 
@@ -84,9 +86,31 @@ export function stepToyBalls(
 export function hasActiveBallMotion(balls: readonly BallBody[]): boolean {
   for (const ball of balls) {
     const speedSq = ball.vx * ball.vx + ball.vy * ball.vy + ball.vz * ball.vz;
-    if (speedSq > 0.002 || ball.y > ball.radius + 0.015) return true;
+    if (speedSq > 0.0025 || ball.y > ball.radius + 0.015) return true;
   }
   return false;
+}
+
+export function settleBallsToDesk(balls: BallBody[]): void {
+  for (const ball of balls) {
+    ball.y = ball.radius;
+    ball.vx = 0;
+    ball.vy = 0;
+    ball.vz = 0;
+    clampBallHorizontal(ball);
+  }
+}
+
+export function decideDemandStep(
+  balls: readonly BallBody[],
+  interactionActive: boolean,
+  elapsedSinceInteractionMs: number,
+  maxSettleMs = DEMAND_MAX_SETTLE_MS,
+): DemandStepDecision {
+  if (!interactionActive) return 'stop';
+  if (!hasActiveBallMotion(balls)) return 'stop';
+  if (elapsedSinceInteractionMs >= maxSettleMs) return 'settle';
+  return 'continue';
 }
 
 function integrateBall(
@@ -138,11 +162,7 @@ function applyGentleHop(ball: BallBody, elapsed: number, index: number): void {
   }
 }
 
-function clampBallToDesk(ball: BallBody): void {
-  if (ball.y < ball.radius) {
-    ball.y = ball.radius;
-    ball.vy = Math.abs(ball.vy) > 0.35 ? -ball.vy * BOUNCE : 0;
-  }
+function clampBallHorizontal(ball: BallBody): void {
   if (ball.x < BOUNDS.minX + ball.radius) {
     ball.x = BOUNDS.minX + ball.radius;
     ball.vx = Math.abs(ball.vx) * BOUNCE;
@@ -157,6 +177,14 @@ function clampBallToDesk(ball: BallBody): void {
     ball.z = BOUNDS.maxZ - ball.radius;
     ball.vz = -Math.abs(ball.vz) * BOUNCE;
   }
+}
+
+function clampBallToDesk(ball: BallBody): void {
+  if (ball.y < ball.radius) {
+    ball.y = ball.radius;
+    ball.vy = Math.abs(ball.vy) > 0.35 ? -ball.vy * BOUNCE : 0;
+  }
+  clampBallHorizontal(ball);
 }
 
 function resolvePairCollisions(balls: BallBody[]): void {

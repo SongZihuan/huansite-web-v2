@@ -1,80 +1,53 @@
 /**
- * 依赖输入：当前性能档位 tier、软件渲染标志 majorCaveat 与档位更新回调。
- * 目标输出：在 R3F 帧循环内持续采样帧耗时并在慢设备上逐级降级的守卫组件。
+ * 依赖输入：场景活跃状态 active、当前性能档位 tier、软件渲染标志 majorCaveat 与档位回调。
+ * 目标输出：跳过预热帧、按窗口中位数与连续慢窗口降级、且在隐藏/暂停恢复时重置统计的守卫组件。
  * 任务边界：仅由懒加载的 3D Canvas 内部引用，不在 scene-host/index.ts 暴露。
  */
 import { useFrame } from '@react-three/fiber';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import {
-  evaluatePerformanceTier,
+  createPerformanceTracker,
   type PerformanceTier,
-  WINDOW_SIZE,
+  resetPerformanceTracker,
+  stepPerformanceTracker,
 } from '#/lib/scene-performance.ts';
 
-type GuardStats = {
-  lastTs: number;
-  sumMs: number;
-  count: number;
-  settled: number;
-  cleanWindows: number;
-};
-
-function recordInterval(stats: GuardStats, now: number): void {
-  if (stats.lastTs > 0) {
-    const interval = now - stats.lastTs;
-    if (interval > 0 && interval < 1000) {
-      stats.sumMs += interval;
-      stats.count += 1;
-    }
-  }
-  stats.lastTs = now;
-}
-
-function stepGuard(
-  stats: GuardStats,
-  tier: PerformanceTier,
-  majorCaveat: boolean,
-): PerformanceTier {
-  stats.settled += 1;
-  recordInterval(stats, performance.now());
-  const avgFrameMs = stats.count > 0 ? stats.sumMs / stats.count : 0;
-  const next = evaluatePerformanceTier(tier, {
-    avgFrameMs,
-    sampleCount: stats.count,
-    settledFrames: stats.settled,
-    majorCaveat,
-  });
-  if (next !== tier) {
-    stats.sumMs = 0;
-    stats.count = 0;
-    return next;
-  }
-  if (stats.count >= WINDOW_SIZE) {
-    stats.sumMs = 0;
-    stats.count = 0;
-    stats.cleanWindows += 1;
-  }
-  return tier;
-}
-
 export function AdaptiveFrameGuard(props: {
+  active: boolean;
   tier: PerformanceTier;
   majorCaveat: boolean;
   onTierChange: (next: PerformanceTier) => void;
 }) {
-  const statsRef = useRef<GuardStats>({
-    lastTs: 0,
-    sumMs: 0,
-    count: 0,
-    settled: 0,
-    cleanWindows: 0,
-  });
+  const trackerRef = useRef(createPerformanceTracker());
+  const prevActiveRef = useRef(props.active);
+
+  useEffect(() => {
+    if (prevActiveRef.current === props.active) return;
+    prevActiveRef.current = props.active;
+    resetPerformanceTracker(trackerRef.current);
+  }, [props.active]);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      resetPerformanceTracker(trackerRef.current);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
 
   useFrame(() => {
-    if (props.tier === 'demand') return;
-    const stats = statsRef.current;
-    if (!props.majorCaveat && stats.cleanWindows >= 3) return;
-    const next = stepGuard(stats, props.tier, props.majorCaveat);
+    if (!props.active || props.tier === 'demand') return;
+    const tracker = trackerRef.current;
+    const now = performance.now();
+    const interval = tracker.lastTs > 0 ? now - tracker.lastTs : 0;
+    tracker.lastTs = now;
+
+    const next = stepPerformanceTracker(
+      tracker,
+      props.tier,
+      interval,
+      props.majorCaveat,
+    );
     if (next !== props.tier) props.onTierChange(next);
   });
 
