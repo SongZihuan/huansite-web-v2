@@ -19,6 +19,7 @@
       "#businesses": ["./businesses.json"],
       "#projects": ["./data/projects.json"],
       "#social": ["./data/social.json"],
+      "#posts": ["./data/posts.json"],
       "#github-data": ["./data/github-snapshot.json"]
     }
   }

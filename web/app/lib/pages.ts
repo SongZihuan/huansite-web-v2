@@ -1,5 +1,5 @@
 import config from '#config' with { type: 'json' };
-import { posts } from './posts.ts';
+import { postPath, posts } from './posts.ts';
 
 export const siteUrl = config.site.url;
 
@@ -9,8 +9,6 @@ export type Page = {
   description: string;
   navLabel?: string;
 };
-
-const article = posts[0];
 
 export const pages: readonly Page[] = [
   {
@@ -29,7 +27,8 @@ export const pages: readonly Page[] = [
   {
     path: '/chat',
     title: `对话 - ${config.site.name}`,
-    description: '对话页面。没有对话时，从这里进入长文。',
+    description:
+      '和子桓的数字分身对话，问问子桓、业务和开源项目，或者从这里进入长文。',
     navLabel: '对话',
   },
   {
@@ -38,11 +37,11 @@ export const pages: readonly Page[] = [
     description: '子桓的开源项目，排在一个访达窗口里，可按分组和语言筛选。',
     navLabel: '项目',
   },
-  {
-    path: `/writing/${article.slug}`,
-    title: `${article.title} - ${config.site.name}`,
-    description: article.description,
-  },
+  ...posts.map((post) => ({
+    path: postPath(post),
+    title: `${post.title} - ${config.site.name}`,
+    description: post.description,
+  })),
 ];
 
 export function navPages(): Page[] {
