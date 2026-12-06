@@ -6,11 +6,16 @@
   "imports": {
     "#/*": "./app/*",
     "#config": "./config.json",
-    "#businesses": "./businesses.json"
+    "#businesses": "./businesses.json",
+    "#projects": "./data/projects.json",
+    "#social": "./data/social.json",
+    "#github-data": "./data/github-snapshot.json"
   },
   "scripts": {
     "typegen": "react-router typegen",
     "dev": "react-router dev --mode development",
+    "data": "node scripts/fetch-data.ts",
+    "data:snapshot": "node scripts/fetch-data.ts --snapshot",
     "build": "react-router build",
     "test:app": "node --test \"app/**/*.test.ts\"",
     "test:scripts": "node --test \"scripts/**/*.test.ts\"",

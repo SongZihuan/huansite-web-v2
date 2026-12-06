@@ -1,0 +1,274 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, test } from 'node:test';
+import { emptyGithubData, type GithubData } from '../../app/lib/github-data.ts';
+import {
+  type FetchLike,
+  loadPrevious,
+  parseWhitelist,
+  resolveGithubData,
+  toRepoStats,
+  warningLine,
+} from './github-data.ts';
+
+const TOKEN = 'test-token-value';
+const whitelist = { owner: 'SongZihuan', repos: ['web-301'] };
+
+const previous: GithubData = {
+  version: 1,
+  generatedAt: '2026-12-01T00:00:00.000Z',
+  contributions: { total: 3, days: [{ date: '2026-11-30', count: 3 }] },
+  repos: {
+    'SongZihuan/web-301': {
+      stars: 1,
+      language: 'Go',
+      pushedAt: '2026-11-16T18:50:03Z',
+      description: '上一次的描述',
+      url: 'https://github.com/SongZihuan/web-301',
+    },
+  },
+};
+
+const repoPayload = {
+  private: false,
+  stargazers_count: 7,
+  language: 'Go',
+  pushed_at: '2026-12-05T00:00:00Z',
+  description: '新的描述',
+  html_url: 'https://github.com/SongZihuan/web-301',
+};
+
+const calendarPayload = {
+  data: {
+    user: {
+      contributionsCollection: {
+        contributionCalendar: {
+          weeks: [
+            {
+              contributionDays: [
+                { date: '2026-12-06', contributionCount: 2, color: '#fff' },
+                { date: '2026-12-07', contributionCount: 5 },
+              ],
+            },
+          ],
+        },
+      },
+    },
+  },
+};
+
+function json(body: unknown, status = 200): ReturnType<FetchLike> {
+  return Promise.resolve({
+    ok: status >= 200 && status < 300,
+    status,
+    json: () => Promise.resolve(body),
+  });
+}
+
+const succeed: FetchLike = (url) =>
+  url.endsWith('/graphql') ? json(calendarPayload) : json(repoPayload);
+
+const failNetwork: FetchLike = () => Promise.reject(new TypeError('down'));
+
+describe('GitHub 数据抓取与回退', () => {
+  test('抓取成功时 repos 的 stars 是新数据 7', async () => {
+    const result = await resolveGithubData({
+      whitelist,
+      token: TOKEN,
+      previous,
+      fetchImpl: succeed,
+    });
+    assert.equal(result.data.repos['SongZihuan/web-301']?.stars, 7);
+  });
+
+  test('抓取成功时贡献日历只保留日期和计数', async () => {
+    const result = await resolveGithubData({
+      whitelist,
+      token: TOKEN,
+      previous,
+      fetchImpl: succeed,
+    });
+    assert.deepEqual(result.data.contributions, {
+      total: 7,
+      days: [
+        { date: '2026-12-06', count: 2 },
+        { date: '2026-12-07', count: 5 },
+      ],
+    });
+  });
+
+  test('网络失败时回退到上一次的数据', async () => {
+    const result = await resolveGithubData({
+      whitelist,
+      token: TOKEN,
+      previous,
+      fetchImpl: failNetwork,
+    });
+    assert.deepEqual(result.data, previous);
+  });
+
+  test('HTTP 500 时仓库数据回退到上一次的 description', async () => {
+    const result = await resolveGithubData({
+      whitelist,
+      token: TOKEN,
+      previous,
+      fetchImpl: (url) =>
+        url.endsWith('/graphql') ? json(calendarPayload) : json({}, 500),
+    });
+    assert.equal(
+      result.data.repos['SongZihuan/web-301']?.description,
+      '上一次的描述',
+    );
+  });
+
+  test('缺 token 时不请求 GraphQL', async () => {
+    const urls: string[] = [];
+    await resolveGithubData({
+      whitelist,
+      token: undefined,
+      previous,
+      fetchImpl: (url, init) => {
+        urls.push(url);
+        return succeed(url, init);
+      },
+    });
+    assert.equal(
+      urls.some((url) => url.endsWith('/graphql')),
+      false,
+    );
+  });
+
+  test('缺 token 时贡献日历沿用上一次的数据', async () => {
+    const result = await resolveGithubData({
+      whitelist,
+      token: undefined,
+      previous,
+      fetchImpl: succeed,
+    });
+    assert.deepEqual(result.data.contributions, previous.contributions);
+  });
+
+  test('没有上一次的数据且抓取失败时输出空状态', async () => {
+    const result = await resolveGithubData({
+      whitelist,
+      token: TOKEN,
+      previous: emptyGithubData,
+      fetchImpl: failNetwork,
+    });
+    assert.deepEqual(result.data, emptyGithubData);
+  });
+
+  test('GraphQL 返回坏数据时贡献日历按上一次的数据处理', async () => {
+    const result = await resolveGithubData({
+      whitelist,
+      token: TOKEN,
+      previous,
+      fetchImpl: (url) =>
+        url.endsWith('/graphql')
+          ? json({ data: { user: null } })
+          : json(repoPayload),
+    });
+    assert.deepEqual(result.data.contributions, previous.contributions);
+  });
+
+  test('超时的失败原因是「超时」', async () => {
+    const result = await resolveGithubData({
+      whitelist,
+      token: TOKEN,
+      previous,
+      timeoutMs: 5,
+      fetchImpl: (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init.signal.addEventListener('abort', () =>
+            reject(init.signal.reason),
+          );
+        }),
+    });
+    assert.equal(
+      result.failures.every((item) => item.includes('超时')),
+      true,
+    );
+  });
+
+  test('有 token 时请求头带 Bearer token', async () => {
+    const auth: string[] = [];
+    await resolveGithubData({
+      whitelist,
+      token: TOKEN,
+      previous,
+      fetchImpl: (url, init) => {
+        auth.push(init.headers.Authorization ?? '');
+        return succeed(url, init);
+      },
+    });
+    assert.equal(
+      auth.every((value) => value === `Bearer ${TOKEN}`),
+      true,
+    );
+  });
+
+  test('告警行不包含 token', async () => {
+    const result = await resolveGithubData({
+      whitelist,
+      token: TOKEN,
+      previous,
+      fetchImpl: failNetwork,
+    });
+    assert.equal(warningLine(result.failures)?.includes(TOKEN), false);
+  });
+
+  test('全部成功时没有告警行', async () => {
+    const result = await resolveGithubData({
+      whitelist,
+      token: TOKEN,
+      previous,
+      fetchImpl: succeed,
+    });
+    assert.equal(warningLine(result.failures), null);
+  });
+});
+
+describe('仓库响应校验', () => {
+  test('私有仓库返回 null', () => {
+    assert.equal(toRepoStats({ ...repoPayload, private: true }), null);
+  });
+
+  test('缺少 private 字段返回 null', () => {
+    const { private: _ignored, ...rest } = repoPayload;
+    assert.equal(toRepoStats(rest), null);
+  });
+});
+
+describe('上一次的数据', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'huansite-data-'));
+  const bad = join(dir, 'bad.json');
+  const good = join(dir, 'good.json');
+  writeFileSync(bad, '{"version": 1, "repos": "坏数据"');
+  writeFileSync(good, JSON.stringify(previous));
+
+  test('缓存是坏数据时读种子快照', () => {
+    assert.deepEqual(loadPrevious([bad, good]), previous);
+  });
+
+  test('缓存和快照都不存在时返回空状态', () => {
+    assert.deepEqual(
+      loadPrevious([join(dir, 'a.json'), join(dir, 'b.json')]),
+      emptyGithubData,
+    );
+  });
+});
+
+describe('白名单', () => {
+  test('从 projects 里取出仓库名', () => {
+    assert.deepEqual(
+      parseWhitelist({ owner: 'SongZihuan', projects: [{ repo: 'HBlog' }] }),
+      { owner: 'SongZihuan', repos: ['HBlog'] },
+    );
+  });
+
+  test('缺少 owner 时返回 null', () => {
+    assert.equal(parseWhitelist({ projects: [] }), null);
+  });
+});

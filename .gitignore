@@ -29,3 +29,6 @@ dist-assets/
 .vscode/*
 !.vscode/launch.json
 !.vscode/tasks.json
+
+# 构建时抓取的 GitHub 数据
+/web/data/generated/
