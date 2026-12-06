@@ -16,12 +16,16 @@ export const meta = () =>
 
 export default function Chat() {
   return (
-    <SiteChrome currentPath="/chat">
-      <h1>{text.chatTitle}</h1>
-      <p>{text.chatSummary}</p>
-      <p>
-        <a href={`/writing/${article.slug}`}>{text.chatArticle}</a>
-      </p>
+    <SiteChrome currentPath="/chat" variant="narrow">
+      <section className="toy-panel">
+        <h1>{text.chatTitle}</h1>
+        <p>{text.chatSummary}</p>
+        <p>
+          <a className="toy-cta-link" href={`/writing/${article.slug}`}>
+            {text.chatArticle}
+          </a>
+        </p>
+      </section>
     </SiteChrome>
   );
 }

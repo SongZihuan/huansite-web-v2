@@ -34,17 +34,18 @@
 | X      | `https://x.com/songzihuan0630`  |
 | 邮箱   | `mailto:songzh0630@gmail.com`   |
 
-| 路径              | 内容                        |
-| ----------------- | --------------------------- |
-| `/`               | Hero、活动面板、引导区      |
-| `/office`         | 办公室                      |
-| `/chat`           | 对话。链到示例长文          |
-| `/projects`       | 项目                        |
-| `/writing/anchor` | 示例长文「数字锚点」        |
-| 其他路径          | `404.html`，HTTP 状态码 404 |
+| 路径              | 内容                               |
+| ----------------- | ---------------------------------- |
+| `/`               | 3D 玩具桌面 Hero、活动面板、引导区 |
+| `/office`         | 3D 玩具办公室与业务工位切换        |
+| `/chat`           | 对话。链到示例长文                 |
+| `/projects`       | 项目                               |
+| `/writing/anchor` | 示例长文「数字锚点」               |
+| 其他路径          | `404.html`，HTTP 状态码 404        |
 
-长文数据在 `web/app/lib/posts.ts`。页面清单、规范地址和 sitemap 正文在
-`web/app/lib/pages.ts`。路由在 `web/app/routes.ts`。
+长文数据在 `web/app/lib/posts.ts`。业务数据在 `web/businesses.json`（经由
+`#businesses` 别名与 `web/app/lib/businesses.ts` 读取）。页面清单、规范地址和
+sitemap 正文在 `web/app/lib/pages.ts`。路由在 `web/app/routes.ts`。
 
 `html` 的 `lang` 是 `zh-CN`。每个预渲染页面有自己的 `title`、`description` 和
 `canonical`。`canonical` 使用 `site.url` 加路径，首页是
@@ -58,22 +59,36 @@
 
 - `app/routes/`：页面组装和 `meta`。
 - `app/components/layout/`：页头、页脚、整页框架。
-- `app/components/sections/`：首页的 Hero、活动面板、引导区。
-- `app/lib/`：页面清单、长文、meta、`apiFetch`。
+- `app/components/sections/`：首页的
+  Hero（含滚动收进共用页头）、活动面板、引导区。
+- `app/components/office/`：办公室 3D 视口壳层与下方业务切换卡。
+- `app/components/scene-host/`：3D
+  按需挂载判断、视口外暂停（`IntersectionObserver`）与错误边界降级。
+- `app/components/hero-scene/`：首页 3D 玩具桌面场景（`React.lazy`
+  懒加载，自定义无 WASM 彩球弹跳与鼠标排斥）。
+- `app/components/office-scene/`：办公室 3D 场景与工位交互（`React.lazy`
+  懒加载，带软阴影与相机平滑聚焦）。
+- `app/components/models/`：由 `gltfjsx --types` 整理生成的 CC0
+  家具与角色模型组件。
+- `app/lib/`：页面清单、业务读取、长文、meta、3D 运行时工具、`apiFetch`。
 - `app/app.css`：全站样式。
 - `scripts/build/`：把预渲染的 `404/index.html` 挪成 `404.html`，删掉
   `__spa-fallback.html`，写 `_headers` 和 sitemap。
 
-`fetch` 只出现在 `web/app/lib/api.ts`。当前页面不发请求。
+`fetch` 只出现在 `web/app/lib/api.ts`。当前页面不发业务接口请求。
 
-样式是深色底、浅色字，使用系统字体。颜色定义在 `app.css`。
+样式为亮色玩具风：天蓝白云、暖木桌面、饱和玩具色与圆润卡片，颜色、字号和间距
+全部定义在 `app.css`。开启「减少动态效果」或 WebGL 不可用时，3D 区域降级为
+`web/public/images/` 下的静态 WebP 图与文字。
 
 ### 安全头
 
 `_headers` 由 `web/scripts/build/headers.ts` 生成。页面 `Cache-Control` 是
 `no-cache`。带内容哈希的 `/assets` 文件是一年 `immutable`。CSP
 的脚本只允许本站；若预渲染 HTML 里有内联脚本，附上其 sha256。样式允许
-`'unsafe-inline'`。不放行 Turnstile 或其他第三方脚本源。
+`'unsafe-inline'`，图片允许 `'self' data: blob:`（兼容 glTF
+贴图解析），`connect-src` 仅允许 `'self'`。不放行 Turnstile、wasm
+或其他第三方源。
 
 ## 后端架构（`api/`）
 
@@ -97,12 +112,22 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  ├─ app/
 │  │  ├─ root.tsx、routes.ts、entry.server.tsx、app.css
 │  │  ├─ routes/                # 页面
-│  │  ├─ components/layout/     # 页头、页脚
-│  │  ├─ components/sections/   # 首页三个区块
-│  │  └─ lib/                   # 页面清单、长文、meta
-│  ├─ public/                   # robots.txt、favicon.svg
+│  │  ├─ components/
+│  │  │  ├─ layout/             # 页头、页脚
+│  │  │  ├─ sections/           # 首页三个区块
+│  │  │  ├─ office/             # 办公室视口壳层与业务切换卡
+│  │  │  ├─ scene-host/         # 3D 视口暂停与降级控制
+│  │  │  ├─ hero-scene/         # 首页 3D 玩具桌面（懒加载）
+│  │  │  ├─ office-scene/       # 办公室 3D 场景（懒加载）
+│  │  │  └─ models/             # gltfjsx 生成的 CC0 模型组件
+│  │  └─ lib/                   # 页面清单、业务、长文、meta、3D 工具
+│  ├─ public/
+│  │  ├─ models/                # 精简 CC0 .glb 模型、共享贴图与 README
+│  │  ├─ images/                # 减少动态/无 WebGL 静态 WebP 降级图
+│  │  └─ robots.txt、favicon.svg
 │  ├─ scripts/build/            # 404、_headers、sitemap
 │  ├─ config.json               # site.url、站名、三个外链
+│  ├─ businesses.json           # /office 业务清单与工位配置
 │  └─ package.json、vite.config.ts、react-router.config.ts
 ├─ api/                         # 后端 @huansite/api
 │  ├─ src/

@@ -14,9 +14,11 @@ export const meta = () =>
 
 export default function Projects() {
   return (
-    <SiteChrome currentPath="/projects">
-      <h1>{text.projectsTitle}</h1>
-      <p>{text.projectsSummary}</p>
+    <SiteChrome currentPath="/projects" variant="narrow">
+      <section className="toy-panel">
+        <h1>{text.projectsTitle}</h1>
+        <p>{text.projectsSummary}</p>
+      </section>
     </SiteChrome>
   );
 }

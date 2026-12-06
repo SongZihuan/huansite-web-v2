@@ -1,6 +1,11 @@
 {
   "extends": "../tsconfig.base.json",
-  "include": ["app", "config.json", ".react-router/types/**/*"],
+  "include": [
+    "app",
+    "config.json",
+    "businesses.json",
+    ".react-router/types/**/*"
+  ],
   "exclude": ["app/**/*.test.ts"],
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
@@ -13,7 +18,8 @@
     "isolatedModules": true,
     "paths": {
       "#/*": ["./app/*"],
-      "#config": ["./config.json"]
+      "#config": ["./config.json"],
+      "#businesses": ["./businesses.json"]
     }
   }
 }
