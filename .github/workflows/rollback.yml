@@ -1,0 +1,50 @@
+# 手动回滚生产 Worker。只有输入 rollback 才执行 wrangler rollback。
+# 不在推送 main 或 tag 时运行，也不部署新版本。
+name: 回滚生产
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 输入 rollback 才会回滚生产 Worker huansite-web-v2
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '0456c60bd8af48fee4d99b3a98b88552' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  rollback:
+    name: 回滚生产
+    if: inputs.confirm == 'rollback'
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码仓库
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 设置 pnpm
+        uses: pnpm/action-setup@v6
+      - name: 设置 Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@songzihuan"
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: 回滚到上一版本
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm exec wrangler rollback --message "手动回滚"

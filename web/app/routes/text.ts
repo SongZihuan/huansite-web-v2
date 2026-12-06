@@ -1,0 +1,17 @@
+export const text = {
+  heroTitle: '子桓',
+  heroSummary: '个人数字锚点。',
+  activityTitle: '活动',
+  activitySummary: '近期在做什么。',
+  guideTitle: '去看看',
+  officeTitle: '办公室',
+  officeSummary: '一项业务，一个小人。',
+  chatTitle: '对话',
+  chatSummary: '还没有对话。可以先读一篇长文。',
+  chatArticle: '读长文',
+  projectsTitle: '项目',
+  projectsSummary: '项目按文件夹排开。',
+  notFoundTitle: '页面不存在',
+  notFoundSummary: '这个地址没有页面。',
+  notFoundHome: '回首页',
+} as const;

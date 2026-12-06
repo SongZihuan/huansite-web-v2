@@ -1,0 +1,301 @@
+# 目标为 main 的同仓库非草稿 PR 用 Workers Previews 部署为 pr-<PR 号>，关闭、合并或转回草稿时删除。
+# fork 的 PR 不部署。
+# 用 pull_request（不用 pull_request_target）：工作流与代码都来自 PR 自身，fork PR 拿不到密钥。
+name: 预览版本发布
+
+on:
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - ready_for_review
+      - converted_to_draft
+      - closed
+
+permissions:
+  contents: read
+  packages: read
+  pull-requests: write
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '0456c60bd8af48fee4d99b3a98b88552' }}
+  WORKER_NAME: huansite-web-v2
+  PR_NUMBER: ${{ github.event.pull_request.number }}
+  PREVIEW_NAME: pr-${{ github.event.pull_request.number }}
+  COMMENT_MARKER: "<!-- huansite-web-v2-preview -->"
+  WRANGLER_VERSION: 4.170.0
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    name: 部署预览
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.action != 'closed' &&
+      github.event.action != 'converted_to_draft' &&
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: preview-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+      queue: max
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: 复查 PR 当前状态
+        id: state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr_json="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}")"
+          state="$(jq -r '.state' <<< "$pr_json")"
+          draft="$(jq -r '.draft' <<< "$pr_json")"
+          current_sha="$(jq -r '.head.sha' <<< "$pr_json")"
+          proceed=false
+          if [ "$state" != 'open' ]; then
+            echo "::notice::PR 已关闭，本次部署跳过（预览由下线作业处理）"
+          elif [ "$draft" != 'false' ]; then
+            echo "::notice::PR 已转为草稿，本次部署跳过（预览由下线作业处理）"
+          elif [ "$current_sha" != "$HEAD_SHA" ]; then
+            echo "::notice::PR 已有更新的提交，本次运行跳过，由新提交的运行部署"
+          else
+            proceed=true
+          fi
+          echo "proceed=${proceed}" >> "$GITHUB_OUTPUT"
+
+      - name: 检出代码仓库
+        uses: actions/checkout@v7
+        if: steps.state.outputs.proceed == 'true'
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: 设置 pnpm
+        uses: pnpm/action-setup@v6
+        if: steps.state.outputs.proceed == 'true'
+      - name: 设置 Node.js
+        uses: actions/setup-node@v7
+        if: steps.state.outputs.proceed == 'true'
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@songzihuan"
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+        if: steps.state.outputs.proceed == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 上传预览
+        id: preview
+        if: steps.state.outputs.proceed == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          stdout_file="$RUNNER_TEMP/preview-stdout.txt"
+          json_file="$RUNNER_TEMP/preview.json"
+          export WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/wrangler-output.ndjson"
+          message="PR #${PR_NUMBER}: ${PR_TITLE}"
+
+          pnpm exec wrangler preview \
+            --name "$PREVIEW_NAME" \
+            --message "${message:0:100}" \
+            --tag "pr-${PR_NUMBER}-${HEAD_SHA::7}" \
+            --json | tee "$stdout_file"
+
+          awk '/^\{$/ { found = 1 } found' "$stdout_file" > "$json_file"
+          url="$(jq -r '.preview.urls[0] // empty' "$json_file" 2> /dev/null || true)"
+          if [ -z "$url" ] && [ -f "$WRANGLER_OUTPUT_FILE_PATH" ]; then
+            url="$(jq -r 'select(.type == "preview") | .preview_urls[0] // empty' \
+              "$WRANGLER_OUTPUT_FILE_PATH" 2> /dev/null | tail -n 1 || true)"
+          fi
+          if [ -z "$url" ]; then
+            echo "::error::没能从 wrangler preview 的输出中解析出预览地址"
+            exit 1
+          fi
+          echo "预览地址：$url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: 探活
+        id: health
+        if: steps.state.outputs.proceed == 'true'
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.url }}
+        run: |
+          body_file="$RUNNER_TEMP/health.json"
+          if curl --fail --silent --show-error --max-time 20 \
+              --retry 6 --retry-delay 10 --retry-all-errors \
+              --output "$body_file" "$PREVIEW_URL/api/health" &&
+            jq -e '.status == "ok"' "$body_file" > /dev/null 2>&1; then
+            echo "result=通过" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::预览探活未通过（预览受 Zero Trust 保护时属正常，请在浏览器登录后确认）"
+            echo "result=未通过（可能受 Zero Trust 保护，请在浏览器登录后确认）" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 写评论前复查 PR 状态
+        id: recheck
+        if: steps.state.outputs.proceed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr_json="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}")"
+          state="$(jq -r '.state' <<< "$pr_json")"
+          draft="$(jq -r '.draft' <<< "$pr_json")"
+          current_sha="$(jq -r '.head.sha' <<< "$pr_json")"
+          proceed=false
+          if [ "$state" != 'open' ]; then
+            echo "::notice::部署期间 PR 已关闭，不写「已部署」评论"
+          elif [ "$draft" != 'false' ]; then
+            echo "::notice::部署期间 PR 已转为草稿，不写「已部署」评论"
+          elif [ "$current_sha" != "$HEAD_SHA" ]; then
+            echo "::notice::部署期间 PR 有了新提交，不写评论，由新提交的运行更新"
+          else
+            proceed=true
+          fi
+          echo "proceed=${proceed}" >> "$GITHUB_OUTPUT"
+
+      - name: 更新 PR 评论
+        if: steps.recheck.outputs.proceed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_URL: ${{ steps.preview.outputs.url }}
+          HEALTH: ${{ steps.health.outputs.result }}
+        run: |
+          comment_id="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments?per_page=100" |
+            jq -rs --arg marker "$COMMENT_MARKER" \
+              'add // [] | map(select(.user.login == "github-actions[bot]" and (.body | startswith($marker)))) | first | .id // empty')"
+
+          body="$(printf '%s\n' \
+            "$COMMENT_MARKER" \
+            '### PR 预览已部署' \
+            '' \
+            "- 预览地址：${PREVIEW_URL}" \
+            "- 提交：\`${HEAD_SHA::7}\`" \
+            "- 探活（/api/health）：${HEALTH}" \
+            "- 更新时间：$(date -u '+%Y-%m-%d %H:%M:%S') UTC")"
+
+          if [ -n "$comment_id" ]; then
+            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}" \
+              -f body="$body" --silent
+          else
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+              -f body="$body" --silent
+          fi
+
+  cleanup:
+    name: 下线预览
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action == 'closed' || github.event.action == 'converted_to_draft')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: preview-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      pull-requests: write
+    steps:
+      - name: 复查 PR 当前状态
+        id: state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr_json="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}")"
+          state="$(jq -r '.state' <<< "$pr_json")"
+          draft="$(jq -r '.draft' <<< "$pr_json")"
+          if [ "$state" = 'closed' ] || [ "$draft" = 'true' ]; then
+            proceed=true
+          else
+            proceed=false
+            echo "::notice::PR 当前仍打开且不是草稿，预览应保留，本次下线跳过"
+          fi
+          echo "proceed=${proceed}" >> "$GITHUB_OUTPUT"
+
+      - name: 设置 Node.js
+        uses: actions/setup-node@v7
+        if: steps.state.outputs.proceed == 'true'
+        with:
+          node-version: 24
+
+      - name: 删除预览
+        if: steps.state.outputs.proceed == 'true'
+        working-directory: ${{ runner.temp }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          log_file="$RUNNER_TEMP/preview-delete.log"
+          if npx --yes "wrangler@${WRANGLER_VERSION}" preview delete \
+              --name "$PREVIEW_NAME" \
+              --skip-confirmation \
+              --worker-name "$WORKER_NAME" > "$log_file" 2>&1; then
+            cat "$log_file"
+          else
+            status=$?
+            cat "$log_file"
+            if grep -q '\[code: 10025\]' "$log_file"; then
+              echo "预览 ${PREVIEW_NAME} 不存在，视为已下线"
+            else
+              exit "$status"
+            fi
+          fi
+
+      - name: 写评论前复查 PR 状态
+        id: recheck
+        if: steps.state.outputs.proceed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr_json="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}")"
+          state="$(jq -r '.state' <<< "$pr_json")"
+          draft="$(jq -r '.draft' <<< "$pr_json")"
+          merged="$(jq -r '.merged' <<< "$pr_json")"
+          if [ "$state" = 'closed' ] || [ "$draft" = 'true' ]; then
+            proceed=true
+          else
+            proceed=false
+            echo "::notice::删除期间 PR 已重新打开或转为待审，不写「已下线」评论"
+          fi
+          {
+            echo "proceed=${proceed}"
+            echo "state=${state}"
+            echo "merged=${merged}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: 更新 PR 评论
+        if: steps.recheck.outputs.proceed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_STATE: ${{ steps.recheck.outputs.state }}
+          MERGED: ${{ steps.recheck.outputs.merged }}
+        run: |
+          comment_id="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments?per_page=100" |
+            jq -rs --arg marker "$COMMENT_MARKER" \
+              'add // [] | map(select(.user.login == "github-actions[bot]" and (.body | startswith($marker)))) | first | .id // empty')"
+          if [ -z "$comment_id" ]; then
+            echo "没有预览评论，跳过"
+            exit 0
+          fi
+
+          if [ "$PR_STATE" = 'open' ]; then
+            reason='PR 已转回草稿'
+          elif [ "$MERGED" = 'true' ]; then
+            reason='PR 已合并'
+          else
+            reason='PR 已关闭'
+          fi
+          body="$(printf '%s\n' \
+            "$COMMENT_MARKER" \
+            '### PR 预览已下线' \
+            '' \
+            "- 原因：${reason}" \
+            "- 预览 \`${PREVIEW_NAME}\` 及其全部部署已删除" \
+            "- 更新时间：$(date -u '+%Y-%m-%d %H:%M:%S') UTC")"
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}" \
+            -f body="$body" --silent

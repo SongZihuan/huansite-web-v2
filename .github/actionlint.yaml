@@ -1,0 +1,6 @@
+# actionlint 1.7.12 尚未支持 GitHub Actions 的 concurrency.queue（见 rhysd/actionlint#657）。
+# 待上游 actionlint 支持 concurrency.queue 后，删除本文件。
+paths:
+  .github/workflows/preview.yml:
+    ignore:
+      - '^unexpected key "queue" for "concurrency" section\.'

@@ -1,0 +1,123 @@
+import { fileURLToPath } from 'node:url';
+import { canonical, pages } from '../web/app/lib/pages.ts';
+import { text } from '../web/app/routes/text.ts';
+import config from '../web/config.json' with { type: 'json' };
+import { auditAxe, auditSeo } from './audit/browser.ts';
+import { crawlLinks } from './audit/crawl.ts';
+import { startStaticServer } from './audit/static.ts';
+
+const clientDir = fileURLToPath(
+  new URL('../web/build/client/', import.meta.url),
+);
+
+const server = await startStaticServer(clientDir);
+try {
+  const failures = await audit(server.url);
+  if (failures.length > 0) {
+    for (const failure of failures) console.error(failure);
+    process.exitCode = 1;
+  }
+} finally {
+  await server.close();
+}
+
+async function audit(origin: string): Promise<string[]> {
+  const pagesResult = await checkPages(origin);
+  const extras = await checkExtras(origin);
+  const crawled = await crawlLinks(origin);
+  const urls = pages.map((page) => joinUrl(origin, page.path));
+  const axe = await auditAxe([...urls, `${origin}/missing-page`]);
+  const seo = await auditSeo(urls);
+  return [
+    ...pagesResult,
+    ...extras,
+    ...crawled.broken.map(
+      (item) => `${item.from} -> ${item.path} 状态 ${item.status}`,
+    ),
+    ...missingProfiles(crawled.external),
+    ...axe,
+    ...seo,
+  ];
+}
+
+async function checkPages(origin: string): Promise<string[]> {
+  const failures: string[] = [];
+  for (const page of pages) {
+    const response = await fetch(joinUrl(origin, page.path));
+    const html = await response.text();
+    failures.push(...pageProblems(page.path, response.status, html, page));
+  }
+  return failures;
+}
+
+function pageProblems(
+  path: string,
+  status: number,
+  html: string,
+  page: { title: string; description: string },
+): string[] {
+  const failures: string[] = [];
+  if (status !== 200) failures.push(`${path} 状态 ${status}`);
+  if (!html.includes('lang="zh-CN"')) failures.push(`${path} 缺少 lang`);
+  if (!html.includes(`<title>${page.title}</title>`)) {
+    failures.push(`${path} 标题不是 ${page.title}`);
+  }
+  if (!html.includes(canonical(path))) failures.push(`${path} 缺少 canonical`);
+  if (!html.includes(page.description))
+    failures.push(`${path} 缺少 description`);
+  return failures;
+}
+
+async function checkExtras(origin: string): Promise<string[]> {
+  const missing = await fetch(`${origin}/missing-page`);
+  const missingHtml = await missing.text();
+  const robots = await (await fetch(`${origin}/robots.txt`)).text();
+  const sitemap = await (await fetch(`${origin}/sitemap.xml`)).text();
+  const home = await (await fetch(`${origin}/`)).text();
+  return [
+    ...statusProblems(missing.status, missingHtml, robots, sitemap),
+    ...footerProblems(home),
+  ];
+}
+
+function statusProblems(
+  status: number,
+  html: string,
+  robots: string,
+  sitemap: string,
+): string[] {
+  const failures: string[] = [];
+  if (status !== 404) failures.push(`缺失路径状态 ${status}`);
+  if (!html.includes(text.notFoundTitle)) failures.push('404 页缺少标题');
+  if (!robots.includes(`Sitemap: ${config.site.url}/sitemap.xml`)) {
+    failures.push('robots.txt 缺少 sitemap');
+  }
+  for (const page of pages) {
+    if (!sitemap.includes(canonical(page.path))) {
+      failures.push(`sitemap 缺少 ${page.path}`);
+    }
+  }
+  if (sitemap.includes('/404')) failures.push('sitemap 含有 404');
+  return failures;
+}
+
+function footerProblems(html: string): string[] {
+  const expected = [
+    config.site.github,
+    config.site.x,
+    `mailto:${config.site.email}`,
+  ];
+  return expected
+    .filter((href) => !html.includes(href))
+    .map((href) => `页脚缺少 ${href}`);
+}
+
+function missingProfiles(external: string[]): string[] {
+  return [config.site.github, config.site.x]
+    .filter((href) => !external.includes(href))
+    .map((href) => `爬虫未发现 ${href}`);
+}
+
+function joinUrl(origin: string, path: string): string {
+  return path === '/' ? `${origin}/` : `${origin}${path}`;
+}

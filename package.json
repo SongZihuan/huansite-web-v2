@@ -1,0 +1,46 @@
+{
+  "name": "huansite-web-v2",
+  "version": "0.1.0",
+  "private": true,
+  "description": "子桓的个人网站",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.25.1",
+  "scripts": {
+    "dev:web": "pnpm --filter @huansite/web run dev",
+    "dev:api": "pnpm --filter @huansite/api run dev",
+    "dev": "run-p -rln dev:*",
+    "build:web": "pnpm --filter @huansite/web run build",
+    "build:api": "pnpm --filter @huansite/api run build",
+    "build": "run-s -ln build:*",
+    "preview": "wrangler dev",
+    "test:web": "pnpm --filter @huansite/web run test",
+    "test:api": "pnpm --filter @huansite/api run test",
+    "test:tests": "node --test \"tests/**/*.test.ts\"",
+    "test": "run-s -ln test:*",
+    "typecheck:api": "pnpm --filter @huansite/api run typecheck",
+    "typecheck:web": "pnpm --filter @huansite/web run typecheck",
+    "typecheck:tests": "tsc --noEmit -p tsconfig.tests.json",
+    "typecheck": "run-s -ln typecheck:*",
+    "biome": "biome check .",
+    "biome:fix": "biome check --write .",
+    "audit": "node scripts/audit-build.ts",
+    "deploy:dry-run": "wrangler deploy --dry-run --env=\"\"",
+    "check": "run-s -ln biome typecheck",
+    "test-all": "run-s -ln check test build audit deploy:dry-run"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.7",
+    "@types/node": "^24.0.0",
+    "axe-core": "^4.10.3",
+    "chrome-launcher": "^1.2.0",
+    "lighthouse": "^12.8.2",
+    "npm-run-all2": "^9.1.0",
+    "puppeteer": "^24.15.0",
+    "typescript": "~6.0.3",
+    "wrangler": "^4.164.0",
+    "yaml": "^2.9.1"
+  }
+}
