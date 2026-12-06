@@ -1,6 +1,7 @@
+import { ArticleBody, ArticleToc } from '#/components/article/index.ts';
 import { SiteChrome } from '#/components/layout/site-chrome.tsx';
 import { pageMeta } from '#/lib/meta.ts';
-import { findPost } from '#/lib/posts.ts';
+import { findPost, postPath, tableOfContents } from '#/lib/posts.ts';
 import config from '#config';
 import { text } from './text.ts';
 
@@ -17,7 +18,7 @@ export function meta({ params }: { params: { slug?: string } }) {
   return pageMeta({
     title: `${post.title} - ${config.site.name}`,
     description: post.description,
-    path: `/writing/${post.slug}`,
+    path: postPath(post),
   });
 }
 
@@ -34,12 +35,18 @@ export default function Writing({ params }: { params: { slug?: string } }) {
     );
   }
   return (
-    <SiteChrome currentPath={`/writing/${post.slug}`} variant="narrow">
-      <article className="article-card">
-        <h1>{post.title}</h1>
-        {post.paragraphs.map((paragraph) => (
-          <p key={paragraph}>{paragraph}</p>
-        ))}
+    <SiteChrome currentPath={postPath(post)} variant="narrow">
+      <article className="article">
+        <div className="article-head">
+          <a className="article-back" href="/chat">
+            <span aria-hidden="true">←</span> {text.writingBack}
+          </a>
+          <h1>{post.title}</h1>
+        </div>
+        <ArticleToc entries={tableOfContents(post)} />
+        <div className="article-body">
+          <ArticleBody sections={post.sections} />
+        </div>
       </article>
     </SiteChrome>
   );
