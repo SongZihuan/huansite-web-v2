@@ -1,28 +1,41 @@
 /**
- * 依赖输入：当前页面的 DOM 挂载状态、prefers-reduced-motion 媒体查询与 IntersectionObserver。
- * 目标输出：用于控制 3D 场景按需挂载、降级和视口外暂停渲染的 hooks。
+ * 依赖输入：当前页面的 DOM 挂载状态、prefers-reduced-motion 媒体查询、WebGL 能力与 IntersectionObserver。
+ * 目标输出：用于控制 3D 场景按需挂载、软件渲染探测和视口外暂停渲染的 hooks。
  * 任务边界：只负责客户端能力与可见性判断，不引用 Three.js 或业务数据。
  */
 import { type RefObject, useEffect, useState } from 'react';
 import {
-  detectWebGLSupport,
+  detectWebGLCapability,
   prefersReducedMotion,
 } from '#/lib/scene-runtime.ts';
 
-export function useCanRender3D(): boolean {
-  const [canRender, setCanRender] = useState(false);
+export type SceneCapability = {
+  readonly canRender: boolean;
+  readonly majorCaveat: boolean;
+};
+
+export function useSceneCapability(): SceneCapability {
+  const [state, setState] = useState<SceneCapability>({
+    canRender: false,
+    majorCaveat: false,
+  });
 
   useEffect(() => {
     const query = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const evaluate = () => {
-      setCanRender(!prefersReducedMotion() && detectWebGLSupport());
+      if (prefersReducedMotion()) {
+        setState({ canRender: false, majorCaveat: false });
+        return;
+      }
+      const gl = detectWebGLCapability();
+      setState({ canRender: gl.supported, majorCaveat: gl.majorCaveat });
     };
     evaluate();
     query?.addEventListener?.('change', evaluate);
     return () => query?.removeEventListener?.('change', evaluate);
   }, []);
 
-  return canRender;
+  return state;
 }
 
 export function useViewportActive(

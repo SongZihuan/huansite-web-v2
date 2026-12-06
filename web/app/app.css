@@ -346,8 +346,7 @@ button:focus-visible,
 /* Hero Runway & Scroll-Driven Collapse to Header */
 .hero-runway {
   position: relative;
-  height: 100svh;
-  min-height: 540px;
+  height: max(100svh, 540px);
   margin-top: calc(-1 * var(--header-h));
 }
 
@@ -358,11 +357,14 @@ button:focus-visible,
   right: 0;
   z-index: 30;
   height: calc(
-    var(--header-h) +
-    (100svh - var(--header-h)) *
+    var(--hero-header-h, var(--header-h)) +
+    (
+      var(--hero-stage-h, max(100svh, 540px)) -
+      var(--hero-header-h, var(--header-h))
+    ) *
     (1 - var(--hero-p))
   );
-  min-height: var(--header-h);
+  min-height: var(--hero-header-h, var(--header-h));
   overflow: hidden;
   background: #6bc4ff;
   border-bottom-left-radius: calc(

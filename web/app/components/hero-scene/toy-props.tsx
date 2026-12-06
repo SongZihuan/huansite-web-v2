@@ -87,6 +87,10 @@ function ToyBrick(props: {
 function RingStacker(props: { position: Vec3 }) {
   return (
     <group position={props.position}>
+      <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.58, 24]} />
+        <meshBasicMaterial color="#7c4a12" transparent opacity={0.18} />
+      </mesh>
       <mesh position={[0, 0.07, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.46, 0.52, 0.14, 24]} />
         <meshStandardMaterial color="#e8b878" roughness={0.45} />
@@ -132,6 +136,10 @@ function RingStacker(props: { position: Vec3 }) {
 function ToyPencilCup(props: { position: Vec3 }) {
   return (
     <group position={props.position}>
+      <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.38, 20]} />
+        <meshBasicMaterial color="#7c4a12" transparent opacity={0.18} />
+      </mesh>
       <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.34, 0.29, 0.84, 24]} />
         <meshPhysicalMaterial

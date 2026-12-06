@@ -42,17 +42,25 @@ export function createToyBalls(count: number): BallBody[] {
     const spread = seeded(i, 2);
     const x = -3.6 + spread * 7.2;
     const z = -0.85 + seeded(i, 3) * 2.5;
-    const y = radius + 0.12 + seeded(i, 4) * 1.1;
+    const y = radius + 0.04 + seeded(i, 4) * 0.25;
     balls.push({
       x,
       y,
       z,
-      vx: (seeded(i, 5) - 0.5) * 0.65,
+      vx: (seeded(i, 5) - 0.5) * 0.45,
       vy: 0,
-      vz: (seeded(i, 6) - 0.5) * 0.45,
+      vz: (seeded(i, 6) - 0.5) * 0.35,
       radius,
       color: PALETTE[i % PALETTE.length] ?? '#facc15',
     });
+  }
+  const idlePointer = { x: 0, z: 0, active: false };
+  for (let s = 0; s < 36; s++) {
+    stepToyBalls(balls, 0.025, idlePointer, 0, false);
+  }
+  for (const ball of balls) {
+    ball.vx *= 0.2;
+    ball.vz *= 0.2;
   }
   return balls;
 }
@@ -62,14 +70,23 @@ export function stepToyBalls(
   dt: number,
   pointer: { x: number; z: number; active: boolean },
   elapsed: number,
+  allowAmbientHop = true,
 ): void {
   const step = Math.min(dt, 0.035);
   for (let i = 0; i < balls.length; i++) {
     const ball = balls[i];
     if (!ball) continue;
-    integrateBall(ball, step, pointer, elapsed, i);
+    integrateBall(ball, step, pointer, elapsed, i, allowAmbientHop);
   }
   resolvePairCollisions(balls);
+}
+
+export function hasActiveBallMotion(balls: readonly BallBody[]): boolean {
+  for (const ball of balls) {
+    const speedSq = ball.vx * ball.vx + ball.vy * ball.vy + ball.vz * ball.vz;
+    if (speedSq > 0.002 || ball.y > ball.radius + 0.015) return true;
+  }
+  return false;
 }
 
 function integrateBall(
@@ -78,10 +95,11 @@ function integrateBall(
   pointer: { x: number; z: number; active: boolean },
   elapsed: number,
   index: number,
+  allowAmbientHop: boolean,
 ): void {
   ball.vy += GRAVITY * dt;
   applyPointerPush(ball, pointer, dt);
-  applyGentleHop(ball, elapsed, index);
+  if (allowAmbientHop) applyGentleHop(ball, elapsed, index);
 
   ball.vx *= DAMPING;
   ball.vz *= DAMPING;
