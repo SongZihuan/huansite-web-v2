@@ -114,6 +114,7 @@ export default function Chat() {
   // 预渲染与无 JS 时为 false：输入框与建议问题保持禁用。
   const [ready, setReady] = useState(false);
   const lastCount = useRef(0);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => setReady(true), []);
 
@@ -143,7 +144,11 @@ export default function Chat() {
           <SuggestionList
             items={text.chatSuggestions}
             disabled={!ready}
-            onPick={send}
+            onPick={(question, byKeyboard) => {
+              send(question);
+              // 按钮随即消失。键盘用户的焦点交给输入框；触屏点击不弹出软键盘。
+              if (byKeyboard) inputRef.current?.focus({ preventScroll: true });
+            }}
           />
         )}
         {chat.failure ? (
@@ -164,6 +169,7 @@ export default function Chat() {
           onChange={setDraft}
           onSubmit={() => send(draft)}
           onStop={chat.stop}
+          inputRef={inputRef}
         />
         {started ? null : (
           <div className="chat-posts">

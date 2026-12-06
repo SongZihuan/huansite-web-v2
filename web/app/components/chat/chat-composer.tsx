@@ -1,4 +1,4 @@
-import type { FormEvent, KeyboardEvent } from 'react';
+import type { FormEvent, KeyboardEvent, Ref } from 'react';
 import { text } from './text.ts';
 
 /**
@@ -14,6 +14,7 @@ export function ChatComposer(props: {
   onChange: (value: string) => void;
   onSubmit: () => void;
   onStop: () => void;
+  inputRef?: Ref<HTMLTextAreaElement>;
 }) {
   const canSend = !props.disabled && !props.busy && props.value.trim() !== '';
 
@@ -34,6 +35,7 @@ export function ChatComposer(props: {
     <form className="chat-composer" onSubmit={submit}>
       <div className="chat-composer-box">
         <textarea
+          ref={props.inputRef}
           className="chat-input"
           aria-label={text.input}
           placeholder={props.placeholder}
