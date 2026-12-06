@@ -11,6 +11,8 @@ const host = process.env.HOST || '127.0.0.1';
 const parsedPort = Number(process.env.PORT);
 const port = Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 8788;
 const app = createApp();
+// 本地进程没有 Rate Limiting 绑定，限流自动跳过。密钥从环境变量读，不打印。
+const env = { DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY };
 
 const server = createServer((req, res) => {
   respond(req, res).catch(() => sendError(res));
@@ -28,11 +30,18 @@ async function respond(req: IncomingMessage, res: ServerResponse) {
       req.rawHeaders[index + 1] ?? '',
     );
   }
+  // 访客断开时中止请求，对话接口据此取消上游。
+  const abort = new AbortController();
+  res.on('close', () => abort.abort());
+  const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
   const request = new Request(requestUrl(headers, req.url), {
     method: req.method,
     headers,
-  });
-  const response = await app.fetch(request);
+    body: hasBody ? (Readable.toWeb(req) as ReadableStream<Uint8Array>) : null,
+    signal: abort.signal,
+    duplex: 'half',
+  } as RequestInit);
+  const response = await app.fetch(request, env);
   res.writeHead(response.status, Object.fromEntries(response.headers));
   if (!response.body) {
     res.end();
