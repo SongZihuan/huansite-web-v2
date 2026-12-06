@@ -45,8 +45,6 @@ function syncBallMatrices(
   mesh.instanceMatrix.needsUpdate = true;
 }
 
-type InteractionState = { active: boolean; lastTs: number };
-
 function effectivePointer(
   pointer: { x: number; z: number; active: boolean },
   onDemand: boolean,
@@ -60,21 +58,17 @@ function effectivePointer(
 
 function finishDemandStep(
   balls: BallBody[],
-  interaction: InteractionState,
-  elapsedMs: number,
+  elapsedSinceOriginMs: number,
   invalidate: () => void,
 ): void {
-  const decision = decideDemandStep(balls, interaction.active, elapsedMs);
+  const decision = decideDemandStep(balls, elapsedSinceOriginMs);
   if (decision === 'settle') {
     settleBallsToDesk(balls);
-    interaction.active = false;
     return;
   }
   if (decision === 'continue') {
     invalidate();
-    return;
   }
-  interaction.active = false;
 }
 
 function ToyBallpit(props: { tier: PerformanceTier }) {
@@ -82,7 +76,8 @@ function ToyBallpit(props: { tier: PerformanceTier }) {
   const invalidate = useThree((state) => state.invalidate);
   const balls = useMemo(() => createToyBalls(BALL_COUNT), []);
   const pointer = useRef({ x: 0, z: 0, active: false });
-  const interaction = useRef<InteractionState>({ active: false, lastTs: 0 });
+  const settleOriginTs = useRef(0);
+  const lastPointerMoveTs = useRef(0);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const tempColor = useMemo(() => new THREE.Color(), []);
   const onDemand = props.tier === 'demand';
@@ -101,14 +96,23 @@ function ToyBallpit(props: { tier: PerformanceTier }) {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [balls, dummy, tempColor]);
 
+  useEffect(() => {
+    if (!onDemand) return;
+    settleOriginTs.current = performance.now();
+    invalidate();
+  }, [onDemand, invalidate]);
+
   useFrame((state, delta) => {
     const mesh = meshRef.current;
     if (!mesh) return;
-    const elapsedMs = performance.now() - interaction.current.lastTs;
+    const now = performance.now();
+    const pointerElapsedMs = now - lastPointerMoveTs.current;
+    const settleElapsedMs =
+      settleOriginTs.current > 0 ? now - settleOriginTs.current : 0;
     const activePointer = effectivePointer(
       pointer.current,
       onDemand,
-      elapsedMs,
+      pointerElapsedMs,
     );
     stepToyBalls(
       balls,
@@ -118,7 +122,7 @@ function ToyBallpit(props: { tier: PerformanceTier }) {
       allowHop,
     );
     if (onDemand) {
-      finishDemandStep(balls, interaction.current, elapsedMs, state.invalidate);
+      finishDemandStep(balls, settleElapsedMs, state.invalidate);
     }
     syncBallMatrices(mesh, balls, dummy);
   });
@@ -128,16 +132,17 @@ function ToyBallpit(props: { tier: PerformanceTier }) {
     pointer.current.z = event.point.z;
     pointer.current.active = true;
     if (onDemand) {
-      interaction.current.active = true;
-      interaction.current.lastTs = performance.now();
+      const now = performance.now();
+      settleOriginTs.current = now;
+      lastPointerMoveTs.current = now;
       invalidate();
     }
   };
 
   const handleOut = () => {
     pointer.current.active = false;
-    if (onDemand && interaction.current.active) {
-      interaction.current.lastTs = performance.now();
+    if (onDemand) {
+      settleOriginTs.current = performance.now();
       invalidate();
     }
   };
