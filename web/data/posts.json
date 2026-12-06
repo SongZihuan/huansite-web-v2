@@ -1,0 +1,32 @@
+{
+  "posts": [
+    {
+      "slug": "anchor",
+      "title": "数字锚点",
+      "description": "一篇示例长文，说明每篇长文单独成页。",
+      "sections": [
+        {
+          "id": "own-page",
+          "heading": "长文放在独立页面",
+          "paragraphs": [
+            "子桓把长文放在独立的页面上。这篇只是第一篇示例，用来占住地址。"
+          ]
+        },
+        {
+          "id": "division",
+          "heading": "首页、GitHub 与 X 的分工",
+          "paragraphs": [
+            "首页负责把人留下来。代码在 GitHub，短想法在 X。这篇页面只把一件事说完。"
+          ]
+        },
+        {
+          "id": "slug",
+          "heading": "地址与 slug",
+          "paragraphs": [
+            "后面的长文仍然一篇一个地址。地址里的 slug 决定这一页是哪一篇。"
+          ]
+        }
+      ]
+    }
+  ]
+}
