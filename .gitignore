@@ -1,0 +1,31 @@
+# runtime
+node_modules/
+dist-assets/
+.dev.vars
+.wrangler/
+/web/build/
+/web/.react-router/
+/api/dist/
+.pnpm-store
+
+# Agent
+.claude
+.codex
+.cursor/*
+!.cursor/BUGBOT.md
+.agents/*
+!.agents/skills
+
+# log
+*.log
+*.tmp
+
+# secret / 本地环境变量（.env.example 入库作为说明）
+.env
+.env.*
+!.env.example
+
+# vscode
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json

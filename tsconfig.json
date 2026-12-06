@@ -1,0 +1,10 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./web/tsconfig.json" },
+    { "path": "./web/tsconfig.node.json" },
+    { "path": "./api/tsconfig.json" },
+    { "path": "./api/tsconfig.node.json" },
+    { "path": "./tsconfig.tests.json" }
+  ]
+}

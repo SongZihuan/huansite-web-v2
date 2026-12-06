@@ -1,0 +1,10 @@
+packages:
+  - web
+  - api
+
+allowBuilds:
+  esbuild: true
+  workerd: true
+  puppeteer: true
+
+enablePrePostScripts: true

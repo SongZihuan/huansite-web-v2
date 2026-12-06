@@ -1,0 +1,22 @@
+{
+  // 单个 Worker：静态资源在 web/build/client，只有 /api/* 进入 Worker。
+  // 不绑定 D1、服务或自定义域名。本文件不能出现密钥。
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "huansite-web-v2",
+  "main": "./api/dist/index.js",
+  "no_bundle": true,
+  "compatibility_date": "2025-09-01",
+  "workers_dev": false,
+  "preview_urls": true,
+  "triggers": { "crons": [] },
+  "build": {
+    "command": "pnpm run build",
+    "watch_dir": ["./api/src", "./web/app", "./web/public"]
+  },
+  "assets": {
+    "directory": "./web/build/client",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  }
+}

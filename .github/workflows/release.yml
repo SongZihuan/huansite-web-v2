@@ -1,0 +1,83 @@
+# 推送 v* tag 时发布生产：先确认 tag 指向的提交在 origin/main 历史上，再跑测试和构建，
+# 然后 wrangler deploy。不在 main 历史上则失败，不部署。
+# 合入 main 不走本工作流。打 tag 前须维护者同意。本工作流不打 tag。
+name: 发布生产
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: release-production
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '0456c60bd8af48fee4d99b3a98b88552' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  on-main:
+    name: 校验 tag 在 main 上
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码仓库
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: 确认 tag 提交属于 origin/main
+        run: |
+          commit="$(git rev-parse "${GITHUB_REF_NAME}^{commit}")"
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            echo "::error::tag ${GITHUB_REF_NAME} 指向的提交 ${commit} 不在 origin/main 历史上"
+            exit 1
+          fi
+          echo "tag ${GITHUB_REF_NAME} 指向 ${commit}，在 origin/main 历史上"
+
+  test:
+    name: 代码检查和测试
+    needs: on-main
+    uses: ./.github/workflows/test.yml
+
+  deploy:
+    name: 部署生产
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码仓库
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 设置 pnpm
+        uses: pnpm/action-setup@v6
+      - name: 设置 Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@songzihuan"
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: 部署到生产
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          pnpm exec wrangler deploy --env="" --message "$RELEASE_TAG"
+          {
+            echo '## huansite-web-v2 已按 tag 部署'
+            echo ''
+            echo "- tag：\`${RELEASE_TAG}\`"
+            echo "- 提交：\`${GITHUB_SHA}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
