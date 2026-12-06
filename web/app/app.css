@@ -783,18 +783,435 @@ button:focus-visible,
   transform: translateY(-2px);
 }
 
-/* Writing & Secondary Pages */
-.article-card {
+/* Writing: long-form article */
+.article {
   background: var(--surface);
   border: 2px solid var(--line);
   border-radius: var(--radius-lg);
-  padding: 2rem;
+  padding: 2rem clamp(1.25rem, 5vw, 3rem) 2.5rem;
   box-shadow: var(--shadow-card);
 }
 
-.article-card p {
+.article-head {
+  margin-bottom: 1.5rem;
+}
+
+.article-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.article-back:hover {
+  text-decoration: underline;
+}
+
+.article-head h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  letter-spacing: 0.01em;
+}
+
+.article-toc {
+  margin: 0 0 2rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-warm);
+  border: 2px dashed #f3d5a5;
+}
+
+.article-toc-title {
+  margin: 0 0 0.35rem;
+  color: var(--toy-yellow-ink);
+  font-weight: 800;
+}
+
+.article-toc ol {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.article-toc li {
+  margin: 0.2rem 0;
+}
+
+.article-toc-link {
+  display: inline-block;
+  padding: 0.2rem 0;
+  font-weight: 600;
+}
+
+.article-body {
+  max-width: 38rem;
+  font-size: 1.0625rem;
+  line-height: 1.9;
+}
+
+.article-h2,
+.article-h3 {
+  scroll-margin-top: calc(var(--header-h) + 1rem);
+}
+
+.article-h2 {
+  margin: 2.25rem 0 0.75rem;
+  font-size: 1.4rem;
+}
+
+.article-section:first-child .article-h2 {
+  margin-top: 0;
+}
+
+.article-h3 {
+  margin: 1.75rem 0 0.5rem;
+}
+
+.article-p {
+  margin: 0 0 1.1em;
   color: var(--text);
-  margin-top: 1rem;
+}
+
+/* Chat */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-height: calc(100svh - var(--header-h) - 8rem);
+}
+
+.chat-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 1.5rem;
+  text-align: center;
+}
+
+.chat-heading {
+  margin: 0;
+}
+
+.chat--started .chat-intro {
+  flex-direction: row;
+  justify-content: center;
+  padding-top: 0;
+}
+
+.chat--started .chat-heading {
+  font-size: 1.25rem;
+}
+
+.chat-avatar {
+  width: 128px;
+  height: 128px;
+  filter: drop-shadow(0 6px 0 rgba(29, 78, 216, 0.16));
+}
+
+.chat-avatar--compact {
+  width: 56px;
+  height: 56px;
+}
+
+.chat-avatar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.chat-avatar-bob {
+  animation: chat-bob 3.2s ease-in-out infinite;
+  transform-origin: 60px 100px;
+}
+
+.chat-avatar-eyes {
+  animation: chat-blink 4.6s infinite;
+  transform-origin: 60px 58px;
+}
+
+.chat-avatar-light {
+  fill: var(--toy-red-bright);
+}
+
+.chat-avatar--busy .chat-avatar-light {
+  animation: chat-glow 0.8s ease-in-out infinite alternate;
+}
+
+.chat-avatar--busy .chat-avatar-pupil {
+  transform: translateX(3px);
+}
+
+@keyframes chat-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  50% {
+    transform: translateY(-5px) rotate(-2deg);
+  }
+}
+
+@keyframes chat-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes chat-glow {
+  from {
+    fill: var(--toy-red-bright);
+  }
+  to {
+    fill: var(--toy-yellow);
+  }
+}
+
+.chat-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-suggestion {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #c5dcf5;
+  transition:
+    transform 0.14s ease,
+    background-color 0.14s ease;
+}
+
+.chat-suggestion:hover:not(:disabled) {
+  background: var(--toy-yellow-soft);
+  transform: translateY(-2px);
+}
+
+.chat-suggestion:disabled {
+  cursor: default;
+}
+
+.chat-log {
+  flex: 1;
+}
+
+.chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-msg {
+  max-width: min(36rem, 88%);
+  padding: 0.7rem 1.05rem;
+  border-radius: var(--radius-md);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+
+.chat-msg--user {
+  align-self: flex-end;
+  background: var(--toy-blue);
+  color: #ffffff;
+  border-bottom-right-radius: 8px;
+  box-shadow: 0 4px 0 #1e3a8a;
+}
+
+.chat-msg--user .chat-link {
+  color: #ffffff;
+}
+
+.chat-msg--assistant {
+  align-self: flex-start;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--line);
+  border-bottom-left-radius: 8px;
+  box-shadow: 0 4px 0 #d4e4f7;
+}
+
+.chat-typing {
+  display: inline-flex;
+  gap: 0.3rem;
+  padding: 0.35rem 0;
+}
+
+.chat-typing-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--toy-blue-bright);
+  animation: chat-dot 1s ease-in-out infinite;
+}
+
+.chat-typing-dot:nth-child(3) {
+  animation-delay: 0.15s;
+}
+
+.chat-typing-dot:nth-child(4) {
+  animation-delay: 0.3s;
+}
+
+@keyframes chat-dot {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.chat-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--toy-red-soft);
+  border: 2px solid #fca5a5;
+  color: #7f1d1d;
+  font-weight: 700;
+}
+
+.chat-retry {
+  min-height: 44px;
+  padding: 0.4rem 1.1rem;
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: var(--toy-red);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #991b1b;
+}
+
+.chat-noscript {
+  text-align: center;
+}
+
+.chat-composer {
+  z-index: 5;
+}
+
+.chat--started .chat-composer {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: 0.75rem 0 max(0.75rem, env(safe-area-inset-bottom));
+  background: linear-gradient(rgba(243, 249, 255, 0), var(--bg) 35%);
+}
+
+.chat-composer-box {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.45rem 0.45rem 0.45rem 1.1rem;
+  border-radius: var(--radius-lg);
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow-toy);
+}
+
+.chat-composer-box:focus-within {
+  border-color: var(--toy-blue);
+}
+
+.chat-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 10rem;
+  padding: 0.6rem 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  field-sizing: content;
+}
+
+.chat-input::placeholder {
+  color: var(--muted);
+}
+
+.chat-send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--toy-red);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #991b1b;
+  transition: transform 0.14s ease;
+}
+
+.chat-send:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.chat-send:disabled {
+  background: #94a3b8;
+  box-shadow: 0 4px 0 #64748b;
+  cursor: default;
+}
+
+.chat-send--stop {
+  background: var(--text);
+  box-shadow: 0 4px 0 #000000;
+}
+
+.chat-send-arrow {
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-bottom: 12px solid currentColor;
+}
+
+.chat-send-stop {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.chat-posts {
+  margin-top: 0.5rem;
 }
 
 /* Shared Toy Pills & Cards (Home) */
@@ -1717,7 +2134,7 @@ button:focus-visible,
 
   .toy-panel,
   .office-spotlight,
-  .article-card {
+  .article {
     padding: 1.25rem;
     border-radius: var(--radius-md);
   }
@@ -1735,14 +2152,25 @@ button:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   .toy-pill-link,
   .toy-card,
-  .finder-item-select {
+  .finder-item-select,
+  .chat-suggestion,
+  .chat-send {
     transition: none;
   }
 
   .toy-pill-link:hover,
   .toy-card:hover,
-  .finder-item-select:hover {
+  .finder-item-select:hover,
+  .chat-suggestion:hover:not(:disabled),
+  .chat-send:hover:not(:disabled) {
     transform: none;
+  }
+
+  .chat-avatar-bob,
+  .chat-avatar-eyes,
+  .chat-avatar--busy .chat-avatar-light,
+  .chat-typing-dot {
+    animation: none;
   }
 }
 
