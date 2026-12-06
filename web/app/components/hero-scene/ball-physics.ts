@@ -17,8 +17,37 @@ export type BallBody = {
 
 export type DemandStepDecision = 'continue' | 'settle' | 'stop';
 
+export type DemandClock = {
+  settleElapsedMs: number;
+  pointerElapsedMs: number;
+};
+
 export const DEMAND_MAX_SETTLE_MS = 2000;
 export const DEMAND_POINTER_ACTIVE_MS = 240;
+export const MAX_CLOCK_STEP_S = 0.1;
+
+export function createDemandClock(): DemandClock {
+  return { settleElapsedMs: 0, pointerElapsedMs: DEMAND_POINTER_ACTIVE_MS };
+}
+
+export function resetDemandSettleClock(clock: DemandClock): void {
+  clock.settleElapsedMs = 0;
+}
+
+export function resetDemandPointerClock(clock: DemandClock): void {
+  clock.settleElapsedMs = 0;
+  clock.pointerElapsedMs = 0;
+}
+
+export function advanceDemandClock(
+  clock: DemandClock,
+  deltaSeconds: number,
+): void {
+  const clamped = Math.min(Math.max(deltaSeconds, 0), MAX_CLOCK_STEP_S);
+  const stepMs = clamped * 1000;
+  clock.settleElapsedMs += stepMs;
+  clock.pointerElapsedMs += stepMs;
+}
 
 const PALETTE = [
   '#ef4444',
@@ -103,11 +132,11 @@ export function settleBallsToDesk(balls: BallBody[]): void {
 
 export function decideDemandStep(
   balls: readonly BallBody[],
-  elapsedSinceOriginMs: number,
+  settleElapsedMs: number,
   maxSettleMs = DEMAND_MAX_SETTLE_MS,
 ): DemandStepDecision {
   if (!hasActiveBallMotion(balls)) return 'stop';
-  if (elapsedSinceOriginMs >= maxSettleMs) return 'settle';
+  if (settleElapsedMs >= maxSettleMs) return 'settle';
   return 'continue';
 }
 

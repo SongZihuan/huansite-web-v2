@@ -18,10 +18,14 @@ import {
   tierDpr,
 } from '#/lib/scene-performance.ts';
 import {
+  advanceDemandClock,
   type BallBody,
+  createDemandClock,
   createToyBalls,
   DEMAND_POINTER_ACTIVE_MS,
   decideDemandStep,
+  resetDemandPointerClock,
+  resetDemandSettleClock,
   settleBallsToDesk,
   stepToyBalls,
 } from './ball-physics.ts';
@@ -58,10 +62,10 @@ function effectivePointer(
 
 function finishDemandStep(
   balls: BallBody[],
-  elapsedSinceOriginMs: number,
+  settleElapsedMs: number,
   invalidate: () => void,
 ): void {
-  const decision = decideDemandStep(balls, elapsedSinceOriginMs);
+  const decision = decideDemandStep(balls, settleElapsedMs);
   if (decision === 'settle') {
     settleBallsToDesk(balls);
     return;
@@ -71,13 +75,12 @@ function finishDemandStep(
   }
 }
 
-function ToyBallpit(props: { tier: PerformanceTier }) {
+function ToyBallpit(props: { tier: PerformanceTier; active: boolean }) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const invalidate = useThree((state) => state.invalidate);
   const balls = useMemo(() => createToyBalls(BALL_COUNT), []);
   const pointer = useRef({ x: 0, z: 0, active: false });
-  const settleOriginTs = useRef(0);
-  const lastPointerMoveTs = useRef(0);
+  const demandClock = useRef(createDemandClock());
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const tempColor = useMemo(() => new THREE.Color(), []);
   const onDemand = props.tier === 'demand';
@@ -98,21 +101,22 @@ function ToyBallpit(props: { tier: PerformanceTier }) {
 
   useEffect(() => {
     if (!onDemand) return;
-    settleOriginTs.current = performance.now();
+    resetDemandSettleClock(demandClock.current);
     invalidate();
   }, [onDemand, invalidate]);
+
+  useEffect(() => {
+    if (onDemand && props.active) invalidate();
+  }, [onDemand, props.active, invalidate]);
 
   useFrame((state, delta) => {
     const mesh = meshRef.current;
     if (!mesh) return;
-    const now = performance.now();
-    const pointerElapsedMs = now - lastPointerMoveTs.current;
-    const settleElapsedMs =
-      settleOriginTs.current > 0 ? now - settleOriginTs.current : 0;
+    if (onDemand) advanceDemandClock(demandClock.current, delta);
     const activePointer = effectivePointer(
       pointer.current,
       onDemand,
-      pointerElapsedMs,
+      demandClock.current.pointerElapsedMs,
     );
     stepToyBalls(
       balls,
@@ -122,7 +126,11 @@ function ToyBallpit(props: { tier: PerformanceTier }) {
       allowHop,
     );
     if (onDemand) {
-      finishDemandStep(balls, settleElapsedMs, state.invalidate);
+      finishDemandStep(
+        balls,
+        demandClock.current.settleElapsedMs,
+        state.invalidate,
+      );
     }
     syncBallMatrices(mesh, balls, dummy);
   });
@@ -132,9 +140,7 @@ function ToyBallpit(props: { tier: PerformanceTier }) {
     pointer.current.z = event.point.z;
     pointer.current.active = true;
     if (onDemand) {
-      const now = performance.now();
-      settleOriginTs.current = now;
-      lastPointerMoveTs.current = now;
+      resetDemandPointerClock(demandClock.current);
       invalidate();
     }
   };
@@ -142,7 +148,7 @@ function ToyBallpit(props: { tier: PerformanceTier }) {
   const handleOut = () => {
     pointer.current.active = false;
     if (onDemand) {
-      settleOriginTs.current = performance.now();
+      resetDemandSettleClock(demandClock.current);
       invalidate();
     }
   };
@@ -258,7 +264,7 @@ export default function HeroCanvas(props: {
         color="#bae6fd"
       />
       <ToyDesktopWorld />
-      <ToyBallpit tier={tier} />
+      <ToyBallpit tier={tier} active={props.active} />
       <CameraDrift onDemand={onDemand} />
       <AdaptiveFrameGuard
         active={props.active}
