@@ -39,13 +39,13 @@
 | `/`               | 3D 玩具桌面 Hero、贡献热力图、精选项目、业务、引导区 |
 | `/office`         | 3D 玩具办公室与业务工位切换                          |
 | `/chat`           | 对话。链到示例长文                                   |
-| `/projects`       | 访达风格的业务与开源项目窗口                         |
+| `/projects`       | 访达风格的开源项目窗口                               |
 | `/writing/anchor` | 示例长文「数字锚点」                                 |
 | 其他路径          | `404.html`，HTTP 状态码 404                          |
 
 长文数据在 `web/app/lib/posts.ts`。业务数据在 `web/businesses.json`（经由
-`#businesses` 别名与 `web/app/lib/businesses.ts` 读取），首页、`/office` 和
-`/projects` 共用。页面清单、规范地址和 sitemap 正文在
+`#businesses` 别名与 `web/app/lib/businesses.ts` 读取），给首页卡片和 `/office`
+使用，不进入 `/projects`。页面清单、规范地址和 sitemap 正文在
 `web/app/lib/pages.ts`。路由在 `web/app/routes.ts`。
 
 `html` 的 `lang` 是 `zh-CN`。每个预渲染页面有自己的 `title`、`description` 和
