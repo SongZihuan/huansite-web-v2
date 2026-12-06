@@ -25,8 +25,9 @@ function stringsOf(value: Yaml): string[] {
 }
 
 describe('工作流', () => {
-  test('工作流是 test、preview、release 和 rollback', () => {
+  test('工作流是 daily-data、test、preview、release 和 rollback', () => {
     assert.deepEqual(names().sort(), [
+      'daily-data.yml',
       'preview.yml',
       'release.yml',
       'rollback.yml',
@@ -129,7 +130,7 @@ describe('工作流', () => {
     );
   });
 
-  test('四个工作流都不出现 D1 或 Turnstile', () => {
+  test('所有工作流都不出现 D1 或 Turnstile', () => {
     for (const name of names()) {
       const source = read(name).toLowerCase();
       assert.equal(source.includes('turnstile'), false, name);
@@ -150,6 +151,108 @@ describe('工作流', () => {
         name,
       );
     }
+  });
+});
+
+describe('每日数据工作流', () => {
+  const doc = () => workflow('daily-data.yml');
+  const steps = () => {
+    const job = record(record(doc().jobs).daily);
+    assert.ok(Array.isArray(job.steps));
+    return job.steps.map((step) => record(step));
+  };
+  const deployStep = () =>
+    steps().find((step) => String(step.run ?? '').includes('wrangler deploy'));
+
+  test('由每日 cron 和手动运行触发', () => {
+    assert.deepEqual(Object.keys(record(doc().on)).sort(), [
+      'schedule',
+      'workflow_dispatch',
+    ]);
+  });
+
+  test('schedule 有一条 cron', () => {
+    const schedule = record(doc().on).schedule;
+    assert.ok(Array.isArray(schedule));
+    assert.equal(typeof record(schedule[0]).cron, 'string');
+  });
+
+  test('权限只有 contents 和 packages 的读权限', () => {
+    assert.deepEqual(doc().permissions, {
+      contents: 'read',
+      packages: 'read',
+    });
+  });
+
+  test('作业不提升权限', () => {
+    const jobs = Object.values(record(doc().jobs)).map(record);
+    assert.equal(
+      jobs.some((job) => 'permissions' in job),
+      false,
+    );
+  });
+
+  test('wrangler deploy 只在 DAILY_DEPLOY_ENABLED 为 true 时运行', () => {
+    assert.equal(
+      String(deployStep()?.if).includes("vars.DAILY_DEPLOY_ENABLED == 'true'"),
+      true,
+    );
+  });
+
+  test('wrangler deploy 只在 main 上运行', () => {
+    assert.equal(
+      String(deployStep()?.if).includes("github.ref == 'refs/heads/main'"),
+      true,
+    );
+  });
+
+  test('未启用部署时在 job summary 写明「每日部署未启用」', () => {
+    const note = steps().find((step) =>
+      String(step.if ?? '').includes("vars.DAILY_DEPLOY_ENABLED != 'true'"),
+    );
+    const run = String(note?.run ?? '');
+    assert.equal(
+      run.includes('每日部署未启用') && run.includes('GITHUB_STEP_SUMMARY'),
+      true,
+    );
+  });
+
+  test('抓取数据的 GITHUB_TOKEN 来自 secrets.GITHUB_TOKEN', () => {
+    const fetchStep = steps().find((step) => step.run === 'pnpm run data');
+    assert.equal(
+      record(fetchStep?.env).GITHUB_TOKEN,
+      '$' + '{{ secrets.GITHUB_TOKEN }}',
+    );
+  });
+
+  test('抓取前恢复、抓取后保存 web/data/generated 缓存', () => {
+    const uses = steps().map((step) => String(step.uses ?? step.run ?? ''));
+    const restore = uses.findIndex((item) =>
+      item.startsWith('actions/cache/restore'),
+    );
+    const fetchData = uses.indexOf('pnpm run data');
+    const save = uses.findIndex((item) =>
+      item.startsWith('actions/cache/save'),
+    );
+    assert.equal(restore < fetchData && fetchData < save, true);
+  });
+
+  test('不打 tag', () => {
+    assert.equal(/git (tag|push)/.test(read('daily-data.yml')), false);
+  });
+});
+
+describe('Secret 引用', () => {
+  test('工作流只引用 GITHUB_TOKEN 和 CLOUDFLARE_API_TOKEN', () => {
+    const used = names().flatMap((name) =>
+      [...read(name).matchAll(/secrets\.([A-Za-z0-9_]+)/g)].map(
+        (match) => match[1],
+      ),
+    );
+    assert.deepEqual([...new Set(used)].sort(), [
+      'CLOUDFLARE_API_TOKEN',
+      'GITHUB_TOKEN',
+    ]);
   });
 });
 
