@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import businessData from '#businesses' with { type: 'json' };
 import projectsData from '#projects' with { type: 'json' };
 import {
   buildCatalog,
@@ -47,18 +46,11 @@ describe('项目目录', () => {
     assert.equal(item.stars, null);
   });
 
-  test('目录条目数等于业务数加白名单项目数', () => {
-    assert.equal(
-      catalog.length,
-      businessData.businesses.length + projectsData.projects.length,
-    );
-  });
-
-  test('业务条目的 url 与 businesses.json 一致', () => {
-    const urls = filterCatalog(catalog, 'business').map((item) => item.url);
+  test('目录只含白名单里的开源项目', () => {
+    assert.equal(catalog.length, projectsData.projects.length);
     assert.deepEqual(
-      urls,
-      businessData.businesses.map((item) => item.url),
+      catalog.map((item) => item.kind),
+      projectsData.projects.map(() => 'open-source'),
     );
   });
 
@@ -66,7 +58,6 @@ describe('项目目录', () => {
     const items = buildCatalog({
       owner: 'SongZihuan',
       projects: [entry, { ...entry, repo: 'HBlog', language: 'Python' }],
-      businesses: [],
       github: emptyGithubData,
     });
     assert.deepEqual(

@@ -1,12 +1,12 @@
 /**
  * 依赖输入：#projects（web/data/projects.json 项目白名单）、#github-data（构建前抓取的
- * GitHub 数据，缺失时为种子快照）、#businesses 业务清单。
- * 目标输出：首页与 /projects 共用的项目目录 catalog，及筛选、语言统计、精选和日期格式化等纯函数。
+ * GitHub 数据，缺失时为种子快照）。
+ * 目标输出：首页精选与 /projects 共用的开源项目目录 catalog，及筛选、语言统计、精选和日期格式化等纯函数。
  * 任务边界：只做数据合并与计算，不发请求、不涉及界面状态。抓取数据缺字段时用白名单里的值。
+ * 业务清单仍由 businesses.ts 提供，只给首页卡片和 /office 使用，不进入本目录。
  */
 import githubRaw from '#github-data' with { type: 'json' };
 import projectsData from '#projects' with { type: 'json' };
-import { type Business, businesses } from './businesses.ts';
 import { type GithubData, parseGithubData } from './github-data.ts';
 
 export type CatalogKind = 'business' | 'open-source';
@@ -58,34 +58,14 @@ export function projectItem(
   };
 }
 
-export function businessItem(business: Business): CatalogItem {
-  return {
-    id: business.id,
-    kind: 'business',
-    name: business.name,
-    summary: business.tagline,
-    description: business.description,
-    category: business.role,
-    url: business.url,
-    language: null,
-    stars: null,
-    pushedAt: null,
-    featured: false,
-  };
-}
-
 export function buildCatalog(input: {
   owner: string;
   projects: readonly ProjectEntry[];
-  businesses: readonly Business[];
   github: GithubData;
 }): CatalogItem[] {
-  return [
-    ...input.businesses.map(businessItem),
-    ...input.projects.map((entry) =>
-      projectItem(input.owner, entry, input.github),
-    ),
-  ];
+  return input.projects.map((entry) =>
+    projectItem(input.owner, entry, input.github),
+  );
 }
 
 export function filterCatalog(
@@ -160,6 +140,5 @@ export const githubData: GithubData = parseGithubData(githubRaw);
 export const catalog: readonly CatalogItem[] = buildCatalog({
   owner: projectsData.owner,
   projects: projectsData.projects,
-  businesses,
   github: githubData,
 });

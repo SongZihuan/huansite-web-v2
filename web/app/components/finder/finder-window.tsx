@@ -47,7 +47,6 @@ function ViewToggle(props: {
 function finderGroups(items: readonly CatalogItem[]): FinderGroup[] {
   const groups: { filter: CatalogFilter; label: string }[] = [
     { filter: 'all', label: text.all },
-    { filter: 'business', label: text.business },
     { filter: 'open-source', label: text.openSource },
   ];
   return groups.map((group) => ({
