@@ -177,10 +177,11 @@ describe('每日数据工作流', () => {
     assert.equal(typeof record(schedule[0]).cron, 'string');
   });
 
-  test('权限只有 contents 和 packages 的读权限', () => {
+  test('权限是 contents、packages 只读，actions 可写以便保存缓存', () => {
     assert.deepEqual(doc().permissions, {
       contents: 'read',
       packages: 'read',
+      actions: 'write',
     });
   });
 
