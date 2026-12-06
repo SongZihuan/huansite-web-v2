@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react';
-import { SiteChrome } from '#/components/layout/site-chrome.tsx';
+import { type RefObject, useEffect, useRef, useState } from 'react';
+import {
+  type HeroMetrics,
+  SiteChrome,
+} from '#/components/layout/site-chrome.tsx';
 import { ActivityPanel, Guide, Hero } from '#/components/sections/index.ts';
 import { pageMeta } from '#/lib/meta.ts';
 import { pageByPath } from '#/lib/pages.ts';
@@ -10,7 +13,6 @@ import {
 import { text } from './text.ts';
 
 const page = pageByPath('/');
-const HEADER_HEIGHT = 72;
 
 export const meta = () =>
   pageMeta({
@@ -19,51 +21,79 @@ export const meta = () =>
     path: '/',
   });
 
-function useHeroCollapse(): number {
-  const [progress, setProgress] = useState(0);
+function measureHeroMetrics(runway: HTMLElement | null): HeroMetrics {
+  const fallbackHeader = window.innerWidth <= 640 ? 64 : 72;
+  const headerEl = document.querySelector('.site-header');
+  const headerHeight =
+    headerEl?.getBoundingClientRect().height || fallbackHeader;
+  const runwayHeight =
+    runway?.getBoundingClientRect().height || Math.max(window.innerHeight, 540);
+  const progress = heroCollapseProgress(
+    window.scrollY,
+    runwayHeight,
+    headerHeight,
+  );
+  return { progress, runwayHeight, headerHeight };
+}
+
+function sameMetrics(a: HeroMetrics, b: HeroMetrics): boolean {
+  return (
+    Math.abs(a.progress - b.progress) < 0.002 &&
+    a.runwayHeight === b.runwayHeight &&
+    a.headerHeight === b.headerHeight
+  );
+}
+
+function useHeroCollapse(
+  runwayRef: RefObject<HTMLElement | null>,
+): HeroMetrics {
+  const [metrics, setMetrics] = useState<HeroMetrics>({ progress: 0 });
 
   useEffect(() => {
     if (prefersReducedMotion()) {
-      setProgress(1);
+      setMetrics({ progress: 1 });
       return;
     }
     let frame = 0;
     const sync = () => {
       frame = 0;
-      const headerHeight = window.innerWidth <= 640 ? 64 : HEADER_HEIGHT;
-      const next = heroCollapseProgress(
-        window.scrollY,
-        window.innerHeight,
-        headerHeight,
-      );
-      setProgress((prev) => (Math.abs(prev - next) < 0.002 ? prev : next));
+      const next = measureHeroMetrics(runwayRef.current);
+      setMetrics((prev) => (sameMetrics(prev, next) ? prev : next));
     };
-    const onScroll = () => {
+    const schedule = () => {
       if (!frame) frame = window.requestAnimationFrame(sync);
     };
     sync();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    const observer =
+      typeof ResizeObserver !== 'undefined' && runwayRef.current
+        ? new ResizeObserver(schedule)
+        : null;
+    if (observer && runwayRef.current) observer.observe(runwayRef.current);
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      observer?.disconnect();
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
     };
-  }, []);
+  }, [runwayRef]);
 
-  return progress;
+  return metrics;
 }
 
 export default function Home() {
-  const progress = useHeroCollapse();
+  const runwayRef = useRef<HTMLElement>(null);
+  const heroMetrics = useHeroCollapse(runwayRef);
 
   return (
-    <SiteChrome currentPath="/" variant="home" heroProgress={progress}>
+    <SiteChrome currentPath="/" variant="home" heroMetrics={heroMetrics}>
       <Hero
+        runwayRef={runwayRef}
         badge={text.heroBadge}
         title={text.heroTitle}
         summary={text.heroSummary}
-        progress={progress}
+        progress={heroMetrics.progress}
         fallbackSrc="/images/hero-fallback.webp"
       />
       <div id="home-sections" className="home-sections">

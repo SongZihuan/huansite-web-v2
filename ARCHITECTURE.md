@@ -63,14 +63,16 @@ sitemap 正文在 `web/app/lib/pages.ts`。路由在 `web/app/routes.ts`。
   Hero（含滚动收进共用页头）、活动面板、引导区。
 - `app/components/office/`：办公室 3D 视口壳层与下方业务切换卡。
 - `app/components/scene-host/`：3D
-  按需挂载判断、视口外暂停（`IntersectionObserver`）与错误边界降级。
+  按需挂载判断、视口外暂停（`IntersectionObserver`）、慢设备自适应降级（`full` →
+  `reduced` → `demand`）与错误边界降级。
 - `app/components/hero-scene/`：首页 3D 玩具桌面场景（`React.lazy`
-  懒加载，自定义无 WASM 彩球弹跳与鼠标排斥）。
+  懒加载，自定义无 WASM 彩球弹跳与鼠标排斥，实时方向光阴影）。
 - `app/components/office-scene/`：办公室 3D 场景与工位交互（`React.lazy`
-  懒加载，带软阴影与相机平滑聚焦）。
+  懒加载，带软阴影与相机平滑聚焦，按需模式下仅镜头移动时重绘）。
 - `app/components/models/`：由 `gltfjsx --types` 整理生成的 CC0
   家具与角色模型组件。
-- `app/lib/`：页面清单、业务读取、长文、meta、3D 运行时工具、`apiFetch`。
+- `app/lib/`：页面清单、业务读取、长文、meta、3D
+  运行时与性能降级判断、`apiFetch`。
 - `app/app.css`：全站样式。
 - `scripts/build/`：把预渲染的 `404/index.html` 挪成 `404.html`，删掉
   `__spa-fallback.html`，写 `_headers` 和 sitemap。

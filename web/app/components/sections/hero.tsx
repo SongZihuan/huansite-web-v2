@@ -1,12 +1,12 @@
 /**
- * 依赖输入：首页标题、标语、徽章文案与滚动折叠进度 progress（0 到 1）。
+ * 依赖输入：首页标题、标语、徽章文案、滚动折叠进度 progress 与跑道 ref。
  * 目标输出：全屏 3D 玩具桌面 Hero，随页面滚动连续收进全站共用 Header。
  * 任务边界：通过 React.lazy 在客户端按需加载 3D 场景，降级时展示静态图与文字。
  */
-import { lazy, Suspense, useRef } from 'react';
+import { lazy, type RefObject, Suspense } from 'react';
 import {
   SceneErrorBoundary,
-  useCanRender3D,
+  useSceneCapability,
   useViewportActive,
 } from '#/components/scene-host/index.ts';
 import { text } from './text.ts';
@@ -29,23 +29,23 @@ function HeroFallbackImage(props: { src: string; alt: string }) {
 }
 
 export function Hero(props: {
+  runwayRef: RefObject<HTMLElement | null>;
   badge: string;
   title: string;
   summary: string;
   progress: number;
   fallbackSrc?: string;
 }) {
-  const runwayRef = useRef<HTMLElement>(null);
-  const canRender3D = useCanRender3D();
+  const { canRender, majorCaveat } = useSceneCapability();
   const collapsed = props.progress >= 0.98;
-  const active = useViewportActive(runwayRef, collapsed);
+  const active = useViewportActive(props.runwayRef, collapsed);
   const fallback = props.fallbackSrc ? (
     <HeroFallbackImage src={props.fallbackSrc} alt={text.heroSceneLabel} />
   ) : null;
 
   return (
     <section
-      ref={runwayRef}
+      ref={props.runwayRef}
       className="hero-runway"
       aria-labelledby="hero-title"
     >
@@ -59,10 +59,10 @@ export function Hero(props: {
           role="img"
           aria-label={text.heroSceneLabel}
         >
-          {canRender3D ? (
+          {canRender ? (
             <SceneErrorBoundary fallback={fallback}>
               <Suspense fallback={fallback}>
-                <LazyHeroCanvas active={active} />
+                <LazyHeroCanvas active={active} majorCaveat={majorCaveat} />
               </Suspense>
             </SceneErrorBoundary>
           ) : (

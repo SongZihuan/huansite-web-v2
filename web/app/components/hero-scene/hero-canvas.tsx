@@ -1,23 +1,38 @@
 /**
- * 依赖输入：active 布尔值（由视口可见性与页面折叠进度决定）。
- * 目标输出：首页全屏 3D 玩具桌面 Canvas，含可弹跳且被鼠标推开的彩球池与暖木桌面世界。
- * 任务边界：仅通过 React.lazy 在客户端按需加载，不引用任何业务路由或文案。
+ * 依赖输入：active 布尔值与 majorCaveat 软件渲染标志。
+ * 目标输出：首页全屏 3D 玩具桌面 Canvas，含自适应性能降级与实时阴影彩球池。
+ * 任务边界：仅通过 React.lazy 在客户端按需加载，不依赖冻结的 ContactShadows。
  */
-import { ContactShadows } from '@react-three/drei';
-import { Canvas, type ThreeEvent, useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import {
+  Canvas,
+  type ThreeEvent,
+  useFrame,
+  useThree,
+} from '@react-three/fiber';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { AdaptiveFrameGuard } from '#/components/scene-host/adaptive-guard.tsx';
+import {
+  initialPerformanceTier,
+  type PerformanceTier,
+  tierDpr,
+} from '#/lib/scene-performance.ts';
 import { createToyBalls, stepToyBalls } from './ball-physics.ts';
 import { ToyDesktopWorld } from './toy-props.tsx';
 
 const BALL_COUNT = 34;
+const DEMAND_INTERACTION_FRAMES = 18;
 
-function ToyBallpit() {
+function ToyBallpit(props: { tier: PerformanceTier }) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
+  const invalidate = useThree((state) => state.invalidate);
   const balls = useMemo(() => createToyBalls(BALL_COUNT), []);
   const pointer = useRef({ x: 0, z: 0, active: false });
+  const burstFrames = useRef(0);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const tempColor = useMemo(() => new THREE.Color(), []);
+  const onDemand = props.tier === 'demand';
+  const allowHop = props.tier === 'full';
 
   useEffect(() => {
     const mesh = meshRef.current;
@@ -39,7 +54,13 @@ function ToyBallpit() {
   useFrame((state, delta) => {
     const mesh = meshRef.current;
     if (!mesh) return;
-    stepToyBalls(balls, delta, pointer.current, state.clock.elapsedTime);
+    stepToyBalls(
+      balls,
+      delta,
+      pointer.current,
+      state.clock.elapsedTime,
+      allowHop,
+    );
     for (let i = 0; i < balls.length; i++) {
       const ball = balls[i];
       if (!ball) continue;
@@ -49,12 +70,20 @@ function ToyBallpit() {
       mesh.setMatrixAt(i, dummy.matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
+    if (onDemand && burstFrames.current > 0) {
+      burstFrames.current -= 1;
+      state.invalidate();
+    }
   });
 
   const handleMove = (event: ThreeEvent<PointerEvent>) => {
     pointer.current.x = event.point.x;
     pointer.current.z = event.point.z;
     pointer.current.active = true;
+    if (onDemand) {
+      burstFrames.current = DEMAND_INTERACTION_FRAMES;
+      invalidate();
+    }
   };
 
   const handleOut = () => {
@@ -92,42 +121,61 @@ function ToyBallpit() {
   );
 }
 
-function CameraDrift() {
+function heroCameraPose(
+  width: number,
+  px: number,
+  py: number,
+  onDemand: boolean,
+) {
+  const compact = width < 640;
+  const baseY = compact ? 2.45 : 2.15;
+  const baseZ = compact ? 7.55 : 6.2;
+  return {
+    x: onDemand ? 0 : px * 0.45,
+    y: baseY + (onDemand ? 0 : py * 0.18),
+    z: baseZ,
+    lookX: compact ? 0.15 : 0.2,
+  };
+}
+
+function CameraDrift(props: { onDemand: boolean }) {
   useFrame((state, delta) => {
-    const compact = state.size.width < 640;
-    const baseZ = compact ? 7.55 : 6.2;
-    const baseY = compact ? 2.45 : 2.15;
-    const targetX = state.pointer.x * 0.45;
-    const targetY = baseY + state.pointer.y * 0.18;
-    state.camera.position.x = THREE.MathUtils.damp(
-      state.camera.position.x,
-      targetX,
-      3.5,
-      delta,
+    const goal = heroCameraPose(
+      state.size.width,
+      state.pointer.x,
+      state.pointer.y,
+      props.onDemand,
     );
-    state.camera.position.y = THREE.MathUtils.damp(
-      state.camera.position.y,
-      targetY,
-      3.5,
-      delta,
-    );
-    state.camera.position.z = THREE.MathUtils.damp(
-      state.camera.position.z,
-      baseZ,
-      3.5,
-      delta,
-    );
-    state.camera.lookAt(compact ? 0.15 : 0.2, 0.62, -0.35);
+    const cam = state.camera;
+    if (props.onDemand) {
+      cam.position.set(goal.x, goal.y, goal.z);
+    } else {
+      cam.position.x = THREE.MathUtils.damp(cam.position.x, goal.x, 3.5, delta);
+      cam.position.y = THREE.MathUtils.damp(cam.position.y, goal.y, 3.5, delta);
+      cam.position.z = THREE.MathUtils.damp(cam.position.z, goal.z, 3.5, delta);
+    }
+    cam.lookAt(goal.lookX, 0.62, -0.35);
   });
   return null;
 }
 
-export default function HeroCanvas(props: { active: boolean }) {
+export default function HeroCanvas(props: {
+  active: boolean;
+  majorCaveat: boolean;
+}) {
+  const [tier, setTier] = useState<PerformanceTier>(() =>
+    initialPerformanceTier(props.majorCaveat),
+  );
+  const onDemand = tier === 'demand';
+  const frameloop = !props.active ? 'never' : onDemand ? 'demand' : 'always';
+  const shadowSize: [number, number] =
+    tier === 'full' ? [1024, 1024] : [512, 512];
+
   return (
     <Canvas
       shadows="percentage"
-      dpr={[1, 2]}
-      frameloop={props.active ? 'always' : 'never'}
+      dpr={tierDpr(tier)}
+      frameloop={frameloop}
       camera={{ position: [0, 2.15, 6.2], fov: 38, near: 0.1, far: 50 }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
     >
@@ -135,10 +183,11 @@ export default function HeroCanvas(props: { active: boolean }) {
       <hemisphereLight args={['#eef9ff', '#e7b36b', 1.25]} />
       <directionalLight
         position={[5.5, 8.5, 5.5]}
-        intensity={2.1}
+        intensity={2.15}
         color="#fff6e0"
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={shadowSize}
+        shadow-radius={3.5}
         shadow-bias={-0.0005}
       >
         <orthographicCamera
@@ -148,21 +197,17 @@ export default function HeroCanvas(props: { active: boolean }) {
       </directionalLight>
       <directionalLight
         position={[-5, 4, 3]}
-        intensity={0.65}
+        intensity={0.68}
         color="#bae6fd"
       />
       <ToyDesktopWorld />
-      <ToyBallpit />
-      <ContactShadows
-        position={[0, 0.006, 0]}
-        opacity={0.34}
-        scale={13}
-        blur={2.2}
-        far={3.5}
-        frames={2}
-        color="#7c4a12"
+      <ToyBallpit tier={tier} />
+      <CameraDrift onDemand={onDemand} />
+      <AdaptiveFrameGuard
+        tier={tier}
+        majorCaveat={props.majorCaveat}
+        onTierChange={setTier}
       />
-      <CameraDrift />
     </Canvas>
   );
 }
