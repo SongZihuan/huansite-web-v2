@@ -102,8 +102,11 @@ export type TextSegment =
       readonly href: string;
     };
 
+// 网址只认 ASCII 的 URL 字符，紧跟的中文不会被吞进链接。
 const LINK =
-  /https?:\/\/[^\s<>()（）「」，。、；！？]+|\/(?:writing\/[a-z0-9-]+|projects|office|chat)\b/g;
+  /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'*+,;=%]+|\/(?:writing\/[a-z0-9-]+|projects|office|chat)\b/g;
+// 句末的标点不算网址的一部分。
+const TRAILING = /[.,;:!?'\]]+$/;
 
 /** 把回答切成文本和链接：完整网址，以及站内的 /writing/<slug>、/projects、/office、/chat。 */
 export function linkSegments(text: string): TextSegment[] {
@@ -114,9 +117,10 @@ export function linkSegments(text: string): TextSegment[] {
     const before = text.slice(last, start);
     // 前面紧跟字母或数字时不是独立路径，例如 a/projects。
     if (match[0].startsWith('/') && /[\w/]$/.test(before)) continue;
+    const link = match[0].replace(TRAILING, '');
     if (before) segments.push({ kind: 'text', start: last, text: before });
-    segments.push({ kind: 'link', start, text: match[0], href: match[0] });
-    last = start + match[0].length;
+    segments.push({ kind: 'link', start, text: link, href: link });
+    last = start + link.length;
   }
   const rest = text.slice(last);
   if (rest) segments.push({ kind: 'text', start: last, text: rest });
