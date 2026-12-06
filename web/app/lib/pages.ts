@@ -16,7 +16,8 @@ export const pages: readonly Page[] = [
   {
     path: '/',
     title: config.site.name,
-    description: '子桓的个人数字锚点。从这里去看办公室、对话和项目。',
+    description:
+      '子桓的个人数字锚点。看近一年的 GitHub 贡献、精选项目和业务，再去办公室、对话和项目。',
     navLabel: '首页',
   },
   {
@@ -34,7 +35,8 @@ export const pages: readonly Page[] = [
   {
     path: '/projects',
     title: `项目 - ${config.site.name}`,
-    description: '以访达方式浏览项目的页面。',
+    description:
+      '子桓的业务与开源项目，排在一个访达窗口里，可按分组和语言筛选。',
     navLabel: '项目',
   },
   {
