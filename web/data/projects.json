@@ -1,0 +1,53 @@
+{
+  "owner": "SongZihuan",
+  "projects": [
+    {
+      "repo": "web-301",
+      "name": "域名跳转服务",
+      "summary": "零依赖的 Go 域名级 301/302 跳转，保留路径与查询参数。",
+      "category": "网络工具",
+      "language": "Go",
+      "featured": true
+    },
+    {
+      "repo": "fc-proxy",
+      "name": "函数计算反向代理",
+      "summary": "YAML 配置的 HTTP 反向代理，可注入 Token、改写请求和响应头。",
+      "category": "网络工具",
+      "language": "Go",
+      "featured": true
+    },
+    {
+      "repo": "HBlog",
+      "name": "HBlog 博客",
+      "summary": "基于 Python 和 Flask 的博客系统。",
+      "category": "Web 应用",
+      "language": "Python",
+      "featured": true
+    },
+    {
+      "repo": "BrainFuckPro",
+      "name": "BrainFuck 解释器",
+      "summary": "用 C 写的 BrainFuck 解释器，附带扩展功能。",
+      "category": "语言实验",
+      "language": "C",
+      "featured": false
+    },
+    {
+      "repo": "CoTan",
+      "name": "CoTan 科学计算",
+      "summary": "基于 Python 的科学计算系统。",
+      "category": "科学计算",
+      "language": "Python",
+      "featured": false
+    },
+    {
+      "repo": "CMakeLearn",
+      "name": "CMake 示例",
+      "summary": "学习 CMake 时写的示例工程。",
+      "category": "学习笔记",
+      "language": "CMake",
+      "featured": false
+    }
+  ]
+}
