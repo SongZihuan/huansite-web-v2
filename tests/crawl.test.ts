@@ -50,6 +50,25 @@ describe('静态服务与爬取', () => {
     }
   });
 
+  test('/office/ 307 到 /office，/office 的状态码是 200', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'huansite-slash-'));
+    mkdirSync(join(root, 'office'));
+    writeFileSync(join(root, 'office', 'index.html'), '<h1>办公室</h1>');
+    writeFileSync(join(root, '404.html'), '<h1>页面不存在</h1>');
+    const server = await startStaticServer(root);
+    try {
+      const slash = await fetch(`${server.url}/office/`, {
+        redirect: 'manual',
+      });
+      assert.equal(slash.status, 307);
+      assert.equal(slash.headers.get('location'), '/office');
+      const page = await fetch(`${server.url}/office`, { redirect: 'manual' });
+      assert.equal(page.status, 200);
+    } finally {
+      await server.close();
+    }
+  });
+
   test('.. 不会读出站点目录之外的文件', () => {
     const root = mkdtempSync(join(tmpdir(), 'huansite-root-'));
     writeFileSync(join(root, 'index.html'), 'home');

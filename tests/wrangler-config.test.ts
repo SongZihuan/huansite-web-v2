@@ -16,9 +16,11 @@ const config = JSON.parse(stripJsonComments(raw)) as {
   build?: { command?: string };
   assets?: {
     directory?: string;
+    html_handling?: string;
     not_found_handling?: string;
     run_worker_first?: string[];
   };
+  previews?: unknown;
 };
 
 function stripJsonComments(source: string): string {
@@ -31,7 +33,9 @@ describe('wrangler.jsonc', () => {
     assert.equal(config.workers_dev, false);
     assert.equal(config.preview_urls, true);
     assert.deepEqual(config.triggers?.crons, []);
+    assert.equal(config.assets?.html_handling, 'drop-trailing-slash');
     assert.equal(config.assets?.not_found_handling, '404-page');
+    assert.deepEqual(config.previews, {});
     assert.equal(config.assets?.directory, './web/build/client');
     assert.equal(config.main, './api/dist/index.js');
     assert.equal(config.no_bundle, true);

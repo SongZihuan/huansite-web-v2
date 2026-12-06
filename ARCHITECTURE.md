@@ -125,10 +125,12 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 - `api/dist/index.js`：单文件 Worker。`main` 指向它，`no_bundle` 为 true。
 
 `assets.run_worker_first` 只有 `["/api/*"]`。`html_handling` 是
-`auto-trailing-slash`。`not_found_handling` 是
-`404-page`：没有对应文件的路径返回 `404.html`，状态码
-404，不回退到首页。`workers_dev` 为 false，`preview_urls` 为 true。没有
-`routes`、`services`、`d1_databases`。
+`drop-trailing-slash`：目录页以无尾斜杠的地址返回 200，带尾斜杠的地址 307
+到无尾斜杠。规范地址、sitemap 和页内链接都使用无尾斜杠。`not_found_handling` 是
+`404-page`：没有对应文件的路径返回 `404.html`，状态码 404，不回退到首页。
+`workers_dev` 为 false，`preview_urls` 为 true。`previews` 是空对象，因为
+`wrangler preview` 要求有这个块；预览不另绑数据库或服务。没有 `routes`、
+`services`、`d1_databases`。
 
 Worker 名是 `huansite-web-v2`。
 

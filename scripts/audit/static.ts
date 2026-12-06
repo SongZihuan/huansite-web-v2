@@ -13,11 +13,17 @@ const types: Record<string, string> = {
   '.ico': 'image/x-icon',
 };
 
-export type StaticFile = { kind: 'file'; file: string } | { kind: 'missing' };
+export type StaticFile =
+  | { kind: 'file'; file: string }
+  | { kind: 'redirect'; location: string }
+  | { kind: 'missing' };
 
 export function resolveStatic(root: string, url: string): StaticFile {
   const pathname = pathnameOf(url);
   if (pathname === undefined) return { kind: 'missing' };
+  if (pathname.length > 1 && pathname.endsWith('/')) {
+    return { kind: 'redirect', location: pathname.slice(0, -1) };
+  }
   const parts = pathname.split('/').filter((part) => part.length > 0);
   if (parts.some((part) => part === '.' || part === '..')) {
     return { kind: 'missing' };
@@ -69,6 +75,11 @@ function write(
   res: import('node:http').ServerResponse,
 ): void {
   const located = resolveStatic(root, url);
+  if (located.kind === 'redirect') {
+    res.writeHead(307, { location: located.location });
+    res.end();
+    return;
+  }
   if (located.kind === 'missing') {
     res.writeHead(404, { 'content-type': 'text/html; charset=utf-8' });
     res.end(notFoundBody(root));
