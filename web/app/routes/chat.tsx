@@ -21,7 +21,6 @@ import {
 import { pageMeta } from '#/lib/meta.ts';
 import { pageByPath } from '#/lib/pages.ts';
 import { postPath, posts } from '#/lib/posts.ts';
-import { prefersReducedMotion } from '#/lib/scene-runtime.ts';
 import { text } from './text.ts';
 
 const page = pageByPath('/chat');
@@ -49,15 +48,41 @@ export const meta = () =>
     path: '/chat',
   });
 
-/** 已经在页面底部附近时，跟着新内容滚到底；访客往上翻时不打扰。 */
-function followBottom(force: boolean) {
-  const gap =
-    document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
-  if (!force && gap > 160) return;
-  window.scrollTo({
-    top: document.documentElement.scrollHeight,
-    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-  });
+function distanceToBottom(): number {
+  return (
+    document.documentElement.scrollHeight - window.innerHeight - window.scrollY
+  );
+}
+
+/**
+ * 跟随到底：访客自己往上翻（滚动事件里离底部超过 160px）时停止跟随，
+ * 翻回底部或发出新问题时恢复。内容变高不触发滚动事件，所以长段回答不会中断跟随。
+ * 用瞬时滚动，避免平滑滚动追不上逐字输出。
+ */
+function useFollowBottom(messages: readonly ChatMessage[]) {
+  const follow = useRef(true);
+  const lastCount = useRef(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      follow.current = distanceToBottom() < 160;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (messages.length === 0) return;
+    if (messages.length !== lastCount.current) follow.current = true;
+    lastCount.current = messages.length;
+    if (follow.current) {
+      // 显式 instant：html 设了 scroll-behavior: smooth，平滑滚动中途的滚动事件会被误判为访客上翻。
+      window.scrollTo({
+        top: document.documentElement.scrollHeight,
+        behavior: 'instant',
+      });
+    }
+  }, [messages]);
 }
 
 function useChat() {
@@ -113,17 +138,11 @@ export default function Chat() {
   const [draft, setDraft] = useState('');
   // 预渲染与无 JS 时为 false：输入框与建议问题保持禁用。
   const [ready, setReady] = useState(false);
-  const lastCount = useRef(0);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => setReady(true), []);
 
-  useEffect(() => {
-    if (chat.messages.length === 0) return;
-    const grew = chat.messages.length !== lastCount.current;
-    lastCount.current = chat.messages.length;
-    followBottom(grew);
-  }, [chat.messages]);
+  useFollowBottom(chat.messages);
 
   const started = chat.messages.length > 0;
   const send = (question: string) => {
