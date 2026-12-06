@@ -30,7 +30,11 @@ pnpm run dev
 | `pnpm run build`          | 预渲染页面和单文件 Worker         |
 | `pnpm run audit`          | 对构建产物做无障碍、SEO、链接检查 |
 | `pnpm run dev`            | 本地前端和 API                    |
+| `pnpm run preview`        | `wrangler dev`，读 `.dev.vars`    |
 | `pnpm run deploy:dry-run` | 只检查顶层配置，不上线            |
+
+AI 对话需要 `DEEPSEEK_API_KEY`：本地复制 `.dev.vars.example` 为 `.dev.vars`
+后填写；线上是 Worker secret。没有 key 时 `/api/chat` 返回 503。
 
 发布：Pull Request 可以有预览；合入 `main` 只跑检查；推送 `v*` tag 且该提交已在
 `main` 历史上，才部署生产。打 tag 前须维护者同意。回滚用 `wrangler rollback`。

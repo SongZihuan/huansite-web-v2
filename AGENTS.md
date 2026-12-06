@@ -95,6 +95,7 @@ _下列目录都是约定位置。空目录不会入库（除非放
 - 使用 Vite 打包成单文件，供 Cloudflare Worker 加载。
 - 目录结构（均在 `api/` 下）：
   - `src/health/` 健康检查。
+  - `src/chat/` AI 对话（`POST /api/chat`，流式转发 DeepSeek）。
   - `src/app.ts` 组装 Hono 应用。
   - `src/worker.ts` Cloudflare Workers 入口。
   - `src/node.ts` 本地 Node 入口。不进入 Worker 的 import 链。

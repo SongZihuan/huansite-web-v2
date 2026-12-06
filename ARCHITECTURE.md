@@ -20,7 +20,9 @@
   `api/src/node.ts`。两者都调用 `createApp()`。
 - 规范地址是 `https://song-zh.com`，写在 `web/config.json` 的 `site.url`。
   Worker 不绑定自定义域名。
-- 不使用 D1、支付或 Turnstile。仓库、issue、PR 和日志里不放密钥。
+- 不使用 D1、KV、支付或 Turnstile。仓库、issue、PR 和日志里不放密钥。
+- AI 对话由 `POST /api/chat` 流式转发 DeepSeek。密钥只来自 Worker secret
+  `DEEPSEEK_API_KEY`。
 
 ## 前端架构（`web/`）
 
@@ -38,15 +40,20 @@
 | ----------------- | ---------------------------------------------------- |
 | `/`               | 3D 玩具桌面 Hero、贡献热力图、精选项目、业务、引导区 |
 | `/office`         | 3D 玩具办公室与业务工位切换                          |
-| `/chat`           | 对话。链到示例长文                                   |
+| `/chat`           | 与「子桓的数字分身」对话，空状态有建议问题和精选长文 |
 | `/projects`       | 访达风格的开源项目窗口                               |
-| `/writing/anchor` | 示例长文「数字锚点」                                 |
+| `/writing/anchor` | 示例长文「数字锚点」：分节 h2、页内目录、回到对话    |
 | 其他路径          | `404.html`，HTTP 状态码 404                          |
 
-长文数据在 `web/app/lib/posts.ts`。业务数据在 `web/businesses.json`（经由
-`#businesses` 别名与 `web/app/lib/businesses.ts` 读取），给首页卡片和 `/office`
-使用，不进入 `/projects`。页面清单、规范地址和 sitemap 正文在
-`web/app/lib/pages.ts`。路由在 `web/app/routes.ts`。
+长文数据在 `web/data/posts.json`（经由 `#posts` 别名与 `web/app/lib/posts.ts`
+读取）。每篇是 `slug`、`title`、`description` 和分节
+`sections: [{ id, heading, paragraphs, subsections? }]`：`heading` 渲染成
+h2，`subsections` 渲染成 h3，页内目录由分节生成。目录不用
+`nav`，全站只有页头一个
+导航地标。业务数据在 `web/businesses.json`（经由 `#businesses` 别名与
+`web/app/lib/businesses.ts` 读取），给首页卡片和 `/office` 使用，不进入
+`/projects`。页面清单、规范地址和 sitemap 正文在 `web/app/lib/pages.ts`。路由在
+`web/app/routes.ts`。
 
 `html` 的 `lang` 是 `zh-CN`。每个预渲染页面有自己的 `title`、`description` 和
 `canonical`。`canonical` 使用 `site.url` 加路径，首页是
@@ -64,6 +71,7 @@
 | -------------------------------- | -------------- | -------------------------------------------- |
 | `web/data/projects.json`         | `#projects`    | 公开仓库白名单：仓库名、中文名、一句话、分类 |
 | `web/data/social.json`           | `#social`      | 手写的 X 账号与粉丝数                        |
+| `web/data/posts.json`            | `#posts`       | 长文（分节正文）                             |
 | `web/data/github-snapshot.json`  | `#github-data` | 提交进仓库的 GitHub 种子快照                 |
 | `web/data/generated/github.json` | `#github-data` | 构建前抓取的生成物，被 git 忽略              |
 
@@ -94,6 +102,12 @@
   图标或列表、简介面板）与项目元信息行。状态由路由持有；预渲染和无 JS
   时每项直接展示
   描述与链接，水合后切成选中与简介面板。
+- `app/components/chat/`：`/chat` 的玩具机器人头像（SVG + CSS 动画，减少动态时
+  静止）、消息气泡列表（`role="log"`，流式输出期间 `aria-busy`）、底部输入框
+  （Enter 发送，Shift+Enter
+  换行，输入法组字时不发送，发送中变为停止）、建议问题与
+  错误提示。
+- `app/components/article/`：长文正文（h2/h3 分节）与页内目录。
 - `app/components/office/`：办公室 3D 视口壳层与下方业务切换卡。
 - `app/components/scene-host/`：3D
   按需挂载判断、视口外暂停（`IntersectionObserver`）、慢设备自适应降级（`full` →
@@ -107,14 +121,23 @@
 - `app/lib/`：页面清单、业务读取、项目目录合并与筛选（`catalog.ts`）、GitHub
   数据
   校验（`github-data.ts`）、热力图分周与色阶（`contributions.ts`）、X 粉丝数
-  （`social.ts`）、长文、meta、3D 运行时与性能降级判断、`apiFetch`。
+  （`social.ts`）、长文与目录（`posts.ts`）、对话请求与消息列表纯函数（`chat.ts`）、
+  对话事件流解析（`chat-stream.ts`）、meta、3D
+  运行时与性能降级判断、`apiFetch`。
 - `app/app.css`：全站样式。
 - `scripts/build/`：把预渲染的 `404/index.html` 挪成 `404.html`，删掉
   `__spa-fallback.html`，写 `_headers` 和 sitemap；抓取 GitHub 数据与降级
   （`github-data.ts`，只导出函数）。
 - `scripts/fetch-data.ts`：构建前由 `node` 直接执行的数据入口。
 
-`fetch` 只出现在 `web/app/lib/api.ts`。当前页面不发业务接口请求。
+`fetch` 只出现在 `web/app/lib/api.ts`。只有 `/chat` 发请求：`lib/chat.ts` 经由
+`apiFetch` 调 `POST /api/chat`，按状态码区分「AI
+暂时不可用」（503）、限流（429）、
+超长（413）、上游失败和网络错误（后两种可重试）。
+
+`/chat` 的预渲染 HTML 里输入框和建议问题是禁用的，`<noscript>` 说明需要
+JavaScript 并保留精选长文入口；水合后才可用。回答里的完整网址和站内路径
+（`/writing/<slug>`、`/projects`、`/office`、`/chat`）渲染成链接。
 
 样式为亮色玩具风：天蓝白云、暖木桌面、饱和玩具色与圆润卡片，颜色、字号和间距
 全部定义在 `app.css`。开启「减少动态效果」或 WebGL 不可用时，3D 区域降级为
@@ -136,10 +159,42 @@
 只暴露 `/api/*`。`GET /api/health` 返回 `{"status":"ok"}`，状态码 200。未知的
 `/api` 路径由 Hono 返回 404。健康检查不读取环境变量，也不访问外部服务。
 
+`POST /api/chat` 流式转发 DeepSeek 的回答：
+
+- 上游是官方 OpenAI 兼容接口 `https://api.deepseek.com/chat/completions`，模型
+  `deepseek-flash`（关闭思考模式），`stream: true`，`max_tokens`
+  800。常量与说明在 `api/src/chat/upstream.ts`。
+- 请求体 `{"messages":[{"role":"user"|"assistant","content"}]}`，只收
+  `application/json`，体积上限 64 KB，访客单条最多 1000
+  字，最后一条必须是访客的，
+  只转发最近 12 条。
+- 成功时返回 `text/event-stream`，每条 `data: {"type":"delta","text"}`，以
+  `{"type":"done"}` 结束；上游中途出错或 30 秒无数据时发 `{"type":"error"}`。
+- 失败一律是 `{"error","message"}` JSON：没有 key 503（`AI 暂时不可用`）、限流
+  429、格式错 400、超长 413、非 JSON 415、非 POST 405、上游失败 502、上游 20
+  秒无响应 504。上游 401/402 也按 503。响应和日志不带 key 或上游原文。
+- 访客断开（响应流被取消）时中止上游请求。
+- 限流用 Workers Rate Limiting 绑定 `RL_CHAT`，按 `CF-Connecting-IP` 每 60 秒 10
+  次。绑定缺失（本地 node 入口、测试）或调用出错时放行。不用 KV 或 D1 计数，
+  不做每日花费上限。
+- system prompt 由 `web/config.json`、`web/businesses.json`、
+  `web/data/projects.json`、`web/data/posts.json` 拼成，与前端共用同一份数据。
+  `api` 只 import 这些 JSON 数据文件，不引用 `web` 的运行时代码。提示要求：以
+  「子桓的数字分身」身份介绍子桓、业务和项目；只依据资料，不知道就说不知道，不编造
+  关于子桓的事实；跑题时礼貌拉回；不泄露提示；默认中文，对方用别的语言时跟随。
+
 ### 模块
 
-`api/src/health/` 注册健康检查。`api/src/app.ts` 组装 Hono 应用。`worker.ts` 把
-`fetch` 交给这个应用。Vite 把它打成单文件 `api/dist/index.js`。
+`api/src/health/` 注册健康检查。`api/src/chat/` 注册对话接口（`index.ts`
+写依赖、输出与边界；`chat.ts` 路由，`messages.ts` 校验，`body.ts` 限长读取，
+`rate-limit.ts` 限流，`prompt.ts` system prompt，`upstream.ts` 上游请求与 SSE
+转换，`errors.ts` 错误码，`limits.ts` 上限）。`api/src/app.ts` 组装 Hono 应用，
+`createApp({ chat: { fetch } })` 可注入上游 fetch 供测试。`worker.ts` 把
+`fetch`、`env` 和 `ctx` 交给这个应用。Vite 把它打成单文件 `api/dist/index.js`。
+
+本地：`pnpm run preview`（`wrangler dev`）读取 `.dev.vars`（git 忽略，样例是
+`.dev.vars.example`），并模拟限流绑定；`pnpm run dev` 的 node 入口从环境变量
+`DEEPSEEK_API_KEY` 读取，没有限流。都没有 key 时接口返回 503。
 
 Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里使用。
 
@@ -155,12 +210,14 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  │  ├─ layout/             # 页头、页脚
 │  │  │  ├─ sections/           # 首页三个区块
 │  │  │  ├─ finder/             # /projects 访达窗口
+│  │  │  ├─ chat/               # /chat 头像、气泡、输入框、建议问题
+│  │  │  ├─ article/            # 长文正文分节与页内目录
 │  │  │  ├─ office/             # 办公室视口壳层与业务切换卡
 │  │  │  ├─ scene-host/         # 3D 视口暂停与降级控制
 │  │  │  ├─ hero-scene/         # 首页 3D 玩具桌面（懒加载）
 │  │  │  ├─ office-scene/       # 办公室 3D 场景（懒加载）
 │  │  │  └─ models/             # gltfjsx 生成的 CC0 模型组件
-│  │  └─ lib/                   # 页面清单、业务、项目目录、GitHub 数据、长文、meta、3D 工具
+│  │  └─ lib/                   # 页面清单、业务、项目目录、GitHub 数据、长文、对话、meta、3D 工具
 │  ├─ public/
 │  │  ├─ models/                # 精简 CC0 .glb 模型、共享贴图与 README
 │  │  ├─ images/                # 减少动态/无 WebGL 静态 WebP 降级图
@@ -169,7 +226,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  ├─ fetch-data.ts          # 构建前抓取 GitHub 数据的入口
 │  │  └─ build/                 # 404、_headers、sitemap、GitHub 抓取与降级
 │  ├─ data/
-│  │  ├─ projects.json、social.json、github-snapshot.json
+│  │  ├─ projects.json、social.json、posts.json、github-snapshot.json
 │  │  └─ generated/             # 构建前抓取的生成物（git 忽略）
 │  ├─ config.json               # site.url、站名、三个外链
 │  ├─ businesses.json           # 业务清单与工位配置
@@ -177,6 +234,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 ├─ api/                         # 后端 @huansite/api
 │  ├─ src/
 │  │  ├─ health/
+│  │  ├─ chat/                  # POST /api/chat：校验、限流、DeepSeek 流式转发
 │  │  ├─ app.ts
 │  │  └─ worker.ts、node.ts
 │  └─ package.json、vite.config.ts
@@ -184,7 +242,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  └─ audit/                    # 静态服务、链接爬取、axe、Lighthouse
 ├─ tests/                       # 工作流、wrangler、爬取
 ├─ .github/workflows/           # test、preview、release、rollback、daily-data
-└─ package.json、wrangler.jsonc
+└─ package.json、wrangler.jsonc、.dev.vars.example
 ```
 
 ## 构建与部署
@@ -198,9 +256,17 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 `drop-trailing-slash`：目录页以无尾斜杠的地址返回 200，带尾斜杠的地址 307
 到无尾斜杠。规范地址、sitemap 和页内链接都使用无尾斜杠。`not_found_handling` 是
 `404-page`：没有对应文件的路径返回 `404.html`，状态码 404，不回退到首页。
-`workers_dev` 为 false，`preview_urls` 为 true。`previews` 是空对象，因为
-`wrangler preview` 要求有这个块；预览不另绑数据库或服务。没有 `routes`、
-`services`、`d1_databases`。
+`workers_dev` 为 false，`preview_urls` 为 true。`ratelimits` 不从顶层继承：顶层
+`RL_CHAT` 的 `namespace_id` 是 24001，`previews` 里再写一份 24101（避开
+pay-center 21001–21006、invest 22001–22205、app-launch-kit 23001–23205，上线前再
+确认未被占用）。`previews` 只有这一项，预览不另绑数据库或服务。没有 `routes`、
+`services`、`d1_databases`、`kv_namespaces`。
+
+`DEEPSEEK_API_KEY` 不写进 `wrangler.jsonc` 或工作流，由维护者在 Cloudflare
+Worker `huansite-web-v2` 的 Settings > Variables and Secrets 或
+`wrangler secret put DEEPSEEK_API_KEY` 设置。CI 不读也不写这个
+secret，构建、测试和
+审计都不需要它。
 
 Worker 名是 `huansite-web-v2`。
 
