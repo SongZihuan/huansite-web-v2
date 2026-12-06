@@ -133,6 +133,22 @@ describe('消息列表', () => {
     assert.deepEqual(links, ['/writing/anchor', 'https://invest.song-zh.com']);
   });
 
+  test('linkSegments 的网址不吞掉紧跟的中文和句末标点', () => {
+    const segments = linkSegments(
+      '打开 https://invest.song-zh.com就行，或 https://x.com/a.',
+    );
+    assert.deepEqual(
+      segments.map((segment) => [segment.kind, segment.text]),
+      [
+        ['text', '打开 '],
+        ['link', 'https://invest.song-zh.com'],
+        ['text', '就行，或 '],
+        ['link', 'https://x.com/a'],
+        ['text', '.'],
+      ],
+    );
+  });
+
   test('linkSegments 不把 a/projects 当成站内路径', () => {
     const segments = linkSegments('a/projects');
     assert.deepEqual(segments, [
