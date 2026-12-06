@@ -35,8 +35,7 @@ export const pages: readonly Page[] = [
   {
     path: '/projects',
     title: `项目 - ${config.site.name}`,
-    description:
-      '子桓的业务与开源项目，排在一个访达窗口里，可按分组和语言筛选。',
+    description: '子桓的开源项目，排在一个访达窗口里，可按分组和语言筛选。',
     navLabel: '项目',
   },
   {
