@@ -1,0 +1,58 @@
+// 构建前抓取 GitHub 数据，写入 web/data/generated/github.json。
+// 由 node 直接执行。token 只从环境变量 GITHUB_TOKEN 读取，不打印。
+// 抓取失败时回退到缓存、种子快照或空状态，任何情况下退出码都是 0。
+// 加 --snapshot 时，只有全部抓取成功才同时覆盖种子快照 web/data/github-snapshot.json。
+import { fileURLToPath } from 'node:url';
+import {
+  loadPrevious,
+  parseWhitelist,
+  readJsonFile,
+  resolveGithubData,
+  warningLine,
+  writeGithubData,
+} from './build/github-data.ts';
+
+const dataPath = (name: string) =>
+  fileURLToPath(new URL(`../data/${name}`, import.meta.url));
+
+const generatedPath = dataPath('generated/github.json');
+const snapshotPath = dataPath('github-snapshot.json');
+
+async function main(): Promise<void> {
+  const whitelist = parseWhitelist(readJsonFile(dataPath('projects.json')));
+  const previous = loadPrevious([generatedPath, snapshotPath]);
+  if (!whitelist) {
+    console.warn('[data] web/data/projects.json 无效，使用上一次的数据');
+    writeGithubData(generatedPath, previous);
+    return;
+  }
+  const token = process.env.GITHUB_TOKEN?.trim() || undefined;
+  const result = await resolveGithubData({
+    whitelist,
+    token,
+    previous,
+    fetchImpl: fetch,
+  });
+  writeGithubData(generatedPath, result.data);
+  const warning = warningLine(result.failures);
+  if (warning) console.warn(warning);
+  const days = result.data.contributions?.days.length ?? 0;
+  const repos = Object.keys(result.data.repos).length;
+  console.log(`[data] 已写入贡献日历 ${days} 天、仓库 ${repos} 个`);
+  if (process.argv.includes('--snapshot')) {
+    if (result.complete) {
+      writeGithubData(snapshotPath, result.data);
+      console.log('[data] 已更新种子快照');
+    } else {
+      console.warn('[data] 抓取不完整，种子快照未更新');
+    }
+  }
+}
+
+try {
+  await main();
+} catch {
+  // 不改动已有文件：前端构建会读上一次的生成物，没有时读种子快照。
+  console.warn('[data] 生成 GitHub 数据时出错，沿用上一次的数据');
+}
+process.exitCode = 0;
