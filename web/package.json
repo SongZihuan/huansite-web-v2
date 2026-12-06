@@ -5,7 +5,8 @@
   "type": "module",
   "imports": {
     "#/*": "./app/*",
-    "#config": "./config.json"
+    "#config": "./config.json",
+    "#businesses": "./businesses.json"
   },
   "scripts": {
     "typegen": "react-router typegen",
@@ -20,15 +21,19 @@
     "typecheck": "run-s -ln typecheck:*"
   },
   "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "react": "^19",
     "react-dom": "^19",
-    "react-router": "^8"
+    "react-router": "^8",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@react-router/dev": "^8",
     "@types/node": "^24.0.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
     "npm-run-all2": "^9.1.0",
     "vite": "^8.3.8"
   }

@@ -13,12 +13,16 @@ export const meta = () =>
 
 export default function NotFound() {
   return (
-    <SiteChrome currentPath="/404">
-      <h1>{text.notFoundTitle}</h1>
-      <p>{text.notFoundSummary}</p>
-      <p>
-        <a href="/">{text.notFoundHome}</a>
-      </p>
+    <SiteChrome currentPath="/404" variant="narrow">
+      <section className="toy-panel">
+        <h1>{text.notFoundTitle}</h1>
+        <p>{text.notFoundSummary}</p>
+        <p>
+          <a className="toy-cta-link" href="/">
+            {text.notFoundHome}
+          </a>
+        </p>
+      </section>
     </SiteChrome>
   );
 }

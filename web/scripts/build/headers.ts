@@ -38,7 +38,7 @@ export function securityHeaders(
     "default-src 'self'",
     scripts.join(' '),
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
+    "img-src 'self' data: blob:",
     "connect-src 'self'",
     "font-src 'self'",
     "object-src 'none'",

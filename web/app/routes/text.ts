@@ -1,6 +1,7 @@
 export const text = {
-  heroTitle: '子桓',
-  heroSummary: '个人数字锚点。',
+  heroBadge: '玩具桌面世界',
+  heroTitle: '子桓的数字桌面',
+  heroSummary: '把正在做的产品、想法和实验，摆在一张可以推着玩的桌子上。',
   activityTitle: '活动',
   activitySummary: '近期在做什么。',
   guideTitle: '去看看',
