@@ -20,7 +20,16 @@ const config = JSON.parse(stripJsonComments(raw)) as {
     not_found_handling?: string;
     run_worker_first?: string[];
   };
-  previews?: unknown;
+  previews?: { ratelimits?: RateLimit[] } & Record<string, unknown>;
+  ratelimits?: RateLimit[];
+  kv_namespaces?: unknown;
+  vars?: Record<string, unknown>;
+};
+
+type RateLimit = {
+  name?: string;
+  namespace_id?: string;
+  simple?: { limit?: number; period?: number };
 };
 
 function stripJsonComments(source: string): string {
@@ -35,7 +44,6 @@ describe('wrangler.jsonc', () => {
     assert.deepEqual(config.triggers?.crons, []);
     assert.equal(config.assets?.html_handling, 'drop-trailing-slash');
     assert.equal(config.assets?.not_found_handling, '404-page');
-    assert.deepEqual(config.previews, {});
     assert.equal(config.assets?.directory, './web/build/client');
     assert.equal(config.main, './api/dist/index.js');
     assert.equal(config.no_bundle, true);
@@ -54,5 +62,36 @@ describe('wrangler.jsonc', () => {
     assert.equal(raw.includes('song-zh.com'), false);
     assert.equal(raw.toLowerCase().includes('turnstile'), false);
     assert.equal(raw.includes('d1_databases'), false);
+  });
+
+  test('previews 只额外声明 ratelimits，不另绑数据库或服务', () => {
+    assert.deepEqual(Object.keys(config.previews ?? {}), ['ratelimits']);
+  });
+
+  test('顶层和 previews 都有 RL_CHAT 限流绑定，period 是 60', () => {
+    const top = config.ratelimits?.find((item) => item.name === 'RL_CHAT');
+    const preview = config.previews?.ratelimits?.find(
+      (item) => item.name === 'RL_CHAT',
+    );
+    assert.equal(top?.simple?.period, 60);
+    assert.equal(preview?.simple?.period, 60);
+  });
+
+  test('限流 namespace_id 从 24001 起且互不重复', () => {
+    const ids = [
+      ...(config.ratelimits ?? []),
+      ...(config.previews?.ratelimits ?? []),
+    ].map((item) => Number(item.namespace_id));
+    assert.equal(new Set(ids).size, ids.length);
+    assert.equal(
+      ids.every((id) => id >= 24001 && id < 25000),
+      true,
+    );
+  });
+
+  test('不用 KV，配置里没有 DEEPSEEK_API_KEY 的值', () => {
+    assert.equal(config.kv_namespaces, undefined);
+    assert.equal(config.vars?.DEEPSEEK_API_KEY, undefined);
+    assert.equal(raw.includes('kv_namespaces'), false);
   });
 });
