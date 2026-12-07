@@ -19,13 +19,13 @@ import {
   AudioDac,
   CoffeeMugWithSteam,
   createDeskWoodTexture,
+  createSideScreenTexture,
   type GlowRef,
   MechanicalKeyboard,
   NightCityBackdrop,
   type StudioTelemetry,
   WirelessMouse,
 } from '#/components/studio-scene/index.ts';
-import { createSideScreenTexture } from '#/components/studio-scene/screen-texture.ts';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
 import {
   OFFICE_LIVE_FEED_CAMERA,
@@ -41,7 +41,7 @@ import {
   INTRO_DURATION_S,
   type PhaseClock,
   PORTAL_DURATION_S,
-} from '#/lib/world-physics.ts';
+} from '#/lib/studio-framing.ts';
 import {
   createLetterEnvelopeTexture,
   createLiveScreenOverlayTexture,

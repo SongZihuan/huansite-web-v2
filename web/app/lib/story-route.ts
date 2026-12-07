@@ -1,0 +1,46 @@
+/**
+ * 依赖输入：浏览器地址的 pathname 与长文清单（posts.ts）。
+ * 目标输出：单页体验里 URL 与 3D 场景阶段的双向映射，以及「站内链接是否留在体验内」的判断。
+ * 任务边界：纯函数，不读 history、不操作 DOM。
+ *
+ * /              → desk（深夜工位）
+ * /office        → office（办公室）
+ * /chat          → chat（前台数字分身）
+ * /writing/:slug → chat（在前台旁打开长文）
+ * /projects      → projects（项目电脑）
+ */
+import { findPost } from './posts.ts';
+import type { StoryStage } from './story-office-layout.ts';
+
+const STAGE_PATH: Readonly<Record<StoryStage, string>> = {
+  desk: '/',
+  office: '/office',
+  chat: '/chat',
+  projects: '/projects',
+};
+
+export function pathForStage(stage: StoryStage): string {
+  return STAGE_PATH[stage];
+}
+
+/** 去掉末尾斜杠（预渲染时地址可能带尾斜杠）。 */
+export function trimSlash(pathname: string): string {
+  return pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+}
+
+/** 长文 slug；不是 /writing/<slug> 形式时为 null。 */
+export function writingSlug(pathname: string): string | null {
+  const match = /^\/writing\/([^/]+)$/.exec(trimSlash(pathname));
+  return match?.[1] ? decodeURIComponent(match[1]) : null;
+}
+
+/** 体验内的路径返回对应阶段；其他路径（含未知长文）返回 null。 */
+export function stageForPath(pathname: string): StoryStage | null {
+  const path = trimSlash(pathname);
+  for (const [stage, stagePath] of Object.entries(STAGE_PATH)) {
+    if (stagePath === path) return stage as StoryStage;
+  }
+  const slug = writingSlug(path);
+  if (slug !== null && findPost(slug)) return 'chat';
+  return null;
+}

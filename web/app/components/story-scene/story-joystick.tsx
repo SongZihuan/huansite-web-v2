@@ -1,7 +1,7 @@
 /**
  * 依赖输入：方向变化回调 onChange。
  * 目标输出：移动端办公室自由走动用的单手虚拟摇杆（Pointer Capture 拖拽，不滚动页面）。
- * 任务边界：纯 DOM 触控组件，不依赖 world-scene 或 Three.js。
+ * 任务边界：纯 DOM 触控组件，不依赖 Three.js。
  */
 import {
   type PointerEvent as ReactPointerEvent,

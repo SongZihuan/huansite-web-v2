@@ -58,6 +58,7 @@ function finderGroups(items: readonly CatalogItem[]): FinderGroup[] {
 /** items 是完整目录。筛选、选中回退和语言统计都在这里按 props 计算。 */
 export function FinderWindow(props: {
   title: string;
+  titleId?: string;
   items: readonly CatalogItem[];
   filter: CatalogFilter;
   selectedId: string | null;
@@ -77,7 +78,7 @@ export function FinderWindow(props: {
           <span className="finder-light finder-light--yellow" />
           <span className="finder-light finder-light--green" />
         </span>
-        <h1>{props.title}</h1>
+        <h1 id={props.titleId}>{props.title}</h1>
       </div>
       <div className="finder-toolbar">
         <p className="finder-path" aria-live="polite">

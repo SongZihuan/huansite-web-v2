@@ -14,8 +14,8 @@
           └─ /api/* → Hono
 ```
 
-- **前端（`web/`）**：React Router 8 在构建期预渲染的纯静态站。`ssr` 为
-  false。页面不 import 后端运行时代码。
+- **前端（`web/`）**：React Router 8 在构建期预渲染的纯静态站，客户端是一个单页
+  连续体验。`ssr` 为 false。页面不 import 后端运行时代码。
 - **后端（`api/`）**：Hono。Worker 入口是 `api/src/worker.ts`，本地入口是
   `api/src/node.ts`。两者都调用 `createApp()`。
 - 规范地址是 `https://song-zh.com`，写在 `web/config.json` 的 `site.url`。
@@ -28,7 +28,11 @@
 
 ### 页面
 
-全站共用页头和页脚。页头是站名和导航。页脚是三个图标链接：
+全站是一个单页连续体验：访客从深夜工位读完委托信，钻进主屏，落进子桓的开放式办公室，
+在前台和数字分身对话、在旁边的电脑上翻项目。切换场景只改地址（history），不刷新页面，
+3D 画布也不重新挂载。每个地址都单独预渲染，直接打开就落在对应场景。
+
+页头是站名和导航，浮在舞台上。页脚是三个图标链接：
 
 | 图标   | 地址                            |
 | ------ | ------------------------------- |
@@ -36,101 +40,121 @@
 | X      | `https://x.com/songzihuan0630`  |
 | 邮箱   | `mailto:songzh0630@gmail.com`   |
 
-| 路径              | 内容                                                 |
-| ----------------- | ---------------------------------------------------- |
-| `/`               | 电影开场、深夜工作室、钻屏进入可驾驶的代码世界       |
-| `/office`         | 深夜双工位 3D 办公室与业务切换                       |
-| `/chat`           | 与「子桓的数字分身」对话，空状态有建议问题和精选长文 |
-| `/projects`       | 访达风格的开源项目窗口                               |
-| `/writing/anchor` | 示例长文「数字锚点」：分节 h2、页内目录、回到对话    |
-| 其他路径          | `404.html`，HTTP 状态码 404                          |
+| 路径             | 场景（`stage`） | 内容                                                     |
+| ---------------- | --------------- | -------------------------------------------------------- |
+| `/`              | `desk`          | 电影开场、深夜工位、桌上的委托信，点主屏钻进办公室       |
+| `/office`        | `office`        | 开放式办公室：每项业务一位数字员工、前台、项目电脑、彩蛋 |
+| `/chat`          | `chat`          | 镜头推近前台的数字分身，旁边是对话面板                   |
+| `/writing/:slug` | `chat`          | 前台旁打开的长文阅读面板，关闭回到 `/chat`               |
+| `/projects`      | `projects`      | 镜头推近项目电脑，访达窗口面板                           |
+| 其他路径         | 无              | `404.html`，HTTP 状态码 404                              |
 
-长文数据在 `web/data/posts.json`（经由 `#posts` 别名与 `web/app/lib/posts.ts`
+路由在 `web/app/routes.ts`：前五个地址是布局路由 `routes/story.tsx` 的子路由，
+`*` 的 404 页在布局之外。地址与场景的对应在 `lib/story-route.ts`。长文数据在
+`web/data/posts.json`（经由 `#posts` 别名与 `web/app/lib/posts.ts`
 读取）。每篇是 `slug`、`title`、`description` 和分节
-`sections: [{ id, heading, paragraphs, subsections? }]`：`heading` 渲染成
-h2，`subsections` 渲染成 h3，页内目录由分节生成。目录不用
-`nav`，全站只有页头一个
-导航地标。业务数据在 `web/businesses.json`（经由 `#businesses` 别名与
-`web/app/lib/businesses.ts` 读取），给 `/office` 使用，不进入
-`/projects`。页面清单、规范地址和 sitemap 正文在 `web/app/lib/pages.ts`。路由在
-`web/app/routes.ts`。
+`sections: [{ id, heading, paragraphs, subsections? }]`：`heading` 渲染成 h2，
+`subsections` 渲染成 h3，页内目录由分节生成。目录不用 `nav`，全站只有页头一个
+导航地标。页面清单、规范地址和 sitemap 正文在 `web/app/lib/pages.ts`。
 
 ### 视觉
 
-全站是同一套深色电影风格：近黑底、细描边的深色面板、青色为主强调色，琥珀与
-翠绿区分写作和对话，等宽字体用于标签与数据。颜色、字号、间距和圆角只在
-`app/app.css` 顶部的 `:root` 令牌里定义，组件不写颜色。圆角不超过 6px，
-按钮和标签是直角或小圆角。文字与背景的对比度满足 WCAG AA。业务强调色
-（`accent`）经 `.accent--yellow|blue|red|green` 映射成琥珀、青、玫红、翠绿。
+2D 界面是同一套深色电影风格：近黑底、细描边的深色面板、青色为主强调色，琥珀与
+翠绿区分写作和对话，等宽字体用于标签与数据。委托信是一张米色信纸。颜色、字号、
+间距和圆角只在 `app/app.css` 顶部的 `:root` 令牌里定义，组件不写颜色。圆角不超过
+6px。文字与背景的对比度满足 WCAG AA。3D 办公室是明亮的白天科技办公室，天色随访客
+本地时间在黎明、白天、黄昏、夜晚之间连续变化（`lib/story-time.ts`）。
 
-页头是站名和导航，内容页里吸顶；首页的 `world` 外壳让页头浮在全幅舞台上。
-页脚是三个图标链接。404 是一张带 `ERROR 404` 标签的深色卡片和回首页按钮。
+### 单页体验
 
-### 首页
+`routes/story.tsx` 是唯一持有体验状态的地方：
 
-`routes/home.tsx` 用 `SiteChrome` 的 `world` 外壳包住 `components/world-scene`
-的 `WorldExperience`，并把 `githubData.contributions`（`lib/catalog.ts`）与
-`xFollowers`（`lib/social.ts`）作为 props 传入；`world-scene` 与 `studio-scene`
-不读数据文件。体验分四个阶段：
+- 由地址算出 `stage` 传给 `components/story-scene` 的
+  `StoryExperience`（受控）。
+  3D 内部发起的切换（钻屏完成、点前台或电脑、Esc）经 `onStageRequest` 变成
+  `navigate`；浏览器前进后退改变地址，场景随之切换。长文里按 Esc 先回到
+  `/chat`。
+- 体验内的站内链接（页头导航、静态入口、推荐长文、回答里的站内路径）在 document
+  上
+  统一拦截成 `navigate`；新窗口、修饰键、同页锚点和体验外地址交给浏览器。
+- 3D 里的交互经 `onInteract` 回到这里：`letter` 打开委托信，`business:<id>` 打开
+  业务简介卡（名称、角色、简介、新窗口外链），`coffee` 打开咖啡机彩蛋，
+  `easter:*` 弹出一句轻提示。浮层是原生
+  `dialog`（模态，Esc、关闭按钮或点遮罩关闭，
+  键盘事件不冒泡到 3D）。打开业务卡时把该业务作为 `focus` 传回
+  3D，员工转身挥手，
+  固定镜头模式下镜头推近工位。
+- 对话会话（`routes/chat-session.ts`）放在布局里，经 outlet context 交给
+  `/chat`，
+  打开长文再回来消息仍在。对话、项目、长文是场景旁的非模态面板（宽屏在右侧或居中，
+  窄屏是底部抽屉），Esc 或关闭按钮回到 `/office`（长文回到 `/chat`）。
+- 「已发现 N/M」：清单是
+  `getDiscoverableIds(businesses)`（委托信、每项业务、前台、
+  项目电脑、咖啡机、四个彩蛋），发现记录存 `localStorage`，进入 `/chat`、
+  `/projects` 也算发现。解析与合并在 `lib/story-progress.ts`。
+- 操控：自由模式下 WASD 或方向键走动、拖拽转视角、点地面自动走过去，靠近可交互物
+  出现「按 E 互动」提示（`pointer: coarse`
+  时写「轻点互动」，不提按键），触屏有左下
+  摇杆。固定镜头模式用三个机位按钮加点选。低档设备与软件渲染默认固定镜头；右上角的
+  「固定镜头」开关覆盖默认值，选择存 `localStorage`。
 
-| 阶段     | 内容                                         | 操作                                        |
-| -------- | -------------------------------------------- | ------------------------------------------- |
-| `intro`  | 暗场渐亮，镜头推向书桌，左下是唯一的 `h1`    | 任意键、点画面或「跳过开场」                |
-| `studio` | 深夜工位：双屏代码、机械键盘、台灯、窗外夜景 | 点主屏、「进入世界」、Enter 或空格          |
-| `portal` | 1.45 秒穿过主屏                              | 无                                          |
-| `world`  | 代码网格原野与三座地标：项目、写作、对话     | WASD/方向键移动，Shift 加速，近地标按 Enter |
+每个子路由只渲染自己的 `h1`：`/` 与 `/office` 是左上角的场景标题，`/chat`、
+`/projects`、`/writing/:slug` 的标题在面板里。
 
-- 地标通往 `/projects`、`/writing/anchor`、`/chat`。靠近时出现带 `Link` 的
-  提示卡。各阶段都有「直接进入」三链接，键盘可达。
-- 操作提示按输入方式区分：键盘与触屏各一句，`(pointer: coarse)`
-  时只显示触屏那句，
-  不提 Enter 或按键。主屏贴图上的提示同样按指针类型选择。
-- 触屏（`pointer: coarse` 或窄屏）显示左下摇杆，`touch-action: none`，推到外圈
-  加速；拖动不滚动、不缩放页面。
-- 工位机位按视口纵横比计算（`world-physics.ts` 的
-  `computeStudioFraming`）：桌面是
-  电影中景，竖屏手机拉远并放大视场角，主副屏都完整入画。钻屏从当前机位起步。
-- 工位左侧副屏是遥测屏：上半是 X 粉丝数（handle 与截至日期），下半是近一年
-  GitHub 贡献总数和近 26 周热力图（`lib/contributions.ts` 按周分组、按平方根
-  分 0 到 4 档）。缺数据时对应卡片显示「暂无」，不画假数字。画面上的数字另有
-  视觉隐藏的文字摘要（「X 粉丝 N」「近一年 GitHub 贡献共 N 次」）给读屏。
-- 静态封面：预渲染 HTML、减少动态效果、无 WebGL、3D 出错或 WebGL 上下文丢失时，
-  显示带 `h1`、三张入口卡和「开发动态」面板的深色封面，不加载 three。面板用可见
-  文字给出粉丝数与贡献总数，热力图与副屏同色阶、同 26 周，对读屏隐藏。
+#### 深夜工位
 
-### 办公室
+`story-desk-scene` 复用 `studio-scene` 的桌面硬件。左侧副屏是遥测屏：X 粉丝数与
+近一年 GitHub 贡献热力图（`lib/contributions.ts` 按周分组、按平方根分 0 到 4
+档），
+数据由布局路由从 `#github-data` 与 `#social` 读出后传入，缺数据时显示「暂无」。
+主屏是办公室的实时离屏画面，点主屏、Enter 或空格钻屏。桌子右边的委托信点开后显示
+`routes/text.ts` 里的原文。工位机位按视口纵横比计算（`lib/studio-framing.ts`），
+竖屏手机拉远并放大视场角，主副屏和信都完整入画。
 
-`routes/office.tsx` 持有选中业务和「全景/聚焦」状态。`components/office` 的
-`OfficeStage` 是视口壳层，`OfficeSpotlight` 是下方的业务切换卡：左右箭头、
-每项业务一个按钮（`aria-pressed`）、键盘左右方向键、简介和「访问站点」外链。
+#### 办公室与数字员工
 
-- 3D 场景在 `components/office-world`（`React.lazy`
-  懒加载）：深色石板地、全景夜窗、
-  两张金属与胡桃木工位，各有主副屏业务界面贴图与专属桌面道具。点击工位或切换卡
-  聚焦该工位，镜头平滑推近；点空白处或「返回全景」回到双工位全景。
-- 屏幕贴图上的业务名、一句话和域名取自 `businesses.json`，示意数字与界面标签在
-  `office-world/text.ts`。没有专属界面的业务显示通用终端屏。
-- 降级：预渲染 HTML、减少动态效果、无 WebGL、3D 出错或上下文丢失时显示深色静态
-  封面，每项业务一张可点击卡片（编号、角色、名称、一句话），与切换卡联动。
+业务数据在 `web/businesses.json`（经由 `#businesses` 别名与 `lib/businesses.ts`
+读取），后端的 system prompt 也读这份文件。每项业务是 `id`、`name`、`tagline`、
+`description`、`url`、`role` 和可选的 `desk`：
+
+```json
+"desk": { "x": -4.4, "z": -1.6, "rotationY": 1.32, "color": "#12b5a6" }
+```
+
+`x`、`z` 是地面坐标，`rotationY` 是朝向（弧度），`color` 是人偶胸带与工位色带。
+缺省 `desk` 时按顺序落进 `lib/story-office-layout.ts` 的默认槽位。办公室至少摆 4
+张
+工位、最多 6 张，没有业务的槽位立一块「即将开张」牌子。每项业务一位 C 风格程序化
+人偶（白色关节、无五官），前台是子桓的数字分身，聚焦时有全息光环。碰撞、近距交互、
+固定机位与推近机位都是 `story-office-layout.ts` 里的纯函数。
+
+#### 静态入口
+
+预渲染 HTML、开启「减少动态效果」、无 WebGL、3D 出错或 WebGL 上下文丢失时，
+`StoryExperience` 显示布局路由给的 `StoryStatic`，不加载 three：委托信全文、
+业务列表（角色、简介、新窗口外链）、通往办公室、对话、项目和每篇长文的链接。
+子路由的面板照常出现在它上方，所以静态模式下也能对话、看项目、读长文。
 
 ### 3D 性能与无 GPU
 
-- 两个页面的 Canvas 都经 `React.lazy` 加载，three 不进页面首包。工作室道具与贴图
-  （`studio-scene`）由首页和办公室共用。CanvasTexture 最大 1024 像素，不加载外部
-  模型、贴图或 HDR。
-- 档位（`scene-performance.ts`）：硬件渲染从 `full` 起步；低档设备（少于 4
-  核、内存
-  不超过 4 GB 或小屏触屏）从 `reduced` 起步：dpr 1、无阴影、无环境反射；运行中按
-  帧时间继续降到 `demand`（只在变化时重绘）。视口外 `frameloop` 为 `never`。
+- Canvas 经 `React.lazy` 加载（`story-scene/story-canvas.tsx`），three 不进页面
+  首包。CanvasTexture 最大 1024 像素，不加载外部模型、贴图或 HDR。
+- 档位（`scene-performance.ts`）：硬件渲染从 `full` 起步；低档设备（少于 4 核、
+  内存不超过 4 GB 或小屏触屏）从 `reduced` 起步：dpr
+  1、无阴影、无环境反射；运行中
+  按帧时间继续降到 `demand`（只在变化时重绘）。视口外 `frameloop` 为 `never`。
+- 工位主屏的离屏直播：`full` 640×360 约 8 帧每秒，`reduced` 320×180 约 3
+  帧每秒，
+  `demand` 只抓两帧。
 - 软件渲染（WebGL 带 `failIfMajorPerformanceCaveat` 告警，如 SwiftShader）直接以
-  `demand` 档、dpr 0.75 起步。首页开场改成单帧低分渲染加 CSS 渐显标题，钻屏是
-  650ms 的 CSS 叠化，代码世界直接落位跟拍、静止时不重绘，雷达在载具停稳后停止
-  刷新。办公室镜头切换一步到位。无 GPU 的 Chrome 打开任一页面都能在数秒内静止。
+  `demand` 档、dpr 0.75 起步，钻屏是 520ms 的 CSS 叠化，镜头切换一步到位，默认
+  固定镜头。无 GPU 的 Chrome 打开任一地址都能在数秒内静止。
 - 开场和钻屏按真实时间推进，帧慢时跳帧而不拉长。
 
 `html` 的 `lang` 是 `zh-CN`。每个预渲染页面有自己的 `title`、`description` 和
-`canonical`。`canonical` 使用 `site.url` 加路径，首页是
-`https://song-zh.com/`。404 页带 `noindex`，不进入 sitemap。
+`canonical`；客户端切换地址时子路由的 `meta` 同步更新标题。`canonical` 使用
+`site.url` 加路径，首页是 `https://song-zh.com/`。404 页带 `noindex`，不进入
+sitemap。
 
 `web/public/robots.txt` 允许抓取，并指向
 `https://song-zh.com/sitemap.xml`。sitemap 在构建结束时写入
@@ -152,8 +176,8 @@ h2，`subsections` 渲染成 h3，页内目录由分节生成。目录不用
 `node --test` 用种子快照。数据形状由 `web/app/lib/github-data.ts`
 校验，坏数据按空
 处理。快照和生成物只含公开仓库的星标、语言、最近推送、描述，以及贡献日历的日期和
-计数（私有贡献只计入数量）。首页副屏与静态封面的贡献数据取自这里，X 粉丝数取自
-`#social`，校验失败时为 `null`，界面显示「暂无」。
+计数（私有贡献只计入数量）。工位副屏与办公室贡献墙的贡献数据取自这里，X
+粉丝数取自 `#social`，校验失败时为 `null`，界面显示「暂无」。
 
 `pnpm run build` 先跑 `build:data`（`web/scripts/fetch-data.ts`）再构建前端：
 
@@ -166,62 +190,62 @@ h2，`subsections` 渲染成 h3，页内目录由分节生成。目录不用
 
 ### 前端模块
 
-- `app/routes/`：页面组装和 `meta`。
+- `app/routes/`：`story.tsx` 是体验的布局路由；`home.tsx`、`office.tsx` 只给出
+  场景标题，`chat.tsx`、`projects.tsx`、`writing.tsx`
+  渲染面板；每个子路由写自己的 `meta`。`chat-session.ts` 是对话会话
+  hook，`story-context.ts` 是布局交给子路由的 outlet
+  context。叙事文案（委托信、咖啡机、彩蛋、静态入口）在 `text.ts`。
 - `app/components/layout/`：页头、页脚、整页框架。
-- `app/components/finder/`：`/projects`
-  的访达窗口（标题栏、工具栏、分组与语言侧栏、
-  图标或列表、简介面板）与项目元信息行。状态由路由持有；预渲染和无 JS
-  时每项直接展示
-  描述与链接，水合后切成选中与简介面板。
-- `app/components/chat/`：`/chat` 的数字分身头像（深色终端里的信号光点与波形，
-  SVG + CSS 动画，减少动态时静止）、消息气泡列表（`role="log"`，流式输出期间
-  `aria-busy`）、底部输入框（Enter 发送，Shift+Enter 换行，输入法组字时不发送，
-  发送中变为停止）、建议问题、错误提示与精选长文入口。
+- `app/components/story-scene/`：单页 3D 体验。`index.ts` 只导出受控壳层
+  `StoryExperience` 与可发现物清单，不 import three；懒加载的 `story-canvas.tsx`
+  是唯一的 R3F Canvas，里面是深夜工位（`story-desk-scene.tsx`）、办公室
+  （`story-office-scene.tsx`、`office-props.tsx`）、人偶（`mannequin.tsx`）和
+  Canvas2D 贴图（`office-textures.ts`）。壳层负责键盘、摇杆、E
+  提示、固定机位条和
+  开场与钻屏的 HTML 覆盖层。文案在同目录 `text.ts`。
+- `app/components/studio-scene/`：深夜工位的桌面硬件道具（键盘、鼠标、声卡、咖啡杯、
+  台灯、声学格栅、夜景）和贴图生成函数（按 props 绘制贡献热力图与粉丝数的副屏、
+  胡桃木桌面）。只被懒加载的 Canvas 引用。
+- `app/components/story-hud/`：3D 之上的 2D 浮层：模态浮层壳、委托信正文、业务
+  简介卡与外链、咖啡机彩蛋、场景旁面板壳、「已发现」计数与固定镜头开关、彩蛋轻提示、
+  静态入口。框架文案在 `text.ts`，其余由调用方传入。
+- `app/components/finder/`：项目电脑上的访达窗口（标题栏、工具栏、分组与语言侧栏、
+  图标或列表、简介面板）与项目元信息行。状态由路由持有；预渲染和无 JS 时每项直接
+  展示描述与链接，水合后切成选中与简介面板。
+- `app/components/chat/`：数字分身头像（SVG + CSS
+  动画，减少动态时静止）、消息气泡
+  列表（`role="log"`，流式输出期间 `aria-busy`）、底部输入框（Enter 发送，
+  Shift+Enter 换行，输入法组字时不发送，发送中变为停止）、建议问题、错误提示与
+  推荐长文入口。
 - `app/components/article/`：长文正文（h2/h3 分节，h2 前有等宽序号）与页内目录。
-- `app/components/office/`：办公室视口壳层（懒加载 3D
-  与深色静态封面）和下方业务切换卡。
-- `app/components/office-world/`：办公室 3D 场景（`React.lazy` 懒加载）：房间、
-  两张业务工位、阻尼相机、屏幕贴图。屏幕示意文案在同目录 `text.ts`。
 - `app/components/scene-host/`：3D 按需挂载判断、视口外暂停
   （`IntersectionObserver`）、慢设备自适应降级（`full` → `reduced` →
   `demand`）、
   错误边界降级，以及只给懒加载 Canvas 用的 WebGL 上下文丢失监听
   （`context-loss-watcher.tsx`，不从 `index.ts` 导出）。
-- `app/components/world-scene/`：首页壳层（`index.ts` 只导出
-  `WorldExperience`，不 import three）、静态封面、遥测面板与读屏摘要
-  （`studio-telemetry.tsx`）、HUD、雷达、地标提示卡、虚拟摇杆，以及懒加载的
-  `world-canvas.tsx`（单个 R3F Canvas）、代码世界、载具、
-  地标和 Canvas2D 贴图。文案在同目录 `text.ts`。
-- `app/components/studio-scene/`：深夜工作室（开场推镜、工位视差、钻屏）与共用的
-  桌面硬件道具（`desk-hardware.tsx`：键盘、鼠标、声卡、咖啡杯、台灯、声学格栅、
-  夜景）和贴图生成函数（含按 props
-  绘制贡献热力图与粉丝数的副屏贴图）。全部程序化
-  几何与 Canvas2D 贴图，只被两个懒加载 Canvas 引用。主副屏贴图文案在同目录
-  `text.ts`。
 - `app/lib/`：页面清单、业务读取、项目目录合并与筛选（`catalog.ts`）、GitHub
   数据校验（`github-data.ts`）、贡献热力图分组与色阶（`contributions.ts`）、X
-  粉丝数
-  读取与校验（`social.ts`）、长文与目录（`posts.ts`）、对话请求与消息列表
+  粉丝数读取与校验（`social.ts`）、长文与目录（`posts.ts`）、对话请求与消息列表
   纯函数（`chat.ts`）、对话事件流解析（`chat-stream.ts`）、meta、3D 运行时与
-  低档设备判断（`scene-runtime.ts`）、性能档位（`scene-performance.ts`）、
-  载具动力学、地标判定、开场计时与工位机位（`world-physics.ts`）、`apiFetch`。
+  低档设备判断（`scene-runtime.ts`）、性能档位（`scene-performance.ts`）、开场
+  计时与工位机位（`studio-framing.ts`）、办公室布局与交互几何
+  （`story-office-layout.ts`）、天色（`story-time.ts`）、地址与场景映射
+  （`story-route.ts`）、已发现与操控偏好的解析（`story-progress.ts`）、`apiFetch`。
 - `app/app.css`：全站样式。
 - `scripts/build/`：把预渲染的 `404/index.html` 挪成 `404.html`，删掉
   `__spa-fallback.html`，写 `_headers` 和 sitemap；抓取 GitHub 数据与降级
   （`github-data.ts`，只导出函数）。
 - `scripts/fetch-data.ts`：构建前由 `node` 直接执行的数据入口。
 
-`fetch` 只出现在 `web/app/lib/api.ts`。只有 `/chat` 发请求：`lib/chat.ts` 经由
+`fetch` 只出现在 `web/app/lib/api.ts`。只有对话面板发请求：`lib/chat.ts` 经由
 `apiFetch` 调 `POST /api/chat`，按状态码区分「AI
 暂时不可用」（503）、限流（429）、
 超长（413）、上游失败和网络错误（后两种可重试）。
 
 `/chat` 的预渲染 HTML 里输入框和建议问题是禁用的，`<noscript>` 说明需要
-JavaScript 并保留精选长文入口；水合后才可用。回答里的完整网址和站内路径
-（`/writing/<slug>`、`/projects`、`/office`、`/chat`）渲染成链接。
-
-开启「减少动态效果」或 WebGL 不可用时，首页与办公室的 3D 区域降级为 HTML 与 CSS
-画成的深色静态封面，信息与入口不缺。
+JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整网址和站内路径
+（`/writing/<slug>`、`/projects`、`/office`、`/chat`）渲染成链接，点站内路径在体验
+内切换。
 
 ### 安全头
 
@@ -285,18 +309,17 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 ├─ web/                         # 前端 @huansite/web
 │  ├─ app/
 │  │  ├─ root.tsx、routes.ts、entry.server.tsx、app.css
-│  │  ├─ routes/                # 页面
+│  │  ├─ routes/                # 体验布局路由与各地址的面板、meta
 │  │  ├─ components/
 │  │  │  ├─ layout/             # 页头、页脚
-│  │  │  ├─ finder/             # /projects 访达窗口
-│  │  │  ├─ chat/               # /chat 头像、气泡、输入框、建议问题
+│  │  │  ├─ story-scene/        # 单页 3D 体验：工位、办公室、人偶（Canvas 懒加载）
+│  │  │  ├─ studio-scene/       # 深夜工位的桌面道具与副屏贴图
+│  │  │  ├─ story-hud/          # 3D 之上的浮层、面板、计数与静态入口
+│  │  │  ├─ finder/             # 项目电脑的访达窗口
+│  │  │  ├─ chat/               # 对话头像、气泡、输入框、建议问题
 │  │  │  ├─ article/            # 长文正文分节与页内目录
-│  │  │  ├─ office/             # 办公室视口壳层与业务切换卡
-│  │  │  ├─ scene-host/         # 3D 视口暂停与降级控制
-│  │  │  ├─ office-world/       # 办公室 3D 场景（懒加载）
-│  │  │  ├─ world-scene/        # 首页壳层与代码世界（Canvas 懒加载）
-│  │  │  └─ studio-scene/       # 深夜工作室与共用桌面道具
-│  │  └─ lib/                   # 页面清单、业务、项目目录、GitHub 数据、长文、对话、meta、3D 工具
+│  │  │  └─ scene-host/         # 3D 视口暂停与降级控制
+│  │  └─ lib/                   # 页面清单、业务、项目目录、GitHub 数据、长文、对话、meta、3D 与场景纯函数
 │  ├─ public/
 │  │  └─ robots.txt、favicon.svg
 │  ├─ scripts/
