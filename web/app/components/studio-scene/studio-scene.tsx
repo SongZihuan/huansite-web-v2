@@ -25,8 +25,16 @@ import {
   PORTAL_DURATION_S,
   type WorldPhase,
 } from '#/lib/world-physics.ts';
-import { createCodeScreenTexture } from './screen-texture.ts';
+import {
+  createCodeScreenTexture,
+  type StudioTelemetry,
+} from './screen-texture.ts';
 import { StudioProps } from './studio-props.tsx';
+
+const EMPTY_TELEMETRY: StudioTelemetry = {
+  contributions: null,
+  xFollowers: null,
+};
 
 const PORTAL_END_POS = new THREE.Vector3(0.0, 0.56, -0.26);
 const PORTAL_LOOK = new THREE.Vector3(0.0, 0.56, -1.8);
@@ -172,6 +180,7 @@ export function StudioScene(props: {
   phase: WorldPhase;
   tier: PerformanceTier;
   lightweight: boolean;
+  telemetry?: StudioTelemetry;
   onIntroComplete: () => void;
   onEnterPortal: () => void;
   onPortalComplete: () => void;
@@ -476,6 +485,7 @@ export function StudioScene(props: {
       <StudioProps
         tier={props.tier}
         screenController={screenController}
+        telemetry={props.telemetry ?? EMPTY_TELEMETRY}
         hovered={hovered}
         screenEmissive={screenEmissive}
         glowRef={glowRef}

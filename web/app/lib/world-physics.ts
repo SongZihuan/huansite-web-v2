@@ -299,16 +299,17 @@ export function computeStudioFraming(
   const studioFov = 40 + narrow * 20;
   const halfTanH = Math.tan(((studioFov * Math.PI) / 180) * 0.5) * aspect;
 
-  // 主副屏在 z≈-0.18 处从 x=-1.24 到 x=+0.86，半宽约 1.05，留 8% 边距取 1.13。
-  const requiredHalfW = narrow > 0 ? 1.13 : 0;
+  // 主副屏在 z≈-0.18 处从 x=-1.24 到 x=+0.67，中心约 -0.285、半宽约 0.96；
+  // 留出边距取 1.04，既完整容纳双屏又让窄屏上的副屏热力图更清晰。
+  const requiredHalfW = narrow > 0 ? 1.04 : 0;
   const neededZ = requiredHalfW > 0 ? -0.18 + requiredHalfW / halfTanH : 1.96;
   const studioZ = Math.max(1.96, Math.min(4.6, neededZ));
   const extraZ = studioZ - 1.96;
 
-  const studioX = narrow > 0 ? -0.22 * narrow : 0;
-  const studioY = 0.82 + narrow * 0.36;
-  const lookX = narrow > 0 ? -0.24 * narrow : 0;
-  const lookY = 0.44 - narrow * 0.16;
+  const studioX = narrow > 0 ? -0.26 * narrow : 0;
+  const studioY = 0.82 + narrow * 0.34;
+  const lookX = narrow > 0 ? -0.28 * narrow : 0;
+  const lookY = 0.44 - narrow * 0.14;
 
   return {
     studioPos: [studioX, studioY, studioZ],

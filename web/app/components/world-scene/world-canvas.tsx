@@ -9,7 +9,10 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { type MutableRefObject, useEffect, useState } from 'react';
 import { AdaptiveFrameGuard } from '#/components/scene-host/adaptive-guard.tsx';
 import { ContextLossWatcher } from '#/components/scene-host/context-loss-watcher.tsx';
-import { StudioScene } from '#/components/studio-scene/index.ts';
+import {
+  StudioScene,
+  type StudioTelemetry,
+} from '#/components/studio-scene/index.ts';
 import {
   initialCanvasTier,
   type PerformanceTier,
@@ -38,6 +41,7 @@ export default function WorldCanvas(props: {
   majorCaveat: boolean;
   phase: WorldPhase;
   wakeSignal: number;
+  telemetry: StudioTelemetry;
   inputRef: MutableRefObject<DriveInput>;
   telemetryRef: MutableRefObject<CraftTelemetry>;
   portalProgressRef: MutableRefObject<number>;
@@ -107,6 +111,7 @@ export default function WorldCanvas(props: {
           phase={props.phase}
           tier={tier}
           lightweight={props.majorCaveat}
+          telemetry={props.telemetry}
           onIntroComplete={props.onIntroComplete}
           onEnterPortal={props.onEnterPortal}
           onPortalComplete={props.onPortalComplete}
