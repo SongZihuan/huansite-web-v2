@@ -25,7 +25,7 @@ function OfficeStaticCover(props: {
     <div className="office-static-cover">
       <div className="office-static-grid" aria-hidden="true" />
       <div className="office-static-inner">
-        <p className="office-static-kicker">{text.coverKicker}</p>
+        <p className="kicker">{text.coverKicker}</p>
         <div className="office-static-stations">
           {props.businesses.map((business, idx) => {
             const active = idx === props.selectedIndex;
@@ -33,13 +33,13 @@ function OfficeStaticCover(props: {
               <button
                 key={business.id}
                 type="button"
-                className={`office-static-card office-static-card--${business.accent}`}
+                className={`office-static-card accent--${business.accent}`}
                 aria-pressed={active}
                 onClick={() => props.onSelect(idx)}
               >
                 <span className="office-static-card-top">
                   <span className="office-static-index">
-                    {`${text.coverStationPrefix}${idx + 1}`}
+                    {`${text.coverStationPrefix}${String(idx + 1).padStart(2, '0')}`}
                   </span>
                   <span className="office-static-role">
                     {active ? text.coverActiveBadge : business.role}

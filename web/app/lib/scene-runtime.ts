@@ -1,6 +1,6 @@
 /**
- * 依赖输入：浏览器运行环境（WebGL 能力、性能告警、prefers-reduced-motion、滚动距离）。
- * 目标输出：3D 降级判断、软件渲染探测、低档设备判断与滚动进度归一化纯函数。
+ * 依赖输入：浏览器运行环境（WebGL 能力、性能告警、prefers-reduced-motion、设备参数）。
+ * 目标输出：3D 降级判断、软件渲染探测、低档设备判断纯函数。
  * 任务边界：封装无状态环境判断与数值计算，不持有 React 组件树或 Three.js 实例。
  */
 
@@ -8,23 +8,6 @@ export type WebGLCapability = {
   readonly supported: boolean;
   readonly majorCaveat: boolean;
 };
-
-export function clamp01(value: number): number {
-  if (!Number.isFinite(value)) return 0;
-  if (value <= 0) return 0;
-  if (value >= 1) return 1;
-  return value;
-}
-
-export function heroCollapseProgress(
-  scrollY: number,
-  runwayHeight: number,
-  headerHeight: number,
-): number {
-  const travel = runwayHeight - headerHeight;
-  if (travel <= 0) return 1;
-  return clamp01(scrollY / travel);
-}
 
 export function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false;

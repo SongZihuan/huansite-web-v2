@@ -4,7 +4,6 @@ import {
   CAVEAT_SETTLE_FRAMES,
   createPerformanceTracker,
   initialCanvasTier,
-  initialPerformanceTier,
   medianFrameMs,
   type PerformanceTier,
   resetPerformanceTracker,
@@ -30,11 +29,6 @@ function feedFrames(
 }
 
 describe('3D 自适应性能降级', () => {
-  test('存在软件渲染性能告警时初始降为 reduced，否则为 full', () => {
-    assert.equal(initialPerformanceTier(true), 'reduced');
-    assert.equal(initialPerformanceTier(false), 'full');
-  });
-
   test('中位数过滤单帧毛刺，不被偶发卡顿拉高', () => {
     const samples = [16, 17, 16, 16, 240, 17, 16, 16, 17, 16];
     assert.equal(medianFrameMs(samples), 16);

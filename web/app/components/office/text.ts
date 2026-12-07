@@ -6,6 +6,6 @@ export const text = {
   visitLink: '访问站点',
   resetOverview: '返回全景',
   coverKicker: '双工位工作室',
-  coverStationPrefix: '工位 0',
+  coverStationPrefix: '工位 ',
   coverActiveBadge: '当前聚焦',
 } as const;

@@ -28,14 +28,14 @@ export function OfficeSpotlight(props: {
 
   return (
     <section
-      className="office-spotlight"
+      className={`office-spotlight accent--${current.accent}`}
       aria-label={text.switcherLabel}
       onKeyDown={handleKeyDown}
     >
       <div className="office-switcher">
         <button
           type="button"
-          className="toy-icon-btn"
+          className="icon-btn"
           aria-label={text.prevBusiness}
           onClick={() => props.onStep(-1)}
         >
@@ -43,11 +43,7 @@ export function OfficeSpotlight(props: {
         </button>
 
         <div className="office-current-head" aria-live="polite">
-          <span
-            className={`office-role-pill office-role-pill--${current.accent}`}
-          >
-            {current.role}
-          </span>
+          <span className="office-role">{current.role}</span>
           <h2>{current.name}</h2>
           <p className="office-tagline">{current.tagline}</p>
           <div className="office-dots">
@@ -67,7 +63,7 @@ export function OfficeSpotlight(props: {
 
         <button
           type="button"
-          className="toy-icon-btn"
+          className="icon-btn"
           aria-label={text.nextBusiness}
           onClick={() => props.onStep(1)}
         >
@@ -78,7 +74,7 @@ export function OfficeSpotlight(props: {
       <div className="office-detail-body">
         <p className="office-detail-copy">{current.description}</p>
         <a
-          className="toy-cta-link"
+          className="cta-link"
           href={current.url}
           target="_blank"
           rel="noopener noreferrer"

@@ -31,7 +31,7 @@ export default function Office() {
 
   return (
     <SiteChrome currentPath="/office">
-      <div className="office-header">
+      <div className="page-head">
         <h1>{text.officeTitle}</h1>
         <p>{text.officeSummary}</p>
       </div>

@@ -14,7 +14,7 @@ export default function Root() {
           name="viewport"
           content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
         />
-        <meta name="color-scheme" content="light" />
+        <meta name="color-scheme" content="dark" />
         <Meta />
         <Links />
       </head>

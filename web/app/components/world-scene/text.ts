@@ -4,10 +4,13 @@ export const text = {
   introKicker: '代码空间 01',
   introSkip: '跳过开场',
   introHint: '点击画面或按任意键跳过',
+  introHintTouch: '轻点画面跳过',
   introEnterLite: '进入工位',
   introHintLite: '点击画面或按任意键进入',
+  introHintLiteTouch: '轻点画面进入',
   studioStatus: '工位就绪',
   studioHint: '点击显示器屏幕，或按 Enter / 空格键穿屏进入',
+  studioHintTouch: '轻点显示器屏幕，或点「进入世界」穿屏进入',
   studioAction: '进入世界',
   portalStatus: '正在接入代码原野',
   worldControlsDesktop: 'WASD 或方向键移动   Shift 加速   Enter 进入地标',
@@ -26,6 +29,7 @@ export const text = {
       summary: '在访达窗口里浏览子桓的开源仓库与实验作品',
       action: '进入项目',
       hint: '按 Enter 或点击进入',
+      hintTouch: '轻点按钮进入',
     },
     writing: {
       title: '写作',
@@ -33,6 +37,7 @@ export const text = {
       summary: '阅读关于个人数字锚点与构建思考的长文',
       action: '阅读长文',
       hint: '按 Enter 或点击进入',
+      hintTouch: '轻点按钮进入',
     },
     chat: {
       title: '对话',
@@ -40,6 +45,7 @@ export const text = {
       summary: '和子桓的数字分身直接交流项目与想法',
       action: '开始对话',
       hint: '按 Enter 或点击进入',
+      hintTouch: '轻点按钮进入',
     },
   },
 } as const;

@@ -4,6 +4,7 @@
  * 任务边界：纯本地 CanvasTexture 生成与更新，不发起任何外部网络请求。
  */
 import * as THREE from 'three';
+import { text } from './text.ts';
 
 type CodeLine = {
   readonly tokens: readonly { readonly text: string; readonly color: string }[];
@@ -22,7 +23,7 @@ const CODE_LINES: readonly CodeLine[] = [
   {
     tokens: [
       { text: '// ', color: '#64748b' },
-      { text: '深夜工位 01  实时构建个人代码空间', color: '#64748b' },
+      { text: text.codeComment, color: '#64748b' },
     ],
   },
   {
@@ -252,9 +253,10 @@ function drawScrollingCode(
 }
 
 function statusPromptLabel(ready: boolean, portalProgress: number): string {
-  if (portalProgress > 0) return '>>> 正在接入代码世界 <<<';
-  if (ready) return '[ 点击屏幕或按 ENTER 进入代码世界 ]';
-  return 'BOOTING STUDIO KERNEL...';
+  if (portalProgress > 0) return text.screenPortal;
+  if (!ready) return text.screenBooting;
+  const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  return touch ? text.screenReadyTouch : text.screenReady;
 }
 
 function drawPortalWarp(

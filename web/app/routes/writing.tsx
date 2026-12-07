@@ -9,7 +9,7 @@ export function meta({ params }: { params: { slug?: string } }) {
   const post = findPost(params.slug);
   if (!post) {
     return pageMeta({
-      title: `${text.notFoundTitle} - 子桓`,
+      title: `${text.notFoundTitle} - ${config.site.name}`,
       description: text.notFoundSummary,
       path: '/404',
       index: false,
@@ -27,9 +27,14 @@ export default function Writing({ params }: { params: { slug?: string } }) {
   if (!post) {
     return (
       <SiteChrome currentPath="/writing" variant="narrow">
-        <section className="toy-panel">
-          <h1>{text.notFoundTitle}</h1>
+        <section className="not-found" aria-labelledby="not-found-title">
+          <div className="not-found-grid" aria-hidden="true" />
+          <p className="kicker">{text.notFoundCode}</p>
+          <h1 id="not-found-title">{text.notFoundTitle}</h1>
           <p>{text.notFoundSummary}</p>
+          <a className="cta-link" href="/">
+            {text.notFoundHome}
+          </a>
         </section>
       </SiteChrome>
     );

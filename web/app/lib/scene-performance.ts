@@ -21,10 +21,6 @@ export const SLOW_WINDOWS_REQUIRED = 2;
 export const CAVEAT_SETTLE_FRAMES = 3;
 export const SOFTWARE_DPR = 0.75;
 
-export function initialPerformanceTier(majorCaveat: boolean): PerformanceTier {
-  return majorCaveat ? 'reduced' : 'full';
-}
-
 // 软件渲染直接按需单帧起步，低档硬件设备从 reduced 起步，避免首屏多帧空转。
 export function initialCanvasTier(
   majorCaveat: boolean,
