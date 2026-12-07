@@ -17,7 +17,8 @@ import type { Contributions } from '#/lib/github-data.ts';
 import type { OfficeLightingSpec } from '#/lib/story-time.ts';
 import { text } from './text.ts';
 
-const FONT_SANS = '"PingFang SC", "Noto Sans SC", system-ui, sans-serif';
+const FONT_SANS =
+  '"PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", "WenQuanYi Micro Hei", "Droid Sans Fallback", sans-serif';
 const FONT_MONO = '"SF Mono", "JetBrains Mono", ui-monospace, monospace';
 
 function makeCanvas(
@@ -185,14 +186,38 @@ export function createSkyBackdropTexture(
   });
 }
 
+const SIGN_BRAND_LEFT = 44;
+const SIGN_BRAND_MAX_WIDTH = 720;
+const SIGN_BRAND_BAND_TOP = 28;
+const SIGN_BRAND_BAND_HEIGHT = 160;
+const SIGN_BRAND_MAX_SIZE = 112;
+const SIGN_BRAND_MIN_SIZE = 48;
+
+/** 招牌主字按可用宽度缩小，避免中文被右侧色块或画布裁切。 */
+function drawSignBrand(ctx: CanvasRenderingContext2D): void {
+  const label = text.officeSignBrand;
+  let size = SIGN_BRAND_MAX_SIZE;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.font = `800 ${size}px ${FONT_SANS}`;
+  while (
+    size > SIGN_BRAND_MIN_SIZE &&
+    ctx.measureText(label).width > SIGN_BRAND_MAX_WIDTH
+  ) {
+    size -= 2;
+    ctx.font = `800 ${size}px ${FONT_SANS}`;
+  }
+  const y = SIGN_BRAND_BAND_TOP + (SIGN_BRAND_BAND_HEIGHT - size) / 2;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(label, SIGN_BRAND_LEFT, y);
+}
+
 /** 办公室悬挂公司标识牌贴图。 */
 export function createCompanySignTexture(): THREE.CanvasTexture {
   return makeCanvas(1024, 280, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `800 116px ${FONT_SANS}`;
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text.officeSignBrand, 44, 118);
+    drawSignBrand(ctx);
+    ctx.textBaseline = 'alphabetic';
 
     ctx.fillStyle = '#ffc233';
     ctx.fillRect(790, 62, 128, 108);

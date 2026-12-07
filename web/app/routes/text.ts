@@ -5,7 +5,7 @@ export const text = {
   letterKicker: '致：我的朋友',
   letterTitle: '委托信',
   letter:
-    '我的朋友：\n\n嘿伙计，我要出去享受几天假期了，这个数字空间先交给你了。\n\n这一切都很简单，不用拘束，随便逛，看到有意思的就点开看看。回来请你喝咖啡。\n\n你的朋友\n宋子桓',
+    '我的朋友：\n\n嘿伙计，我要出去享受几天假期了，这个数字空间先交给你了。\n\n这一切都很简单，不用拘束，随便逛，看到有意思的就点开看看。回来请你喝咖啡。\n\n你的朋友\n小桓',
 
   businessKicker: '数字员工',
   businessVisit: '访问站点',
@@ -14,17 +14,17 @@ export const text = {
   coffeeTitle: '咖啡机',
   coffeePour: '接一杯',
   coffeeLines: [
-    '子桓说回来请你喝咖啡，这台机器先替他记着。',
-    '这一杯记在子桓账上。',
+    '小桓说回来请你喝咖啡，这台机器先替他记着。',
+    '这一杯记在小桓账上。',
     '又一杯，账本快写满了。',
-    '再喝就要等子桓休假回来结账了。',
+    '再喝就要等小桓休假回来结账了。',
   ],
   coffeeCountPrefix: '已记账',
   coffeeCountSuffix: '杯',
 
   easter: {
-    'easter:github-wall': '这面墙记着子桓近一年的每一次提交。',
-    'easter:window-plant': '龟背竹的土有点干，你替子桓浇了点水。',
+    'easter:github-wall': '这面墙记着小桓近一年的每一次提交。',
+    'easter:window-plant': '龟背竹的土有点干，你替小桓浇了点水。',
     'easter:whiteboard': '白板最底下写着：保持简洁。',
     'easter:trophy-shelf': '架子最上层留着空位，等下一个作品。',
   },
@@ -34,15 +34,15 @@ export const text = {
   staticOffice: '办公室',
   staticOfficeSummary: '每项业务一位数字员工。',
   staticChat: '前台的数字分身',
-  staticChatSummary: '问问子桓、业务和开源项目。',
+  staticChatSummary: '问问小桓、业务和开源项目。',
   staticProjects: '项目电脑',
-  staticProjectsSummary: '子桓的开源项目。',
+  staticProjectsSummary: '小桓的开源项目。',
 
-  chatHeading: '问问子桓的数字分身',
-  chatPlaceholder: '问点关于子桓的事',
+  chatHeading: '问问小桓的数字分身',
+  chatPlaceholder: '问点关于小桓的事',
   chatSuggestions: [
-    '介绍一下子桓',
-    '子桓在做哪些业务？',
+    '介绍一下小桓',
+    '小桓在做哪些业务？',
     '有哪些开源项目？',
     '投资路径模拟器能做什么？',
   ],

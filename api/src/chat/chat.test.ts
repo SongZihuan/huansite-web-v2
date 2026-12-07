@@ -54,7 +54,7 @@ async function post(
   );
 }
 
-const hello = { messages: [{ role: 'user', content: '介绍一下子桓' }] };
+const hello = { messages: [{ role: 'user', content: '介绍一下小桓' }] };
 
 describe('POST /api/chat', () => {
   test('没有 DEEPSEEK_API_KEY 时状态码是 503，error 是 unavailable', async () => {

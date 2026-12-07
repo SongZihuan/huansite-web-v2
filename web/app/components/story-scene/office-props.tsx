@@ -227,7 +227,7 @@ export function OfficeShell(props: {
         </group>
       ))}
 
-      {/* 公司悬挂标识牌 SONG-ZH */}
+      {/* 公司悬挂标识牌 代码小桓 */}
       <group position={[2.8, 3.35, -5.22]}>
         <mesh castShadow>
           <boxGeometry args={[3.5, 1.02, 0.07]} />
