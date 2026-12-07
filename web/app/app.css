@@ -2567,9 +2567,19 @@ textarea:focus-visible,
     padding: var(--space-4) var(--space-3) var(--space-3);
   }
 
-  .story-hud {
-    top: auto;
-    bottom: 4.6rem;
+  /* 窄屏底部只留机位条与提示两行；计数和开关留在右上角，不与底部控件抢位置。 */
+  .story-preset-bar {
+    left: var(--gutter);
+    right: var(--gutter);
+    transform: none;
+    display: flex;
+  }
+
+  .story-preset-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.38rem 0.4rem;
+    white-space: nowrap;
   }
 }
 

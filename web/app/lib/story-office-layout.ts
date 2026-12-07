@@ -1,10 +1,16 @@
 /**
  * 依赖输入：业务清单（#businesses）、玩家位置、移动输入或目标点、视口纵横比。
  * 目标输出：办公室工位槽位布局、AABB 碰撞体与碰撞修正、可发现物清单、近距交互判定、
- *   固定机位/推近机位计算以及步行动力学纯函数。
+ *   按纵横比自适应的固定机位、跟随机位与推近机位，以及步行动力学纯函数。
  * 任务边界：纯几何与状态逻辑，不依赖 React、DOM 或 Three.js。
  */
 import type { Business, BusinessDesk } from './businesses.ts';
+import {
+  blendPose,
+  type FrameInsets,
+  type FrameTarget,
+  fitPoseToTargets,
+} from './office-framing.ts';
 
 export type StoryStage = 'desk' | 'office' | 'chat' | 'projects';
 export type StoryControlMode = 'free' | 'fixed';
@@ -477,26 +483,156 @@ export function stepOfficeWalker(
   return { arrived };
 }
 
-/** 固定镜头模式下的三组预设机位。 */
+type PresetFraming = {
+  /** 宽屏（横屏桌面）机位。 */
+  readonly wide: CameraPose;
+  /** 竖屏手机机位：换一个更纵深的方向，让横向排开的目标在窄画面里前后排开。 */
+  readonly tall: CameraPose;
+};
+
+/** 固定镜头模式下三组预设机位的宽屏与竖屏两端。 */
 export const OFFICE_CAMERA_PRESETS: Readonly<
-  Record<CameraPresetId, CameraPose>
+  Record<CameraPresetId, PresetFraming>
 > = {
   overview: {
-    position: [-0.85, 3.25, 6.25],
-    lookAt: [0.1, 1.05, -1.25],
-    fov: 43,
+    wide: {
+      position: [-0.85, 3.25, 6.25],
+      lookAt: [0.1, 1.05, -1.25],
+      fov: 43,
+    },
+    // 从右前方咖啡角上空斜看回工位区，前台在近处，两个工位在远处。
+    tall: {
+      position: [7.8, 4.4, 1.0],
+      lookAt: [2.95, 1.45, -0.86],
+      fov: 68,
+    },
   },
   desks: {
-    position: [1.35, 2.35, 3.85],
-    lookAt: [-3.2, 0.95, 0.05],
-    fov: 41,
+    wide: {
+      position: [1.35, 2.35, 3.85],
+      lookAt: [-3.2, 0.95, 0.05],
+      fov: 41,
+    },
+    tall: {
+      position: [2.6, 3.5, 3.1],
+      lookAt: [-1.85, 0.95, -0.3],
+      fov: 46,
+    },
   },
   reception: {
-    position: [0.35, 2.4, 4.45],
-    lookAt: [4.55, 1.08, -0.25],
-    fov: 45,
+    // 机位后拉、注视点抬高左移：前台、电脑、咖啡机与悬挂招牌都落在页头下方。
+    wide: {
+      position: [0.6, 2.5, 5.3],
+      lookAt: [3.95, 1.55, -0.9],
+      fov: 50,
+    },
+    tall: {
+      position: [3.4, 3.2, 4.5],
+      lookAt: [3.1, 1.65, -1.29],
+      fov: 58,
+    },
   },
 };
+
+/** 纵横比不高于此值时完全使用竖屏机位。 */
+export const FRAMING_TALL_ASPECT = 0.62;
+/** 纵横比不低于此值时完全使用宽屏机位。 */
+export const FRAMING_WIDE_ASPECT = 1.2;
+
+/** 宽屏与竖屏下被页头、底部控件遮住的画面比例。 */
+const WIDE_INSETS: FrameInsets = { top: 0.08, bottom: 0.13, side: 0.02 };
+const TALL_INSETS: FrameInsets = { top: 0.09, bottom: 0.2, side: 0.03 };
+const FIT_LIMITS = { maxFov: 80, maxDolly: 1.3 } as const;
+
+/** 按纵横比在宽屏与竖屏之间取画面可用区域。 */
+export function frameInsetsFor(aspect: number): FrameInsets {
+  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1.6;
+  const span = FRAMING_WIDE_ASPECT - FRAMING_TALL_ASPECT;
+  const t = Math.max(0, Math.min(1, (FRAMING_WIDE_ASPECT - safeAspect) / span));
+  return {
+    top: WIDE_INSETS.top + (TALL_INSETS.top - WIDE_INSETS.top) * t,
+    bottom: WIDE_INSETS.bottom + (TALL_INSETS.bottom - WIDE_INSETS.bottom) * t,
+    side: WIDE_INSETS.side + (TALL_INSETS.side - WIDE_INSETS.side) * t,
+  };
+}
+
+/** 工位上需要完整入画的部分：屏幕、人偶头部与身体、桌子两端。 */
+export function deskFrameTargets(slot: OfficeDeskSlot): FrameTarget[] {
+  const ux = Math.sin(slot.rotationY);
+  const uz = Math.cos(slot.rotationY);
+  const lx = Math.cos(slot.rotationY);
+  const lz = -Math.sin(slot.rotationY);
+  return [
+    { center: [slot.x - 0.26 * ux, 1.07, slot.z - 0.26 * uz], radius: 0.42 },
+    { center: [slot.x + 0.6 * ux, 1.3, slot.z + 0.6 * uz], radius: 0.3 },
+    { center: [slot.x + 0.75 * ux, 0.6, slot.z + 0.75 * uz], radius: 0.5 },
+    { center: [slot.x + 0.96 * lx, 0.76, slot.z + 0.96 * lz], radius: 0.12 },
+    { center: [slot.x - 0.96 * lx, 0.76, slot.z - 0.96 * lz], radius: 0.12 },
+  ];
+}
+
+/** 前台数字分身（头与躯干）与前台电脑。 */
+export const RECEPTION_FRAME_TARGETS: readonly FrameTarget[] = [
+  { center: [CEO_POS.x, 1.75, CEO_POS.z], radius: 0.3 },
+  { center: [CEO_POS.x, 0.95, CEO_POS.z], radius: 0.45 },
+  {
+    center: [COMPUTER_POS.x, COMPUTER_POS.y + 0.39, COMPUTER_POS.z],
+    radius: 0.5,
+  },
+];
+
+/** 前台桌两端。 */
+const FRONT_DESK_FRAME_TARGETS: readonly FrameTarget[] = [
+  { center: [RECEPTION_POS.x - 1.6, 0.9, RECEPTION_POS.z + 0.15], radius: 0.3 },
+  { center: [RECEPTION_POS.x + 1.6, 0.9, RECEPTION_POS.z + 0.15], radius: 0.3 },
+];
+
+function staffedDesks(desks: readonly OfficeDeskSlot[]): OfficeDeskSlot[] {
+  const staffed = desks.filter((d) => d.business !== null);
+  return staffed.length > 0 ? staffed : desks.slice(0, 2);
+}
+
+/** 每个预设机位必须完整入画的目标。 */
+export function presetFrameTargets(
+  preset: CameraPresetId,
+  desks: readonly OfficeDeskSlot[],
+): FrameTarget[] {
+  const deskTargets = staffedDesks(desks).flatMap(deskFrameTargets);
+  if (preset === 'desks') return deskTargets;
+  if (preset === 'reception') return [...RECEPTION_FRAME_TARGETS];
+  return [
+    ...deskTargets,
+    ...RECEPTION_FRAME_TARGETS,
+    ...FRONT_DESK_FRAME_TARGETS,
+  ];
+}
+
+/**
+ * 固定机位：按纵横比在宽屏与竖屏机位之间过渡，再放宽视场角或沿视线拉远，
+ * 保证该机位的目标完整落在页头与底部控件之间。
+ */
+export function computeOfficePresetPose(
+  preset: CameraPresetId,
+  aspect: number,
+  desks: readonly OfficeDeskSlot[],
+): CameraPose {
+  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1.6;
+  const framing = OFFICE_CAMERA_PRESETS[preset];
+  const base = blendPose(
+    framing.wide,
+    framing.tall,
+    safeAspect,
+    FRAMING_TALL_ASPECT,
+    FRAMING_WIDE_ASPECT,
+  );
+  return fitPoseToTargets(
+    base,
+    safeAspect,
+    presetFrameTargets(preset, desks),
+    frameInsetsFor(safeAspect),
+    FIT_LIMITS,
+  );
+}
 
 /** 首页工位主屏直播画面的办公室俯瞰视角。 */
 export const OFFICE_LIVE_FEED_CAMERA: CameraPose = {
@@ -505,13 +641,19 @@ export const OFFICE_LIVE_FEED_CAMERA: CameraPose = {
   fov: 44,
 };
 
-/** stage=chat 时的前台推近机位：宽屏把数字分身偏左留出右侧 2D 对话面板空间，窄屏居中偏上。 */
+/**
+ * 窄屏对话时底部抽屉盖住画面下方约 64%，数字分身要落在页头与抽屉之间。
+ * 这是画面归一化纵坐标（上为 1）里的可见带。
+ */
+export const CHAT_DRAWER_VISIBLE_BAND = { top: 0.8, bottom: 0.39 } as const;
+
+/** stage=chat 时的前台推近机位：宽屏把数字分身偏左留出右侧 2D 对话面板空间，窄屏压低注视点，让分身露在抽屉上方。 */
 export function computeChatCameraPose(aspect: number): CameraPose {
   if (aspect < 0.9) {
     return {
-      position: [CEO_POS.x + 0.05, 1.62, 0.48],
-      lookAt: [CEO_POS.x, 1.24, CEO_POS.z],
-      fov: 46,
+      position: [CEO_POS.x + 0.05, 2.25, 2.2],
+      lookAt: [CEO_POS.x, -0.3, CEO_POS.z],
+      fov: 64,
     };
   }
   return {
@@ -528,20 +670,32 @@ export const PROJECTS_CAMERA_POSE: CameraPose = {
   fov: 35,
 };
 
-/** 自由视角跟随相机，按视口窄度略微拉高与扩宽视野。 */
+/** 跟随相机在竖屏上至少保留的横向半视场角正切，出生点看得到完整的前台。 */
+export const FOLLOW_MIN_HALF_TAN_H = 0.5;
+const FOLLOW_MAX_FOV = 92;
+
+/**
+ * 自由视角跟随相机：画面越窄，机位越高、俯角越大，并放宽视场角保住横向视野。
+ * 竖屏时不再往后拉，免得镜头退出地板边缘、画面底部露出空白。
+ */
 export function computeFreeFollowPose(
   walker: OfficeWalkerState,
   aspect: number,
 ): CameraPose {
-  const narrow = aspect < 0.85 ? 1 : 0;
-  const dist = 3.25 + narrow * 0.65;
-  const height = 2.42 + narrow * 0.35;
+  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1.6;
+  const narrow = Math.max(0, Math.min(1, (1.2 - safeAspect) / (1.2 - 0.5)));
+  const dist = 3.25 - narrow * 0.25;
+  const height = 2.42 + narrow * 1.88;
+  const lead = 1.35 + narrow * 0.65;
+  const minTanV = FOLLOW_MIN_HALF_TAN_H / safeAspect;
+  const minFov = (2 * Math.atan(minTanV) * 180) / Math.PI;
+  const fov = Math.min(FOLLOW_MAX_FOV, Math.max(44, minFov));
   const sin = Math.sin(walker.yaw);
   const cos = Math.cos(walker.yaw);
   return {
     position: [walker.x + sin * dist, height, walker.z + cos * dist],
-    lookAt: [walker.x - sin * 1.35, 1.08, walker.z - cos * 1.35],
-    fov: narrow ? 54 : 44,
+    lookAt: [walker.x - sin * lead, 1.08, walker.z - cos * lead],
+    fov,
   };
 }
 

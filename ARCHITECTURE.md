@@ -228,7 +228,7 @@ sitemap。
   粉丝数读取与校验（`social.ts`）、长文与目录（`posts.ts`）、对话请求与消息列表
   纯函数（`chat.ts`）、对话事件流解析（`chat-stream.ts`）、meta、3D 运行时与
   低档设备判断（`scene-runtime.ts`）、性能档位（`scene-performance.ts`）、开场
-  计时与工位机位（`studio-framing.ts`）、办公室布局与交互几何
+  计时与工位机位（`studio-framing.ts`）、办公室机位取景投影（`office-framing.ts`）、办公室布局与交互几何
   （`story-office-layout.ts`）、天色（`story-time.ts`）、地址与场景映射
   （`story-route.ts`）、已发现与操控偏好的解析（`story-progress.ts`）、`apiFetch`。
 - `app/app.css`：全站样式。
