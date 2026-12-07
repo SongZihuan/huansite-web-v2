@@ -180,6 +180,7 @@ function PhaseOverlay(props: {
   phase: WorldPhase;
   nearbyLandmark: LandmarkSpec | null;
   telemetryRef: MutableRefObject<CraftTelemetry>;
+  studioTakesFocus: boolean;
   onEnterPortal: () => void;
   onReturnToStudio: () => void;
   onJoystickChange: (moveX: number, moveZ: number, boost: boolean) => void;
@@ -194,7 +195,12 @@ function PhaseOverlay(props: {
   }
 
   if (props.phase === 'studio') {
-    return <StudioPanel onEnterPortal={props.onEnterPortal} />;
+    return (
+      <StudioPanel
+        takeFocus={props.studioTakesFocus}
+        onEnterPortal={props.onEnterPortal}
+      />
+    );
   }
 
   if (props.phase !== 'world') return null;
@@ -209,18 +215,14 @@ function PhaseOverlay(props: {
   );
 }
 
-function focusLost(): boolean {
-  const active = document.activeElement;
-  return active === null || active === document.body;
-}
-
-function StudioPanel(props: { onEnterPortal: () => void }) {
+function StudioPanel(props: { takeFocus: boolean; onEnterPortal: () => void }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const { takeFocus } = props;
 
-  // 跳过开场的按钮卸载后焦点会落回 body，把它交给「进入世界」。
+  // 焦点原本在「跳过开场」或「回到工位」上，按钮卸载后把焦点交给「进入世界」。
   useEffect(() => {
-    if (focusLost()) buttonRef.current?.focus({ preventScroll: true });
-  }, []);
+    if (takeFocus) buttonRef.current?.focus({ preventScroll: true });
+  }, [takeFocus]);
 
   return (
     <div className="world-studio-panel">
@@ -410,9 +412,19 @@ export function WorldExperience() {
     syncCombinedInput();
   }, [syncCombinedInput]);
 
+  const skipButtonRef = useRef<HTMLButtonElement>(null);
+  const [studioTakesFocus, setStudioTakesFocus] = useState(false);
+
   const handleSkipIntro = useCallback(() => {
+    const skip = skipButtonRef.current;
+    if (skip && document.activeElement === skip) setStudioTakesFocus(true);
     setPhase((prev) => (prev === 'intro' ? 'studio' : prev));
   }, []);
+
+  // 软件渲染（无 GPU）时开场推镜每帧都很贵，直接停在工位，只画几帧就静止。
+  useEffect(() => {
+    if (majorCaveat) handleSkipIntro();
+  }, [majorCaveat, handleSkipIntro]);
 
   const handleEnterPortal = useCallback(() => {
     setPhase((prev) => (prev === 'studio' ? 'portal' : prev));
@@ -426,6 +438,7 @@ export function WorldExperience() {
     touchInputRef.current = { moveX: 0, moveZ: 0, boost: false };
     inputRef.current = { moveX: 0, moveZ: 0, boost: false };
     setNearbyLandmark(null);
+    setStudioTakesFocus(true);
     setPhase('studio');
   }, []);
 
@@ -509,6 +522,7 @@ export function WorldExperience() {
           <div className="world-intro-actions">
             <button
               type="button"
+              ref={skipButtonRef}
               className="world-btn world-btn--ghost"
               onClick={handleSkipIntro}
             >
@@ -523,6 +537,7 @@ export function WorldExperience() {
         phase={phase}
         nearbyLandmark={nearbyLandmark}
         telemetryRef={telemetryRef}
+        studioTakesFocus={studioTakesFocus}
         onEnterPortal={handleEnterPortal}
         onReturnToStudio={handleReturnToStudio}
         onJoystickChange={handleJoystickChange}

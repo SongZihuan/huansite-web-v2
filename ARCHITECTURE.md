@@ -77,6 +77,8 @@ h2，`subsections` 渲染成 h3，页内目录由分节生成。目录不用
 - 性能：`world-canvas.tsx` 经 `React.lazy` 加载，three 不进首页首包。低档设备
   （少于 4 核、内存不超过 4 GB 或小屏触屏）从 `reduced` 起步：dpr 1、无阴影、
   无环境反射；运行中仍按帧时间降到 `demand`。CanvasTexture 最大 1024 像素。
+- 开场和钻屏按真实时间推进，帧慢时跳帧而不拉长。软件渲染（无 GPU）时跳过开场，
+  直接停在工位，只画几帧就静止。
 - 旧首页的 `sections/`、`hero-scene/` 和 `routes/text.ts` 里的首页文案暂时保留，
   样机定稿后再决定删除或回退。
 
