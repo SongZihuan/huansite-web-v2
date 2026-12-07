@@ -1,0 +1,172 @@
+/**
+ * 依赖输入：当前 stage、工位子阶段、业务工位列表、天色光照、操控模式与性能偏好。
+ * 目标输出：承载整站单页连续 3D 沉浸体验的单例 R3F Canvas（深夜工位直播钻屏 + 鲜活开放式办公室），
+ *   内置自适应降级守卫、软件渲染轻量策略与 WebGL 上下文丢失监听。
+ * 任务边界：仅由 story-experience 通过 React.lazy 按需加载，不直接管理页面路由。
+ */
+import { Environment, Lightformer } from '@react-three/drei';
+import { Canvas, useThree } from '@react-three/fiber';
+import { type MutableRefObject, useEffect, useState } from 'react';
+import { AdaptiveFrameGuard } from '#/components/scene-host/adaptive-guard.tsx';
+import { ContextLossWatcher } from '#/components/scene-host/context-loss-watcher.tsx';
+import type { StudioTelemetry } from '#/components/studio-scene/index.ts';
+import {
+  initialCanvasTier,
+  type PerformanceTier,
+  tierDpr,
+  tierUseSoftShadows,
+} from '#/lib/scene-performance.ts';
+import { isLowEndDevice, readDeviceProfile } from '#/lib/scene-runtime.ts';
+import type {
+  CameraPresetId,
+  OfficeDeskSlot,
+  OfficeInteractablePoint,
+  StoryControlMode,
+  StoryInteractTarget,
+  StoryQualityPreference,
+  StoryStage,
+  WalkInput,
+} from '#/lib/story-office-layout.ts';
+import type { OfficeLightingSpec } from '#/lib/story-time.ts';
+import { type DeskSubPhase, StoryDeskScene } from './story-desk-scene.tsx';
+import { StoryOfficeScene } from './story-office-scene.tsx';
+
+function DemandBridge(props: { tier: PerformanceTier; wakeSignal: number }) {
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    if (props.tier === 'demand' && props.wakeSignal >= 0) invalidate();
+  }, [props.tier, props.wakeSignal, invalidate]);
+  return null;
+}
+
+function resolveInitialTier(
+  quality: StoryQualityPreference,
+  majorCaveat: boolean,
+): PerformanceTier {
+  if (majorCaveat) return 'demand';
+  if (quality === 'low') return 'demand';
+  if (quality === 'high') return 'full';
+  return initialCanvasTier(false, isLowEndDevice(readDeviceProfile()));
+}
+
+export type StoryCanvasProps = {
+  readonly active: boolean;
+  readonly majorCaveat: boolean;
+  readonly quality: StoryQualityPreference;
+  readonly stage: StoryStage;
+  readonly deskSubPhase: DeskSubPhase;
+  readonly desks: readonly OfficeDeskSlot[];
+  readonly lighting: OfficeLightingSpec;
+  readonly telemetry: StudioTelemetry;
+  readonly controlMode: StoryControlMode;
+  readonly cameraPreset: CameraPresetId;
+  readonly focus: StoryInteractTarget | null;
+  readonly isTouch: boolean;
+  readonly wakeSignal: number;
+  readonly walkInputRef: MutableRefObject<WalkInput>;
+  readonly onIntroComplete: () => void;
+  readonly onEnterOffice: () => void;
+  readonly onPortalComplete: () => void;
+  readonly onInteractTrigger: (target: StoryInteractTarget) => void;
+  readonly onNearbyChange: (item: OfficeInteractablePoint | null) => void;
+  readonly onTierChange?: (tier: PerformanceTier) => void;
+  readonly onContextLost: () => void;
+};
+
+export default function StoryCanvas(props: StoryCanvasProps) {
+  const [tier, setTier] = useState<PerformanceTier>(() =>
+    resolveInitialTier(props.quality, props.majorCaveat),
+  );
+
+  useEffect(() => {
+    setTier(resolveInitialTier(props.quality, props.majorCaveat));
+  }, [props.quality, props.majorCaveat]);
+
+  useEffect(() => {
+    props.onTierChange?.(tier);
+  }, [tier, props.onTierChange]);
+
+  const onDemand = tier === 'demand';
+  const frameloop = !props.active ? 'never' : onDemand ? 'demand' : 'always';
+  const enableShadows = tierUseSoftShadows(tier);
+
+  return (
+    <Canvas
+      shadows={enableShadows ? 'percentage' : false}
+      dpr={tierDpr(tier, props.majorCaveat)}
+      frameloop={frameloop}
+      camera={{ position: [0, 1.5, 4.5], fov: 42, near: 0.1, far: 90 }}
+      gl={{
+        antialias: tier === 'full',
+        powerPreference: 'high-performance',
+      }}
+    >
+      {tier === 'full' ? (
+        <Environment resolution={128}>
+          <Lightformer
+            form="rect"
+            intensity={1.5}
+            color="#ffffff"
+            position={[0, 5, 4]}
+            scale={[10, 2.5, 1]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={1.2}
+            color="#ffe5be"
+            position={[5, 3, -2]}
+            scale={[5, 3, 1]}
+          />
+          <Lightformer
+            form="ring"
+            intensity={0.85}
+            color="#7dd3fc"
+            position={[-5, 4, -4]}
+            scale={6}
+          />
+        </Environment>
+      ) : null}
+
+      {props.stage === 'desk' ? (
+        <StoryDeskScene
+          subPhase={props.deskSubPhase}
+          tier={tier}
+          lightweight={props.majorCaveat}
+          isTouch={props.isTouch}
+          telemetry={props.telemetry}
+          desks={props.desks}
+          lighting={props.lighting}
+          onIntroComplete={props.onIntroComplete}
+          onEnterOffice={props.onEnterOffice}
+          onPortalComplete={props.onPortalComplete}
+          onOpenLetter={() => props.onInteractTrigger('letter')}
+        />
+      ) : (
+        <StoryOfficeScene
+          stage={props.stage}
+          desks={props.desks}
+          lighting={props.lighting}
+          contributions={props.telemetry.contributions}
+          tier={tier}
+          lightweight={props.majorCaveat}
+          controlMode={props.controlMode}
+          cameraPreset={props.cameraPreset}
+          focus={props.focus}
+          isTouch={props.isTouch}
+          walkInputRef={props.walkInputRef}
+          onInteractTrigger={props.onInteractTrigger}
+          onNearbyChange={props.onNearbyChange}
+        />
+      )}
+
+      <ContextLossWatcher onLost={props.onContextLost} />
+      <DemandBridge tier={tier} wakeSignal={props.wakeSignal} />
+      <AdaptiveFrameGuard
+        active={props.active}
+        tier={tier}
+        majorCaveat={props.majorCaveat}
+        onTierChange={setTier}
+      />
+    </Canvas>
+  );
+}

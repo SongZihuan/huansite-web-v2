@@ -1,0 +1,561 @@
+/**
+ * 依赖输入：业务清单（#businesses）、玩家位置、移动输入或目标点、视口纵横比。
+ * 目标输出：办公室工位槽位布局、AABB 碰撞体与碰撞修正、可发现物清单、近距交互判定、
+ *   固定机位/推近机位计算以及步行动力学纯函数。
+ * 任务边界：纯几何与状态逻辑，不依赖 React、DOM 或 Three.js。
+ */
+import type { Business, BusinessDesk } from './businesses.ts';
+
+export type StoryStage = 'desk' | 'office' | 'chat' | 'projects';
+export type StoryControlMode = 'free' | 'fixed';
+export type StoryQualityPreference = 'auto' | 'high' | 'low';
+
+export type StaticDiscoverableId =
+  | 'letter'
+  | 'frontdesk'
+  | 'computer'
+  | 'coffee'
+  | 'easter:github-wall'
+  | 'easter:window-plant'
+  | 'easter:whiteboard'
+  | 'easter:trophy-shelf';
+
+export type StoryInteractTarget = StaticDiscoverableId | `business:${string}`;
+
+export type InteractableKind =
+  | 'business'
+  | 'frontdesk'
+  | 'computer'
+  | 'coffee'
+  | 'easter';
+
+export type NearbyInteractable = {
+  readonly id: StoryInteractTarget;
+  readonly label: string;
+  readonly kind: InteractableKind;
+};
+
+export type Vec3Tuple = readonly [number, number, number];
+
+export type CameraPose = {
+  readonly position: Vec3Tuple;
+  readonly lookAt: Vec3Tuple;
+  readonly fov: number;
+};
+
+export type CameraPresetId = 'overview' | 'desks' | 'reception';
+
+export type Aabb2D = {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+};
+
+export type OfficeDeskSlot = {
+  readonly slotIndex: number;
+  readonly x: number;
+  readonly z: number;
+  readonly rotationY: number;
+  readonly color: string;
+  readonly seatX: number;
+  readonly seatZ: number;
+  readonly business: Business | null;
+};
+
+export type OfficeInteractablePoint = {
+  readonly id: StoryInteractTarget;
+  readonly kind: InteractableKind;
+  readonly x: number;
+  readonly z: number;
+  readonly triggerRadius: number;
+  readonly approachX: number;
+  readonly approachZ: number;
+  readonly businessName?: string;
+};
+
+export type WalkInput = {
+  readonly moveX: number;
+  readonly moveZ: number;
+};
+
+export type WalkTarget = {
+  readonly x: number;
+  readonly z: number;
+  readonly onArriveInteract?: StoryInteractTarget;
+};
+
+export type OfficeWalkerState = {
+  x: number;
+  z: number;
+  vx: number;
+  vz: number;
+  yaw: number;
+  speed: number;
+};
+
+/** 办公室静态可发现物清单（不含动态业务工位）。 */
+export const STATIC_DISCOVERABLE_IDS: readonly StaticDiscoverableId[] = [
+  'letter',
+  'frontdesk',
+  'computer',
+  'coffee',
+  'easter:github-wall',
+  'easter:window-plant',
+  'easter:whiteboard',
+  'easter:trophy-shelf',
+] as const;
+
+/** 返回完整可发现物 ID 列表，供 2D 层的「已发现 N/M」计数使用。 */
+export function getDiscoverableIds(
+  businesses: readonly Business[],
+): readonly StoryInteractTarget[] {
+  const businessIds = businesses.map(
+    (b) => `business:${b.id}` as StoryInteractTarget,
+  );
+  return ['letter', ...businessIds, ...STATIC_DISCOVERABLE_IDS.slice(1)];
+}
+
+/** 室内可走区域边界（留出墙体厚度）。 */
+export const OFFICE_WALK_BOUNDS: Aabb2D = {
+  minX: -7.5,
+  maxX: 7.4,
+  minZ: -4.4,
+  maxZ: 5.2,
+};
+
+export const PLAYER_RADIUS = 0.48;
+export const OFFICE_SPAWN_X = 0.55;
+export const OFFICE_SPAWN_Z = 4.05;
+
+export const RECEPTION_POS = { x: 3.2, z: -1.7 } as const;
+export const CEO_POS = { x: 2.55, z: -2.55 } as const;
+export const COMPUTER_POS = { x: 4.15, y: 1.02, z: -1.62 } as const;
+export const COFFEE_POS = { x: 6.45, z: 1.75 } as const;
+export const GITHUB_WALL_POS = { x: -8.35, z: 0.25 } as const;
+export const WINDOW_PLANT_POS = { x: -6.85, z: -4.1 } as const;
+export const WHITEBOARD_POS = { x: -7.45, z: 3.4 } as const;
+export const TROPHY_SHELF_POS = { x: 7.75, z: -2.3 } as const;
+export const MEETING_TABLE_POS = { x: 0.25, z: -3.35 } as const;
+
+const SEAT_OFFSET = 0.6;
+const MIN_VISIBLE_SLOTS = 4;
+const MAX_VISIBLE_SLOTS = 6;
+
+export const DEFAULT_DESK_SLOTS: readonly BusinessDesk[] = [
+  { x: -4.4, z: -1.6, rotationY: 1.32, color: '#12b5a6' },
+  { x: -1.8, z: -0.4, rotationY: 1.28, color: '#7a5cff' },
+  { x: -4.5, z: 1.7, rotationY: 1.36, color: '#2f6bff' },
+  { x: -1.8, z: 2.3, rotationY: 1.24, color: '#f59e0b' },
+  { x: -6.5, z: -1.6, rotationY: 1.32, color: '#ff6b5a' },
+  { x: -6.5, z: 1.7, rotationY: 1.36, color: '#10b981' },
+];
+
+function validDesk(
+  desk: BusinessDesk | undefined,
+  fallback: BusinessDesk,
+): BusinessDesk {
+  if (!desk) return fallback;
+  const ok =
+    Number.isFinite(desk.x) &&
+    Number.isFinite(desk.z) &&
+    Number.isFinite(desk.rotationY) &&
+    desk.color.length > 0;
+  return ok ? desk : fallback;
+}
+
+/** 按业务列表生成 4–6 个工位槽位，缺省 desk 字段时回退到默认槽位，无业务的槽位保留为空。 */
+export function resolveOfficeDesks(
+  businesses: readonly Business[],
+): readonly OfficeDeskSlot[] {
+  const slotCount = Math.max(
+    MIN_VISIBLE_SLOTS,
+    Math.min(MAX_VISIBLE_SLOTS, businesses.length),
+  );
+  const slots: OfficeDeskSlot[] = [];
+  for (let i = 0; i < slotCount; i++) {
+    const fallback = DEFAULT_DESK_SLOTS[i] ?? DEFAULT_DESK_SLOTS[0];
+    if (!fallback) continue;
+    const biz = businesses[i] ?? null;
+    const cfg = validDesk(biz?.desk, fallback);
+    const ux = Math.sin(cfg.rotationY);
+    const uz = Math.cos(cfg.rotationY);
+    slots.push({
+      slotIndex: i,
+      x: cfg.x,
+      z: cfg.z,
+      rotationY: cfg.rotationY,
+      color: cfg.color,
+      seatX: cfg.x + ux * SEAT_OFFSET,
+      seatZ: cfg.z + uz * SEAT_OFFSET,
+      business: biz,
+    });
+  }
+  return slots;
+}
+
+function deskObstacle(slot: OfficeDeskSlot): Aabb2D {
+  const cos = Math.abs(Math.cos(slot.rotationY));
+  const sin = Math.abs(Math.sin(slot.rotationY));
+  const halfW = 0.96 * cos + 0.56 * sin;
+  const halfD = 0.96 * sin + 0.56 * cos;
+  const cx = (slot.x + slot.seatX) * 0.5;
+  const cz = (slot.z + slot.seatZ) * 0.5;
+  return {
+    minX: cx - halfW - 0.12,
+    maxX: cx + halfW + 0.12,
+    minZ: cz - halfD - 0.12,
+    maxZ: cz + halfD + 0.12,
+  };
+}
+
+const STATIC_OBSTACLES: readonly Aabb2D[] = [
+  // 前台与数字分身站立区
+  { minX: 1.45, maxX: 4.95, minZ: -3.05, maxZ: -1.1 },
+  // 居中圆桌
+  { minX: -0.7, maxX: 1.2, minZ: -4.25, maxZ: -2.45 },
+  // 右侧咖啡吧台
+  { minX: 5.85, maxX: 7.4, minZ: 0.45, maxZ: 3.05 },
+  // 右后方书架/展示架
+  { minX: 7.1, maxX: 8.4, minZ: -3.5, maxZ: -1.1 },
+  // 窗边绿植角
+  { minX: -7.6, maxX: -6.1, minZ: -4.85, maxZ: -3.35 },
+  // 左后玻璃白板
+  { minX: -8.1, maxX: -6.9, minZ: 2.35, maxZ: 4.45 },
+];
+
+export function buildOfficeObstacles(
+  desks: readonly OfficeDeskSlot[],
+): readonly Aabb2D[] {
+  return [...desks.map(deskObstacle), ...STATIC_OBSTACLES];
+}
+
+function pushOutOfBox(
+  x: number,
+  z: number,
+  radius: number,
+  box: Aabb2D,
+): readonly [number, number] {
+  const closestX = Math.max(box.minX, Math.min(x, box.maxX));
+  const closestZ = Math.max(box.minZ, Math.min(z, box.maxZ));
+  const dx = x - closestX;
+  const dz = z - closestZ;
+  const distSq = dx * dx + dz * dz;
+  if (distSq >= radius * radius) return [x, z];
+
+  if (distSq > 1e-6) {
+    const dist = Math.sqrt(distSq);
+    const push = radius - dist;
+    return [x + (dx / dist) * push, z + (dz / dist) * push];
+  }
+  // 圆心在包围盒内部时，沿最近边推出。
+  const toLeft = Math.abs(x - box.minX);
+  const toRight = Math.abs(box.maxX - x);
+  const toTop = Math.abs(z - box.minZ);
+  const toBottom = Math.abs(box.maxZ - z);
+  const minPen = Math.min(toLeft, toRight, toTop, toBottom);
+  if (minPen === toLeft) return [box.minX - radius, z];
+  if (minPen === toRight) return [box.maxX + radius, z];
+  if (minPen === toTop) return [x, box.minZ - radius];
+  return [x, box.maxZ + radius];
+}
+
+/** 对圆形访客做多轮 AABB 碰撞与房间边界约束，保证不穿墙也不穿家具。 */
+export function resolveOfficeCollision(
+  x: number,
+  z: number,
+  radius: number,
+  obstacles: readonly Aabb2D[],
+  bounds: Aabb2D = OFFICE_WALK_BOUNDS,
+): { readonly x: number; readonly z: number } {
+  let rx = x;
+  let rz = z;
+  for (let pass = 0; pass < 2; pass++) {
+    for (const box of obstacles) {
+      [rx, rz] = pushOutOfBox(rx, rz, radius, box);
+    }
+    rx = Math.max(bounds.minX + radius, Math.min(bounds.maxX - radius, rx));
+    rz = Math.max(bounds.minZ + radius, Math.min(bounds.maxZ - radius, rz));
+  }
+  return { x: rx, z: rz };
+}
+
+export function buildOfficeInteractables(
+  desks: readonly OfficeDeskSlot[],
+): readonly OfficeInteractablePoint[] {
+  const items: OfficeInteractablePoint[] = [];
+  for (const slot of desks) {
+    if (!slot.business) continue;
+    const ux = Math.sin(slot.rotationY);
+    const uz = Math.cos(slot.rotationY);
+    items.push({
+      id: `business:${slot.business.id}`,
+      kind: 'business',
+      x: slot.seatX,
+      z: slot.seatZ,
+      triggerRadius: 2.25,
+      approachX: slot.seatX + ux * 1.15,
+      approachZ: slot.seatZ + uz * 1.15,
+      businessName: slot.business.name,
+    });
+  }
+  items.push(
+    {
+      id: 'frontdesk',
+      kind: 'frontdesk',
+      x: RECEPTION_POS.x - 0.6,
+      z: RECEPTION_POS.z + 0.55,
+      triggerRadius: 2.2,
+      approachX: 2.55,
+      approachZ: 0.1,
+    },
+    {
+      id: 'computer',
+      kind: 'computer',
+      x: COMPUTER_POS.x,
+      z: COMPUTER_POS.z + 0.55,
+      triggerRadius: 1.9,
+      approachX: 4.1,
+      approachZ: 0.05,
+    },
+    {
+      id: 'coffee',
+      kind: 'coffee',
+      x: COFFEE_POS.x - 0.5,
+      z: COFFEE_POS.z,
+      triggerRadius: 2.1,
+      approachX: 4.95,
+      approachZ: 1.75,
+    },
+    {
+      id: 'easter:github-wall',
+      kind: 'easter',
+      x: GITHUB_WALL_POS.x + 1.0,
+      z: GITHUB_WALL_POS.z,
+      triggerRadius: 2.25,
+      approachX: -6.35,
+      approachZ: 0.25,
+    },
+    {
+      id: 'easter:window-plant',
+      kind: 'easter',
+      x: WINDOW_PLANT_POS.x + 0.5,
+      z: WINDOW_PLANT_POS.z + 0.65,
+      triggerRadius: 2.05,
+      approachX: -5.65,
+      approachZ: -2.95,
+    },
+    {
+      id: 'easter:whiteboard',
+      kind: 'easter',
+      x: WHITEBOARD_POS.x + 0.7,
+      z: WHITEBOARD_POS.z,
+      triggerRadius: 2.15,
+      approachX: -6.1,
+      approachZ: 3.4,
+    },
+    {
+      id: 'easter:trophy-shelf',
+      kind: 'easter',
+      x: TROPHY_SHELF_POS.x - 0.8,
+      z: TROPHY_SHELF_POS.z,
+      triggerRadius: 2.1,
+      approachX: 6.15,
+      approachZ: -2.3,
+    },
+  );
+  return items;
+}
+
+export function findNearestInteractable(
+  x: number,
+  z: number,
+  interactables: readonly OfficeInteractablePoint[],
+): OfficeInteractablePoint | null {
+  let best: OfficeInteractablePoint | null = null;
+  let bestDistSq = Number.POSITIVE_INFINITY;
+  for (const item of interactables) {
+    const dx = x - item.x;
+    const dz = z - item.z;
+    const distSq = dx * dx + dz * dz;
+    if (
+      distSq <= item.triggerRadius * item.triggerRadius &&
+      distSq < bestDistSq
+    ) {
+      best = item;
+      bestDistSq = distSq;
+    }
+  }
+  return best;
+}
+
+export function createInitialWalker(): OfficeWalkerState {
+  return {
+    x: OFFICE_SPAWN_X,
+    z: OFFICE_SPAWN_Z,
+    vx: 0,
+    vz: 0,
+    yaw: 0,
+    speed: 0,
+  };
+}
+
+const WALK_MAX_SPEED = 4.6;
+const WALK_ACCEL = 22;
+const WALK_DRAG = 8.5;
+const AUTO_WALK_ARRIVE = 0.28;
+
+function computeDesiredMove(
+  state: OfficeWalkerState,
+  input: WalkInput,
+  walkTarget: WalkTarget | null,
+): { mx: number; mz: number; arrived: boolean } {
+  const len = Math.hypot(input.moveX, input.moveZ);
+  if (len > 0.05) {
+    const scale = len > 1 ? 1 / len : 1;
+    const cos = Math.cos(state.yaw);
+    const sin = Math.sin(state.yaw);
+    const localX = input.moveX * scale;
+    const localZ = input.moveZ * scale;
+    return {
+      mx: localX * cos + localZ * sin,
+      mz: -localX * sin + localZ * cos,
+      arrived: false,
+    };
+  }
+  if (!walkTarget) return { mx: 0, mz: 0, arrived: false };
+  const dx = walkTarget.x - state.x;
+  const dz = walkTarget.z - state.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist <= AUTO_WALK_ARRIVE) return { mx: 0, mz: 0, arrived: true };
+  const factor = Math.min(1, dist / 0.9);
+  return {
+    mx: (dx / dist) * factor,
+    mz: (dz / dist) * factor,
+    arrived: false,
+  };
+}
+
+/** 单步更新办公室访客步行状态，返回是否已抵达自动寻路目标。 */
+export function stepOfficeWalker(
+  state: OfficeWalkerState,
+  input: WalkInput,
+  walkTarget: WalkTarget | null,
+  deltaSeconds: number,
+  obstacles: readonly Aabb2D[],
+): { readonly arrived: boolean } {
+  const dt = Math.min(Math.max(deltaSeconds, 0), 0.05);
+  if (dt <= 0) return { arrived: false };
+
+  const { mx, mz, arrived } = computeDesiredMove(state, input, walkTarget);
+  state.vx += mx * WALK_ACCEL * dt;
+  state.vz += mz * WALK_ACCEL * dt;
+
+  const damp = Math.exp(-WALK_DRAG * dt);
+  state.vx *= damp;
+  state.vz *= damp;
+
+  const speed = Math.hypot(state.vx, state.vz);
+  if (speed > WALK_MAX_SPEED) {
+    const ratio = WALK_MAX_SPEED / speed;
+    state.vx *= ratio;
+    state.vz *= ratio;
+  } else if (speed < 0.015 && mx === 0 && mz === 0) {
+    state.vx = 0;
+    state.vz = 0;
+  }
+
+  const next = resolveOfficeCollision(
+    state.x + state.vx * dt,
+    state.z + state.vz * dt,
+    PLAYER_RADIUS,
+    obstacles,
+  );
+  state.x = next.x;
+  state.z = next.z;
+  state.speed = Math.hypot(state.vx, state.vz);
+  return { arrived };
+}
+
+/** 固定镜头模式下的三组预设机位。 */
+export const OFFICE_CAMERA_PRESETS: Readonly<
+  Record<CameraPresetId, CameraPose>
+> = {
+  overview: {
+    position: [-0.85, 3.25, 6.25],
+    lookAt: [0.1, 1.05, -1.25],
+    fov: 43,
+  },
+  desks: {
+    position: [1.35, 2.35, 3.85],
+    lookAt: [-3.2, 0.95, 0.05],
+    fov: 41,
+  },
+  reception: {
+    position: [0.35, 2.4, 4.45],
+    lookAt: [4.55, 1.08, -0.25],
+    fov: 45,
+  },
+};
+
+/** 首页工位主屏直播画面的办公室俯瞰视角。 */
+export const OFFICE_LIVE_FEED_CAMERA: CameraPose = {
+  position: [-1.1, 3.15, 5.95],
+  lookAt: [0.2, 1.05, -1.35],
+  fov: 44,
+};
+
+/** stage=chat 时的前台推近机位：宽屏把数字分身偏左留出右侧 2D 对话面板空间，窄屏居中偏上。 */
+export function computeChatCameraPose(aspect: number): CameraPose {
+  if (aspect < 0.9) {
+    return {
+      position: [CEO_POS.x + 0.05, 1.62, 0.48],
+      lookAt: [CEO_POS.x, 1.24, CEO_POS.z],
+      fov: 46,
+    };
+  }
+  return {
+    position: [CEO_POS.x + 0.65, 1.56, 0.15],
+    lookAt: [CEO_POS.x + 0.88, 1.32, CEO_POS.z],
+    fov: 38,
+  };
+}
+
+/** stage=projects 时的前台旁电脑推近机位。 */
+export const PROJECTS_CAMERA_POSE: CameraPose = {
+  position: [3.95, 1.42, -0.52],
+  lookAt: [COMPUTER_POS.x, COMPUTER_POS.y + 0.36, COMPUTER_POS.z],
+  fov: 35,
+};
+
+/** 自由视角跟随相机，按视口窄度略微拉高与扩宽视野。 */
+export function computeFreeFollowPose(
+  walker: OfficeWalkerState,
+  aspect: number,
+): CameraPose {
+  const narrow = aspect < 0.85 ? 1 : 0;
+  const dist = 3.25 + narrow * 0.65;
+  const height = 2.42 + narrow * 0.35;
+  const sin = Math.sin(walker.yaw);
+  const cos = Math.cos(walker.yaw);
+  return {
+    position: [walker.x + sin * dist, height, walker.z + cos * dist],
+    lookAt: [walker.x - sin * 1.35, 1.08, walker.z - cos * 1.35],
+    fov: narrow ? 54 : 44,
+  };
+}
+
+/** 业务工位聚焦辅助机位（当外部 focus 指向某业务时供固定模式使用）。 */
+export function computeBusinessFocusPose(slot: OfficeDeskSlot): CameraPose {
+  const ux = Math.sin(slot.rotationY);
+  const uz = Math.cos(slot.rotationY);
+  return {
+    position: [
+      slot.seatX + ux * 2.15 + uz * 0.65,
+      1.82,
+      slot.seatZ + uz * 2.15 - ux * 0.65,
+    ],
+    lookAt: [slot.x + ux * 0.2, 1.02, slot.z + uz * 0.2],
+    fov: 39,
+  };
+}

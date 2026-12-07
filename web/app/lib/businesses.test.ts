@@ -23,6 +23,11 @@ describe('业务数据', () => {
       assert.equal(item.url.startsWith('https://'), true);
       assert.equal(Number.isFinite(item.station.x), true);
       assert.equal(Number.isFinite(item.station.z), true);
+      assert.ok(item.desk);
+      assert.equal(Number.isFinite(item.desk.x), true);
+      assert.equal(Number.isFinite(item.desk.z), true);
+      assert.equal(Number.isFinite(item.desk.rotationY), true);
+      assert.equal(/^#[0-9a-fA-F]{6}$/.test(item.desk.color), true);
     }
   });
 
