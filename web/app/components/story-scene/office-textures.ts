@@ -212,22 +212,66 @@ function drawSignBrand(ctx: CanvasRenderingContext2D): void {
   ctx.fillText(label, SIGN_BRAND_LEFT, y);
 }
 
-/** 办公室悬挂公司标识牌贴图。 */
+const SIGN_LOGO_SRC = '/brand/logo-256.png';
+const SIGN_MARK_X = 790;
+const SIGN_MARK_Y = 62;
+const SIGN_MARK_W = 128;
+const SIGN_MARK_H = 108;
+
+function drawSignMark(ctx: CanvasRenderingContext2D): void {
+  ctx.fillStyle = '#ffc233';
+  ctx.fillRect(SIGN_MARK_X, SIGN_MARK_Y, SIGN_MARK_W, SIGN_MARK_H);
+  ctx.fillStyle = '#12b5a6';
+  ctx.fillRect(SIGN_MARK_X, 178, SIGN_MARK_W, 22);
+}
+
+function drawSignPortrait(
+  ctx: CanvasRenderingContext2D,
+  image: CanvasImageSource,
+): void {
+  const size = Math.min(SIGN_MARK_W, SIGN_MARK_H);
+  const x = SIGN_MARK_X + (SIGN_MARK_W - size) / 2;
+  const y = SIGN_MARK_Y + (SIGN_MARK_H - size) / 2;
+  ctx.clearRect(SIGN_MARK_X, SIGN_MARK_Y, SIGN_MARK_W, SIGN_MARK_H);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.drawImage(image, x, y, size, size);
+  ctx.restore();
+}
+
+/** 办公室悬挂公司标识牌贴图。头像加载失败时保留右侧黄色方块。 */
 export function createCompanySignTexture(): THREE.CanvasTexture {
-  return makeCanvas(1024, 280, (ctx, w, h) => {
+  const texture = makeCanvas(1024, 280, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     drawSignBrand(ctx);
     ctx.textBaseline = 'alphabetic';
-
-    ctx.fillStyle = '#ffc233';
-    ctx.fillRect(790, 62, 128, 108);
-    ctx.fillStyle = '#12b5a6';
-    ctx.fillRect(790, 178, 128, 22);
-
+    drawSignMark(ctx);
     ctx.fillStyle = '#94a3b8';
     ctx.font = `600 32px ${FONT_MONO}`;
     ctx.fillText(text.officeSignSub, 48, 220);
   });
+  const canvas = texture.image;
+  if (!(canvas instanceof HTMLCanvasElement)) return texture;
+  const image = new Image();
+  let dropped = false;
+  const paint = () => {
+    if (dropped) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    drawSignPortrait(ctx, image);
+    texture.needsUpdate = true;
+  };
+  image.addEventListener('load', paint);
+  const dispose = texture.dispose.bind(texture);
+  texture.dispose = () => {
+    dropped = true;
+    image.removeEventListener('load', paint);
+    dispose();
+  };
+  image.src = SIGN_LOGO_SRC;
+  return texture;
 }
 
 /** 业务工位显示器画面贴图（明亮活泼科技仪表盘风格）。 */

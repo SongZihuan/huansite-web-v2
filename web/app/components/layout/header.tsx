@@ -6,7 +6,13 @@ export function SiteHeader(props: { currentPath: string; brand: string }) {
     <header className="site-header">
       <div className="site-header-inner">
         <a className="brand" href="/">
-          <span className="brand-dot" aria-hidden="true" />
+          <img
+            className="brand-mark"
+            src="/brand/logo-256.webp"
+            alt=""
+            width={26}
+            height={26}
+          />
           <span>{props.brand}</span>
         </a>
         <nav className="site-nav" aria-label={text.nav}>

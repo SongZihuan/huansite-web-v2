@@ -2,7 +2,15 @@ import { Links, Meta, Outlet, Scripts } from 'react-router';
 import './app.css';
 
 export const links = () => [
-  { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+  { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+  {
+    rel: 'icon',
+    type: 'image/png',
+    href: '/icon-192.png',
+    sizes: '192x192',
+  },
+  { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+  { rel: 'manifest', href: '/site.webmanifest' },
 ];
 
 export default function Root() {

@@ -41,7 +41,11 @@ describe('结构化数据', () => {
     );
   });
 
-  test('结构化数据不写 logo', () => {
-    assert.equal(JSON.stringify(siteStructuredData()).includes('logo'), false);
+  test('Organization 的 logo 与 Person 的 image 都是 512 图标', () => {
+    const logo = `${config.site.url}/icon-512.png`;
+    assert.deepEqual(
+      { logo: organization.logo, image: person.image },
+      { logo, image: logo },
+    );
   });
 });
