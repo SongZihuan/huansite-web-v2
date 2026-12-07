@@ -36,6 +36,7 @@ import {
   type StoryControlMode,
   type StoryInteractTarget,
   type StoryStage,
+  stepCameraPose,
   stepOfficeWalker,
   type WalkInput,
   type WalkTarget,
@@ -59,11 +60,9 @@ function applyCameraPoseImmediate(
   camera.position.set(pose.position[0], pose.position[1], pose.position[2]);
   lookRef.set(pose.lookAt[0], pose.lookAt[1], pose.lookAt[2]);
   camera.lookAt(lookRef);
-  if (camera instanceof THREE.PerspectiveCamera) {
-    if (Math.abs(camera.fov - pose.fov) > 0.05) {
-      camera.fov = pose.fov;
-      camera.updateProjectionMatrix();
-    }
+  if (camera instanceof THREE.PerspectiveCamera && camera.fov !== pose.fov) {
+    camera.fov = pose.fov;
+    camera.updateProjectionMatrix();
   }
 }
 
@@ -73,57 +72,25 @@ function dampCameraPose(
   pose: CameraPose,
   lambda: number,
   dt: number,
-): void {
-  camera.position.x = THREE.MathUtils.damp(
-    camera.position.x,
-    pose.position[0],
-    lambda,
-    dt,
-  );
-  camera.position.y = THREE.MathUtils.damp(
-    camera.position.y,
-    pose.position[1],
-    lambda,
-    dt,
-  );
-  camera.position.z = THREE.MathUtils.damp(
-    camera.position.z,
-    pose.position[2],
-    lambda,
-    dt,
-  );
-  const alpha = 1 - Math.exp(-lambda * dt);
-  lookRef.x += (pose.lookAt[0] - lookRef.x) * alpha;
-  lookRef.y += (pose.lookAt[1] - lookRef.y) * alpha;
-  lookRef.z += (pose.lookAt[2] - lookRef.z) * alpha;
-  camera.lookAt(lookRef);
-  if (camera instanceof THREE.PerspectiveCamera) {
-    const nextFov = THREE.MathUtils.damp(camera.fov, pose.fov, lambda, dt);
-    if (Math.abs(camera.fov - nextFov) > 0.03) {
-      camera.fov = nextFov;
-      camera.updateProjectionMatrix();
-    }
-  }
-}
-
-function cameraSettled(
-  camera: THREE.Camera,
-  lookRef: THREE.Vector3,
-  pose: CameraPose,
 ): boolean {
-  const p = camera.position;
-  const moved =
-    Math.abs(p.x - pose.position[0]) +
-    Math.abs(p.y - pose.position[1]) +
-    Math.abs(p.z - pose.position[2]) +
-    Math.abs(lookRef.x - pose.lookAt[0]) +
-    Math.abs(lookRef.y - pose.lookAt[1]) +
-    Math.abs(lookRef.z - pose.lookAt[2]);
-  const fovGap =
-    camera instanceof THREE.PerspectiveCamera
-      ? Math.abs(camera.fov - pose.fov)
-      : 0;
-  return moved < 0.01 && fovGap < 0.05;
+  const current: CameraPose = {
+    position: [camera.position.x, camera.position.y, camera.position.z],
+    lookAt: [lookRef.x, lookRef.y, lookRef.z],
+    fov: camera instanceof THREE.PerspectiveCamera ? camera.fov : pose.fov,
+  };
+  const step = stepCameraPose(current, pose, lambda, dt);
+  camera.position.set(
+    step.pose.position[0],
+    step.pose.position[1],
+    step.pose.position[2],
+  );
+  lookRef.set(step.pose.lookAt[0], step.pose.lookAt[1], step.pose.lookAt[2]);
+  camera.lookAt(lookRef);
+  if (camera instanceof THREE.PerspectiveCamera && step.fovChanged) {
+    camera.fov = step.pose.fov;
+    camera.updateProjectionMatrix();
+  }
+  return step.settled;
 }
 
 function updateOfficeCamera(params: {
@@ -139,7 +106,7 @@ function updateOfficeCamera(params: {
     applyCameraPoseImmediate(params.camera, params.lookRef, params.targetPose);
     return;
   }
-  dampCameraPose(
+  const settled = dampCameraPose(
     params.camera,
     params.lookRef,
     params.targetPose,
@@ -147,10 +114,7 @@ function updateOfficeCamera(params: {
     params.dt,
   );
   // 按需渲染档位只在有变化时出帧：镜头还没落到目标机位就继续要下一帧。
-  if (
-    params.onDemand &&
-    !cameraSettled(params.camera, params.lookRef, params.targetPose)
-  ) {
+  if (params.onDemand && !settled) {
     params.invalidate();
   }
 }
@@ -352,8 +316,11 @@ function resolveTargetCameraPose(params: {
   desks: readonly OfficeDeskSlot[];
   walker: OfficeWalkerState;
   aspect: number;
+  viewportWidth: number;
 }): CameraPose {
-  if (params.stage === 'chat') return computeChatCameraPose(params.aspect);
+  if (params.stage === 'chat') {
+    return computeChatCameraPose(params.aspect, params.viewportWidth);
+  }
   if (params.stage === 'projects') return PROJECTS_CAMERA_POSE;
   if (params.controlMode === 'fixed') {
     if (params.focus?.startsWith('business:')) {
@@ -525,6 +492,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
       desks: props.desks,
       walker: walkerRef.current,
       aspect,
+      viewportWidth: size.width,
     });
     applyCameraPoseImmediate(camera, lookRef.current, pose);
     invalidate();
@@ -535,6 +503,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     props.focus,
     props.desks,
     aspect,
+    size.width,
     camera,
     invalidate,
   ]);
@@ -653,6 +622,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
       desks: props.desks,
       walker: walkerRef.current,
       aspect,
+      viewportWidth: size.width,
     });
 
     updateOfficeCamera({
