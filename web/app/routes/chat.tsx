@@ -4,10 +4,10 @@ import {
   ChatComposer,
   ChatNotice,
   MessageList,
+  PostGuide,
   SuggestionList,
 } from '#/components/chat/index.ts';
 import { SiteChrome } from '#/components/layout/site-chrome.tsx';
-import { Guide } from '#/components/sections/index.ts';
 import {
   appendDelta,
   type ChatFailure,
@@ -192,7 +192,7 @@ export default function Chat() {
         />
         {started ? null : (
           <div className="chat-posts">
-            <Guide title={text.chatPostsTitle} items={postCards} />
+            <PostGuide title={text.chatPostsTitle} items={postCards} />
           </div>
         )}
       </div>

@@ -58,7 +58,7 @@ export function FinderInfo(props: { item: CatalogItem | null }) {
       <p className="finder-info-desc">{item.description}</p>
       <InfoFacts item={item} />
       <a
-        className="toy-cta-link"
+        className="cta-link"
         href={item.url}
         target="_blank"
         rel="noopener noreferrer"

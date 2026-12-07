@@ -8,8 +8,8 @@ const page = pageByPath('/');
 
 export const meta = () =>
   pageMeta({
-    title: page?.title ?? text.heroTitle,
-    description: page?.description ?? text.heroSummary,
+    title: page?.title ?? text.homeTitle,
+    description: page?.description ?? text.homeSummary,
     path: '/',
   });
 

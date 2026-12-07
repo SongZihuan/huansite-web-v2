@@ -76,6 +76,16 @@ function hasModifier(event: KeyboardEvent): boolean {
   return event.metaKey || event.ctrlKey || event.altKey;
 }
 
+/** 键盘与触屏各一句提示，按 (pointer: coarse) 只显示其一，预渲染时两句都在 HTML 里。 */
+function InputHint(props: { className: string; keys: string; touch: string }) {
+  return (
+    <span className={props.className}>
+      <span className="input-hint--keys">{props.keys}</span>
+      <span className="input-hint--touch">{props.touch}</span>
+    </span>
+  );
+}
+
 function StaticWorldCover() {
   return (
     <section className="world-fallback" aria-labelledby="world-title">
@@ -194,7 +204,11 @@ function LandmarkPrompt(props: { landmark: LandmarkSpec }) {
         <Link to={props.landmark.to} className="world-btn world-btn--primary">
           {copy.action}
         </Link>
-        <span className="world-landmark-hint">{copy.hint}</span>
+        <InputHint
+          className="world-landmark-hint"
+          keys={copy.hint}
+          touch={copy.hintTouch}
+        />
       </div>
     </section>
   );
@@ -265,7 +279,13 @@ function StudioPanel(props: { takeFocus: boolean; onEnterPortal: () => void }) {
         <span className="world-status-dot" aria-hidden="true" />
         <span>{text.studioStatus}</span>
       </div>
-      <p className="world-studio-hint">{text.studioHint}</p>
+      <p className="world-studio-hint">
+        <InputHint
+          className="world-hint-text"
+          keys={text.studioHint}
+          touch={text.studioHintTouch}
+        />
+      </p>
       <button
         ref={buttonRef}
         type="button"
@@ -439,9 +459,13 @@ function TitleAnchor(props: {
           >
             {props.lightweight ? text.introEnterLite : text.introSkip}
           </button>
-          <span className="world-hint-inline">
-            {props.lightweight ? text.introHintLite : text.introHint}
-          </span>
+          <InputHint
+            className="world-hint-inline"
+            keys={props.lightweight ? text.introHintLite : text.introHint}
+            touch={
+              props.lightweight ? text.introHintLiteTouch : text.introHintTouch
+            }
+          />
         </div>
       ) : null}
     </div>

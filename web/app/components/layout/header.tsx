@@ -9,7 +9,7 @@ export function SiteHeader(props: { currentPath: string; brand: string }) {
           <span className="brand-dot" aria-hidden="true" />
           <span>{props.brand}</span>
         </a>
-        <nav aria-label={text.nav}>
+        <nav className="site-nav" aria-label={text.nav}>
           <ul>
             {navPages().map((page) => (
               <li key={page.path}>
