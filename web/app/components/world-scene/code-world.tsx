@@ -122,8 +122,29 @@ function updateChaseCamera(
   }
 }
 
+function resetWorldCamera(
+  camera: THREE.Camera,
+  smoothLookAt: THREE.Vector3,
+  lightweight: boolean,
+): void {
+  const compact = window.innerWidth < 640;
+  if (lightweight) {
+    camera.position.set(0, compact ? 6.4 : 5.2, 8.5 + (compact ? 11.8 : 9.8));
+    smoothLookAt.set(0, 1.15, 4.1);
+  } else {
+    camera.position.set(0, 3.2, 14.9);
+    smoothLookAt.set(0, 1.15, 2.5);
+  }
+  camera.lookAt(smoothLookAt);
+  if (camera instanceof THREE.PerspectiveCamera) {
+    camera.fov = lightweight ? 52 : 56;
+    camera.updateProjectionMatrix();
+  }
+}
+
 export function CodeWorld(props: {
   tier: PerformanceTier;
+  lightweight: boolean;
   inputRef: MutableRefObject<DriveInput>;
   telemetryRef: MutableRefObject<CraftTelemetry>;
   nearbyId: LandmarkId | null;
@@ -131,7 +152,7 @@ export function CodeWorld(props: {
 }) {
   const craftRef = useRef(createInitialCraftState());
   const prevNearbyIdRef = useRef<LandmarkId | null>(null);
-  const introPullRef = useRef(0);
+  const introPullRef = useRef(props.lightweight ? 1 : 0);
 
   const groundTexture = useMemo(() => createGroundGridTexture(), []);
   const camera = useThree((state) => state.camera);
@@ -145,19 +166,18 @@ export function CodeWorld(props: {
 
   useEffect(() => {
     craftRef.current = createInitialCraftState();
-    introPullRef.current = 0;
+    introPullRef.current = props.lightweight ? 1 : 0;
     prevNearbyIdRef.current = null;
     props.onNearbyChange(null);
-
-    camera.position.set(0, 3.2, 14.9);
-    smoothLookAt.set(0, 1.15, 2.5);
-    camera.lookAt(smoothLookAt);
-    if (camera instanceof THREE.PerspectiveCamera) {
-      camera.fov = 56;
-      camera.updateProjectionMatrix();
-    }
+    resetWorldCamera(camera, smoothLookAt, props.lightweight);
     invalidate();
-  }, [camera, smoothLookAt, invalidate, props.onNearbyChange]);
+  }, [
+    camera,
+    smoothLookAt,
+    invalidate,
+    props.onNearbyChange,
+    props.lightweight,
+  ]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);

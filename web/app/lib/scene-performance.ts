@@ -19,9 +19,19 @@ export const WINDOW_SIZE = 10;
 export const SLOW_FRAME_MS = 36;
 export const SLOW_WINDOWS_REQUIRED = 2;
 export const CAVEAT_SETTLE_FRAMES = 3;
+export const SOFTWARE_DPR = 0.75;
 
 export function initialPerformanceTier(majorCaveat: boolean): PerformanceTier {
   return majorCaveat ? 'reduced' : 'full';
+}
+
+// 软件渲染直接按需单帧起步，低档硬件设备从 reduced 起步，避免首屏多帧空转。
+export function initialCanvasTier(
+  majorCaveat: boolean,
+  lowEnd = false,
+): PerformanceTier {
+  if (majorCaveat) return 'demand';
+  return lowEnd ? 'reduced' : 'full';
 }
 
 export function createPerformanceTracker(): PerformanceTracker {
@@ -90,7 +100,11 @@ function evaluateWindow(
   return tier === 'full' ? 'reduced' : 'demand';
 }
 
-export function tierDpr(tier: PerformanceTier): [number, number] | number {
+export function tierDpr(
+  tier: PerformanceTier,
+  majorCaveat = false,
+): [number, number] | number {
+  if (majorCaveat) return SOFTWARE_DPR;
   return tier === 'full' ? [1, 2] : 1;
 }
 

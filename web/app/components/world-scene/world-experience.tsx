@@ -6,6 +6,7 @@
 import {
   lazy,
   type MutableRefObject,
+  type RefObject,
   Suspense,
   useCallback,
   useEffect,
@@ -108,27 +109,49 @@ function StaticWorldCover() {
   );
 }
 
-function WorldRadar(props: { telemetryRef: MutableRefObject<CraftTelemetry> }) {
+function applyRadarDot(dot: HTMLDivElement, telemetry: CraftTelemetry): void {
+  const px = 50 + (telemetry.x / WORLD_RADIUS) * 42;
+  const py = 50 + (telemetry.z / WORLD_RADIUS) * 42;
+  const deg = (-telemetry.heading * 180) / Math.PI;
+  dot.style.left = `${px.toFixed(1)}%`;
+  dot.style.top = `${py.toFixed(1)}%`;
+  dot.style.transform = `translate(-50%, -50%) rotate(${deg.toFixed(1)}deg)`;
+}
+
+function nextRadarIdleFrames(
+  lightweight: boolean,
+  speed: number,
+  current: number,
+): number {
+  if (!lightweight) return 1;
+  return speed > 0.05 ? 12 : current - 1;
+}
+
+function WorldRadar(props: {
+  telemetryRef: MutableRefObject<CraftTelemetry>;
+  lightweight: boolean;
+  wakeSignal: number;
+}) {
   const playerDotRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (props.wakeSignal < 0) return;
     let raf = 0;
+    let remaining = props.lightweight ? 18 : 1;
     const sync = () => {
       const dot = playerDotRef.current;
-      if (dot) {
-        const { x, z, heading } = props.telemetryRef.current;
-        const px = 50 + (x / WORLD_RADIUS) * 42;
-        const py = 50 + (z / WORLD_RADIUS) * 42;
-        const deg = (-heading * 180) / Math.PI;
-        dot.style.left = `${px.toFixed(1)}%`;
-        dot.style.top = `${py.toFixed(1)}%`;
-        dot.style.transform = `translate(-50%, -50%) rotate(${deg.toFixed(1)}deg)`;
-      }
-      raf = window.requestAnimationFrame(sync);
+      const telemetry = props.telemetryRef.current;
+      if (dot) applyRadarDot(dot, telemetry);
+      remaining = nextRadarIdleFrames(
+        props.lightweight,
+        telemetry.speed,
+        remaining,
+      );
+      if (remaining > 0) raf = window.requestAnimationFrame(sync);
     };
     raf = window.requestAnimationFrame(sync);
     return () => window.cancelAnimationFrame(raf);
-  }, [props.telemetryRef]);
+  }, [props.telemetryRef, props.lightweight, props.wakeSignal]);
 
   return (
     <div className="world-radar" aria-label={text.radarLabel} role="img">
@@ -179,6 +202,8 @@ function LandmarkPrompt(props: { landmark: LandmarkSpec }) {
 
 function PhaseOverlay(props: {
   phase: WorldPhase;
+  lightweight: boolean;
+  wakeSignal: number;
   nearbyLandmark: LandmarkSpec | null;
   telemetryRef: MutableRefObject<CraftTelemetry>;
   studioTakesFocus: boolean;
@@ -188,7 +213,14 @@ function PhaseOverlay(props: {
 }) {
   if (props.phase === 'portal') {
     return (
-      <div className="world-portal-veil" aria-live="polite">
+      <div
+        className={
+          props.lightweight
+            ? 'world-portal-veil world-portal-veil--lite'
+            : 'world-portal-veil'
+        }
+        aria-live="polite"
+      >
         <div className="world-portal-ring" aria-hidden="true" />
         <p className="world-portal-label">{text.portalStatus}</p>
       </div>
@@ -208,6 +240,8 @@ function PhaseOverlay(props: {
 
   return (
     <WorldHud
+      lightweight={props.lightweight}
+      wakeSignal={props.wakeSignal}
       nearbyLandmark={props.nearbyLandmark}
       telemetryRef={props.telemetryRef}
       onReturnToStudio={props.onReturnToStudio}
@@ -245,6 +279,8 @@ function StudioPanel(props: { takeFocus: boolean; onEnterPortal: () => void }) {
 }
 
 function WorldHud(props: {
+  lightweight: boolean;
+  wakeSignal: number;
   nearbyLandmark: LandmarkSpec | null;
   telemetryRef: MutableRefObject<CraftTelemetry>;
   onReturnToStudio: () => void;
@@ -253,7 +289,11 @@ function WorldHud(props: {
   return (
     <>
       <div className="world-hud-top-right">
-        <WorldRadar telemetryRef={props.telemetryRef} />
+        <WorldRadar
+          telemetryRef={props.telemetryRef}
+          lightweight={props.lightweight}
+          wakeSignal={props.wakeSignal}
+        />
         <button
           type="button"
           className="world-btn world-btn--subtle"
@@ -370,6 +410,44 @@ function useWorldKeyboard(params: KeyHandlers & { enabled: boolean }) {
   ]);
 }
 
+function TitleAnchor(props: {
+  phase: WorldPhase;
+  lightweight: boolean;
+  skipButtonRef: RefObject<HTMLButtonElement | null>;
+  onSkipIntro: () => void;
+}) {
+  const isIntro = props.phase === 'intro';
+  return (
+    <div
+      className={
+        isIntro
+          ? 'world-title-anchor world-title-anchor--intro'
+          : 'world-title-anchor world-title-anchor--docked'
+      }
+    >
+      <p className="world-kicker">{text.introKicker}</p>
+      <h1 id="world-title" className="world-headline">
+        {text.title}
+      </h1>
+      {isIntro ? (
+        <div className="world-intro-actions">
+          <button
+            type="button"
+            ref={props.skipButtonRef}
+            className="world-btn world-btn--ghost"
+            onClick={props.onSkipIntro}
+          >
+            {props.lightweight ? text.introEnterLite : text.introSkip}
+          </button>
+          <span className="world-hint-inline">
+            {props.lightweight ? text.introHintLite : text.introHint}
+          </span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function WorldExperience() {
   // 舞台在水合后才挂载（预渲染时是封面），用 state 记节点，
   // 让视口观察在舞台出现后再挂上；固定的 ref 对象不会触发重新观察。
@@ -425,16 +503,19 @@ export function WorldExperience() {
     setPhase((prev) => (prev === 'intro' ? 'studio' : prev));
   }, []);
 
-  // 软件渲染（无 GPU）时开场推镜每帧都很贵，直接停在工位，只画几帧就静止。
+  const handlePortalComplete = useCallback(() => setPhase('world'), []);
+
+  // 软件渲染（无 GPU）时开场保留轻量静态标题 + 单帧低分辨率工作室渲染；
+  // 钻屏改用短促 CSS 叠化（650ms）过渡到按需渲染的代码世界，不阻塞主线程。
   useEffect(() => {
-    if (majorCaveat) handleSkipIntro();
-  }, [majorCaveat, handleSkipIntro]);
+    if (!majorCaveat || phase !== 'portal') return;
+    const timer = window.setTimeout(handlePortalComplete, 650);
+    return () => window.clearTimeout(timer);
+  }, [majorCaveat, phase, handlePortalComplete]);
 
   const handleEnterPortal = useCallback(() => {
     setPhase((prev) => (prev === 'studio' ? 'portal' : prev));
   }, []);
-
-  const handlePortalComplete = useCallback(() => setPhase('world'), []);
 
   const handleReturnToStudio = useCallback(() => {
     pressedKeysRef.current.clear();
@@ -479,7 +560,11 @@ export function WorldExperience() {
   return (
     <section
       ref={setStageNode}
-      className={`world-stage world-stage--${phase}`}
+      className={
+        majorCaveat
+          ? `world-stage world-stage--${phase} world-stage--lite`
+          : `world-stage world-stage--${phase}`
+      }
       aria-labelledby="world-title"
     >
       <div
@@ -511,34 +596,17 @@ export function WorldExperience() {
 
       <div className="world-vignette" aria-hidden="true" />
 
-      <div
-        className={
-          phase === 'intro'
-            ? 'world-title-anchor world-title-anchor--intro'
-            : 'world-title-anchor world-title-anchor--docked'
-        }
-      >
-        <p className="world-kicker">{text.introKicker}</p>
-        <h1 id="world-title" className="world-headline">
-          {text.title}
-        </h1>
-        {phase === 'intro' ? (
-          <div className="world-intro-actions">
-            <button
-              type="button"
-              ref={skipButtonRef}
-              className="world-btn world-btn--ghost"
-              onClick={handleSkipIntro}
-            >
-              {text.introSkip}
-            </button>
-            <span className="world-hint-inline">{text.introHint}</span>
-          </div>
-        ) : null}
-      </div>
+      <TitleAnchor
+        phase={phase}
+        lightweight={majorCaveat}
+        skipButtonRef={skipButtonRef}
+        onSkipIntro={handleSkipIntro}
+      />
 
       <PhaseOverlay
         phase={phase}
+        lightweight={majorCaveat}
+        wakeSignal={wakeSignal}
         nearbyLandmark={nearbyLandmark}
         telemetryRef={telemetryRef}
         studioTakesFocus={studioTakesFocus}

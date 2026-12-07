@@ -1,6 +1,22 @@
 /**
  * 依赖输入：阶段状态（intro / studio / portal）、性能档位、过渡进度与点击屏幕回调。
- * 目标输出：深夜写代码工作室 3D 场景（暗场灯光渐起、主副显示器代码自发光、机械键盘、台灯体积光感、窗外夜色）。
- * 任务边界：仅负责第一幕至第三幕钻屏前的三维布景与镜头推演，不持有页面路由或 HTML 覆盖层。
+ * 目标输出：深夜写代码工作室 3D 场景与可复用的工作室程序化道具、贴图生成函数。
+ * 任务边界：仅供懒加载的 3D Canvas 场景（world-scene / office-world）引用，不持有页面路由或 HTML 覆盖层。
  */
+export {
+  AcousticSlats,
+  ArchitectDeskLamp,
+  AudioDac,
+  CoffeeMugWithSteam,
+  type GlowRef,
+  MechanicalKeyboard,
+  NightCityBackdrop,
+  type Vec3,
+  WirelessMouse,
+} from './desk-hardware.tsx';
+export {
+  createBeamFadeTexture,
+  createDeskWoodTexture,
+  createNightSkyTexture,
+} from './screen-texture.ts';
 export { StudioScene } from './studio-scene.tsx';

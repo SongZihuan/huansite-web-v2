@@ -1,16 +1,17 @@
 /**
  * 依赖输入：活跃状态、软件渲染标志、当前幕次 phase、操控输入 ref、地标状态与阶段回调。
  * 目标输出：承载三幕沉浸体验的单例 R3F Canvas（深夜工作室 + 钻屏过渡 + 可操控代码世界），内置自适应性能降级；
- *   低档设备从 reduced 起步（dpr 1、无阴影、无环境反射），WebGL 上下文丢失时通知壳层换静态封面。
+ *   软件渲染直接以低分辨率（dpr 0.75）按需单帧起步，低档硬件设备从 reduced 起步，上下文丢失时通知壳层换静态封面。
  * 任务边界：仅通过 React.lazy 在客户端按需加载，不直接操作页面路由。
  */
 import { Environment, Lightformer } from '@react-three/drei';
 import { Canvas, useThree } from '@react-three/fiber';
 import { type MutableRefObject, useEffect, useState } from 'react';
 import { AdaptiveFrameGuard } from '#/components/scene-host/adaptive-guard.tsx';
+import { ContextLossWatcher } from '#/components/scene-host/context-loss-watcher.tsx';
 import { StudioScene } from '#/components/studio-scene/index.ts';
 import {
-  initialPerformanceTier,
+  initialCanvasTier,
   type PerformanceTier,
   tierDpr,
   tierUseSoftShadows,
@@ -32,20 +33,6 @@ function DemandBridge(props: { tier: PerformanceTier; wakeSignal: number }) {
   return null;
 }
 
-function ContextLossWatcher(props: { onLost: () => void }) {
-  const canvas = useThree((state) => state.gl.domElement);
-  const { onLost } = props;
-  useEffect(() => {
-    const handleLost = (event: Event) => {
-      event.preventDefault();
-      onLost();
-    };
-    canvas.addEventListener('webglcontextlost', handleLost);
-    return () => canvas.removeEventListener('webglcontextlost', handleLost);
-  }, [canvas, onLost]);
-  return null;
-}
-
 export default function WorldCanvas(props: {
   active: boolean;
   majorCaveat: boolean;
@@ -62,9 +49,7 @@ export default function WorldCanvas(props: {
   onContextLost: () => void;
 }) {
   const [tier, setTier] = useState<PerformanceTier>(() =>
-    initialPerformanceTier(
-      props.majorCaveat || isLowEndDevice(readDeviceProfile()),
-    ),
+    initialCanvasTier(props.majorCaveat, isLowEndDevice(readDeviceProfile())),
   );
   const onDemand = tier === 'demand';
   const frameloop = !props.active ? 'never' : onDemand ? 'demand' : 'always';
@@ -73,7 +58,7 @@ export default function WorldCanvas(props: {
   return (
     <Canvas
       shadows={enableShadows ? 'percentage' : false}
-      dpr={tierDpr(tier)}
+      dpr={tierDpr(tier, props.majorCaveat)}
       frameloop={frameloop}
       camera={{ position: [-1.85, 1.08, 2.55], fov: 42, near: 0.1, far: 120 }}
       gl={{
@@ -111,6 +96,7 @@ export default function WorldCanvas(props: {
       {props.phase === 'world' ? (
         <CodeWorld
           tier={tier}
+          lightweight={props.majorCaveat}
           inputRef={props.inputRef}
           telemetryRef={props.telemetryRef}
           nearbyId={props.nearbyId}
@@ -120,6 +106,7 @@ export default function WorldCanvas(props: {
         <StudioScene
           phase={props.phase}
           tier={tier}
+          lightweight={props.majorCaveat}
           onIntroComplete={props.onIntroComplete}
           onEnterPortal={props.onEnterPortal}
           onPortalComplete={props.onPortalComplete}

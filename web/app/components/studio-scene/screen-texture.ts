@@ -318,6 +318,8 @@ export function createCodeScreenTexture(): CodeScreenController {
   texture.magFilter = THREE.LinearFilter;
 
   let lastDraw = -1;
+  let lastHovered = false;
+  let lastReady = false;
 
   const draw = (
     elapsed: number,
@@ -326,10 +328,18 @@ export function createCodeScreenTexture(): CodeScreenController {
     portalProgress: number,
   ) => {
     if (!ctx) return;
-    if (lastDraw >= 0 && elapsed - lastDraw < 0.065 && portalProgress === 0) {
+    const stateChanged = hovered !== lastHovered || ready !== lastReady;
+    if (
+      lastDraw >= 0 &&
+      !stateChanged &&
+      elapsed - lastDraw < 0.065 &&
+      portalProgress === 0
+    ) {
       return;
     }
     lastDraw = elapsed;
+    lastHovered = hovered;
+    lastReady = ready;
     drawEditorChrome(ctx, canvas.width, canvas.height, hovered);
     drawScrollingCode(ctx, canvas.width, canvas.height, elapsed);
     drawBottomBarAndFx(
