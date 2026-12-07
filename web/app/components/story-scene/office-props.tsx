@@ -4,7 +4,7 @@
  *   珊瑚色前台与项目电脑、咖啡吧以及 4 处轻彩蛋道具。
  * 任务边界：纯程序化 Three.js 场景组件，不管理相机或页面路由。
  */
-import { type ThreeEvent, useFrame } from '@react-three/fiber';
+import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Contributions } from '#/lib/github-data.ts';
@@ -85,8 +85,12 @@ export function OfficeShell(props: {
   lighting: OfficeLightingSpec;
   onFloorClick?: (x: number, z: number) => void;
 }) {
+  const invalidate = useThree((state) => state.invalidate);
   const oakTex = useMemo(() => createOakFloorTexture(), []);
-  const signTex = useMemo(() => createCompanySignTexture(), []);
+  const signTex = useMemo(
+    () => createCompanySignTexture(invalidate),
+    [invalidate],
+  );
   const skyKey = `${props.lighting.skyTop}|${props.lighting.skyMid}|${props.lighting.skyBottom}|${props.lighting.windowGlow.toFixed(1)}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: skyKey 精确汇总重建贴图所需的视觉字段
   const skyTex = useMemo(
