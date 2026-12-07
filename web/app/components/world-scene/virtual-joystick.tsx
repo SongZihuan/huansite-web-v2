@@ -93,7 +93,7 @@ export function VirtualJoystick(props: {
         }}
       />
       <span className="world-joystick-tag" aria-hidden="true">
-        {knob.boost ? text.boostLabel : 'MOVE'}
+        {knob.boost ? text.boostLabel : text.joystickTag}
       </span>
     </div>
   );

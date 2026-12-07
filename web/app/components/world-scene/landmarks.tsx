@@ -7,13 +7,13 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
-import { text } from './text.ts';
 import {
   type LandmarkId,
   type LandmarkSpec,
   WORLD_LANDMARKS,
   WORLD_RADIUS,
-} from './world-physics.ts';
+} from '#/lib/world-physics.ts';
+import { text } from './text.ts';
 import {
   createCodeMonolithTexture,
   createLandmarkSignTexture,

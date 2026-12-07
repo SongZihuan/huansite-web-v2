@@ -18,9 +18,6 @@ import {
   useSceneCapability,
   useViewportActive,
 } from '#/components/scene-host/index.ts';
-import type { CraftTelemetry } from './code-world.tsx';
-import { text } from './text.ts';
-import { VirtualJoystick } from './virtual-joystick.tsx';
 import {
   type DriveInput,
   type LandmarkSpec,
@@ -29,7 +26,10 @@ import {
   WORLD_LANDMARKS,
   WORLD_RADIUS,
   type WorldPhase,
-} from './world-physics.ts';
+} from '#/lib/world-physics.ts';
+import type { CraftTelemetry } from './code-world.tsx';
+import { text } from './text.ts';
+import { VirtualJoystick } from './virtual-joystick.tsx';
 
 const LazyWorldCanvas = lazy(() => import('./world-canvas.tsx'));
 
@@ -66,6 +66,14 @@ function isInteractiveElement(target: EventTarget | null): boolean {
   return el?.tagName === 'A' || el?.tagName === 'BUTTON';
 }
 
+function isActivationKey(event: KeyboardEvent): boolean {
+  return event.key === 'Enter' || event.code === 'Space';
+}
+
+function hasModifier(event: KeyboardEvent): boolean {
+  return event.metaKey || event.ctrlKey || event.altKey;
+}
+
 function StaticWorldCover() {
   return (
     <section className="world-fallback" aria-labelledby="world-title">
@@ -75,7 +83,6 @@ function StaticWorldCover() {
         <h1 id="world-title" className="world-fallback-title">
           {text.title}
         </h1>
-        <p className="world-fallback-summary">{text.fallbackTagline}</p>
         <section
           className="world-fallback-links"
           aria-label={text.skipRegionLabel}
@@ -187,26 +194,59 @@ function PhaseOverlay(props: {
   }
 
   if (props.phase === 'studio') {
-    return (
-      <div className="world-studio-panel">
-        <div className="world-studio-meta">
-          <span className="world-status-dot" aria-hidden="true" />
-          <span>{text.studioStatus}</span>
-        </div>
-        <p className="world-studio-hint">{text.studioHint}</p>
-        <button
-          type="button"
-          className="world-btn world-btn--primary"
-          onClick={props.onEnterPortal}
-        >
-          {text.studioAction}
-        </button>
-      </div>
-    );
+    return <StudioPanel onEnterPortal={props.onEnterPortal} />;
   }
 
   if (props.phase !== 'world') return null;
 
+  return (
+    <WorldHud
+      nearbyLandmark={props.nearbyLandmark}
+      telemetryRef={props.telemetryRef}
+      onReturnToStudio={props.onReturnToStudio}
+      onJoystickChange={props.onJoystickChange}
+    />
+  );
+}
+
+function focusLost(): boolean {
+  const active = document.activeElement;
+  return active === null || active === document.body;
+}
+
+function StudioPanel(props: { onEnterPortal: () => void }) {
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  // 跳过开场的按钮卸载后焦点会落回 body，把它交给「进入世界」。
+  useEffect(() => {
+    if (focusLost()) buttonRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <div className="world-studio-panel">
+      <div className="world-studio-meta">
+        <span className="world-status-dot" aria-hidden="true" />
+        <span>{text.studioStatus}</span>
+      </div>
+      <p className="world-studio-hint">{text.studioHint}</p>
+      <button
+        ref={buttonRef}
+        type="button"
+        className="world-btn world-btn--primary"
+        onClick={props.onEnterPortal}
+      >
+        {text.studioAction}
+      </button>
+    </div>
+  );
+}
+
+function WorldHud(props: {
+  nearbyLandmark: LandmarkSpec | null;
+  telemetryRef: MutableRefObject<CraftTelemetry>;
+  onReturnToStudio: () => void;
+  onJoystickChange: (moveX: number, moveZ: number, boost: boolean) => void;
+}) {
   return (
     <>
       <div className="world-hud-top-right">
@@ -256,16 +296,16 @@ function dispatchWorldKey(event: KeyboardEvent, h: KeyHandlers): void {
 }
 
 function dispatchKeyDown(event: KeyboardEvent, h: KeyHandlers): void {
-  if (isInteractiveElement(event.target)) return;
-  if (h.phase === 'intro' && event.key !== 'Tab') {
+  // 留给浏览器快捷键（刷新、关闭标签页、前进后退）。
+  if (hasModifier(event)) return;
+  // 焦点在按钮或链接上时，Enter 和空格交给元素本身。
+  if (isInteractiveElement(event.target) && isActivationKey(event)) return;
+  if (h.phase === 'intro' && event.key !== 'Tab' && event.key !== 'Shift') {
     event.preventDefault();
     h.onSkipIntro();
     return;
   }
-  if (
-    h.phase === 'studio' &&
-    (event.key === 'Enter' || event.code === 'Space')
-  ) {
+  if (h.phase === 'studio' && isActivationKey(event)) {
     event.preventDefault();
     h.onEnterPortal();
     return;
@@ -338,6 +378,9 @@ export function WorldExperience() {
     null,
   );
   const [wakeSignal, setWakeSignal] = useState(0);
+  // 3D 出错或 WebGL 上下文丢失后换成静态封面，不再尝试重建。
+  const [sceneFailed, setSceneFailed] = useState(false);
+  const handleSceneFailure = useCallback(() => setSceneFailed(true), []);
 
   const inputRef = useRef<DriveInput>({ moveX: 0, moveZ: 0, boost: false });
   const keyInputRef = useRef<DriveInput>({ moveX: 0, moveZ: 0, boost: false });
@@ -401,8 +444,10 @@ export function WorldExperience() {
     [navigate],
   );
 
+  const sceneOn = canRender && !sceneFailed;
+
   useWorldKeyboard({
-    enabled: canRender,
+    enabled: sceneOn,
     phase,
     nearbyLandmark,
     pressedKeysRef,
@@ -412,7 +457,7 @@ export function WorldExperience() {
     onNavigate: handleNavigate,
   });
 
-  if (!canRender) return <StaticWorldCover />;
+  if (!sceneOn) return <StaticWorldCover />;
 
   return (
     <section
@@ -426,8 +471,8 @@ export function WorldExperience() {
         aria-label={text.sceneLabel}
         onPointerDown={phase === 'intro' ? handleSkipIntro : undefined}
       >
-        <SceneErrorBoundary fallback={<StaticWorldCover />}>
-          <Suspense fallback={<StaticWorldCover />}>
+        <SceneErrorBoundary fallback={null} onError={handleSceneFailure}>
+          <Suspense fallback={null}>
             <LazyWorldCanvas
               active={active}
               majorCaveat={majorCaveat}
@@ -441,6 +486,7 @@ export function WorldExperience() {
               onEnterPortal={handleEnterPortal}
               onPortalComplete={handlePortalComplete}
               onNearbyChange={setNearbyLandmark}
+              onContextLost={handleSceneFailure}
             />
           </Suspense>
         </SceneErrorBoundary>

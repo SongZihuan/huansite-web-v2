@@ -1,27 +1,22 @@
 export const text = {
   sceneLabel: '深夜代码工作室与可探索的三维代码世界',
   title: '欢迎来到子桓的代码世界',
-  subtitle: '深夜工位与数字原野',
   introKicker: '代码空间 01',
   introSkip: '跳过开场',
   introHint: '点击画面或按任意键跳过',
   studioStatus: '工位就绪',
-  studioTitle: '进入代码世界',
   studioHint: '点击显示器屏幕，或按 Enter / 空格键穿屏进入',
   studioAction: '进入世界',
   portalStatus: '正在接入代码原野',
-  worldStatus: '自由探索模式',
   worldControlsDesktop: 'WASD 或方向键移动   Shift 加速   Enter 进入地标',
   worldControlsTouch: '拖动左下摇杆操控载具   靠近地标后点击进入',
   backToStudio: '回到工位',
-  replayIntro: '重播开场',
   skipRegionLabel: '直接进入站内页面',
   skipHeading: '直接进入',
   joystickLabel: '载具方向摇杆',
   boostLabel: '加速',
+  joystickTag: '移动',
   radarLabel: '地标方位雷达',
-  fallbackTagline:
-    '已为你切换为静态封面，可直接进入开源项目、长文写作或与数字分身对话。',
   landmarks: {
     projects: {
       title: '项目',

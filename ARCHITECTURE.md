@@ -38,7 +38,7 @@
 
 | 路径              | 内容                                                 |
 | ----------------- | ---------------------------------------------------- |
-| `/`               | 3D 玩具桌面 Hero、贡献热力图、精选项目、业务、引导区 |
+| `/`               | 新风格样机：电影开场、深夜工作室、钻屏进入代码世界   |
 | `/office`         | 3D 玩具办公室与业务工位切换                          |
 | `/chat`           | 与「子桓的数字分身」对话，空状态有建议问题和精选长文 |
 | `/projects`       | 访达风格的开源项目窗口                               |
@@ -54,6 +54,31 @@ h2，`subsections` 渲染成 h3，页内目录由分节生成。目录不用
 `web/app/lib/businesses.ts` 读取），给首页卡片和 `/office` 使用，不进入
 `/projects`。页面清单、规范地址和 sitemap 正文在 `web/app/lib/pages.ts`。路由在
 `web/app/routes.ts`。
+
+### 首页（新风格样机）
+
+首页是「新风格可玩概念样机」，只验证暗色电影风格与操控手感，其他页面仍是亮色
+玩具风。`routes/home.tsx` 用 `SiteChrome` 的 `world` 外壳包住
+`components/world-scene` 的 `WorldExperience`。体验分四个阶段：
+
+| 阶段     | 内容                                         | 操作                                        |
+| -------- | -------------------------------------------- | ------------------------------------------- |
+| `intro`  | 暗场渐亮，镜头推向书桌，左下是唯一的 `h1`    | 任意键、点画面或「跳过开场」                |
+| `studio` | 深夜工位：双屏代码、机械键盘、台灯、窗外夜景 | 点主屏、「进入世界」、Enter 或空格          |
+| `portal` | 1.45 秒穿过主屏                              | 无                                          |
+| `world`  | 代码网格原野与三座地标：项目、写作、对话     | WASD/方向键移动，Shift 加速，近地标按 Enter |
+
+- 地标通往 `/projects`、`/writing/anchor`、`/chat`。靠近时出现带 `Link` 的
+  提示卡。各阶段都有「直接进入」三链接，键盘可达。
+- 触屏（`pointer: coarse` 或窄屏）显示左下摇杆，`touch-action: none`，推到外圈
+  加速；拖动不滚动、不缩放页面。
+- 静态封面：预渲染 HTML、减少动态效果、无 WebGL、3D 出错或 WebGL 上下文丢失时，
+  显示带 `h1` 和三张入口卡的深色封面，不加载 three。
+- 性能：`world-canvas.tsx` 经 `React.lazy` 加载，three 不进首页首包。低档设备
+  （少于 4 核、内存不超过 4 GB 或小屏触屏）从 `reduced` 起步：dpr 1、无阴影、
+  无环境反射；运行中仍按帧时间降到 `demand`。CanvasTexture 最大 1024 像素。
+- 旧首页的 `sections/`、`hero-scene/` 和 `routes/text.ts` 里的首页文案暂时保留，
+  样机定稿后再决定删除或回退。
 
 `html` 的 `lang` 是 `zh-CN`。每个预渲染页面有自己的 `title`、`description` 和
 `canonical`。`canonical` 使用 `site.url` 加路径，首页是
@@ -116,6 +141,13 @@ h2，`subsections` 渲染成 h3，页内目录由分节生成。目录不用
   懒加载，自定义无 WASM 彩球弹跳与鼠标排斥，实时方向光阴影）。
 - `app/components/office-scene/`：办公室 3D 场景与工位交互（`React.lazy`
   懒加载，带软阴影与相机平滑聚焦，按需模式下仅镜头移动时重绘）。
+- `app/components/world-scene/`：首页样机壳层（`index.ts` 只导出
+  `WorldExperience`，不 import
+  three）、静态封面、HUD、雷达、地标提示卡、虚拟摇杆，
+  以及懒加载的 `world-canvas.tsx`（单个 R3F Canvas）、代码世界、载具、地标和
+  Canvas2D 贴图。文案在同目录 `text.ts`。
+- `app/components/studio-scene/`：首页样机的深夜工作室（开场推镜、工位视差、钻屏），
+  全部程序化几何与 Canvas2D 贴图，只被 `world-canvas.tsx` 引用。
 - `app/components/models/`：由 `gltfjsx --types` 整理生成的 CC0
   家具与角色模型组件。
 - `app/lib/`：页面清单、业务读取、项目目录合并与筛选（`catalog.ts`）、GitHub
@@ -123,7 +155,8 @@ h2，`subsections` 渲染成 h3，页内目录由分节生成。目录不用
   校验（`github-data.ts`）、热力图分周与色阶（`contributions.ts`）、X 粉丝数
   （`social.ts`）、长文与目录（`posts.ts`）、对话请求与消息列表纯函数（`chat.ts`）、
   对话事件流解析（`chat-stream.ts`）、meta、3D
-  运行时与性能降级判断、`apiFetch`。
+  运行时、低档设备与性能降级判断、首页样机的载具动力学与地标判定
+  （`world-physics.ts`）、`apiFetch`。
 - `app/app.css`：全站样式。
 - `scripts/build/`：把预渲染的 `404/index.html` 挪成 `404.html`，删掉
   `__spa-fallback.html`，写 `_headers` 和 sitemap；抓取 GitHub 数据与降级
@@ -139,7 +172,8 @@ h2，`subsections` 渲染成 h3，页内目录由分节生成。目录不用
 JavaScript 并保留精选长文入口；水合后才可用。回答里的完整网址和站内路径
 （`/writing/<slug>`、`/projects`、`/office`、`/chat`）渲染成链接。
 
-样式为亮色玩具风：天蓝白云、暖木桌面、饱和玩具色与圆润卡片，颜色、字号和间距
+除首页样机的 `.site-shell--world`
+暗色外壳外，样式为亮色玩具风：天蓝白云、暖木桌面、饱和玩具色与圆润卡片，颜色、字号和间距
 全部定义在 `app.css`。开启「减少动态效果」或 WebGL 不可用时，3D 区域降级为
 `web/public/images/` 下的静态 WebP 图与文字。
 
@@ -216,6 +250,8 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  │  ├─ scene-host/         # 3D 视口暂停与降级控制
 │  │  │  ├─ hero-scene/         # 首页 3D 玩具桌面（懒加载）
 │  │  │  ├─ office-scene/       # 办公室 3D 场景（懒加载）
+│  │  │  ├─ world-scene/        # 首页样机壳层与代码世界（Canvas 懒加载）
+│  │  │  ├─ studio-scene/       # 首页样机深夜工作室
 │  │  │  └─ models/             # gltfjsx 生成的 CC0 模型组件
 │  │  └─ lib/                   # 页面清单、业务、项目目录、GitHub 数据、长文、对话、meta、3D 工具
 │  ├─ public/
