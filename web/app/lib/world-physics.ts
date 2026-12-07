@@ -246,3 +246,28 @@ export function easeInOutCubic(t: number): number {
   const c = Math.max(0, Math.min(1, t));
   return c < 0.5 ? 4 * c * c * c : 1 - (-2 * c + 2) ** 3 / 2;
 }
+
+/**
+ * 开场、钻屏用的分幕计时。按相邻两帧的真实间隔累加：慢帧照常计时，
+ * 但单次间隔最多算 MAX_PHASE_GAP_S，标签页隐藏或离开视口造成的停顿不计入。
+ */
+export const MAX_PHASE_GAP_S = 0.25;
+
+export type PhaseClock = { elapsed: number; last: number | null };
+
+export function createPhaseClock(): PhaseClock {
+  return { elapsed: 0, last: null };
+}
+
+export function advancePhaseClock(
+  clock: PhaseClock,
+  nowS: number,
+  durationS: number,
+): number {
+  if (clock.last !== null) {
+    const gap = Math.max(0, nowS - clock.last);
+    clock.elapsed += Math.min(gap, MAX_PHASE_GAP_S);
+  }
+  clock.last = nowS;
+  return Math.min(1, clock.elapsed / durationS);
+}

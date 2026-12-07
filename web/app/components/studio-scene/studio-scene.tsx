@@ -14,9 +14,12 @@ import {
 import * as THREE from 'three';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
 import {
+  advancePhaseClock,
+  createPhaseClock,
   easeInOutCubic,
   easeOutCubic,
   INTRO_DURATION_S,
+  type PhaseClock,
   PORTAL_DURATION_S,
   type WorldPhase,
 } from '#/lib/world-physics.ts';
@@ -77,15 +80,6 @@ function LampDustMotes(props: { visible: boolean }) {
   );
 }
 
-function phaseProgress(
-  startRef: MutableRefObject<number | null>,
-  durationS: number,
-): number {
-  const now = performance.now() / 1000;
-  if (startRef.current === null) startRef.current = now;
-  return Math.min(1, (now - startRef.current) / durationS);
-}
-
 function setCameraFov(camera: THREE.Camera, fov: number): void {
   if (!(camera instanceof THREE.PerspectiveCamera)) return;
   if (Math.abs(camera.fov - fov) < 0.05) return;
@@ -142,9 +136,14 @@ export function StudioScene(props: {
   const camera = useThree((state) => state.camera);
 
   // 开场和钻屏按真实时间推进：软件渲染下一帧可能要几百毫秒，
-  // 按帧累加（dt 有上限）会把 4 秒开场拖成几十秒，主线程一直忙。
-  const introStartRef = useRef<number | null>(null);
-  const portalStartRef = useRef<number | null>(null);
+  // 按帧累加（dt 上限 0.05 秒）会把 4 秒开场拖成几十秒，主线程一直忙。
+  const introClockRef = useRef<PhaseClock>(createPhaseClock());
+  // 开场亮度（0.12 到 1），不受光照的材质每帧读它。
+  const glowRef = useRef(props.phase === 'intro' ? 0.12 : 1);
+  const portalClockRef = useRef<PhaseClock>(createPhaseClock());
+  // 钻屏从镜头当时的位置出发（窄屏工位更靠后），避免第一帧跳动。
+  const portalFromPos = useMemo(() => STUDIO_POS.clone(), []);
+  const portalFromLook = useMemo(() => STUDIO_LOOK.clone(), []);
   const introDoneRef = useRef(false);
   const portalDoneRef = useRef(false);
 
@@ -161,7 +160,7 @@ export function StudioScene(props: {
 
   useEffect(() => {
     if (props.phase === 'intro') {
-      introStartRef.current = null;
+      introClockRef.current = createPhaseClock();
       introDoneRef.current = false;
       props.portalProgressRef.current = 0;
       camera.position.copy(INTRO_START_POS);
@@ -173,14 +172,28 @@ export function StudioScene(props: {
       props.portalProgressRef.current = 0;
       setCameraFov(camera, 40);
     } else if (props.phase === 'portal') {
-      portalStartRef.current = null;
+      portalClockRef.current = createPhaseClock();
+      portalFromPos.copy(camera.position);
+      portalFromLook.copy(currentLook);
       portalDoneRef.current = false;
     }
     invalidate();
-  }, [props.phase, props.portalProgressRef, camera, currentLook, invalidate]);
+  }, [
+    props.phase,
+    props.portalProgressRef,
+    camera,
+    currentLook,
+    portalFromPos,
+    portalFromLook,
+    invalidate,
+  ]);
 
   const stepIntro = (compact: boolean, onDemand: boolean) => {
-    const raw = phaseProgress(introStartRef, INTRO_DURATION_S);
+    const raw = advancePhaseClock(
+      introClockRef.current,
+      performance.now() / 1000,
+      INTRO_DURATION_S,
+    );
     const eased = easeOutCubic(raw);
     targetPos.lerpVectors(INTRO_START_POS, STUDIO_POS, eased);
     if (compact) targetPos.z += 0.42;
@@ -198,11 +211,15 @@ export function StudioScene(props: {
   };
 
   const stepPortal = (onDemand: boolean) => {
-    const raw = phaseProgress(portalStartRef, PORTAL_DURATION_S);
+    const raw = advancePhaseClock(
+      portalClockRef.current,
+      performance.now() / 1000,
+      PORTAL_DURATION_S,
+    );
     const eased = easeInOutCubic(raw);
     props.portalProgressRef.current = eased;
-    targetPos.lerpVectors(STUDIO_POS, PORTAL_END_POS, eased);
-    targetLook.lerpVectors(STUDIO_LOOK, PORTAL_LOOK, eased);
+    targetPos.lerpVectors(portalFromPos, PORTAL_END_POS, eased);
+    targetLook.lerpVectors(portalFromLook, PORTAL_LOOK, eased);
     camera.position.copy(targetPos);
     currentLook.copy(targetLook);
     camera.lookAt(currentLook);
@@ -260,6 +277,7 @@ export function StudioScene(props: {
       portalProgress = stepPortal(onDemand);
     }
 
+    glowRef.current = lightLevel;
     applyLights(lightLevel, portalProgress);
     screenController.update(
       state.clock.elapsedTime,
@@ -270,7 +288,6 @@ export function StudioScene(props: {
   });
 
   const castShadow = props.tier === 'full';
-  const lampBrightness = props.phase === 'intro' ? 0.85 : 1;
   const screenEmissive =
     props.phase === 'portal' ? 1.85 : hovered ? 1.32 : 1.08;
 
@@ -330,7 +347,7 @@ export function StudioScene(props: {
         screenController={screenController}
         hovered={hovered}
         screenEmissive={screenEmissive}
-        lampBrightness={lampBrightness}
+        glowRef={glowRef}
         interactive={props.phase === 'studio'}
         onHoverChange={setHovered}
         onEnterPortal={props.onEnterPortal}

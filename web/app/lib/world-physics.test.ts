@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
+  advancePhaseClock,
   CRAFT_RADIUS,
   createInitialCraftState,
+  createPhaseClock,
   findNearbyLandmark,
   normalizeDriveInput,
   stepPlayerCraft,
@@ -59,5 +61,24 @@ describe('代码世界载具物理与地标触发', () => {
     assert.equal(inside?.id, 'projects');
     const outside = findNearbyLandmark(0, 10);
     assert.equal(outside, null);
+  });
+});
+
+describe('开场与钻屏计时', () => {
+  test('每帧 0.2 秒的慢帧下 4 秒开场在第 21 帧走完', () => {
+    const clock = createPhaseClock();
+    let progress = 0;
+    let frames = 0;
+    for (let now = 0; progress < 1; now += 0.2) {
+      progress = advancePhaseClock(clock, now, 4);
+      frames += 1;
+    }
+    assert.equal(frames, 21);
+  });
+
+  test('停顿 10 秒只计 0.25 秒，开场进度为 0.0625', () => {
+    const clock = createPhaseClock();
+    advancePhaseClock(clock, 0, 4);
+    assert.equal(advancePhaseClock(clock, 10, 4), 0.0625);
   });
 });

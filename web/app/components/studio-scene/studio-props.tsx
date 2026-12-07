@@ -4,7 +4,13 @@
  * 任务边界：纯几何与 PBR 材质渲染，使用 InstancedMesh 控制 draw calls，不管理镜头动画。
  */
 import { type ThreeEvent, useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import {
+  type MutableRefObject,
+  type RefObject,
+  useEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import * as THREE from 'three';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
 import {
@@ -50,6 +56,7 @@ function populateKeycaps(
     mesh.setColorAt(idx, color);
   }
   mesh.instanceMatrix.needsUpdate = true;
+  mesh.computeBoundingSphere();
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 }
 
@@ -105,6 +112,8 @@ function AcousticSlats() {
       mesh.setMatrixAt(i, dummy.matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+    mesh.computeBoundingSphere();
   }, [dummy]);
 
   return (
@@ -145,11 +154,29 @@ function populateNightSkyline(
     beacons.setColorAt(i, color);
   }
   towers.instanceMatrix.needsUpdate = true;
+  towers.computeBoundingSphere();
   beacons.instanceMatrix.needsUpdate = true;
+  beacons.computeBoundingSphere();
   if (beacons.instanceColor) beacons.instanceColor.needsUpdate = true;
 }
 
-function NightCityBackdrop() {
+type GlowRef = MutableRefObject<number>;
+
+// 不受光照影响的材质（屏幕、夜空、城市灯、灯罩光锥）跟着开场亮度一起渐亮。
+function useGlowColor(
+  materialRef: RefObject<THREE.MeshBasicMaterial | null>,
+  glowRef: GlowRef,
+): void {
+  useFrame(() => {
+    materialRef.current?.color.setScalar(glowRef.current);
+  });
+}
+
+function NightCityBackdrop(props: { glowRef: GlowRef }) {
+  const skyMaterialRef = useRef<THREE.MeshBasicMaterial>(null);
+  const beaconMaterialRef = useRef<THREE.MeshBasicMaterial>(null);
+  useGlowColor(skyMaterialRef, props.glowRef);
+  useGlowColor(beaconMaterialRef, props.glowRef);
   const towersRef = useRef<THREE.InstancedMesh>(null);
   const beaconsRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -169,7 +196,7 @@ function NightCityBackdrop() {
       {/* Midnight sky backdrop behind studio window */}
       <mesh position={[0.1, 1.15, -9.8]}>
         <planeGeometry args={[12, 6.5]} />
-        <meshBasicMaterial map={skyTexture} fog={false} />
+        <meshBasicMaterial ref={skyMaterialRef} map={skyTexture} fog={false} />
       </mesh>
       {/* Distant dark night skyline towers */}
       <instancedMesh ref={towersRef} args={[undefined, undefined, TOWER_COUNT]}>
@@ -186,7 +213,7 @@ function NightCityBackdrop() {
         args={[undefined, undefined, TOWER_COUNT]}
       >
         <boxGeometry args={[1, 1, 1]} />
-        <meshBasicMaterial toneMapped={false} />
+        <meshBasicMaterial ref={beaconMaterialRef} toneMapped={false} />
       </instancedMesh>
     </group>
   );
@@ -270,7 +297,16 @@ function CoffeeMugWithSteam(props: { animate: boolean }) {
   );
 }
 
-function ArchitectDeskLamp(props: { lampBrightness: number }) {
+function ArchitectDeskLamp(props: { glowRef: GlowRef }) {
+  const discMaterialRef = useRef<THREE.MeshBasicMaterial>(null);
+  const coneMaterialRef = useRef<THREE.MeshBasicMaterial>(null);
+  useFrame(() => {
+    const glow = props.glowRef.current;
+    if (discMaterialRef.current) {
+      discMaterialRef.current.opacity = Math.min(1, 0.2 + glow * 0.8);
+    }
+    if (coneMaterialRef.current) coneMaterialRef.current.opacity = 0.14 * glow;
+  });
   const beamFade = useMemo(() => createBeamFadeTexture(), []);
   useEffect(() => () => beamFade.dispose(), [beamFade]);
 
@@ -331,19 +367,21 @@ function ArchitectDeskLamp(props: { lampBrightness: number }) {
         <mesh position={[0, -0.03, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <circleGeometry args={[0.068, 20]} />
           <meshBasicMaterial
+            ref={discMaterialRef}
             color="#ffdfa8"
             transparent
-            opacity={Math.min(1, 0.2 + props.lampBrightness * 0.8)}
+            opacity={1}
           />
         </mesh>
         {/* Soft gradient-faded volumetric light cone */}
         <mesh position={[0, -0.44, 0]}>
           <coneGeometry args={[0.42, 0.82, 24, 1, true]} />
           <meshBasicMaterial
+            ref={coneMaterialRef}
             color="#ffba6b"
             alphaMap={beamFade}
             transparent
-            opacity={0.14 * props.lampBrightness}
+            opacity={0.14}
             depthWrite={false}
             blending={THREE.AdditiveBlending}
             side={THREE.DoubleSide}
@@ -359,13 +397,24 @@ export function StudioProps(props: {
   screenController: CodeScreenController;
   hovered: boolean;
   screenEmissive: number;
-  lampBrightness: number;
+  glowRef: GlowRef;
   interactive: boolean;
   onHoverChange: (hovered: boolean) => void;
   onEnterPortal: () => void;
 }) {
   const deskTexture = useMemo(() => createDeskWoodTexture(), []);
   const sideScreenTexture = useMemo(() => createSideScreenTexture(), []);
+  const screenMaterialRef = useRef<THREE.MeshBasicMaterial>(null);
+  const sideScreenMaterialRef = useRef<THREE.MeshBasicMaterial>(null);
+  useGlowColor(screenMaterialRef, props.glowRef);
+  useGlowColor(sideScreenMaterialRef, props.glowRef);
+
+  // 悬停主屏时改过鼠标样式，卸载时还原，避免离开首页后仍是手型。
+  useEffect(() => {
+    return () => {
+      document.body.style.cursor = '';
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -468,7 +517,7 @@ export function StudioProps(props: {
       </mesh>
 
       <AcousticSlats />
-      <NightCityBackdrop />
+      <NightCityBackdrop glowRef={props.glowRef} />
 
       {/* HERO WIDESCREEN MONITOR */}
       <group position={[0, 0.56, -0.36]}>
@@ -518,6 +567,7 @@ export function StudioProps(props: {
         >
           <planeGeometry args={[1.26, 0.72]} />
           <meshBasicMaterial
+            ref={screenMaterialRef}
             map={props.screenController.texture}
             toneMapped={false}
           />
@@ -557,7 +607,11 @@ export function StudioProps(props: {
         </mesh>
         <mesh position={[0, 0, 0.02]}>
           <planeGeometry args={[0.42, 0.67]} />
-          <meshBasicMaterial map={sideScreenTexture} toneMapped={false} />
+          <meshBasicMaterial
+            ref={sideScreenMaterialRef}
+            map={sideScreenTexture}
+            toneMapped={false}
+          />
         </mesh>
       </group>
 
@@ -633,7 +687,7 @@ export function StudioProps(props: {
       </group>
 
       <CoffeeMugWithSteam animate={props.tier !== 'demand'} />
-      <ArchitectDeskLamp lampBrightness={props.lampBrightness} />
+      <ArchitectDeskLamp glowRef={props.glowRef} />
     </group>
   );
 }
