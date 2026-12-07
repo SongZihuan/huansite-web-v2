@@ -77,6 +77,15 @@ function LampDustMotes(props: { visible: boolean }) {
   );
 }
 
+function phaseProgress(
+  startRef: MutableRefObject<number | null>,
+  durationS: number,
+): number {
+  const now = performance.now() / 1000;
+  if (startRef.current === null) startRef.current = now;
+  return Math.min(1, (now - startRef.current) / durationS);
+}
+
 function setCameraFov(camera: THREE.Camera, fov: number): void {
   if (!(camera instanceof THREE.PerspectiveCamera)) return;
   if (Math.abs(camera.fov - fov) < 0.05) return;
@@ -132,8 +141,10 @@ export function StudioScene(props: {
   const invalidate = useThree((state) => state.invalidate);
   const camera = useThree((state) => state.camera);
 
-  const introElapsedRef = useRef(0);
-  const portalElapsedRef = useRef(0);
+  // 开场和钻屏按真实时间推进：软件渲染下一帧可能要几百毫秒，
+  // 按帧累加（dt 有上限）会把 4 秒开场拖成几十秒，主线程一直忙。
+  const introStartRef = useRef<number | null>(null);
+  const portalStartRef = useRef<number | null>(null);
   const introDoneRef = useRef(false);
   const portalDoneRef = useRef(false);
 
@@ -150,7 +161,7 @@ export function StudioScene(props: {
 
   useEffect(() => {
     if (props.phase === 'intro') {
-      introElapsedRef.current = 0;
+      introStartRef.current = null;
       introDoneRef.current = false;
       props.portalProgressRef.current = 0;
       camera.position.copy(INTRO_START_POS);
@@ -162,15 +173,14 @@ export function StudioScene(props: {
       props.portalProgressRef.current = 0;
       setCameraFov(camera, 40);
     } else if (props.phase === 'portal') {
-      portalElapsedRef.current = 0;
+      portalStartRef.current = null;
       portalDoneRef.current = false;
     }
     invalidate();
   }, [props.phase, props.portalProgressRef, camera, currentLook, invalidate]);
 
-  const stepIntro = (dt: number, compact: boolean, onDemand: boolean) => {
-    introElapsedRef.current += dt;
-    const raw = Math.min(1, introElapsedRef.current / INTRO_DURATION_S);
+  const stepIntro = (compact: boolean, onDemand: boolean) => {
+    const raw = phaseProgress(introStartRef, INTRO_DURATION_S);
     const eased = easeOutCubic(raw);
     targetPos.lerpVectors(INTRO_START_POS, STUDIO_POS, eased);
     if (compact) targetPos.z += 0.42;
@@ -187,9 +197,8 @@ export function StudioScene(props: {
     return 0.12 + 0.88 * eased;
   };
 
-  const stepPortal = (dt: number, onDemand: boolean) => {
-    portalElapsedRef.current += dt;
-    const raw = Math.min(1, portalElapsedRef.current / PORTAL_DURATION_S);
+  const stepPortal = (onDemand: boolean) => {
+    const raw = phaseProgress(portalStartRef, PORTAL_DURATION_S);
     const eased = easeInOutCubic(raw);
     props.portalProgressRef.current = eased;
     targetPos.lerpVectors(STUDIO_POS, PORTAL_END_POS, eased);
@@ -244,11 +253,11 @@ export function StudioScene(props: {
     let portalProgress = 0;
 
     if (props.phase === 'intro') {
-      lightLevel = stepIntro(dt, compact, onDemand);
+      lightLevel = stepIntro(compact, onDemand);
     } else if (props.phase === 'studio') {
       applyStudioFrame(state.pointer.x, state.pointer.y, compact, onDemand, dt);
     } else if (props.phase === 'portal') {
-      portalProgress = stepPortal(dt, onDemand);
+      portalProgress = stepPortal(onDemand);
     }
 
     applyLights(lightLevel, portalProgress);
