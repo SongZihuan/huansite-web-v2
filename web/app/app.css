@@ -2408,6 +2408,8 @@ button:focus-visible,
 /* Full-bleed 3D Stage */
 .world-stage {
   position: relative;
+  touch-action: manipulation;
+  overscroll-behavior: contain;
   width: 100%;
   height: calc(100svh - 56px);
   min-height: 560px;
@@ -2884,6 +2886,8 @@ button:focus-visible,
   border: 1px solid rgba(148, 163, 184, 0.32);
   backdrop-filter: blur(8px);
   touch-action: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .world-joystick--active {
@@ -3028,13 +3032,6 @@ button:focus-visible,
   font-size: clamp(2.1rem, 5vw, 3.8rem);
   line-height: 1.14;
   letter-spacing: -0.02em;
-}
-
-.world-fallback-summary {
-  margin: 1rem 0 0;
-  max-width: 36rem;
-  font-size: 1rem;
-  color: var(--world-text-soft);
 }
 
 .world-fallback-links {

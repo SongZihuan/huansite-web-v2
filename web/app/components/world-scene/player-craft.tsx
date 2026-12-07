@@ -7,7 +7,7 @@ import { useFrame } from '@react-three/fiber';
 import { type MutableRefObject, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
-import type { PlayerCraftState } from './world-physics.ts';
+import type { PlayerCraftState } from '#/lib/world-physics.ts';
 
 const TRAIL_COUNT = 14;
 

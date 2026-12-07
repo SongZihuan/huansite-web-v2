@@ -7,8 +7,6 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { type MutableRefObject, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
-import { WorldLandmarksGroup } from './landmarks.tsx';
-import { PlayerCraft } from './player-craft.tsx';
 import {
   createInitialCraftState,
   type DriveInput,
@@ -17,7 +15,9 @@ import {
   type LandmarkId,
   type LandmarkSpec,
   stepPlayerCraft,
-} from './world-physics.ts';
+} from '#/lib/world-physics.ts';
+import { WorldLandmarksGroup } from './landmarks.tsx';
+import { PlayerCraft } from './player-craft.tsx';
 import { createGroundGridTexture } from './world-textures.ts';
 
 export type CraftTelemetry = {

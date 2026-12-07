@@ -1,6 +1,6 @@
 /**
  * 依赖输入：浏览器运行环境（WebGL 能力、性能告警、prefers-reduced-motion、滚动距离）。
- * 目标输出：3D 降级判断、软件渲染探测与滚动进度归一化纯函数。
+ * 目标输出：3D 降级判断、软件渲染探测、低档设备判断与滚动进度归一化纯函数。
  * 任务边界：封装无状态环境判断与数值计算，不持有 React 组件树或 Three.js 实例。
  */
 
@@ -79,6 +79,33 @@ export function detectWebGLCapability(): WebGLCapability {
   } catch {
     return { supported: false, majorCaveat: false };
   }
+}
+
+export type DeviceProfile = {
+  readonly cores?: number;
+  readonly memoryGb?: number;
+  readonly coarsePointer: boolean;
+  readonly shortSide: number;
+};
+
+// 少于 4 核、内存不超过 4 GB，或短边不到 500 的触屏，从低档起步。
+export function isLowEndDevice(profile: DeviceProfile): boolean {
+  if (profile.cores !== undefined && profile.cores < 4) return true;
+  if (profile.memoryGb !== undefined && profile.memoryGb <= 4) return true;
+  return profile.coarsePointer && profile.shortSide < 500;
+}
+
+export function readDeviceProfile(): DeviceProfile {
+  if (typeof window === 'undefined') {
+    return { coarsePointer: false, shortSide: Number.POSITIVE_INFINITY };
+  }
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  return {
+    cores: nav.hardwareConcurrency || undefined,
+    memoryGb: nav.deviceMemory,
+    coarsePointer: window.matchMedia?.('(pointer: coarse)').matches ?? false,
+    shortSide: Math.min(window.screen.width, window.screen.height),
+  };
 }
 
 export function detectWebGLSupport(): boolean {

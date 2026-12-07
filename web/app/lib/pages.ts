@@ -15,7 +15,7 @@ export const pages: readonly Page[] = [
     path: '/',
     title: config.site.name,
     description:
-      '子桓的个人数字锚点。看近一年的 GitHub 贡献、精选项目和业务，再去办公室、对话和项目。',
+      '子桓的个人数字锚点。从深夜工位钻进代码世界，去看开源项目、长文和数字分身。',
     navLabel: '首页',
   },
   {

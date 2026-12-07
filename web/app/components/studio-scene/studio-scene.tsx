@@ -12,14 +12,14 @@ import {
   useState,
 } from 'react';
 import * as THREE from 'three';
+import type { PerformanceTier } from '#/lib/scene-performance.ts';
 import {
   easeInOutCubic,
   easeOutCubic,
   INTRO_DURATION_S,
   PORTAL_DURATION_S,
   type WorldPhase,
-} from '#/components/world-scene/world-physics.ts';
-import type { PerformanceTier } from '#/lib/scene-performance.ts';
+} from '#/lib/world-physics.ts';
 import { createCodeScreenTexture } from './screen-texture.ts';
 import { StudioProps } from './studio-props.tsx';
 
