@@ -1,6 +1,6 @@
 # huansite-web-v2
 
-子桓的个人网站。规范地址是 `https://song-zh.com`。架构见
+代码小桓，小桓的个人网站。规范地址是 `https://song-zh.com`。架构见
 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
 技术栈：Node.js 24、pnpm 12、TypeScript、Hono、React 19、React Router

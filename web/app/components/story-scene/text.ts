@@ -19,10 +19,10 @@ export const text = {
   deskPortalLabel: '正在钻进办公室',
   deskLetterTo: '致：我的朋友',
   deskLetterTitle: '休假委托信',
-  deskLetterFrom: '子桓',
+  deskLetterFrom: '小桓',
   deskLetterHint: '点击阅读委托信',
 
-  officeSignBrand: 'SONG-ZH',
+  officeSignBrand: '代码小桓',
   officeSignSub: 'TECH STUDIO',
   comingSoonTitle: '即将开张',
   comingSoonSub: 'NEW SLOT',

@@ -10,33 +10,31 @@ export type Page = {
   navLabel?: string;
 };
 
+const person = config.site.person;
+
 export const pages: readonly Page[] = [
   {
     path: '/',
-    title: config.site.name,
-    description:
-      '子桓的个人数字锚点。深夜工位上留着一封委托信，点亮主屏就能钻进他的办公室。',
+    title: `${config.site.name} - ${person}的数字空间`,
+    description: `${person}的个人数字锚点。深夜工位上留着一封委托信，点亮主屏就能钻进他的办公室。`,
     navLabel: '首页',
   },
   {
     path: '/office',
     title: `办公室 - ${config.site.name}`,
-    description:
-      '子桓的开放式办公室。每项业务一位数字员工，点一下就能看业务简介和站点。',
+    description: `${person}的开放式办公室。每项业务一位数字员工，点一下就能看业务简介和站点。`,
     navLabel: '办公室',
   },
   {
     path: '/chat',
     title: `对话 - ${config.site.name}`,
-    description:
-      '在办公室前台和子桓的数字分身对话，问问子桓、业务和开源项目，或者从这里读长文。',
+    description: `在办公室前台和${person}的数字分身对话，问问${person}、业务和开源项目，或者从这里读长文。`,
     navLabel: '对话',
   },
   {
     path: '/projects',
     title: `项目 - ${config.site.name}`,
-    description:
-      '前台旁的项目电脑。子桓的开源项目排在一个访达窗口里，可按分组和语言筛选。',
+    description: `前台旁的项目电脑。${person}的开源项目排在一个访达窗口里，可按分组和语言筛选。`,
     navLabel: '项目',
   },
   ...posts.map((post) => ({

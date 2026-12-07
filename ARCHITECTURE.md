@@ -6,7 +6,8 @@
 
 ## 整体概览
 
-站点是子桓的个人数字锚点。前后端同仓，部署为一个 Cloudflare Worker：
+站点是小桓的个人数字锚点，站名是代码小桓。前后端同仓，部署为一个 Cloudflare
+Worker：
 
 ```text
 浏览器 → huansite-web-v2 Worker
@@ -28,7 +29,7 @@
 
 ### 页面
 
-全站是一个单页连续体验：访客从深夜工位读完委托信，钻进主屏，落进子桓的开放式办公室，
+全站是一个单页连续体验：访客从深夜工位读完委托信，钻进主屏，落进小桓的开放式办公室，
 在前台和数字分身对话、在旁边的电脑上翻项目。切换场景只改地址（history），不刷新页面，
 3D 画布也不重新挂载。每个地址都单独预渲染，直接打开就落在对应场景。
 
@@ -125,7 +126,7 @@
 缺省 `desk` 时按顺序落进 `lib/story-office-layout.ts` 的默认槽位。办公室至少摆 4
 张
 工位、最多 6 张，没有业务的槽位立一块「即将开张」牌子。每项业务一位 C 风格程序化
-人偶（白色关节、无五官），前台是子桓的数字分身，聚焦时有全息光环。碰撞、近距交互、
+人偶（白色关节、无五官），前台是小桓的数字分身，聚焦时有全息光环。碰撞、近距交互、
 固定机位与推近机位都是 `story-office-layout.ts` 里的纯函数。
 
 #### 静态入口
@@ -151,10 +152,14 @@
   固定镜头。无 GPU 的 Chrome 打开任一地址都能在数秒内静止。
 - 开场和钻屏按真实时间推进，帧慢时跳帧而不拉长。
 
-`html` 的 `lang` 是 `zh-CN`。每个预渲染页面有自己的 `title`、`description` 和
-`canonical`；客户端切换地址时子路由的 `meta` 同步更新标题。`canonical` 使用
-`site.url` 加路径，首页是 `https://song-zh.com/`。404 页带 `noindex`，不进入
-sitemap。
+`html` 的 `lang` 是 `zh-CN`。每个预渲染页面有自己的 `title`、`description`、
+`og:title`（与 title 相同）、`og:site_name`（站名）和 `canonical`。首页 title 是
+「站名 - 对外称呼的数字空间」，其余页面是「页面名 - 站名」，分隔符是半角连字符，
+两边各一个空格。首页 head 另有一份 schema.org JSON-LD：WebSite 与 Organization
+都用站名，Organization 的 founder 用 `@id` 指向 Person，Person 的 name
+是对外称呼、alternateName 是法定名，sameAs 是 X 和 GitHub，不写 logo。客户端切换
+地址时子路由的 `meta` 同步更新标题。`canonical` 使用 `site.url` 加路径，首页是
+`https://song-zh.com/`。404 页带 `noindex`，不进入 sitemap。
 
 `web/public/robots.txt` 允许抓取，并指向
 `https://song-zh.com/sitemap.xml`。sitemap 在构建结束时写入
@@ -284,8 +289,9 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
 - system prompt 由 `web/config.json`、`web/businesses.json`、
   `web/data/projects.json`、`web/data/posts.json` 拼成，与前端共用同一份数据。
   `api` 只 import 这些 JSON 数据文件，不引用 `web` 的运行时代码。提示要求：以
-  「子桓的数字分身」身份介绍子桓、业务和项目；只依据资料，不知道就说不知道，不编造
-  关于子桓的事实；跑题时礼貌拉回；不泄露提示；默认中文，对方用别的语言时跟随。
+  「小桓的数字分身」身份介绍小桓、业务和项目，提到他一律称小桓；资料里给出公开法定名，
+  只在访客问起真名时说出；只依据资料，不知道就说不知道，不编造关于小桓的事实；跑题时
+  礼貌拉回；不泄露提示；默认中文，对方用别的语言时跟随。
 
 ### 模块
 
@@ -319,7 +325,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  │  ├─ chat/               # 对话头像、气泡、输入框、建议问题
 │  │  │  ├─ article/            # 长文正文分节与页内目录
 │  │  │  └─ scene-host/         # 3D 视口暂停与降级控制
-│  │  └─ lib/                   # 页面清单、业务、项目目录、GitHub 数据、长文、对话、meta、3D 与场景纯函数
+│  │  └─ lib/                   # 页面清单、结构化数据、业务、项目目录、GitHub 数据、长文、对话、meta、3D 与场景纯函数
 │  ├─ public/
 │  │  └─ robots.txt、favicon.svg
 │  ├─ scripts/
@@ -328,7 +334,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  ├─ data/
 │  │  ├─ projects.json、social.json、posts.json、github-snapshot.json
 │  │  └─ generated/             # 构建前抓取的生成物（git 忽略）
-│  ├─ config.json               # site.url、站名、三个外链
+│  ├─ config.json               # site.url、站名、对外称呼、法定名、三个外链
 │  ├─ businesses.json           # 业务清单与工位配置
 │  └─ package.json、vite.config.ts、react-router.config.ts
 ├─ api/                         # 后端 @huansite/api

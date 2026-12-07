@@ -279,7 +279,7 @@ describe('办公室布局、碰撞与交互判定', () => {
     assert.deepEqual(failed, []);
   });
 
-  test('前台与咖啡角机位在各视口下不裁切悬挂的 SONG-ZH 招牌', () => {
+  test('前台与咖啡角机位在各视口下不裁切悬挂的代码小桓招牌', () => {
     const slots = resolveOfficeDesks(businesses);
     const signCorners = [
       [1.05, 3.86, -5.22] as const,

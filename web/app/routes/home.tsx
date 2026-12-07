@@ -7,7 +7,8 @@ const page = pageByPath('/');
 
 export const meta = () =>
   pageMeta({
-    title: page?.title ?? config.site.name,
+    title:
+      page?.title ?? `${config.site.name} - ${config.site.person}的数字空间`,
     description: page?.description ?? '',
     path: '/',
   });
