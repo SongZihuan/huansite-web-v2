@@ -1,0 +1,497 @@
+/**
+ * 依赖输入：无外部业务参数，客户端自动探测 WebGL 与 prefers-reduced-motion 能力。
+ * 目标输出：首页三幕沉浸体验壳层（开场标题、深夜工位进入按钮、钻屏光效、代码世界 HUD、地标链接与静态降级封面）。
+ * 任务边界：通过 React.lazy 延迟加载 Three.js Canvas，保证预渲染 HTML 包含唯一 h1 与三个直达链接。
+ */
+import {
+  lazy,
+  type MutableRefObject,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { Link, useNavigate } from 'react-router';
+import {
+  SceneErrorBoundary,
+  useSceneCapability,
+  useViewportActive,
+} from '#/components/scene-host/index.ts';
+import type { CraftTelemetry } from './code-world.tsx';
+import { text } from './text.ts';
+import { VirtualJoystick } from './virtual-joystick.tsx';
+import {
+  type DriveInput,
+  type LandmarkSpec,
+  SPAWN_X,
+  SPAWN_Z,
+  WORLD_LANDMARKS,
+  WORLD_RADIUS,
+  type WorldPhase,
+} from './world-physics.ts';
+
+const LazyWorldCanvas = lazy(() => import('./world-canvas.tsx'));
+
+const DIRECT_LINKS = [
+  { id: 'projects' as const, to: '/projects' as const },
+  { id: 'writing' as const, to: '/writing/anchor' as const },
+  { id: 'chat' as const, to: '/chat' as const },
+] as const;
+
+const DRIVE_KEY_CODES = new Set([
+  'KeyW',
+  'KeyA',
+  'KeyS',
+  'KeyD',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'ShiftLeft',
+  'ShiftRight',
+]);
+
+function computeKeyDriveInput(keys: ReadonlySet<string>): DriveInput {
+  const right = keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0;
+  const left = keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0;
+  const back = keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0;
+  const fwd = keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0;
+  const boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  return { moveX: right - left, moveZ: back - fwd, boost };
+}
+
+function isInteractiveElement(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  return el?.tagName === 'A' || el?.tagName === 'BUTTON';
+}
+
+function StaticWorldCover() {
+  return (
+    <section className="world-fallback" aria-labelledby="world-title">
+      <div className="world-fallback-grid" aria-hidden="true" />
+      <div className="world-fallback-inner">
+        <p className="world-kicker">{text.introKicker}</p>
+        <h1 id="world-title" className="world-fallback-title">
+          {text.title}
+        </h1>
+        <p className="world-fallback-summary">{text.fallbackTagline}</p>
+        <section
+          className="world-fallback-links"
+          aria-label={text.skipRegionLabel}
+        >
+          {DIRECT_LINKS.map((item) => {
+            const copy = text.landmarks[item.id];
+            return (
+              <Link
+                key={item.id}
+                to={item.to}
+                className={`world-entry-card world-entry-card--${item.id}`}
+              >
+                <span className="world-entry-code">{copy.codeTag}</span>
+                <strong className="world-entry-title">{copy.title}</strong>
+                <span className="world-entry-summary">{copy.summary}</span>
+              </Link>
+            );
+          })}
+        </section>
+      </div>
+    </section>
+  );
+}
+
+function WorldRadar(props: { telemetryRef: MutableRefObject<CraftTelemetry> }) {
+  const playerDotRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let raf = 0;
+    const sync = () => {
+      const dot = playerDotRef.current;
+      if (dot) {
+        const { x, z, heading } = props.telemetryRef.current;
+        const px = 50 + (x / WORLD_RADIUS) * 42;
+        const py = 50 + (z / WORLD_RADIUS) * 42;
+        const deg = (-heading * 180) / Math.PI;
+        dot.style.left = `${px.toFixed(1)}%`;
+        dot.style.top = `${py.toFixed(1)}%`;
+        dot.style.transform = `translate(-50%, -50%) rotate(${deg.toFixed(1)}deg)`;
+      }
+      raf = window.requestAnimationFrame(sync);
+    };
+    raf = window.requestAnimationFrame(sync);
+    return () => window.cancelAnimationFrame(raf);
+  }, [props.telemetryRef]);
+
+  return (
+    <div className="world-radar" aria-label={text.radarLabel} role="img">
+      <div className="world-radar-ring" aria-hidden="true" />
+      {WORLD_LANDMARKS.map((lm) => {
+        const lx = 50 + (lm.x / WORLD_RADIUS) * 42;
+        const ly = 50 + (lm.z / WORLD_RADIUS) * 42;
+        return (
+          <span
+            key={lm.id}
+            className={`world-radar-landmark world-radar-landmark--${lm.id}`}
+            style={{ left: `${lx}%`, top: `${ly}%` }}
+            aria-hidden="true"
+          />
+        );
+      })}
+      <div
+        ref={playerDotRef}
+        className="world-radar-player"
+        aria-hidden="true"
+      />
+    </div>
+  );
+}
+
+function LandmarkPrompt(props: { landmark: LandmarkSpec }) {
+  const copy = text.landmarks[props.landmark.id];
+  return (
+    <section
+      className={`world-landmark-prompt world-landmark-prompt--${props.landmark.id}`}
+      aria-live="polite"
+      aria-label={copy.title}
+    >
+      <div className="world-landmark-copy">
+        <span className="world-landmark-code">{copy.codeTag}</span>
+        <strong>{copy.title}</strong>
+        <p>{copy.summary}</p>
+      </div>
+      <div className="world-landmark-cta">
+        <Link to={props.landmark.to} className="world-btn world-btn--primary">
+          {copy.action}
+        </Link>
+        <span className="world-landmark-hint">{copy.hint}</span>
+      </div>
+    </section>
+  );
+}
+
+function PhaseOverlay(props: {
+  phase: WorldPhase;
+  nearbyLandmark: LandmarkSpec | null;
+  telemetryRef: MutableRefObject<CraftTelemetry>;
+  onEnterPortal: () => void;
+  onReturnToStudio: () => void;
+  onJoystickChange: (moveX: number, moveZ: number, boost: boolean) => void;
+}) {
+  if (props.phase === 'portal') {
+    return (
+      <div className="world-portal-veil" aria-live="polite">
+        <div className="world-portal-ring" aria-hidden="true" />
+        <p className="world-portal-label">{text.portalStatus}</p>
+      </div>
+    );
+  }
+
+  if (props.phase === 'studio') {
+    return (
+      <div className="world-studio-panel">
+        <div className="world-studio-meta">
+          <span className="world-status-dot" aria-hidden="true" />
+          <span>{text.studioStatus}</span>
+        </div>
+        <p className="world-studio-hint">{text.studioHint}</p>
+        <button
+          type="button"
+          className="world-btn world-btn--primary"
+          onClick={props.onEnterPortal}
+        >
+          {text.studioAction}
+        </button>
+      </div>
+    );
+  }
+
+  if (props.phase !== 'world') return null;
+
+  return (
+    <>
+      <div className="world-hud-top-right">
+        <WorldRadar telemetryRef={props.telemetryRef} />
+        <button
+          type="button"
+          className="world-btn world-btn--subtle"
+          onClick={props.onReturnToStudio}
+        >
+          {text.backToStudio}
+        </button>
+      </div>
+      <VirtualJoystick onChange={props.onJoystickChange} />
+      <div className="world-controls-hint" aria-hidden="true">
+        <span className="world-controls-desktop">
+          {text.worldControlsDesktop}
+        </span>
+        <span className="world-controls-touch">{text.worldControlsTouch}</span>
+      </div>
+      {props.nearbyLandmark ? (
+        <LandmarkPrompt landmark={props.nearbyLandmark} />
+      ) : null}
+    </>
+  );
+}
+
+type KeyHandlers = {
+  phase: WorldPhase;
+  nearbyLandmark: LandmarkSpec | null;
+  pressedKeysRef: MutableRefObject<Set<string>>;
+  onSyncKeys: () => void;
+  onSkipIntro: () => void;
+  onEnterPortal: () => void;
+  onNavigate: (to: string) => void;
+};
+
+function dispatchWorldKey(event: KeyboardEvent, h: KeyHandlers): void {
+  if (event.key === 'Enter' && h.nearbyLandmark) {
+    event.preventDefault();
+    h.onNavigate(h.nearbyLandmark.to);
+    return;
+  }
+  if (!DRIVE_KEY_CODES.has(event.code)) return;
+  if (event.code.startsWith('Arrow')) event.preventDefault();
+  h.pressedKeysRef.current.add(event.code);
+  h.onSyncKeys();
+}
+
+function dispatchKeyDown(event: KeyboardEvent, h: KeyHandlers): void {
+  if (isInteractiveElement(event.target)) return;
+  if (h.phase === 'intro' && event.key !== 'Tab') {
+    event.preventDefault();
+    h.onSkipIntro();
+    return;
+  }
+  if (
+    h.phase === 'studio' &&
+    (event.key === 'Enter' || event.code === 'Space')
+  ) {
+    event.preventDefault();
+    h.onEnterPortal();
+    return;
+  }
+  if (h.phase === 'world') dispatchWorldKey(event, h);
+}
+
+function useWorldKeyboard(params: KeyHandlers & { enabled: boolean }) {
+  const {
+    enabled,
+    phase,
+    nearbyLandmark,
+    pressedKeysRef,
+    onSyncKeys,
+    onSkipIntro,
+    onEnterPortal,
+    onNavigate,
+  } = params;
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    const handlers: KeyHandlers = {
+      phase,
+      nearbyLandmark,
+      pressedKeysRef,
+      onSyncKeys,
+      onSkipIntro,
+      onEnterPortal,
+      onNavigate,
+    };
+    const onKeyDown = (event: KeyboardEvent) =>
+      dispatchKeyDown(event, handlers);
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (pressedKeysRef.current.delete(event.code)) onSyncKeys();
+    };
+    const onBlur = () => {
+      pressedKeysRef.current.clear();
+      onSyncKeys();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [
+    enabled,
+    phase,
+    nearbyLandmark,
+    pressedKeysRef,
+    onSyncKeys,
+    onSkipIntro,
+    onEnterPortal,
+    onNavigate,
+  ]);
+}
+
+export function WorldExperience() {
+  const stageRef = useRef<HTMLElement>(null);
+  const { canRender, majorCaveat } = useSceneCapability();
+  const active = useViewportActive(stageRef, false);
+  const navigate = useNavigate();
+
+  const [phase, setPhase] = useState<WorldPhase>('intro');
+  const [nearbyLandmark, setNearbyLandmark] = useState<LandmarkSpec | null>(
+    null,
+  );
+  const [wakeSignal, setWakeSignal] = useState(0);
+
+  const inputRef = useRef<DriveInput>({ moveX: 0, moveZ: 0, boost: false });
+  const keyInputRef = useRef<DriveInput>({ moveX: 0, moveZ: 0, boost: false });
+  const touchInputRef = useRef<DriveInput>({
+    moveX: 0,
+    moveZ: 0,
+    boost: false,
+  });
+  const pressedKeysRef = useRef<Set<string>>(new Set());
+  const telemetryRef = useRef<CraftTelemetry>({
+    x: SPAWN_X,
+    z: SPAWN_Z,
+    heading: 0,
+    speed: 0,
+  });
+  const portalProgressRef = useRef(0);
+
+  const syncCombinedInput = useCallback(() => {
+    const t = touchInputRef.current;
+    inputRef.current =
+      Math.hypot(t.moveX, t.moveZ) > 0.05 ? t : keyInputRef.current;
+    setWakeSignal((n) => n + 1);
+  }, []);
+
+  const syncKeys = useCallback(() => {
+    keyInputRef.current = computeKeyDriveInput(pressedKeysRef.current);
+    syncCombinedInput();
+  }, [syncCombinedInput]);
+
+  const handleSkipIntro = useCallback(() => {
+    setPhase((prev) => (prev === 'intro' ? 'studio' : prev));
+  }, []);
+
+  const handleEnterPortal = useCallback(() => {
+    setPhase((prev) => (prev === 'studio' ? 'portal' : prev));
+  }, []);
+
+  const handlePortalComplete = useCallback(() => setPhase('world'), []);
+
+  const handleReturnToStudio = useCallback(() => {
+    pressedKeysRef.current.clear();
+    keyInputRef.current = { moveX: 0, moveZ: 0, boost: false };
+    touchInputRef.current = { moveX: 0, moveZ: 0, boost: false };
+    inputRef.current = { moveX: 0, moveZ: 0, boost: false };
+    setNearbyLandmark(null);
+    setPhase('studio');
+  }, []);
+
+  const handleJoystickChange = useCallback(
+    (moveX: number, moveZ: number, boost: boolean) => {
+      touchInputRef.current = { moveX, moveZ, boost };
+      syncCombinedInput();
+    },
+    [syncCombinedInput],
+  );
+
+  const handleNavigate = useCallback(
+    (to: string) => {
+      void navigate(to);
+    },
+    [navigate],
+  );
+
+  useWorldKeyboard({
+    enabled: canRender,
+    phase,
+    nearbyLandmark,
+    pressedKeysRef,
+    onSyncKeys: syncKeys,
+    onSkipIntro: handleSkipIntro,
+    onEnterPortal: handleEnterPortal,
+    onNavigate: handleNavigate,
+  });
+
+  if (!canRender) return <StaticWorldCover />;
+
+  return (
+    <section
+      ref={stageRef}
+      className={`world-stage world-stage--${phase}`}
+      aria-labelledby="world-title"
+    >
+      <div
+        className="world-canvas-layer"
+        role="img"
+        aria-label={text.sceneLabel}
+        onPointerDown={phase === 'intro' ? handleSkipIntro : undefined}
+      >
+        <SceneErrorBoundary fallback={<StaticWorldCover />}>
+          <Suspense fallback={<StaticWorldCover />}>
+            <LazyWorldCanvas
+              active={active}
+              majorCaveat={majorCaveat}
+              phase={phase}
+              wakeSignal={wakeSignal}
+              inputRef={inputRef}
+              telemetryRef={telemetryRef}
+              portalProgressRef={portalProgressRef}
+              nearbyId={nearbyLandmark?.id ?? null}
+              onIntroComplete={handleSkipIntro}
+              onEnterPortal={handleEnterPortal}
+              onPortalComplete={handlePortalComplete}
+              onNearbyChange={setNearbyLandmark}
+            />
+          </Suspense>
+        </SceneErrorBoundary>
+      </div>
+
+      <div className="world-vignette" aria-hidden="true" />
+
+      <div
+        className={
+          phase === 'intro'
+            ? 'world-title-anchor world-title-anchor--intro'
+            : 'world-title-anchor world-title-anchor--docked'
+        }
+      >
+        <p className="world-kicker">{text.introKicker}</p>
+        <h1 id="world-title" className="world-headline">
+          {text.title}
+        </h1>
+        {phase === 'intro' ? (
+          <div className="world-intro-actions">
+            <button
+              type="button"
+              className="world-btn world-btn--ghost"
+              onClick={handleSkipIntro}
+            >
+              {text.introSkip}
+            </button>
+            <span className="world-hint-inline">{text.introHint}</span>
+          </div>
+        ) : null}
+      </div>
+
+      <PhaseOverlay
+        phase={phase}
+        nearbyLandmark={nearbyLandmark}
+        telemetryRef={telemetryRef}
+        onEnterPortal={handleEnterPortal}
+        onReturnToStudio={handleReturnToStudio}
+        onJoystickChange={handleJoystickChange}
+      />
+
+      <section className="world-quick-links" aria-label={text.skipRegionLabel}>
+        <span className="world-quick-label">{text.skipHeading}</span>
+        <ul>
+          {DIRECT_LINKS.map((item) => (
+            <li key={item.id}>
+              <Link to={item.to}>{text.landmarks[item.id].title}</Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </section>
+  );
+}
