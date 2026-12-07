@@ -285,6 +285,11 @@ export type StudioFraming = {
   readonly fogFar: number;
 };
 
+/** 工位主副屏在机位视线方向上的横向包络（世界坐标）。 */
+export const STUDIO_MONITORS_LEFT = -1.24;
+export const STUDIO_MONITORS_RIGHT = 0.67;
+export const STUDIO_MONITORS_Z = -0.18;
+
 // 工作室机位与视场角自适应：桌面维持电影中景；窄屏竖屏按纵横比外拉并微偏左，
 // 确保左侧竖屏遥测显示器（x≈-1.24）与中央主屏（x≈+0.67）都完整落在安全构图内。
 export function computeStudioFraming(
@@ -299,14 +304,18 @@ export function computeStudioFraming(
   const studioFov = 40 + narrow * 20;
   const halfTanH = Math.tan(((studioFov * Math.PI) / 180) * 0.5) * aspect;
 
-  // 主副屏在 z≈-0.18 处从 x=-1.24 到 x=+0.67，中心约 -0.285、半宽约 0.96；
-  // 留出边距取 1.04，既完整容纳双屏又让窄屏上的副屏热力图更清晰。
-  const requiredHalfW = narrow > 0 ? 1.04 : 0;
-  const neededZ = requiredHalfW > 0 ? -0.18 + requiredHalfW / halfTanH : 1.96;
+  const studioX = narrow > 0 ? -0.26 * narrow : 0;
+  // 主副屏在 z≈-0.18 处从 x=-1.24 到 x=+0.67。按机位自身的横向偏移算出两侧
+  // 都要容纳的半宽，任何纵横比都不裁掉副屏；窄屏再留一点边距。
+  const margin = 0.06 * narrow;
+  const requiredHalfW = Math.max(
+    STUDIO_MONITORS_RIGHT + margin - studioX,
+    studioX - STUDIO_MONITORS_LEFT + margin,
+  );
+  const neededZ = STUDIO_MONITORS_Z + requiredHalfW / halfTanH;
   const studioZ = Math.max(1.96, Math.min(4.6, neededZ));
   const extraZ = studioZ - 1.96;
 
-  const studioX = narrow > 0 ? -0.26 * narrow : 0;
   const studioY = 0.82 + narrow * 0.34;
   const lookX = narrow > 0 ? -0.28 * narrow : 0;
   const lookY = 0.44 - narrow * 0.14;

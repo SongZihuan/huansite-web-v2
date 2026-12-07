@@ -8,6 +8,9 @@ import {
   createPhaseClock,
   findNearbyLandmark,
   normalizeDriveInput,
+  STUDIO_MONITORS_LEFT,
+  STUDIO_MONITORS_RIGHT,
+  STUDIO_MONITORS_Z,
   stepPlayerCraft,
   WORLD_LANDMARKS,
   WORLD_RADIUS,
@@ -113,5 +116,33 @@ describe('工作室机位窄屏自适应构图', () => {
       );
       assert.ok(framing.fogNear > 3.5);
     }
+  });
+
+  test('从竖屏到宽屏的各种纵横比，视野左缘都不裁掉副屏', () => {
+    const clipped = [
+      0.46, 0.6, 0.75, 0.9, 1, 1.15, 1.25, 1.33, 1.45, 1.6, 2,
+    ].filter((aspect) => {
+      const f = computeStudioFraming(aspect * 900, 900);
+      const half =
+        (f.studioPos[2] - STUDIO_MONITORS_Z) *
+        Math.tan(((f.studioFov * Math.PI) / 180) * 0.5) *
+        aspect;
+      return f.studioPos[0] - half > STUDIO_MONITORS_LEFT + 1e-9;
+    });
+    assert.deepEqual(clipped, []);
+  });
+
+  test('从竖屏到宽屏的各种纵横比，视野右缘都不裁掉主屏', () => {
+    const clipped = [
+      0.46, 0.6, 0.75, 0.9, 1, 1.15, 1.25, 1.33, 1.45, 1.6, 2,
+    ].filter((aspect) => {
+      const f = computeStudioFraming(aspect * 900, 900);
+      const half =
+        (f.studioPos[2] - STUDIO_MONITORS_Z) *
+        Math.tan(((f.studioFov * Math.PI) / 180) * 0.5) *
+        aspect;
+      return f.studioPos[0] + half < STUDIO_MONITORS_RIGHT - 1e-9;
+    });
+    assert.deepEqual(clipped, []);
   });
 });
