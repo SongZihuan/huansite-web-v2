@@ -6,7 +6,7 @@
 import data from '#businesses' with { type: 'json' };
 
 export type CharacterKind = 'worker' | 'robot';
-export type ToyAccent = 'yellow' | 'blue' | 'red' | 'green';
+export type BusinessAccent = 'yellow' | 'blue' | 'red' | 'green';
 
 export type BusinessStation = {
   readonly x: number;
@@ -22,7 +22,7 @@ export type Business = {
   readonly url: string;
   readonly role: string;
   readonly character: CharacterKind;
-  readonly accent: ToyAccent;
+  readonly accent: BusinessAccent;
   readonly station: BusinessStation;
 };
 
