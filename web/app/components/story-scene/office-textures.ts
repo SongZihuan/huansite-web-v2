@@ -2,7 +2,7 @@
  * 依赖输入：业务条目、天色光照参数、GitHub 贡献数据与同目录文案。
  * 目标输出：办公室场景与首页委托信所需的纯本地 CanvasTexture（橡木地板、动态天色窗景、公司灯牌、
  *   业务屏幕、即将开张桌牌、项目电脑屏、GitHub 墙屏、白板、委托信信封与全息扫描条纹）。
- * 任务边界：全部纹理尺寸不超过 1024px，不发起任何外部请求，调用方负责 dispose。
+ * 任务边界：全部纹理尺寸不超过 1024px。公司灯牌头像只读本站 `/brand/logo-256.png`，不请求外站。调用方负责 dispose。
  */
 import * as THREE from 'three';
 import type { Business } from '#/lib/businesses.ts';
@@ -241,8 +241,13 @@ function drawSignPortrait(
   ctx.restore();
 }
 
-/** 办公室悬挂公司标识牌贴图。头像加载失败时保留右侧黄色方块。 */
-export function createCompanySignTexture(): THREE.CanvasTexture {
+/**
+ * 办公室悬挂公司标识牌贴图。头像加载失败时保留右侧黄色方块。
+ * 头像画上画布后调用 onPortrait，供按需渲染再请求一帧。
+ */
+export function createCompanySignTexture(
+  onPortrait?: () => void,
+): THREE.CanvasTexture {
   const texture = makeCanvas(1024, 280, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     drawSignBrand(ctx);
@@ -262,6 +267,7 @@ export function createCompanySignTexture(): THREE.CanvasTexture {
     if (!ctx) return;
     drawSignPortrait(ctx, image);
     texture.needsUpdate = true;
+    onPortrait?.();
   };
   image.addEventListener('load', paint);
   const dispose = texture.dispose.bind(texture);
