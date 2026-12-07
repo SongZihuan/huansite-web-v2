@@ -259,13 +259,12 @@ textarea:focus-visible,
   color: var(--text);
 }
 
-.brand-dot {
+.brand-mark {
   flex-shrink: 0;
-  width: 9px;
-  height: 9px;
-  border-radius: 1px;
-  background: var(--cyan);
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .site-nav ul,
@@ -1713,8 +1712,9 @@ textarea:focus-visible,
     gap: var(--space-1);
   }
 
-  .brand-dot {
-    display: none;
+  .brand-mark {
+    width: 24px;
+    height: 24px;
   }
 
   .site-nav a {

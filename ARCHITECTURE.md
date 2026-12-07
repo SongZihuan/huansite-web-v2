@@ -157,7 +157,8 @@ Worker：
 「站名 - 对外称呼的数字空间」，其余页面是「页面名 - 站名」，分隔符是半角连字符，
 两边各一个空格。首页 head 另有一份 schema.org JSON-LD：WebSite 与 Organization
 都用站名，Organization 的 founder 用 `@id` 指向 Person，Person 的 name
-是对外称呼、alternateName 是法定名，sameAs 是 X 和 GitHub，不写 logo。客户端切换
+是对外称呼、alternateName 是法定名，sameAs 是 X 和 GitHub。Organization 的 logo
+与 Person 的 image 都是 `https://song-zh.com/icon-512.png`。客户端切换
 地址时子路由的 `meta` 同步更新标题。`canonical` 使用 `site.url` 加路径，首页是
 `https://song-zh.com/`。404 页带 `noindex`，不进入 sitemap。
 
@@ -327,7 +328,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  │  └─ scene-host/         # 3D 视口暂停与降级控制
 │  │  └─ lib/                   # 页面清单、结构化数据、业务、项目目录、GitHub 数据、长文、对话、meta、3D 与场景纯函数
 │  ├─ public/
-│  │  └─ robots.txt、favicon.svg
+│  │  └─ robots.txt、favicon.ico、图标、site.webmanifest、brand/
 │  ├─ scripts/
 │  │  ├─ fetch-data.ts          # 构建前抓取 GitHub 数据的入口
 │  │  └─ build/                 # 404、_headers、sitemap、GitHub 抓取与降级
