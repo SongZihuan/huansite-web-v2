@@ -14,6 +14,13 @@ export type BusinessStation = {
   readonly rotationY: number;
 };
 
+export type BusinessDesk = {
+  readonly x: number;
+  readonly z: number;
+  readonly rotationY: number;
+  readonly color: string;
+};
+
 export type Business = {
   readonly id: string;
   readonly name: string;
@@ -24,6 +31,7 @@ export type Business = {
   readonly character: CharacterKind;
   readonly accent: BusinessAccent;
   readonly station: BusinessStation;
+  readonly desk?: BusinessDesk;
 };
 
 export const businesses: readonly Business[] =

@@ -1,0 +1,1073 @@
+/**
+ * 依赖输入：天色光照参数、工位槽位数据、GitHub 贡献数据、悬停/高亮状态与交互回调。
+ * 目标输出：鲜艳开放式科技办公室的建筑外壳、橡木地板与地毯色块、绿植群、业务工位（含空槽位即将开张牌）、
+ *   珊瑚色前台与项目电脑、咖啡吧以及 4 处轻彩蛋道具。
+ * 任务边界：纯程序化 Three.js 场景组件，不管理相机或页面路由。
+ */
+import { type ThreeEvent, useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import type { Contributions } from '#/lib/github-data.ts';
+import {
+  COFFEE_POS,
+  COMPUTER_POS,
+  GITHUB_WALL_POS,
+  MEETING_TABLE_POS,
+  type OfficeDeskSlot,
+  RECEPTION_POS,
+  type StoryInteractTarget,
+  TROPHY_SHELF_POS,
+  WHITEBOARD_POS,
+  WINDOW_PLANT_POS,
+} from '#/lib/story-office-layout.ts';
+import type { OfficeLightingSpec } from '#/lib/story-time.ts';
+import {
+  createBusinessDeskScreenTexture,
+  createComingSoonTexture,
+  createCompanySignTexture,
+  createGithubWallTexture,
+  createOakFloorTexture,
+  createProjectsScreenTexture,
+  createSkyBackdropTexture,
+  createWhiteboardTexture,
+} from './office-textures.ts';
+
+const COLORS = {
+  teal: '#12b5a6',
+  coral: '#ff6b5a',
+  sun: '#ffc233',
+  cobalt: '#2f6bff',
+  violet: '#7a5cff',
+  white: '#f8fafc',
+  graphite: '#2c3545',
+  leaf1: '#1f9d55',
+  leaf2: '#38b24a',
+  leaf3: '#147d48',
+} as const;
+
+function usePointerHandlers(
+  target: StoryInteractTarget | null,
+  onInteract?: (target: StoryInteractTarget) => void,
+) {
+  const [hovered, setHovered] = useState(false);
+  useEffect(
+    () => () => {
+      document.body.style.cursor = '';
+    },
+    [],
+  );
+  if (!target || !onInteract) {
+    return { hovered: false, handlers: {} };
+  }
+  return {
+    hovered,
+    handlers: {
+      onPointerOver: (e: ThreeEvent<PointerEvent>) => {
+        e.stopPropagation();
+        setHovered(true);
+        document.body.style.cursor = 'pointer';
+      },
+      onPointerOut: () => {
+        setHovered(false);
+        document.body.style.cursor = '';
+      },
+      onPointerUp: (e: ThreeEvent<PointerEvent>) => {
+        if (e.delta > 6 || e.button !== 0) return;
+        e.stopPropagation();
+        onInteract(target);
+      },
+    },
+  };
+}
+
+/** 建筑外壳：橡木地板、地毯色块、全景落地窗与动态天色、双色主题墙、吊灯条与公司灯牌。 */
+export function OfficeShell(props: {
+  lighting: OfficeLightingSpec;
+  onFloorClick?: (x: number, z: number) => void;
+}) {
+  const oakTex = useMemo(() => createOakFloorTexture(), []);
+  const signTex = useMemo(() => createCompanySignTexture(), []);
+  const skyKey = `${props.lighting.skyTop}|${props.lighting.skyMid}|${props.lighting.skyBottom}|${props.lighting.windowGlow.toFixed(1)}`;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: skyKey 精确汇总重建贴图所需的视觉字段
+  const skyTex = useMemo(
+    () => createSkyBackdropTexture(props.lighting),
+    [skyKey],
+  );
+
+  useEffect(() => () => oakTex.dispose(), [oakTex]);
+  useEffect(() => () => signTex.dispose(), [signTex]);
+  useEffect(() => () => skyTex.dispose(), [skyTex]);
+
+  const mullions = useMemo(
+    () => Array.from({ length: 9 }, (_, i) => -8.4 + i * 2.1),
+    [],
+  );
+
+  const handleFloorPointerUp = (e: ThreeEvent<PointerEvent>) => {
+    if (!props.onFloorClick || e.delta > 6 || e.button !== 0) return;
+    props.onFloorClick(e.point.x, e.point.z);
+  };
+
+  return (
+    <group>
+      {/* 温暖橡木地板 */}
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+        onPointerUp={handleFloorPointerUp}
+      >
+        <planeGeometry args={[17.2, 12.6]} />
+        <meshStandardMaterial map={oakTex} roughness={0.42} metalness={0.02} />
+      </mesh>
+
+      {/* 地毯色块：钴蓝工位区、珊瑚前台区、薄荷咖啡区（错开高度避免 Z-fighting） */}
+      <mesh
+        position={[-3.2, 0.011, 0.35]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <circleGeometry args={[3.55, 56]} />
+        <meshStandardMaterial color={COLORS.cobalt} roughness={0.92} />
+      </mesh>
+      <mesh
+        position={[3.35, 0.014, -1.6]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <circleGeometry args={[2.5, 56]} />
+        <meshStandardMaterial color={COLORS.coral} roughness={0.92} />
+      </mesh>
+      <mesh
+        position={[6.45, 0.017, 1.9]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <circleGeometry args={[1.65, 48]} />
+        <meshStandardMaterial color={COLORS.teal} roughness={0.92} />
+      </mesh>
+
+      {/* 落地窗外动态天色与天际线 */}
+      <mesh position={[0, 3.1, -6.9]}>
+        <planeGeometry args={[28, 7.2]} />
+        <meshBasicMaterial map={skyTex} toneMapped={false} fog={false} />
+      </mesh>
+
+      {/* 落地窗钢结构竖框与上下横梁 */}
+      {mullions.map((x) => (
+        <mesh key={x} position={[x, 2.5, -5.5]} castShadow>
+          <boxGeometry args={[0.075, 5.0, 0.12]} />
+          <meshStandardMaterial
+            color={COLORS.graphite}
+            roughness={0.38}
+            metalness={0.58}
+          />
+        </mesh>
+      ))}
+      <mesh position={[0, 4.95, -5.5]}>
+        <boxGeometry args={[17.0, 0.14, 0.16]} />
+        <meshStandardMaterial
+          color={COLORS.graphite}
+          roughness={0.38}
+          metalness={0.58}
+        />
+      </mesh>
+      <mesh position={[0, 0.08, -5.5]}>
+        <boxGeometry args={[17.0, 0.16, 0.18]} />
+        <meshStandardMaterial
+          color={COLORS.graphite}
+          roughness={0.38}
+          metalness={0.58}
+        />
+      </mesh>
+      {/* 轻透玻璃反光面 */}
+      <mesh position={[0, 2.5, -5.48]}>
+        <planeGeometry args={[16.8, 4.8]} />
+        <meshStandardMaterial
+          color="#d7ecff"
+          transparent
+          opacity={0.12}
+          roughness={0.08}
+          metalness={0.2}
+          depthWrite={false}
+        />
+      </mesh>
+
+      {/* 左侧青绿主题墙 + 白色建筑腰线 */}
+      <mesh position={[-8.55, 2.5, 0.4]} receiveShadow>
+        <boxGeometry args={[0.22, 5.0, 12.2]} />
+        <meshStandardMaterial color={COLORS.teal} roughness={0.72} />
+      </mesh>
+      <mesh position={[-8.42, 1.18, 0.4]}>
+        <boxGeometry args={[0.04, 0.14, 12.0]} />
+        <meshStandardMaterial color={COLORS.white} roughness={0.45} />
+      </mesh>
+
+      {/* 右侧暖黄主题墙 + 白色饰板 */}
+      <mesh position={[8.55, 2.5, 0.4]} receiveShadow>
+        <boxGeometry args={[0.22, 5.0, 12.2]} />
+        <meshStandardMaterial color={COLORS.sun} roughness={0.72} />
+      </mesh>
+      <mesh position={[8.42, 3.8, 0.4]}>
+        <boxGeometry args={[0.04, 0.12, 12.0]} />
+        <meshStandardMaterial color={COLORS.white} roughness={0.45} />
+      </mesh>
+
+      {/* 悬挂科技线性灯带 */}
+      {[-4.2, -0.6, 3.0, 6.2].map((x, idx) => (
+        <group key={x} position={[x, 4.75, idx % 2 === 0 ? -1.4 : 1.1]}>
+          <mesh>
+            <boxGeometry args={[3.4, 0.06, 0.24]} />
+            <meshStandardMaterial
+              color="#e2e8f0"
+              emissive="#f8fafc"
+              emissiveIntensity={0.45 + props.lighting.ceilingGlow * 0.9}
+              roughness={0.3}
+            />
+          </mesh>
+        </group>
+      ))}
+
+      {/* 公司悬挂标识牌 SONG-ZH */}
+      <group position={[2.8, 3.35, -5.22]}>
+        <mesh castShadow>
+          <boxGeometry args={[3.5, 1.02, 0.07]} />
+          <meshStandardMaterial
+            color={COLORS.graphite}
+            roughness={0.45}
+            metalness={0.25}
+          />
+        </mesh>
+        <mesh position={[0, 0, 0.042]}>
+          <planeGeometry args={[3.25, 0.88]} />
+          <meshBasicMaterial map={signTex} transparent toneMapped={false} />
+        </mesh>
+      </group>
+
+      {/* 居中圆桌协作区 */}
+      <group position={[MEETING_TABLE_POS.x, 0, MEETING_TABLE_POS.z]}>
+        <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.88, 0.88, 0.055, 36]} />
+          <meshStandardMaterial color="#ffffff" roughness={0.32} />
+        </mesh>
+        <mesh position={[0, 0.36, 0]} castShadow>
+          <cylinderGeometry args={[0.06, 0.08, 0.72, 18]} />
+          <meshStandardMaterial
+            color="#94a3b8"
+            roughness={0.3}
+            metalness={0.75}
+          />
+        </mesh>
+        <mesh position={[0, 0.02, 0]} receiveShadow>
+          <cylinderGeometry args={[0.38, 0.4, 0.03, 24]} />
+          <meshStandardMaterial
+            color="#cbd5e1"
+            roughness={0.35}
+            metalness={0.65}
+          />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+type PlantKind = 'fiddle' | 'monstera' | 'snake' | 'bush';
+
+const LEAF_GREENS = [COLORS.leaf1, COLORS.leaf2, COLORS.leaf3] as const;
+
+const FIDDLE_LEAVES = Array.from({ length: 14 }, (_, i) => {
+  const a = i * 2.35;
+  const y = 0.92 + (i / 14) * 1.25;
+  return {
+    id: `fiddle-${i}`,
+    pos: [Math.cos(a) * 0.25, y, Math.sin(a) * 0.25] as const,
+    rot: [Math.sin(a) * 0.75, a, 0.45] as const,
+    color: LEAF_GREENS[i % 3],
+  };
+});
+
+const MONSTERA_LEAVES = Array.from({ length: 9 }, (_, i) => {
+  const a = (i / 9) * Math.PI * 2 + i * 0.4;
+  const r = 0.13 + (i % 3) * 0.1;
+  const y = 0.72 + (i % 4) * 0.2;
+  return {
+    id: `monstera-${i}`,
+    pos: [Math.cos(a) * r, y, Math.sin(a) * r] as const,
+    rot: [Math.sin(a) * 0.65, a, Math.cos(a) * 0.45 - 0.25] as const,
+    color: LEAF_GREENS[i % 3],
+  };
+});
+
+const SNAKE_LEAVES = Array.from({ length: 8 }, (_, i) => {
+  const h = 0.58 + (i % 4) * 0.2;
+  return {
+    id: `snake-${i}`,
+    h,
+    pos: [
+      Math.cos(i * 1.7) * 0.12,
+      0.45 + h * 0.5,
+      Math.sin(i * 1.7) * 0.12,
+    ] as const,
+    rot: [0, i, Math.sin(i) * 0.12] as const,
+    color: LEAF_GREENS[i % 3],
+  };
+});
+
+const BUSH_CLUSTERS = Array.from({ length: 6 }, (_, i) => ({
+  id: `bush-${i}`,
+  pos: [
+    Math.cos(i * 1.05) * 0.2,
+    0.75 + (i % 2) * 0.18,
+    Math.sin(i * 1.05) * 0.2,
+  ] as const,
+  color: LEAF_GREENS[i % 3],
+}));
+
+function PlantFoliage(props: { kind: PlantKind }) {
+  if (props.kind === 'fiddle') {
+    return (
+      <group>
+        <mesh position={[0, 1.12, 0]} castShadow>
+          <cylinderGeometry args={[0.025, 0.04, 1.45, 10]} />
+          <meshStandardMaterial color="#6b4a2f" roughness={0.85} />
+        </mesh>
+        {FIDDLE_LEAVES.map((leaf) => (
+          <mesh
+            key={leaf.id}
+            position={[leaf.pos[0], leaf.pos[1], leaf.pos[2]]}
+            rotation={[leaf.rot[0], leaf.rot[1], leaf.rot[2]]}
+            scale={[1, 0.1, 0.78]}
+            castShadow
+          >
+            <sphereGeometry args={[0.2, 10, 8]} />
+            <meshStandardMaterial color={leaf.color} roughness={0.48} />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
+  if (props.kind === 'monstera') {
+    return (
+      <group>
+        {MONSTERA_LEAVES.map((leaf) => (
+          <mesh
+            key={leaf.id}
+            position={[leaf.pos[0], leaf.pos[1], leaf.pos[2]]}
+            rotation={[leaf.rot[0], leaf.rot[1], leaf.rot[2]]}
+            scale={[1, 0.08, 0.72]}
+            castShadow
+          >
+            <sphereGeometry args={[0.28, 12, 8]} />
+            <meshStandardMaterial color={leaf.color} roughness={0.5} />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
+  if (props.kind === 'snake') {
+    return (
+      <group>
+        {SNAKE_LEAVES.map((leaf) => (
+          <mesh
+            key={leaf.id}
+            position={[leaf.pos[0], leaf.pos[1], leaf.pos[2]]}
+            rotation={[leaf.rot[0], leaf.rot[1], leaf.rot[2]]}
+            castShadow
+          >
+            <boxGeometry args={[0.095, leaf.h, 0.028]} />
+            <meshStandardMaterial color={leaf.color} roughness={0.52} />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
+  return (
+    <group>
+      {BUSH_CLUSTERS.map((node) => (
+        <mesh
+          key={node.id}
+          position={[node.pos[0], node.pos[1], node.pos[2]]}
+          castShadow
+        >
+          <icosahedronGeometry args={[0.27, 1]} />
+          <meshStandardMaterial color={node.color} roughness={0.62} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+export function OfficePlant(props: {
+  kind: PlantKind;
+  x: number;
+  z: number;
+  scale?: number;
+  potColor?: string;
+  interactTarget?: StoryInteractTarget;
+  onInteract?: (target: StoryInteractTarget) => void;
+}) {
+  const { hovered, handlers } = usePointerHandlers(
+    props.interactTarget ?? null,
+    props.onInteract,
+  );
+  return (
+    <group
+      position={[props.x, 0, props.z]}
+      scale={props.scale ?? 1}
+      {...handlers}
+    >
+      <mesh position={[0, 0.23, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.27, 0.19, 0.46, 20]} />
+        <meshStandardMaterial
+          color={props.potColor ?? COLORS.white}
+          emissive={hovered ? '#38bdf8' : '#000000'}
+          emissiveIntensity={hovered ? 0.22 : 0}
+          roughness={0.35}
+        />
+      </mesh>
+      <mesh position={[0, 0.46, 0]}>
+        <cylinderGeometry args={[0.25, 0.25, 0.02, 16]} />
+        <meshStandardMaterial color="#3b2a1e" roughness={1} />
+      </mesh>
+      <PlantFoliage kind={props.kind} />
+    </group>
+  );
+}
+
+function SwivelChair(props: {
+  x: number;
+  z: number;
+  rotationY: number;
+  color: string;
+}) {
+  return (
+    <group position={[props.x, 0, props.z]} rotation={[0, props.rotationY, 0]}>
+      <mesh position={[0, 0.5, 0]} castShadow>
+        <boxGeometry args={[0.56, 0.085, 0.54]} />
+        <meshStandardMaterial color={props.color} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0.86, -0.26]} castShadow>
+        <boxGeometry args={[0.54, 0.6, 0.08]} />
+        <meshStandardMaterial color={props.color} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0.26, 0]} castShadow>
+        <cylinderGeometry args={[0.03, 0.03, 0.42, 12]} />
+        <meshStandardMaterial
+          color="#475569"
+          roughness={0.3}
+          metalness={0.75}
+        />
+      </mesh>
+      {[0, 1, 2, 3, 4].map((i) => {
+        const a = i * 1.2566;
+        return (
+          <mesh
+            key={i}
+            position={[Math.cos(a) * 0.16, 0.06, Math.sin(a) * 0.16]}
+            rotation={[0, -a, 0]}
+            castShadow
+          >
+            <boxGeometry args={[0.32, 0.038, 0.045]} />
+            <meshStandardMaterial
+              color="#475569"
+              roughness={0.3}
+              metalness={0.75}
+            />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+}
+
+/** 单张业务工位（已入驻显示业务显示器与办公椅；空槽位放「即将开张」桌牌）。 */
+export function BusinessDeskUnit(props: {
+  slot: OfficeDeskSlot;
+  focused: boolean;
+  onInteract?: (target: StoryInteractTarget) => void;
+}) {
+  const target: StoryInteractTarget | null = props.slot.business
+    ? `business:${props.slot.business.id}`
+    : null;
+  const { hovered, handlers } = usePointerHandlers(target, props.onInteract);
+  const screenTex = useMemo(
+    () =>
+      props.slot.business
+        ? createBusinessDeskScreenTexture(props.slot.business, props.slot.color)
+        : null,
+    [props.slot.business, props.slot.color],
+  );
+  const comingSoonTex = useMemo(
+    () =>
+      props.slot.business ? null : createComingSoonTexture(props.slot.color),
+    [props.slot.business, props.slot.color],
+  );
+
+  useEffect(() => () => screenTex?.dispose(), [screenTex]);
+  useEffect(() => () => comingSoonTex?.dispose(), [comingSoonTex]);
+
+  const highlight = hovered || props.focused;
+
+  return (
+    <group>
+      <group
+        position={[props.slot.x, 0, props.slot.z]}
+        rotation={[0, props.slot.rotationY, 0]}
+        {...handlers}
+      >
+        {/* 白色极简桌面 */}
+        <mesh position={[0, 0.76, 0]} castShadow receiveShadow>
+          <boxGeometry args={[1.92, 0.06, 0.92]} />
+          <meshStandardMaterial color="#ffffff" roughness={0.34} />
+        </mesh>
+        {/* 两侧金属桌腿 */}
+        <mesh position={[-0.86, 0.37, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.06, 0.74, 0.82]} />
+          <meshStandardMaterial
+            color="#d1d8e3"
+            roughness={0.38}
+            metalness={0.42}
+          />
+        </mesh>
+        <mesh position={[0.86, 0.37, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.06, 0.74, 0.82]} />
+          <meshStandardMaterial
+            color="#d1d8e3"
+            roughness={0.38}
+            metalness={0.42}
+          />
+        </mesh>
+        {/* 业务色带边条（悬停或聚焦时微微发亮） */}
+        <mesh position={[0, 0.725, 0.46]}>
+          <boxGeometry args={[1.94, 0.052, 0.022]} />
+          <meshStandardMaterial
+            color={props.slot.color}
+            emissive={props.slot.color}
+            emissiveIntensity={highlight ? 0.65 : 0.08}
+            roughness={0.4}
+          />
+        </mesh>
+
+        {props.slot.business && screenTex ? (
+          <>
+            {/* 显示器与支架 */}
+            <mesh position={[0, 1.07, -0.26]} castShadow>
+              <boxGeometry args={[0.74, 0.46, 0.04]} />
+              <meshStandardMaterial
+                color="#1c2331"
+                roughness={0.32}
+                metalness={0.55}
+              />
+            </mesh>
+            <mesh position={[0, 1.07, -0.236]}>
+              <planeGeometry args={[0.69, 0.42]} />
+              <meshBasicMaterial map={screenTex} toneMapped={false} />
+            </mesh>
+            <mesh position={[0, 0.84, -0.28]}>
+              <boxGeometry args={[0.06, 0.14, 0.06]} />
+              <meshStandardMaterial
+                color="#9aa3b2"
+                roughness={0.3}
+                metalness={0.75}
+              />
+            </mesh>
+            {/* 键盘、鼠标与马克杯 */}
+            <mesh position={[0, 0.805, 0.08]} castShadow>
+              <boxGeometry args={[0.48, 0.02, 0.16]} />
+              <meshStandardMaterial color="#2b3344" roughness={0.5} />
+            </mesh>
+            <mesh position={[0.38, 0.805, 0.1]} castShadow>
+              <boxGeometry args={[0.08, 0.028, 0.11]} />
+              <meshStandardMaterial color="#2b3344" roughness={0.5} />
+            </mesh>
+            <mesh position={[-0.64, 0.84, 0.16]} castShadow>
+              <cylinderGeometry args={[0.048, 0.044, 0.1, 14]} />
+              <meshStandardMaterial color={props.slot.color} roughness={0.38} />
+            </mesh>
+          </>
+        ) : comingSoonTex ? (
+          /* 空槽位：立式「即将开张」桌牌 */
+          <group position={[0, 0.93, -0.02]} rotation={[-0.14, 0, 0]}>
+            <mesh castShadow>
+              <boxGeometry args={[0.62, 0.36, 0.036]} />
+              <meshStandardMaterial color="#e2e8f0" roughness={0.45} />
+            </mesh>
+            <mesh position={[0, 0, 0.02]}>
+              <planeGeometry args={[0.58, 0.33]} />
+              <meshBasicMaterial map={comingSoonTex} toneMapped={false} />
+            </mesh>
+            <mesh position={[0, -0.18, 0]} rotation={[0.14, 0, 0]}>
+              <boxGeometry args={[0.34, 0.025, 0.14]} />
+              <meshStandardMaterial color={props.slot.color} roughness={0.4} />
+            </mesh>
+          </group>
+        ) : null}
+      </group>
+
+      {props.slot.business ? (
+        <SwivelChair
+          x={props.slot.seatX + Math.sin(props.slot.rotationY) * 0.05}
+          z={props.slot.seatZ + Math.cos(props.slot.rotationY) * 0.05}
+          rotationY={props.slot.rotationY + Math.PI}
+          color={props.slot.color}
+        />
+      ) : null}
+    </group>
+  );
+}
+
+/** 珊瑚色弧形前台 + 前台旁项目电脑。 */
+export function ReceptionArea(props: {
+  onInteract?: (target: StoryInteractTarget) => void;
+}) {
+  const frontHandlers = usePointerHandlers('frontdesk', props.onInteract);
+  const compHandlers = usePointerHandlers('computer', props.onInteract);
+  const projectsTex = useMemo(() => createProjectsScreenTexture(), []);
+
+  const counterGeo = useMemo(() => {
+    const shape = new THREE.Shape();
+    const w = 3.4;
+    const d = 1.05;
+    const r = 0.38;
+    shape.moveTo(-w / 2 + r, -d / 2);
+    shape.lineTo(w / 2 - r, -d / 2);
+    shape.quadraticCurveTo(w / 2, -d / 2, w / 2, -d / 2 + r);
+    shape.lineTo(w / 2, d / 2 - r);
+    shape.quadraticCurveTo(w / 2, d / 2, w / 2 - r, d / 2);
+    shape.lineTo(-w / 2 + r, d / 2);
+    shape.quadraticCurveTo(-w / 2, d / 2, -w / 2, d / 2 - r);
+    shape.lineTo(-w / 2, -d / 2 + r);
+    shape.quadraticCurveTo(-w / 2, -d / 2, -w / 2 + r, -d / 2);
+    const body = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.96,
+      bevelEnabled: false,
+      curveSegments: 16,
+    });
+    const top = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.065,
+      bevelEnabled: false,
+      curveSegments: 16,
+    });
+    return { body, top };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      projectsTex.dispose();
+      counterGeo.body.dispose();
+      counterGeo.top.dispose();
+    };
+  }, [projectsTex, counterGeo]);
+
+  return (
+    <group>
+      {/* 前台主体 */}
+      <group
+        position={[RECEPTION_POS.x, 0, RECEPTION_POS.z]}
+        {...frontHandlers.handlers}
+      >
+        <mesh
+          geometry={counterGeo.body}
+          rotation={[-Math.PI / 2, 0, 0]}
+          castShadow
+          receiveShadow
+        >
+          <meshStandardMaterial
+            color={COLORS.coral}
+            emissive={frontHandlers.hovered ? COLORS.coral : '#000000'}
+            emissiveIntensity={frontHandlers.hovered ? 0.16 : 0}
+            roughness={0.44}
+          />
+        </mesh>
+        <mesh
+          geometry={counterGeo.top}
+          position={[0, 0.96, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          castShadow
+          receiveShadow
+        >
+          <meshStandardMaterial color="#ffffff" roughness={0.26} />
+        </mesh>
+        {/* 前台发光饰条 */}
+        <mesh position={[0, 0.5, 0.54]}>
+          <boxGeometry args={[2.55, 0.042, 0.03]} />
+          <meshBasicMaterial color="#ffffff" toneMapped={false} />
+        </mesh>
+      </group>
+
+      {/* 前台旁项目电脑（点击推近进入 Finder） */}
+      <group
+        position={[COMPUTER_POS.x, COMPUTER_POS.y, COMPUTER_POS.z]}
+        rotation={[0, -0.18, 0]}
+        {...compHandlers.handlers}
+      >
+        <mesh position={[0, 0.015, 0]} castShadow>
+          <boxGeometry args={[0.32, 0.024, 0.2]} />
+          <meshStandardMaterial
+            color="#9aa3b2"
+            roughness={0.3}
+            metalness={0.78}
+          />
+        </mesh>
+        <mesh position={[0, 0.16, -0.02]} castShadow>
+          <boxGeometry args={[0.065, 0.28, 0.05]} />
+          <meshStandardMaterial
+            color="#9aa3b2"
+            roughness={0.3}
+            metalness={0.78}
+          />
+        </mesh>
+        <mesh position={[0, 0.39, 0]} castShadow>
+          <boxGeometry args={[0.92, 0.58, 0.045]} />
+          <meshStandardMaterial
+            color="#1b2230"
+            emissive={compHandlers.hovered ? '#38bdf8' : '#000000'}
+            emissiveIntensity={compHandlers.hovered ? 0.35 : 0}
+            roughness={0.3}
+            metalness={0.62}
+          />
+        </mesh>
+        <mesh position={[0, 0.39, 0.026]}>
+          <planeGeometry args={[0.85, 0.52]} />
+          <meshBasicMaterial map={projectsTex} toneMapped={false} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/** 咖啡吧彩蛋（意式咖啡机、杯组与微弱蒸汽）。 */
+export function CoffeeBarUnit(props: {
+  animate: boolean;
+  onInteract?: (target: StoryInteractTarget) => void;
+}) {
+  const { hovered, handlers } = usePointerHandlers('coffee', props.onInteract);
+  const steamRef = useRef<THREE.Mesh>(null);
+
+  useFrame((state) => {
+    if (!props.animate || !steamRef.current) return;
+    const p = (state.clock.elapsedTime * 0.42) % 1;
+    steamRef.current.position.y = 1.18 + p * 0.24;
+    steamRef.current.scale.setScalar(0.6 + p * 0.8);
+    const mat = steamRef.current.material as THREE.MeshBasicMaterial;
+    mat.opacity = Math.sin(p * Math.PI) * 0.28;
+  });
+
+  return (
+    <group
+      position={[COFFEE_POS.x, 0, COFFEE_POS.z]}
+      rotation={[0, -Math.PI / 2, 0]}
+      {...handlers}
+    >
+      {/* 吧台木柜 */}
+      <mesh position={[0, 0.46, 0]} castShadow receiveShadow>
+        <boxGeometry args={[2.15, 0.92, 0.82]} />
+        <meshStandardMaterial color="#f5efe6" roughness={0.5} />
+      </mesh>
+      <mesh position={[0, 0.94, 0]} castShadow receiveShadow>
+        <boxGeometry args={[2.22, 0.06, 0.88]} />
+        <meshStandardMaterial color="#d9b482" roughness={0.42} />
+      </mesh>
+      {/* 意式咖啡机（拉丝钢灰机身 + 镀铬冲煮头 + 珊瑚红咖啡杯） */}
+      <group position={[-0.25, 0.97, -0.05]}>
+        <mesh position={[0, 0.22, 0]} castShadow>
+          <boxGeometry args={[0.52, 0.44, 0.36]} />
+          <meshStandardMaterial
+            color="#3e4b61"
+            emissive={hovered ? '#ffc233' : '#000000'}
+            emissiveIntensity={hovered ? 0.25 : 0}
+            roughness={0.32}
+            metalness={0.52}
+          />
+        </mesh>
+        <mesh position={[0, 0.36, 0.2]}>
+          <boxGeometry args={[0.44, 0.09, 0.06]} />
+          <meshStandardMaterial
+            color="#e2e8f0"
+            roughness={0.22}
+            metalness={0.78}
+          />
+        </mesh>
+        <mesh position={[0, 0.02, 0.14]}>
+          <boxGeometry args={[0.42, 0.04, 0.18]} />
+          <meshStandardMaterial
+            color="#cbd5e1"
+            roughness={0.28}
+            metalness={0.7}
+          />
+        </mesh>
+        {/* 绿色就绪指示灯 */}
+        <mesh position={[0.17, 0.39, 0.235]}>
+          <sphereGeometry args={[0.016, 10, 10]} />
+          <meshBasicMaterial color="#12b5a6" toneMapped={false} />
+        </mesh>
+        {/* 接咖啡杯 */}
+        <mesh position={[0, 0.085, 0.16]} castShadow>
+          <cylinderGeometry args={[0.05, 0.044, 0.095, 14]} />
+          <meshStandardMaterial color={COLORS.coral} roughness={0.36} />
+        </mesh>
+      </group>
+      {/* 右侧杯架与咖啡豆罐 */}
+      <mesh position={[0.52, 1.07, 0.02]} castShadow>
+        <cylinderGeometry args={[0.09, 0.09, 0.2, 16]} />
+        <meshStandardMaterial color={COLORS.teal} roughness={0.42} />
+      </mesh>
+      <mesh position={[0.74, 1.03, 0.12]} castShadow>
+        <cylinderGeometry args={[0.055, 0.05, 0.12, 14]} />
+        <meshStandardMaterial color={COLORS.sun} roughness={0.4} />
+      </mesh>
+      {props.animate ? (
+        <mesh ref={steamRef} position={[-0.25, 1.24, 0.1]}>
+          <sphereGeometry args={[0.042, 10, 10]} />
+          <meshBasicMaterial
+            color="#ffffff"
+            transparent
+            opacity={0.22}
+            depthWrite={false}
+          />
+        </mesh>
+      ) : null}
+    </group>
+  );
+}
+
+const SHELF_ROWS = [
+  { y: 0.645, bookColor: COLORS.cobalt, gemColor: COLORS.teal, glow: false },
+  { y: 1.205, bookColor: COLORS.coral, gemColor: COLORS.teal, glow: false },
+  { y: 1.765, bookColor: COLORS.teal, gemColor: '#ffc233', glow: true },
+] as const;
+
+/** 办公室内的四处轻彩蛋：GitHub 贡献墙、窗边绿植角、战术白板、工作室陈列架。 */
+export function OfficeEasterEggs(props: {
+  contributions: Contributions | null;
+  onInteract?: (target: StoryInteractTarget) => void;
+}) {
+  const wallTex = useMemo(
+    () => createGithubWallTexture(props.contributions),
+    [props.contributions],
+  );
+  const boardTex = useMemo(() => createWhiteboardTexture(), []);
+  const wallHandlers = usePointerHandlers(
+    'easter:github-wall',
+    props.onInteract,
+  );
+  const boardHandlers = usePointerHandlers(
+    'easter:whiteboard',
+    props.onInteract,
+  );
+  const shelfHandlers = usePointerHandlers(
+    'easter:trophy-shelf',
+    props.onInteract,
+  );
+
+  useEffect(() => () => wallTex.dispose(), [wallTex]);
+  useEffect(() => () => boardTex.dispose(), [boardTex]);
+
+  return (
+    <group>
+      {/* 1. 左墙 GitHub 贡献墙大屏 */}
+      <group
+        position={[GITHUB_WALL_POS.x, 2.35, GITHUB_WALL_POS.z]}
+        rotation={[0, Math.PI / 2, 0]}
+        {...wallHandlers.handlers}
+      >
+        <mesh castShadow>
+          <boxGeometry args={[3.1, 1.5, 0.08]} />
+          <meshStandardMaterial
+            color="#1e293b"
+            emissive={wallHandlers.hovered ? '#12b5a6' : '#000000'}
+            emissiveIntensity={wallHandlers.hovered ? 0.35 : 0}
+            roughness={0.35}
+            metalness={0.5}
+          />
+        </mesh>
+        <mesh position={[0, 0, 0.048]}>
+          <planeGeometry args={[2.95, 1.38]} />
+          <meshBasicMaterial map={wallTex} toneMapped={false} />
+        </mesh>
+      </group>
+
+      {/* 2. 窗边绿植角（带黄铜浇水壶） */}
+      <group>
+        <OfficePlant
+          kind="monstera"
+          x={WINDOW_PLANT_POS.x}
+          z={WINDOW_PLANT_POS.z}
+          scale={1.32}
+          potColor={COLORS.sun}
+          interactTarget="easter:window-plant"
+          onInteract={props.onInteract}
+        />
+        <mesh
+          position={[
+            WINDOW_PLANT_POS.x + 0.52,
+            0.14,
+            WINDOW_PLANT_POS.z + 0.34,
+          ]}
+          castShadow
+        >
+          <cylinderGeometry args={[0.1, 0.12, 0.24, 16]} />
+          <meshStandardMaterial
+            color="#d9a441"
+            roughness={0.28}
+            metalness={0.78}
+          />
+        </mesh>
+      </group>
+
+      {/* 3. 战术白板 */}
+      <group
+        position={[WHITEBOARD_POS.x, 0, WHITEBOARD_POS.z]}
+        rotation={[0, Math.PI / 2 - 0.18, 0]}
+        {...boardHandlers.handlers}
+      >
+        <mesh position={[0, 1.42, 0]} castShadow>
+          <boxGeometry args={[1.65, 1.12, 0.05]} />
+          <meshStandardMaterial
+            color="#e2e8f0"
+            emissive={boardHandlers.hovered ? '#2f6bff' : '#000000'}
+            emissiveIntensity={boardHandlers.hovered ? 0.25 : 0}
+            roughness={0.3}
+          />
+        </mesh>
+        <mesh position={[0, 1.42, 0.03]}>
+          <planeGeometry args={[1.55, 1.03]} />
+          <meshBasicMaterial map={boardTex} toneMapped={false} />
+        </mesh>
+        <mesh position={[-0.72, 0.56, 0]} castShadow>
+          <cylinderGeometry args={[0.025, 0.025, 1.12, 10]} />
+          <meshStandardMaterial
+            color="#475569"
+            roughness={0.35}
+            metalness={0.7}
+          />
+        </mesh>
+        <mesh position={[0.72, 0.56, 0]} castShadow>
+          <cylinderGeometry args={[0.025, 0.025, 1.12, 10]} />
+          <meshStandardMaterial
+            color="#475569"
+            roughness={0.35}
+            metalness={0.7}
+          />
+        </mesh>
+      </group>
+
+      {/* 4. 右侧开放式工作室陈列架（真正镂空隔层 + 彩色书籍与几何奖杯） */}
+      <group
+        position={[TROPHY_SHELF_POS.x, 0, TROPHY_SHELF_POS.z]}
+        rotation={[0, -Math.PI / 2, 0]}
+        {...shelfHandlers.handlers}
+      >
+        {/* 薄背板与两侧立柱 */}
+        <mesh position={[0, 1.08, -0.18]} castShadow receiveShadow>
+          <boxGeometry args={[1.86, 2.16, 0.04]} />
+          <meshStandardMaterial
+            color="#f8fafc"
+            emissive={shelfHandlers.hovered ? '#ffc233' : '#000000'}
+            emissiveIntensity={shelfHandlers.hovered ? 0.16 : 0}
+            roughness={0.48}
+          />
+        </mesh>
+        <mesh position={[-0.9, 1.08, 0]} castShadow>
+          <boxGeometry args={[0.06, 2.16, 0.4]} />
+          <meshStandardMaterial color="#e8cfa8" roughness={0.45} />
+        </mesh>
+        <mesh position={[0.9, 1.08, 0]} castShadow>
+          <boxGeometry args={[0.06, 2.16, 0.4]} />
+          <meshStandardMaterial color="#e8cfa8" roughness={0.45} />
+        </mesh>
+        {/* 四层木隔板 */}
+        {[0.06, 0.62, 1.18, 1.74, 2.14].map((y) => (
+          <mesh key={y} position={[0, y, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.86, 0.05, 0.4]} />
+            <meshStandardMaterial color="#e8cfa8" roughness={0.44} />
+          </mesh>
+        ))}
+        {/* 各层书籍、小绿植与发光几何奖杯 */}
+        {SHELF_ROWS.map((row) => (
+          <group key={row.y} position={[0, row.y, 0.02]}>
+            <mesh position={[-0.64, 0.14, 0]} castShadow>
+              <boxGeometry args={[0.1, 0.28, 0.22]} />
+              <meshStandardMaterial color={row.bookColor} roughness={0.48} />
+            </mesh>
+            <mesh position={[-0.51, 0.12, 0]} castShadow>
+              <boxGeometry args={[0.09, 0.24, 0.22]} />
+              <meshStandardMaterial color={COLORS.sun} roughness={0.48} />
+            </mesh>
+            <mesh
+              position={[-0.39, 0.13, 0]}
+              rotation={[0, 0, -0.12]}
+              castShadow
+            >
+              <boxGeometry args={[0.08, 0.26, 0.22]} />
+              <meshStandardMaterial color={COLORS.violet} roughness={0.48} />
+            </mesh>
+            <mesh position={[0.08, 0.11, 0]} castShadow>
+              <boxGeometry args={[0.32, 0.22, 0.24]} />
+              <meshStandardMaterial color="#334155" roughness={0.42} />
+            </mesh>
+            <mesh position={[0.56, 0.14, 0.02]} castShadow>
+              <octahedronGeometry args={[0.12, 0]} />
+              <meshStandardMaterial
+                color={row.gemColor}
+                emissive={row.glow ? '#ffc233' : '#000000'}
+                emissiveIntensity={row.glow ? 0.3 : 0}
+                roughness={0.22}
+                metalness={0.68}
+              />
+            </mesh>
+          </group>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/** 装饰绿植群（围绕落地窗与角落营造鲜活开放式工作室氛围）。 */
+export function OfficeDecorPlants() {
+  return (
+    <group>
+      <OfficePlant
+        kind="fiddle"
+        x={-2.5}
+        z={-4.65}
+        scale={1.08}
+        potColor={COLORS.teal}
+      />
+      <OfficePlant
+        kind="snake"
+        x={1.05}
+        z={-4.65}
+        scale={0.96}
+        potColor={COLORS.cobalt}
+      />
+      <OfficePlant
+        kind="monstera"
+        x={6.85}
+        z={-4.45}
+        scale={1.18}
+        potColor={COLORS.coral}
+      />
+      <OfficePlant
+        kind="bush"
+        x={7.2}
+        z={3.9}
+        scale={1.05}
+        potColor={COLORS.white}
+      />
+      <OfficePlant
+        kind="fiddle"
+        x={-7.25}
+        z={-1.6}
+        scale={1.0}
+        potColor={COLORS.white}
+      />
+      <OfficePlant
+        kind="snake"
+        x={-1.95}
+        z={4.65}
+        scale={0.88}
+        potColor={COLORS.violet}
+      />
+    </group>
+  );
+}
