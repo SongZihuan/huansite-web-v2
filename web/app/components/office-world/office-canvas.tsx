@@ -1,7 +1,7 @@
 /**
  * 依赖输入：业务列表、当前选中索引、全景开关、点击选中回调、视口 active、majorCaveat 与上下文丢失回调。
  * 目标输出：与首页同一暗场电影风格的 /office 深夜双工位 3D Canvas，支持自适应分档、软件渲染低分单帧与上下文丢失降级。
- * 任务边界：仅通过 React.lazy 在客户端加载，全程序化几何与贴图，不引用任何旧玩具模型或外部 glb/HDR 资源。
+ * 任务边界：仅通过 React.lazy 在客户端加载，全程序化几何与贴图，不加载外部模型、贴图或 HDR。
  */
 import { Environment, Lightformer } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';

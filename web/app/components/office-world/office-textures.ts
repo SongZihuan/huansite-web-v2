@@ -1,9 +1,11 @@
 /**
- * 依赖输入：业务标识、标题与强调色。
+ * 依赖输入：业务条目（名称、一句话、角色、站点地址）与强调色；屏幕示意内容在同目录 text.ts。
  * 目标输出：深夜双工位工作室使用的纯本地 CanvasTexture（深色石板地面、各业务主屏与竖副屏 UI 贴图）。
  * 任务边界：仅生成本地程序化 Three.js 纹理（单张不超过 1024px），不发起外部网络请求。
  */
 import * as THREE from 'three';
+import type { Business } from '#/lib/businesses.ts';
+import { text } from './text.ts';
 
 function finalizeTexture(
   canvas: HTMLCanvasElement,
@@ -89,6 +91,34 @@ function drawWindowHeader(
   ctx.fillText(badge, w - badgeW - 20, 24);
 }
 
+function siteHost(url: string): string {
+  try {
+    return new URL(url).host.toUpperCase();
+  } catch {
+    return url.toUpperCase();
+  }
+}
+
+function drawTitleBar(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  business: Business,
+  accent: string,
+): void {
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, h - 54, w, 54);
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, h - 54, w, 2);
+  ctx.font = '700 18px "PingFang SC", "Noto Sans SC", sans-serif';
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillText(business.name, 24, h - 21);
+  const nameW = ctx.measureText(business.name).width;
+  ctx.font = '500 14px "PingFang SC", "Noto Sans SC", sans-serif';
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText(business.tagline, 24 + nameW + 20, h - 22);
+}
+
 function drawScanlines(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -101,12 +131,8 @@ function drawScanlines(
 }
 
 function drawInvestKpis(ctx: CanvasRenderingContext2D): void {
-  const kpis = [
-    { label: '初始本金', value: '¥120,000', tone: '#e2e8f0' },
-    { label: '每月投入', value: '¥5,000', tone: '#fbbf24' },
-    { label: '预期年化', value: '7.5%', tone: '#34d399' },
-    { label: '目标达成', value: '11.4 年', tone: '#38bdf8' },
-  ];
+  const tones = ['#e2e8f0', '#fbbf24', '#34d399', '#38bdf8'];
+  const kpis = text.invest.kpis;
   for (let i = 0; i < kpis.length; i++) {
     const kpi = kpis[i];
     if (!kpi) continue;
@@ -119,7 +145,7 @@ function drawInvestKpis(ctx: CanvasRenderingContext2D): void {
     ctx.fillStyle = '#94a3b8';
     ctx.fillText(kpi.label, 38, y + 22);
     ctx.font = '700 20px "SF Mono", "JetBrains Mono", ui-monospace, monospace';
-    ctx.fillStyle = kpi.tone;
+    ctx.fillStyle = tones[i] ?? '#e2e8f0';
     ctx.fillText(kpi.value, 38, y + 48);
   }
 }
@@ -175,7 +201,7 @@ function drawInvestChart(ctx: CanvasRenderingContext2D): void {
 
   ctx.font = '600 12px "SF Mono", ui-monospace, monospace';
   ctx.fillStyle = '#34d399';
-  ctx.fillText('TARGET ¥1,000,000', cx + 20, targetY - 8);
+  ctx.fillText(text.invest.target, cx + 20, targetY - 8);
 
   for (let i = 0; i < 14; i++) {
     const t = i / 13;
@@ -212,7 +238,9 @@ function drawInvestChart(ctx: CanvasRenderingContext2D): void {
   ctx.stroke();
 }
 
-export function createInvestMainScreenTexture(): THREE.CanvasTexture {
+function createInvestMainScreenTexture(
+  business: Business,
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 768;
   canvas.height = 440;
@@ -239,27 +267,24 @@ export function createInvestMainScreenTexture(): THREE.CanvasTexture {
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, w, h);
 
-    drawWindowHeader(ctx, w, 'INVEST.SONG-ZH.COM', '● 复利推演', '#f59e0b');
+    drawWindowHeader(
+      ctx,
+      w,
+      siteHost(business.url),
+      text.invest.badge,
+      '#f59e0b',
+    );
     drawInvestKpis(ctx);
     drawInvestChart(ctx);
 
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(0, h - 54, w, 54);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(0, h - 54, w, 2);
-    ctx.font = '700 18px "PingFang SC", "Noto Sans SC", sans-serif';
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillText('投资路径模拟器', 24, h - 21);
-    ctx.font = '500 14px "PingFang SC", "Noto Sans SC", sans-serif';
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText('按月复利测算资产路径与目标差额', 180, h - 22);
+    drawTitleBar(ctx, w, h, business, '#f59e0b');
 
     drawScanlines(ctx, w, h);
   }
   return finalizeTexture(canvas);
 }
 
-export function createInvestSideScreenTexture(): THREE.CanvasTexture {
+function createInvestSideScreenTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 320;
   canvas.height = 480;
@@ -271,16 +296,10 @@ export function createInvestSideScreenTexture(): THREE.CanvasTexture {
     ctx.fillRect(0, 0, 320, 36);
     ctx.font = '700 13px "SF Mono", ui-monospace, monospace';
     ctx.fillStyle = '#f59e0b';
-    ctx.fillText('COMPOUND LEDGER', 18, 23);
+    ctx.fillText(text.invest.ledgerTitle, 18, 23);
 
-    const milestones = [
-      { yr: 'Y03', amt: '¥334K', ratio: 0.32 },
-      { yr: 'Y06', amt: '¥568K', ratio: 0.56 },
-      { yr: 'Y09', amt: '¥824K', ratio: 0.78 },
-      { yr: 'Y12', amt: '¥1.09M', ratio: 0.96 },
-    ];
     let y = 64;
-    for (const row of milestones) {
+    for (const row of text.invest.milestones) {
       ctx.fillStyle = '#0e1729';
       ctx.fillRect(18, y, 284, 72);
       ctx.fillStyle = '#f59e0b';
@@ -299,12 +318,14 @@ export function createInvestSideScreenTexture(): THREE.CanvasTexture {
 
     ctx.font = '600 12px "SF Mono", ui-monospace, monospace';
     ctx.fillStyle = '#34d399';
-    ctx.fillText('GOAL DELTA  +¥90,420', 22, 444);
+    ctx.fillText(text.invest.delta, 22, 444);
   }
   return finalizeTexture(canvas);
 }
 
-export function createLaunchMainScreenTexture(): THREE.CanvasTexture {
+function createLaunchMainScreenTexture(
+  business: Business,
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 768;
   canvas.height = 440;
@@ -331,7 +352,13 @@ export function createLaunchMainScreenTexture(): THREE.CanvasTexture {
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, w, h);
 
-    drawWindowHeader(ctx, w, 'APPLAUNCH.SONG-ZH.COM', '● 实时预览', '#38bdf8');
+    drawWindowHeader(
+      ctx,
+      w,
+      siteHost(business.url),
+      text.launch.badge,
+      '#38bdf8',
+    );
 
     // URL Paste Bar
     ctx.fillStyle = '#0e182c';
@@ -341,13 +368,13 @@ export function createLaunchMainScreenTexture(): THREE.CanvasTexture {
     ctx.strokeRect(24, 58, 560, 44);
     ctx.font = '500 14px "SF Mono", ui-monospace, monospace';
     ctx.fillStyle = '#cbd5e1';
-    ctx.fillText('https://apps.apple.com/cn/app/id6742109840', 40, 85);
+    ctx.fillText(text.launch.pasteUrl, 40, 85);
 
     ctx.fillStyle = '#0284c7';
     ctx.fillRect(598, 58, 146, 44);
     ctx.font = '700 14px "PingFang SC", "Noto Sans SC", sans-serif';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('生成官网预览', 628, 85);
+    ctx.fillText(text.launch.generate, 628, 85);
 
     // Generated site preview window (left)
     ctx.fillStyle = '#091224';
@@ -374,29 +401,26 @@ export function createLaunchMainScreenTexture(): THREE.CanvasTexture {
     // Landing page copy mockup beside phone
     ctx.font = '700 22px "PingFang SC", "Noto Sans SC", sans-serif';
     ctx.fillStyle = '#f8fafc';
-    ctx.fillText('iOS App 官网', 200, 186);
+    ctx.fillText(text.launch.previewTitle, 200, 186);
     ctx.font = '500 13px "PingFang SC", "Noto Sans SC", sans-serif';
     ctx.fillStyle = '#94a3b8';
-    ctx.fillText('自动拉取图标、截图与介绍', 200, 214);
-    ctx.fillText('同步生成中英文支持与隐私页', 200, 238);
+    text.launch.previewLines.forEach((line, i) => {
+      ctx.fillText(line, 200, 214 + i * 24);
+    });
 
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(200, 266, 118, 34);
     ctx.font = '700 13px "SF Mono", ui-monospace, monospace';
     ctx.fillStyle = '#041220';
-    ctx.fillText('APP STORE ↗', 214, 288);
+    ctx.fillText(text.launch.storeButton, 214, 288);
 
     ctx.fillStyle = '#16233d';
     ctx.fillRect(328, 266, 98, 34);
     ctx.fillStyle = '#cbd5e1';
-    ctx.fillText('ZH / EN', 348, 288);
+    ctx.fillText(text.launch.langButton, 348, 288);
 
     // Right output checklist panel
-    const outputs = [
-      { tag: 'PAGE 01', name: '应用官网首页', status: 'READY' },
-      { tag: 'PAGE 02', name: '隐私政策页面', status: 'READY' },
-      { tag: 'PAGE 03', name: '用户支持中心', status: 'READY' },
-    ];
+    const outputs = text.launch.outputs;
     for (let i = 0; i < outputs.length; i++) {
       const item = outputs[i];
       if (!item) continue;
@@ -416,23 +440,14 @@ export function createLaunchMainScreenTexture(): THREE.CanvasTexture {
     }
 
     // Bottom bar
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(0, h - 54, w, 54);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(0, h - 54, w, 2);
-    ctx.font = '700 18px "PingFang SC", "Noto Sans SC", sans-serif';
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillText('App 官网生成器', 24, h - 21);
-    ctx.font = '500 14px "PingFang SC", "Noto Sans SC", sans-serif';
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText('粘贴 App Store 链接即可预览上架官网', 180, h - 22);
+    drawTitleBar(ctx, w, h, business, '#38bdf8');
 
     drawScanlines(ctx, w, h);
   }
   return finalizeTexture(canvas);
 }
 
-export function createLaunchSideScreenTexture(): THREE.CanvasTexture {
+function createLaunchSideScreenTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 320;
   canvas.height = 480;
@@ -444,48 +459,43 @@ export function createLaunchSideScreenTexture(): THREE.CanvasTexture {
     ctx.fillRect(0, 0, 320, 36);
     ctx.font = '700 13px "SF Mono", ui-monospace, monospace';
     ctx.fillStyle = '#38bdf8';
-    ctx.fillText('BUILD PIPELINE', 18, 23);
+    ctx.fillText(text.launch.pipelineTitle, 18, 23);
 
-    const routes = [
-      { path: '/index.html', lang: 'ZH / EN', color: '#38bdf8' },
-      { path: '/privacy', lang: 'COMPLIANT', color: '#34d399' },
-      { path: '/support', lang: 'ACTIVE', color: '#38bdf8' },
-      { path: '/og-card.png', lang: 'GENERATED', color: '#a78bfa' },
-    ];
+    const colors = ['#38bdf8', '#34d399', '#38bdf8', '#a78bfa'];
     let y = 64;
-    for (const row of routes) {
+    for (const [i, row] of text.launch.routes.entries()) {
+      const color = colors[i] ?? '#38bdf8';
       ctx.fillStyle = '#0e1729';
       ctx.fillRect(18, y, 284, 72);
-      ctx.fillStyle = row.color;
+      ctx.fillStyle = color;
       ctx.fillRect(18, y, 4, 72);
       ctx.font = '700 15px "SF Mono", ui-monospace, monospace';
       ctx.fillStyle = '#f8fafc';
       ctx.fillText(row.path, 34, y + 32);
       ctx.font = '600 12px "SF Mono", ui-monospace, monospace';
-      ctx.fillStyle = row.color;
-      ctx.fillText(row.lang, 34, y + 54);
+      ctx.fillStyle = color;
+      ctx.fillText(row.state, 34, y + 54);
       y += 88;
     }
 
     ctx.font = '600 12px "SF Mono", ui-monospace, monospace';
     ctx.fillStyle = '#34d399';
-    ctx.fillText('DEPLOY READY  0.8s', 22, 444);
+    ctx.fillText(text.launch.deploy, 22, 444);
   }
   return finalizeTexture(canvas);
 }
 
+// 已知业务有专属示意屏，其他业务用通用终端屏（名称与角色）。
 export function createBusinessScreens(
-  businessId: string,
-  title: string,
-  role: string,
+  business: Business,
   accentHex: string,
 ): {
   readonly main: THREE.CanvasTexture;
   readonly side: THREE.CanvasTexture;
   readonly dispose: () => void;
 } {
-  if (businessId === 'invest-path-sim') {
-    const main = createInvestMainScreenTexture();
+  if (business.id === 'invest-path-sim') {
+    const main = createInvestMainScreenTexture(business);
     const side = createInvestSideScreenTexture();
     return {
       main,
@@ -496,8 +506,8 @@ export function createBusinessScreens(
       },
     };
   }
-  if (businessId === 'app-launch-kit') {
-    const main = createLaunchMainScreenTexture();
+  if (business.id === 'app-launch-kit') {
+    const main = createLaunchMainScreenTexture(business);
     const side = createLaunchSideScreenTexture();
     return {
       main,
@@ -508,7 +518,6 @@ export function createBusinessScreens(
       },
     };
   }
-  // Generic dark fallback texture for future businesses
   const mainCanvas = document.createElement('canvas');
   mainCanvas.width = 768;
   mainCanvas.height = 440;
@@ -516,13 +525,19 @@ export function createBusinessScreens(
   if (mctx) {
     mctx.fillStyle = '#080e1a';
     mctx.fillRect(0, 0, 768, 440);
-    drawWindowHeader(mctx, 768, 'STATION TERMINAL', '● ONLINE', accentHex);
+    drawWindowHeader(
+      mctx,
+      768,
+      text.generic.header,
+      text.generic.badge,
+      accentHex,
+    );
     mctx.font = '700 40px "PingFang SC", "Noto Sans SC", sans-serif';
     mctx.fillStyle = '#f8fafc';
-    mctx.fillText(title, 44, 210);
+    mctx.fillText(business.name, 44, 210);
     mctx.font = '600 20px "PingFang SC", "Noto Sans SC", sans-serif';
     mctx.fillStyle = accentHex;
-    mctx.fillText(role, 44, 256);
+    mctx.fillText(business.role, 44, 256);
   }
   const sideCanvas = document.createElement('canvas');
   sideCanvas.width = 320;
@@ -534,7 +549,7 @@ export function createBusinessScreens(
     sctx.fillStyle = accentHex;
     sctx.fillRect(0, 0, 320, 6);
     sctx.font = '700 14px "SF Mono", ui-monospace, monospace';
-    sctx.fillText(role, 24, 52);
+    sctx.fillText(business.role, 24, 52);
   }
   const main = finalizeTexture(mainCanvas);
   const side = finalizeTexture(sideCanvas);

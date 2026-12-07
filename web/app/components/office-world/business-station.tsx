@@ -14,11 +14,11 @@ import {
   MechanicalKeyboard,
   WirelessMouse,
 } from '#/components/studio-scene/index.ts';
-import type { Business, ToyAccent } from '#/lib/businesses.ts';
+import type { Business, BusinessAccent } from '#/lib/businesses.ts';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
 import { createBusinessScreens } from './office-textures.ts';
 
-const ACCENT_HEX: Record<ToyAccent, string> = {
+const ACCENT_HEX: Record<BusinessAccent, string> = {
   yellow: '#f59e0b',
   blue: '#38bdf8',
   red: '#fb7185',
@@ -417,9 +417,8 @@ export function BusinessStation(props: {
 
   const woodTexture = useMemo(() => createDeskWoodTexture(), []);
   const screens = useMemo(
-    () =>
-      createBusinessScreens(business.id, business.name, business.role, accent),
-    [business.id, business.name, business.role, accent],
+    () => createBusinessScreens(business, accent),
+    [business, accent],
   );
 
   useEffect(() => {
