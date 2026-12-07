@@ -1,8 +1,22 @@
-/** 工作室主屏贴图上的文案。触屏不提键盘。 */
+/** 工作室主屏与副屏贴图上的文案。触屏不提键盘。 */
 export const text = {
   codeComment: '深夜工位 01  实时构建个人代码空间',
   screenBooting: 'BOOTING STUDIO KERNEL...',
   screenReady: '[ 点击屏幕或按 ENTER 进入代码世界 ]',
   screenReadyTouch: '[ 轻点屏幕进入代码世界 ]',
   screenPortal: '>>> 正在接入代码世界 <<<',
+  telemetryTitle: 'SYSTEM TELEMETRY',
+  telemetryBadge: 'GITHUB / X',
+  xLabel: 'X 粉丝',
+  xAsOfPrefix: '截至 ',
+  xEmpty: '暂无粉丝数据',
+  githubLabel: 'GITHUB 贡献',
+  githubWindow: '近 26 周',
+  githubTotalUnit: '次贡献',
+  githubEmpty: '暂无贡献数据',
+  heatmapLess: '少',
+  heatmapMore: '多',
+  weekdaySun: '日',
+  weekdayWed: '三',
+  weekdaySat: '六',
 } as const;

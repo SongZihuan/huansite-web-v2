@@ -107,6 +107,10 @@ describe('工作室机位窄屏自适应构图', () => {
       const rightEdge = framing.studioPos[0] + halfVisibleX;
       assert.ok(leftEdge <= -1.24, `leftEdge=${leftEdge} clips side monitor`);
       assert.ok(rightEdge >= 0.67, `rightEdge=${rightEdge} clips main monitor`);
+      assert.ok(
+        framing.studioPos[2] <= 3.7,
+        `studioZ=${framing.studioPos[2]} pulls too far for heatmap readability`,
+      );
       assert.ok(framing.fogNear > 3.5);
     }
   });

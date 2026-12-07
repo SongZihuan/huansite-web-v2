@@ -1,9 +1,9 @@
 /**
- * 依赖输入：性能档位、显示器代码贴图控制器、悬停状态与进入世界回调。
+ * 依赖输入：性能档位、显示器代码贴图控制器、副屏遥测数据、悬停状态与进入世界回调。
  * 目标输出：深夜工程师书桌的程序化 3D 道具集合（暗木桌面、主副显示器、机械键盘、台灯、陶瓷杯、声卡、夜窗天际线）。
  * 任务边界：复用 desk-hardware 程序化硬件组件，处理主屏悬停与点击进入世界事件，不管理镜头动画。
  */
-import type { ThreeEvent } from '@react-three/fiber';
+import { type ThreeEvent, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import type * as THREE from 'three';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
@@ -22,11 +22,13 @@ import {
   type CodeScreenController,
   createDeskWoodTexture,
   createSideScreenTexture,
+  type StudioTelemetry,
 } from './screen-texture.ts';
 
 export function StudioProps(props: {
   tier: PerformanceTier;
   screenController: CodeScreenController;
+  telemetry: StudioTelemetry;
   hovered: boolean;
   screenEmissive: number;
   glowRef: GlowRef;
@@ -34,8 +36,12 @@ export function StudioProps(props: {
   onHoverChange: (hovered: boolean) => void;
   onEnterPortal: () => void;
 }) {
+  const invalidate = useThree((state) => state.invalidate);
   const deskTexture = useMemo(() => createDeskWoodTexture(), []);
-  const sideScreenTexture = useMemo(() => createSideScreenTexture(), []);
+  const sideScreenTexture = useMemo(
+    () => createSideScreenTexture(props.telemetry),
+    [props.telemetry],
+  );
   const screenMaterialRef = useRef<THREE.MeshBasicMaterial>(null);
   const sideScreenMaterialRef = useRef<THREE.MeshBasicMaterial>(null);
   useGlowColor(screenMaterialRef, props.glowRef);
@@ -51,9 +57,15 @@ export function StudioProps(props: {
   useEffect(() => {
     return () => {
       deskTexture.dispose();
+    };
+  }, [deskTexture]);
+
+  useEffect(() => {
+    invalidate();
+    return () => {
       sideScreenTexture.dispose();
     };
-  }, [deskTexture, sideScreenTexture]);
+  }, [sideScreenTexture, invalidate]);
 
   const handleScreenOver = (e: ThreeEvent<PointerEvent>) => {
     if (!props.interactive) return;
