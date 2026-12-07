@@ -69,7 +69,9 @@ h2，`subsections` 渲染成 h3，页内目录由分节生成。目录不用
 ### 首页
 
 `routes/home.tsx` 用 `SiteChrome` 的 `world` 外壳包住 `components/world-scene`
-的 `WorldExperience`。体验分四个阶段：
+的 `WorldExperience`，并把 `githubData.contributions`（`lib/catalog.ts`）与
+`xFollowers`（`lib/social.ts`）作为 props 传入；`world-scene` 与 `studio-scene`
+不读数据文件。体验分四个阶段：
 
 | 阶段     | 内容                                         | 操作                                        |
 | -------- | -------------------------------------------- | ------------------------------------------- |
@@ -88,8 +90,13 @@ h2，`subsections` 渲染成 h3，页内目录由分节生成。目录不用
 - 工位机位按视口纵横比计算（`world-physics.ts` 的
   `computeStudioFraming`）：桌面是
   电影中景，竖屏手机拉远并放大视场角，主副屏都完整入画。钻屏从当前机位起步。
+- 工位左侧副屏是遥测屏：上半是 X 粉丝数（handle 与截至日期），下半是近一年
+  GitHub 贡献总数和近 26 周热力图（`lib/contributions.ts` 按周分组、按平方根
+  分 0 到 4 档）。缺数据时对应卡片显示「暂无」，不画假数字。画面上的数字另有
+  视觉隐藏的文字摘要（「X 粉丝 N」「近一年 GitHub 贡献共 N 次」）给读屏。
 - 静态封面：预渲染 HTML、减少动态效果、无 WebGL、3D 出错或 WebGL 上下文丢失时，
-  显示带 `h1` 和三张入口卡的深色封面，不加载 three。
+  显示带 `h1`、三张入口卡和「开发动态」面板的深色封面，不加载 three。面板用可见
+  文字给出粉丝数与贡献总数，热力图与副屏同色阶、同 26 周，对读屏隐藏。
 
 ### 办公室
 
@@ -136,7 +143,7 @@ h2，`subsections` 渲染成 h3，页内目录由分节生成。目录不用
 | 文件                             | 别名           | 内容                                         |
 | -------------------------------- | -------------- | -------------------------------------------- |
 | `web/data/projects.json`         | `#projects`    | 公开仓库白名单：仓库名、中文名、一句话、分类 |
-| `web/data/social.json`           | `#social`      | 手写的 X 账号与粉丝数                        |
+| `web/data/social.json`           | `#social`      | 手写的 X 账号、粉丝数与截至日期              |
 | `web/data/posts.json`            | `#posts`       | 长文（分节正文）                             |
 | `web/data/github-snapshot.json`  | `#github-data` | 提交进仓库的 GitHub 种子快照                 |
 | `web/data/generated/github.json` | `#github-data` | 构建前抓取的生成物，被 git 忽略              |
@@ -145,7 +152,8 @@ h2，`subsections` 渲染成 h3，页内目录由分节生成。目录不用
 `node --test` 用种子快照。数据形状由 `web/app/lib/github-data.ts`
 校验，坏数据按空
 处理。快照和生成物只含公开仓库的星标、语言、最近推送、描述，以及贡献日历的日期和
-计数。
+计数（私有贡献只计入数量）。首页副屏与静态封面的贡献数据取自这里，X 粉丝数取自
+`#social`，校验失败时为 `null`，界面显示「暂无」。
 
 `pnpm run build` 先跑 `build:data`（`web/scripts/fetch-data.ts`）再构建前端：
 
@@ -180,15 +188,20 @@ h2，`subsections` 渲染成 h3，页内目录由分节生成。目录不用
   错误边界降级，以及只给懒加载 Canvas 用的 WebGL 上下文丢失监听
   （`context-loss-watcher.tsx`，不从 `index.ts` 导出）。
 - `app/components/world-scene/`：首页壳层（`index.ts` 只导出
-  `WorldExperience`，不 import three）、静态封面、HUD、雷达、地标提示卡、
-  虚拟摇杆，以及懒加载的 `world-canvas.tsx`（单个 R3F Canvas）、代码世界、载具、
+  `WorldExperience`，不 import three）、静态封面、遥测面板与读屏摘要
+  （`studio-telemetry.tsx`）、HUD、雷达、地标提示卡、虚拟摇杆，以及懒加载的
+  `world-canvas.tsx`（单个 R3F Canvas）、代码世界、载具、
   地标和 Canvas2D 贴图。文案在同目录 `text.ts`。
 - `app/components/studio-scene/`：深夜工作室（开场推镜、工位视差、钻屏）与共用的
   桌面硬件道具（`desk-hardware.tsx`：键盘、鼠标、声卡、咖啡杯、台灯、声学格栅、
-  夜景）和贴图生成函数。全部程序化几何与 Canvas2D 贴图，只被两个懒加载 Canvas
-  引用。主屏贴图文案在同目录 `text.ts`。
+  夜景）和贴图生成函数（含按 props
+  绘制贡献热力图与粉丝数的副屏贴图）。全部程序化
+  几何与 Canvas2D 贴图，只被两个懒加载 Canvas 引用。主副屏贴图文案在同目录
+  `text.ts`。
 - `app/lib/`：页面清单、业务读取、项目目录合并与筛选（`catalog.ts`）、GitHub
-  数据校验（`github-data.ts`）、长文与目录（`posts.ts`）、对话请求与消息列表
+  数据校验（`github-data.ts`）、贡献热力图分组与色阶（`contributions.ts`）、X
+  粉丝数
+  读取与校验（`social.ts`）、长文与目录（`posts.ts`）、对话请求与消息列表
   纯函数（`chat.ts`）、对话事件流解析（`chat-stream.ts`）、meta、3D 运行时与
   低档设备判断（`scene-runtime.ts`）、性能档位（`scene-performance.ts`）、
   载具动力学、地标判定、开场计时与工位机位（`world-physics.ts`）、`apiFetch`。

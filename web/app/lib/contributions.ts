@@ -17,6 +17,9 @@ export type ContributionWeek = {
 
 export type HeatLevel = 0 | 1 | 2 | 3 | 4;
 
+/** 首页副屏与静态封面热力图展示的周数（约半年）。 */
+export const RECENT_HEAT_WEEKS = 26;
+
 function weekday(date: string): number {
   return new Date(`${date}T00:00:00Z`).getUTCDay();
 }

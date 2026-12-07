@@ -33,6 +33,14 @@
   --rose: #fb7185;
   --rose-wash: rgba(251, 113, 133, 0.12);
   --glow-cyan: 0 0 24px rgba(56, 189, 248, 0.32);
+
+  /* 贡献热力图色阶，与工位副屏贴图一致。 */
+  --heat-blank: #08101e;
+  --heat-0: #111d31;
+  --heat-1: #0b4469;
+  --heat-2: #0284c7;
+  --heat-3: #38bdf8;
+  --heat-4: #bae6fd;
   --shadow-panel: 0 24px 48px rgba(0, 0, 0, 0.45);
 
   --lang-go: #22d3ee;
@@ -2796,6 +2804,107 @@ textarea:focus-visible,
 .world-entry-summary {
   font-size: 0.88rem;
   color: var(--text-soft);
+}
+
+.telemetry-panel {
+  margin-top: 1.25rem;
+  padding: 1.1rem 1.3rem 1.2rem;
+  background: rgba(10, 16, 30, 0.86);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--cyan);
+  border-radius: 4px;
+}
+
+.telemetry-title {
+  margin: 0 0 0.5rem;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--cyan);
+}
+
+.telemetry-line {
+  margin: 0.2rem 0;
+  font-size: 0.95rem;
+  color: var(--text-soft);
+}
+
+.telemetry-figure {
+  font-family: var(--mono);
+  font-size: 1.15rem;
+  color: var(--text);
+}
+
+.telemetry-heatmap {
+  margin-top: 0.85rem;
+  max-width: 30rem;
+}
+
+.telemetry-heatmap-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.telemetry-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(26, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.telemetry-week {
+  display: grid;
+  grid-template-rows: repeat(7, auto);
+  gap: 3px;
+}
+
+.telemetry-cell {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 2px;
+}
+
+.telemetry-cell--blank {
+  background: var(--heat-blank);
+}
+
+.telemetry-cell--0 {
+  background: var(--heat-0);
+  box-shadow: inset 0 0 0 1px #1c2f4a;
+}
+
+.telemetry-cell--1 {
+  background: var(--heat-1);
+}
+
+.telemetry-cell--2 {
+  background: var(--heat-2);
+}
+
+.telemetry-cell--3 {
+  background: var(--heat-3);
+}
+
+.telemetry-cell--4 {
+  background: var(--heat-4);
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.55);
+}
+
+.telemetry-legend .telemetry-cell {
+  width: 0.7rem;
+  height: 0.7rem;
 }
 
 @media (pointer: coarse), (max-width: 900px) {

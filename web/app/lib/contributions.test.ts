@@ -37,7 +37,7 @@ describe('贡献热力图', () => {
     assert.equal(heatLevel(1, 1000), 1);
   });
 
-  test('recentContributionWeeks 只保留最近指定周数', () => {
+  test('recentContributionWeeks 只保留最近指定周数，从最早保留的周开始', () => {
     const weeks = recentContributionWeeks(
       [
         { date: '2026-11-22', count: 1 },
@@ -46,17 +46,25 @@ describe('贡献热力图', () => {
       ],
       2,
     );
-    assert.equal(weeks.length, 2);
-    assert.equal(weeks[0]?.key, '2026-11-29');
-    assert.equal(weeks[1]?.key, '2026-12-06');
+    assert.deepEqual(
+      weeks.map((week) => week.key),
+      ['2026-11-29', '2026-12-06'],
+    );
   });
 
-  test('maxCountInWeeks 与 weekRangeLabel 汇总起止月份与峰值', () => {
+  test('maxCountInWeeks 等于窗口内最大的单日计数', () => {
     const weeks = contributionWeeks([
       { date: '2026-10-31', count: 4 },
       { date: '2026-12-06', count: 12 },
     ]);
     assert.equal(maxCountInWeeks(weeks), 12);
+  });
+
+  test('weekRangeLabel 跨月时是起止 YYYY-MM', () => {
+    const weeks = contributionWeeks([
+      { date: '2026-10-31', count: 4 },
+      { date: '2026-12-06', count: 12 },
+    ]);
     assert.equal(weekRangeLabel(weeks), '2026-10 — 2026-12');
   });
 });

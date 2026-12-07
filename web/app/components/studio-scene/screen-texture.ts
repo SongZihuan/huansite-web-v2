@@ -9,6 +9,7 @@ import {
   type HeatLevel,
   heatLevel,
   maxCountInWeeks,
+  RECENT_HEAT_WEEKS,
   recentContributionWeeks,
   weekRangeLabel,
 } from '#/lib/contributions.ts';
@@ -382,7 +383,6 @@ export function createCodeScreenTexture(): CodeScreenController {
 
 const SIDE_W = 480;
 const SIDE_H = 760;
-const HEATMAP_MAX_WEEKS = 26;
 const HEATMAP_BAND_COLS = 13;
 
 const HEAT_COLORS: Readonly<Record<HeatLevel, string>> = {
@@ -697,7 +697,7 @@ function drawContributionsCard(
 
   const weeks =
     contributions && contributions.days.length > 0
-      ? recentContributionWeeks(contributions.days, HEATMAP_MAX_WEEKS)
+      ? recentContributionWeeks(contributions.days, RECENT_HEAT_WEEKS)
       : [];
 
   if (contributions && weeks.length > 0) {
@@ -737,7 +737,7 @@ function drawContributionsCard(
 }
 
 export function createSideScreenTexture(
-  telemetry?: StudioTelemetry,
+  telemetry: StudioTelemetry,
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = SIDE_W;
@@ -745,8 +745,8 @@ export function createSideScreenTexture(
   const ctx = canvas.getContext('2d');
   if (ctx) {
     drawSideScreenBackdrop(ctx);
-    drawFollowersCard(ctx, telemetry?.xFollowers ?? null);
-    drawContributionsCard(ctx, telemetry?.contributions ?? null);
+    drawFollowersCard(ctx, telemetry.xFollowers);
+    drawContributionsCard(ctx, telemetry.contributions);
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.018)';
     for (let y = 0; y < SIDE_H; y += 4) {

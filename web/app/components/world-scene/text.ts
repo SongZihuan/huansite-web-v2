@@ -22,6 +22,16 @@ export const text = {
   boostLabel: '加速',
   joystickTag: '移动',
   radarLabel: '地标方位雷达',
+  telemetry: {
+    title: '开发动态',
+    followersLabel: 'X 粉丝',
+    followersEmpty: '暂无 X 粉丝数据',
+    contributionsPrefix: '近一年 GitHub 贡献共',
+    contributionsSuffix: '次',
+    contributionsEmpty: '暂无 GitHub 贡献数据',
+    heatLess: '少',
+    heatMore: '多',
+  },
   landmarks: {
     projects: {
       title: '项目',
