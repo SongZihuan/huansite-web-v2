@@ -4,6 +4,8 @@ export const text = {
   introKicker: '代码空间 01',
   introSkip: '跳过开场',
   introHint: '点击画面或按任意键跳过',
+  introEnterLite: '进入工位',
+  introHintLite: '点击画面或按任意键进入',
   studioStatus: '工位就绪',
   studioHint: '点击显示器屏幕，或按 Enter / 空格键穿屏进入',
   studioAction: '进入世界',

@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 import {
   advancePhaseClock,
   CRAFT_RADIUS,
+  computeStudioFraming,
   createInitialCraftState,
   createPhaseClock,
   findNearbyLandmark,
@@ -80,5 +81,33 @@ describe('开场与钻屏计时', () => {
     const clock = createPhaseClock();
     advancePhaseClock(clock, 0, 4);
     assert.equal(advancePhaseClock(clock, 10, 4), 0.0625);
+  });
+});
+
+describe('工作室机位窄屏自适应构图', () => {
+  test('桌面 1440×844 维持默认中景机位与 40 度视场角', () => {
+    const desktop = computeStudioFraming(1440, 844);
+    assert.deepEqual(desktop.studioPos, [0, 0.82, 1.96]);
+    assert.equal(desktop.studioFov, 40);
+  });
+
+  test('手机竖屏 390×788 与 360×724 拉远并放大视场角以完整容纳主副双屏', () => {
+    for (const [w, h] of [
+      [390, 788],
+      [360, 724],
+    ] as const) {
+      const framing = computeStudioFraming(w, h);
+      const aspect = w / h;
+      const distToSide = framing.studioPos[2] - -0.18;
+      const halfVisibleX =
+        distToSide *
+        Math.tan(((framing.studioFov * Math.PI) / 180) * 0.5) *
+        aspect;
+      const leftEdge = framing.studioPos[0] - halfVisibleX;
+      const rightEdge = framing.studioPos[0] + halfVisibleX;
+      assert.ok(leftEdge <= -1.24, `leftEdge=${leftEdge} clips side monitor`);
+      assert.ok(rightEdge >= 0.67, `rightEdge=${rightEdge} clips main monitor`);
+      assert.ok(framing.fogNear > 3.5);
+    }
   });
 });

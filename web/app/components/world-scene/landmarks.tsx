@@ -3,7 +3,7 @@
  * 目标输出：代码世界中的三座可交互建筑地标（项目 / 写作 / 对话）、远景巨型代码块天际线与边界信标。
  * 任务边界：仅负责三维地标雕塑与环境天际线渲染，路由跳转由外层 HTML 覆盖层触发。
  */
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
@@ -374,13 +374,15 @@ function CodeSkyline() {
   const postsRef = useRef<THREE.InstancedMesh>(null);
   const tipsRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
+  const invalidate = useThree((state) => state.invalidate);
 
   useEffect(() => {
     if (towersRef.current) populateSkylineTowers(towersRef.current, dummy);
     if (postsRef.current && tipsRef.current) {
       populatePerimeterBeacons(postsRef.current, tipsRef.current, dummy);
     }
-  }, [dummy]);
+    invalidate();
+  }, [dummy, invalidate]);
 
   return (
     <group>

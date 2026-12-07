@@ -41,7 +41,6 @@ export default function Office() {
         overview={overview}
         onSelect={handleSelect}
         onResetOverview={() => setOverview(true)}
-        fallbackSrc="/images/office-fallback.webp"
       />
       <OfficeSpotlight
         businesses={businesses}

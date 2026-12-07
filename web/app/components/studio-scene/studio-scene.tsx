@@ -1,6 +1,7 @@
 /**
- * 依赖输入：当前阶段 phase、性能档位 tier、是否处于按需模式、阶段回调与门户进度 ref。
- * 目标输出：驱动第一幕暗场推镜、第二幕工位交互与第三幕钻屏推进的完整工作室场景。
+ * 依赖输入：当前阶段 phase、性能档位 tier、轻量软件渲染标志、阶段回调与门户进度 ref。
+ * 目标输出：驱动第一幕暗场推镜、第二幕工位交互与第三幕钻屏推进的完整工作室场景；
+ *   窄屏下自适应机位与视场角保证主副双屏完整入画，软件渲染下改为单帧静态呈现避免持续动画。
  * 任务边界：不渲染代码世界或 HTML 覆盖层，仅在 intro / studio / portal 阶段挂载。
  */
 import { useFrame, useThree } from '@react-three/fiber';
@@ -15,6 +16,7 @@ import * as THREE from 'three';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
 import {
   advancePhaseClock,
+  computeStudioFraming,
   createPhaseClock,
   easeInOutCubic,
   easeOutCubic,
@@ -26,13 +28,8 @@ import {
 import { createCodeScreenTexture } from './screen-texture.ts';
 import { StudioProps } from './studio-props.tsx';
 
-const INTRO_START_POS = new THREE.Vector3(-1.95, 1.15, 2.75);
-const INTRO_START_LOOK = new THREE.Vector3(0.08, 0.42, -0.32);
-const STUDIO_POS = new THREE.Vector3(0.0, 0.82, 1.96);
-const STUDIO_LOOK = new THREE.Vector3(0.0, 0.44, -0.28);
 const PORTAL_END_POS = new THREE.Vector3(0.0, 0.56, -0.26);
 const PORTAL_LOOK = new THREE.Vector3(0.0, 0.56, -1.8);
-
 const DUST_COUNT = 54;
 
 function LampDustMotes(props: { visible: boolean }) {
@@ -87,17 +84,62 @@ function setCameraFov(camera: THREE.Camera, fov: number): void {
   camera.updateProjectionMatrix();
 }
 
+function applyCameraPose(
+  camera: THREE.Camera,
+  currentLook: THREE.Vector3,
+  pos: readonly [number, number, number],
+  look: readonly [number, number, number],
+  fov: number,
+): void {
+  camera.position.set(pos[0], pos[1], pos[2]);
+  currentLook.set(look[0], look[1], look[2]);
+  camera.lookAt(currentLook);
+  setCameraFov(camera, fov);
+}
+
+function applyIntroStartPose(
+  camera: THREE.Camera,
+  currentLook: THREE.Vector3,
+  framing: ReturnType<typeof computeStudioFraming>,
+  lightweight: boolean,
+): number {
+  if (lightweight) {
+    applyCameraPose(
+      camera,
+      currentLook,
+      framing.studioPos,
+      framing.studioLook,
+      framing.studioFov,
+    );
+    return 1;
+  }
+  applyCameraPose(
+    camera,
+    currentLook,
+    framing.introStartPos,
+    framing.introStartLook,
+    framing.introStartFov,
+  );
+  return 0.12;
+}
+
+function readCameraFov(camera: THREE.Camera, fallback: number): number {
+  return camera instanceof THREE.PerspectiveCamera ? camera.fov : fallback;
+}
+
 function syncStudioPose(
   camera: THREE.Camera,
   currentLook: THREE.Vector3,
   targetPos: THREE.Vector3,
   targetLook: THREE.Vector3,
+  targetFov: number,
   onDemand: boolean,
   dt: number,
 ): void {
   if (onDemand) {
     camera.position.copy(targetPos);
     currentLook.copy(targetLook);
+    setCameraFov(camera, targetFov);
   } else {
     camera.position.x = THREE.MathUtils.damp(
       camera.position.x,
@@ -118,6 +160,10 @@ function syncStudioPose(
       dt,
     );
     currentLook.lerp(targetLook, 1 - Math.exp(-5 * dt));
+    if (camera instanceof THREE.PerspectiveCamera) {
+      const nextFov = THREE.MathUtils.damp(camera.fov, targetFov, 4.8, dt);
+      setCameraFov(camera, nextFov);
+    }
   }
   camera.lookAt(currentLook);
 }
@@ -125,6 +171,7 @@ function syncStudioPose(
 export function StudioScene(props: {
   phase: WorldPhase;
   tier: PerformanceTier;
+  lightweight: boolean;
   onIntroComplete: () => void;
   onEnterPortal: () => void;
   onPortalComplete: () => void;
@@ -134,52 +181,87 @@ export function StudioScene(props: {
   const screenController = useMemo(() => createCodeScreenTexture(), []);
   const invalidate = useThree((state) => state.invalidate);
   const camera = useThree((state) => state.camera);
+  const size = useThree((state) => state.size);
 
-  // 开场和钻屏按真实时间推进：软件渲染下一帧可能要几百毫秒，
-  // 按帧累加（dt 上限 0.05 秒）会把 4 秒开场拖成几十秒，主线程一直忙。
+  const framing = useMemo(
+    () => computeStudioFraming(size.width, size.height),
+    [size.width, size.height],
+  );
+  const framingRef = useRef(framing);
+  framingRef.current = framing;
+
+  // 开场和钻屏按真实时间推进，避免低帧率把几秒的镜头拖长。
   const introClockRef = useRef<PhaseClock>(createPhaseClock());
-  // 开场亮度（0.12 到 1），不受光照的材质每帧读它。
-  const glowRef = useRef(props.phase === 'intro' ? 0.12 : 1);
+  // 开场亮度（0.12 到 1），软件渲染轻量模式下直接满亮度单帧呈现。
+  const glowRef = useRef(
+    props.phase === 'intro' && !props.lightweight ? 0.12 : 1,
+  );
   const portalClockRef = useRef<PhaseClock>(createPhaseClock());
-  // 钻屏从镜头当时的位置出发（窄屏工位更靠后），避免第一帧跳动。
-  const portalFromPos = useMemo(() => STUDIO_POS.clone(), []);
-  const portalFromLook = useMemo(() => STUDIO_LOOK.clone(), []);
+  // 钻屏从镜头当时的位置、注视点与视场角出发，窄屏下第一帧不跳动。
+  const portalFromPos = useMemo(() => new THREE.Vector3(0, 0.82, 1.96), []);
+  const portalFromLook = useMemo(() => new THREE.Vector3(0, 0.44, -0.28), []);
+  const portalFromFovRef = useRef(40);
   const introDoneRef = useRef(false);
   const portalDoneRef = useRef(false);
 
   const lampLightRef = useRef<THREE.PointLight>(null);
   const screenLightRef = useRef<THREE.PointLight>(null);
   const rimLightRef = useRef<THREE.DirectionalLight>(null);
+  const introStartVec = useMemo(() => new THREE.Vector3(), []);
+  const introStartLookVec = useMemo(() => new THREE.Vector3(), []);
+  const studioPosVec = useMemo(() => new THREE.Vector3(), []);
+  const studioLookVec = useMemo(() => new THREE.Vector3(), []);
   const targetPos = useMemo(() => new THREE.Vector3(), []);
   const targetLook = useMemo(() => new THREE.Vector3(), []);
-  const currentLook = useMemo(() => STUDIO_LOOK.clone(), []);
+  const currentLook = useMemo(() => new THREE.Vector3(0, 0.44, -0.28), []);
 
   useEffect(() => {
     return () => screenController.dispose();
   }, [screenController]);
 
   useEffect(() => {
+    const f = framingRef.current;
     if (props.phase === 'intro') {
       introClockRef.current = createPhaseClock();
       introDoneRef.current = false;
       props.portalProgressRef.current = 0;
-      camera.position.copy(INTRO_START_POS);
-      currentLook.copy(INTRO_START_LOOK);
-      camera.lookAt(currentLook);
-      setCameraFov(camera, 42);
-    } else if (props.phase === 'studio') {
+      glowRef.current = applyIntroStartPose(
+        camera,
+        currentLook,
+        f,
+        props.lightweight,
+      );
+      invalidate();
+      return;
+    }
+    if (props.phase === 'studio') {
       introDoneRef.current = true;
+      glowRef.current = 1;
       props.portalProgressRef.current = 0;
-      setCameraFov(camera, 40);
-    } else if (props.phase === 'portal') {
+      if (props.lightweight || props.tier === 'demand') {
+        applyCameraPose(
+          camera,
+          currentLook,
+          f.studioPos,
+          f.studioLook,
+          f.studioFov,
+        );
+      }
+      invalidate();
+      return;
+    }
+    if (props.phase === 'portal') {
       portalClockRef.current = createPhaseClock();
       portalFromPos.copy(camera.position);
       portalFromLook.copy(currentLook);
+      portalFromFovRef.current = readCameraFov(camera, f.studioFov);
       portalDoneRef.current = false;
+      invalidate();
     }
-    invalidate();
   }, [
     props.phase,
+    props.lightweight,
+    props.tier,
     props.portalProgressRef,
     camera,
     currentLook,
@@ -188,19 +270,55 @@ export function StudioScene(props: {
     invalidate,
   ]);
 
-  const stepIntro = (compact: boolean, onDemand: boolean) => {
+  // 窗口尺寸或横竖屏切换时按需模式下也要立即重算构图。
+  useEffect(() => {
+    if (props.phase === 'portal') return;
+    if (props.lightweight || props.tier === 'demand') {
+      camera.position.set(...framing.studioPos);
+      currentLook.set(...framing.studioLook);
+      camera.lookAt(currentLook);
+      setCameraFov(camera, framing.studioFov);
+    }
+    invalidate();
+  }, [
+    framing,
+    props.phase,
+    props.lightweight,
+    props.tier,
+    camera,
+    currentLook,
+    invalidate,
+  ]);
+
+  const stepIntro = (onDemand: boolean) => {
+    const f = framingRef.current;
+    if (props.lightweight) {
+      camera.position.set(...f.studioPos);
+      currentLook.set(...f.studioLook);
+      camera.lookAt(currentLook);
+      setCameraFov(camera, f.studioFov);
+      return 1;
+    }
     const raw = advancePhaseClock(
       introClockRef.current,
       performance.now() / 1000,
       INTRO_DURATION_S,
     );
     const eased = easeOutCubic(raw);
-    targetPos.lerpVectors(INTRO_START_POS, STUDIO_POS, eased);
-    if (compact) targetPos.z += 0.42;
-    targetLook.lerpVectors(INTRO_START_LOOK, STUDIO_LOOK, eased);
+    introStartVec.set(...f.introStartPos);
+    studioPosVec.set(...f.studioPos);
+    introStartLookVec.set(...f.introStartLook);
+    studioLookVec.set(...f.studioLook);
+
+    targetPos.lerpVectors(introStartVec, studioPosVec, eased);
+    targetLook.lerpVectors(introStartLookVec, studioLookVec, eased);
     camera.position.copy(targetPos);
     currentLook.copy(targetLook);
     camera.lookAt(currentLook);
+    setCameraFov(
+      camera,
+      THREE.MathUtils.lerp(f.introStartFov, f.studioFov, eased),
+    );
     if (raw >= 1 && !introDoneRef.current) {
       introDoneRef.current = true;
       props.onIntroComplete();
@@ -211,6 +329,10 @@ export function StudioScene(props: {
   };
 
   const stepPortal = (onDemand: boolean) => {
+    if (props.lightweight) {
+      props.portalProgressRef.current = 0.5;
+      return 0.5;
+    }
     const raw = advancePhaseClock(
       portalClockRef.current,
       performance.now() / 1000,
@@ -223,7 +345,9 @@ export function StudioScene(props: {
     camera.position.copy(targetPos);
     currentLook.copy(targetLook);
     camera.lookAt(currentLook);
-    setCameraFov(camera, 40 + eased * 38);
+    const startFov = portalFromFovRef.current;
+    const endFov = Math.max(78, startFov + 28);
+    setCameraFov(camera, THREE.MathUtils.lerp(startFov, endFov, eased));
     if (raw >= 1 && !portalDoneRef.current) {
       portalDoneRef.current = true;
       props.onPortalComplete();
@@ -236,19 +360,27 @@ export function StudioScene(props: {
   const applyStudioFrame = (
     pointerX: number,
     pointerY: number,
-    compact: boolean,
     onDemand: boolean,
     dt: number,
   ) => {
-    const px = onDemand ? 0 : pointerX * 0.18;
-    const py = onDemand ? 0 : pointerY * 0.08;
-    targetPos.set(
-      STUDIO_POS.x + px,
-      STUDIO_POS.y + py,
-      STUDIO_POS.z + (compact ? 0.5 : 0),
+    const f = framingRef.current;
+    const px = onDemand ? 0 : pointerX * 0.16;
+    const py = onDemand ? 0 : pointerY * 0.07;
+    targetPos.set(f.studioPos[0] + px, f.studioPos[1] + py, f.studioPos[2]);
+    targetLook.set(
+      f.studioLook[0] + px * 0.25,
+      f.studioLook[1],
+      f.studioLook[2],
     );
-    targetLook.set(STUDIO_LOOK.x + px * 0.25, STUDIO_LOOK.y, STUDIO_LOOK.z);
-    syncStudioPose(camera, currentLook, targetPos, targetLook, onDemand, dt);
+    syncStudioPose(
+      camera,
+      currentLook,
+      targetPos,
+      targetLook,
+      f.studioFov,
+      onDemand,
+      dt,
+    );
   };
 
   const applyLights = (lightLevel: number, portalProgress: number) => {
@@ -264,15 +396,14 @@ export function StudioScene(props: {
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const onDemand = props.tier === 'demand';
-    const compact = state.size.width < 640;
 
     let lightLevel = 1;
     let portalProgress = 0;
 
     if (props.phase === 'intro') {
-      lightLevel = stepIntro(compact, onDemand);
+      lightLevel = stepIntro(onDemand);
     } else if (props.phase === 'studio') {
-      applyStudioFrame(state.pointer.x, state.pointer.y, compact, onDemand, dt);
+      applyStudioFrame(state.pointer.x, state.pointer.y, onDemand, dt);
     } else if (props.phase === 'portal') {
       portalProgress = stepPortal(onDemand);
     }
@@ -280,9 +411,9 @@ export function StudioScene(props: {
     glowRef.current = lightLevel;
     applyLights(lightLevel, portalProgress);
     screenController.update(
-      state.clock.elapsedTime,
+      props.lightweight ? 0 : state.clock.elapsedTime,
       hovered,
-      props.phase === 'studio',
+      props.phase === 'studio' || props.lightweight,
       portalProgress,
     );
   });
@@ -294,7 +425,7 @@ export function StudioScene(props: {
   return (
     <group>
       <color attach="background" args={['#050811']} />
-      <fog attach="fog" args={['#050811', 3.5, 14]} />
+      <fog attach="fog" args={['#050811', framing.fogNear, framing.fogFar]} />
 
       {/* Low dark ambient fill */}
       <hemisphereLight args={['#1d2e4a', '#090b10', 0.48]} />

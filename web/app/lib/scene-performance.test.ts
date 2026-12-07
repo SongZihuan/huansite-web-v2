@@ -3,10 +3,12 @@ import { describe, test } from 'node:test';
 import {
   CAVEAT_SETTLE_FRAMES,
   createPerformanceTracker,
+  initialCanvasTier,
   initialPerformanceTier,
   medianFrameMs,
   type PerformanceTier,
   resetPerformanceTracker,
+  SOFTWARE_DPR,
   stepPerformanceTracker,
   tierDpr,
   tierUseSoftShadows,
@@ -122,5 +124,13 @@ describe('3D 自适应性能降级', () => {
     assert.equal(tierUseSoftShadows('full'), true);
     assert.equal(tierUseSoftShadows('reduced'), false);
     assert.equal(tierUseSoftShadows('demand'), false);
+  });
+
+  test('软件渲染初始直接进入 demand 档位并使用低分辨率 SOFTWARE_DPR', () => {
+    assert.equal(initialCanvasTier(true, false), 'demand');
+    assert.equal(initialCanvasTier(false, true), 'reduced');
+    assert.equal(initialCanvasTier(false, false), 'full');
+    assert.equal(tierDpr('demand', true), SOFTWARE_DPR);
+    assert.equal(tierDpr('reduced', true), SOFTWARE_DPR);
   });
 });
