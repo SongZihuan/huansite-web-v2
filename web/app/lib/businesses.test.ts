@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { businessById, businesses, stepBusinessIndex } from './businesses.ts';
+import { businessById, businesses } from './businesses.ts';
 
 describe('业务数据', () => {
   test('包含 invest-path-sim 和 app-launch-kit 两个业务与完整字段', () => {
@@ -21,19 +21,11 @@ describe('业务数据', () => {
       assert.equal(item.name.length > 0, true);
       assert.equal(item.description.length > 0, true);
       assert.equal(item.url.startsWith('https://'), true);
-      assert.equal(Number.isFinite(item.station.x), true);
-      assert.equal(Number.isFinite(item.station.z), true);
       assert.ok(item.desk);
       assert.equal(Number.isFinite(item.desk.x), true);
       assert.equal(Number.isFinite(item.desk.z), true);
       assert.equal(Number.isFinite(item.desk.rotationY), true);
       assert.equal(/^#[0-9a-fA-F]{6}$/.test(item.desk.color), true);
     }
-  });
-
-  test('切换索引在首尾循环', () => {
-    assert.equal(stepBusinessIndex(0, -1, 2), 1);
-    assert.equal(stepBusinessIndex(1, 1, 2), 0);
-    assert.equal(stepBusinessIndex(0, 1, 2), 1);
   });
 });

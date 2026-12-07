@@ -15,26 +15,28 @@ export const pages: readonly Page[] = [
     path: '/',
     title: config.site.name,
     description:
-      '子桓的个人数字锚点。从深夜工位钻进代码世界，去看开源项目、长文和数字分身。',
+      '子桓的个人数字锚点。深夜工位上留着一封委托信，点亮主屏就能钻进他的办公室。',
     navLabel: '首页',
   },
   {
     path: '/office',
     title: `办公室 - ${config.site.name}`,
-    description: '业务所在的办公室页面。',
+    description:
+      '子桓的开放式办公室。每项业务一位数字员工，点一下就能看业务简介和站点。',
     navLabel: '办公室',
   },
   {
     path: '/chat',
     title: `对话 - ${config.site.name}`,
     description:
-      '和子桓的数字分身对话，问问子桓、业务和开源项目，或者从这里进入长文。',
+      '在办公室前台和子桓的数字分身对话，问问子桓、业务和开源项目，或者从这里读长文。',
     navLabel: '对话',
   },
   {
     path: '/projects',
     title: `项目 - ${config.site.name}`,
-    description: '子桓的开源项目，排在一个访达窗口里，可按分组和语言筛选。',
+    description:
+      '前台旁的项目电脑。子桓的开源项目排在一个访达窗口里，可按分组和语言筛选。',
     navLabel: '项目',
   },
   ...posts.map((post) => ({

@@ -1,7 +1,7 @@
 /**
  * 依赖输入：外部受控的 stage、业务列表、遥测数据、聚焦目标、操控模式与画质偏好，以及事件回调。
- * 目标输出：整站单页连续 3D 沉浸体验受控壳层（深夜工位直播钻屏 → 开放式办公室 → 前台对话 / 项目电脑），
- *   内含键盘/摇杆操控、近距 E 提示、固定机位切换、软件渲染降级与静态降级封面。
+ * 目标输出：整站单页连续 3D 体验的受控壳层（深夜工位直播钻屏 → 开放式办公室 → 前台对话 / 项目电脑），
+ *   内含键盘/摇杆操控、近距 E 提示、固定机位切换与软件渲染降级；不能渲染 3D 时显示调用方给的 fallback。
  * 任务边界：不直接导入 Three.js，通过 React.lazy 懒加载 StoryCanvas；不绘制业务 2D 浮层，只发回调事件。
  */
 import {
@@ -24,6 +24,7 @@ import type { StudioTelemetry } from '#/components/studio-scene/index.ts';
 import type { Business } from '#/lib/businesses.ts';
 import type { Contributions } from '#/lib/github-data.ts';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
+import { isLowEndDevice, readDeviceProfile } from '#/lib/scene-runtime.ts';
 import type { XFollowers } from '#/lib/social.ts';
 import {
   type CameraPresetId,
@@ -102,66 +103,6 @@ function toNearby(
   };
 }
 
-/** 无 WebGL、减少动态偏好或 3D 出错时的默认静态入口封面（外部也可通过 fallback prop 覆盖）。 */
-export function StoryStaticFallback(props: {
-  readonly businesses: readonly Business[];
-  readonly onStageRequest?: (stage: StoryStage) => void;
-  readonly onInteract?: (target: StoryInteractTarget) => void;
-}) {
-  return (
-    <section className="story-fallback" aria-label={text.sceneLabel}>
-      <div className="story-fallback-grid" aria-hidden="true" />
-      <div className="story-fallback-inner">
-        <p className="story-fallback-kicker">{text.fallback.kicker}</p>
-        <h2 className="story-fallback-title">{text.fallback.title}</h2>
-        <div className="story-fallback-actions">
-          <button
-            type="button"
-            className="story-btn story-btn--primary"
-            onClick={() => props.onInteract?.('letter')}
-          >
-            {text.fallback.openLetter}
-          </button>
-          <button
-            type="button"
-            className="story-btn"
-            onClick={() => props.onStageRequest?.('office')}
-          >
-            {text.fallback.enterOffice}
-          </button>
-          <button
-            type="button"
-            className="story-btn"
-            onClick={() => props.onStageRequest?.('chat')}
-          >
-            {text.fallback.openChat}
-          </button>
-          <button
-            type="button"
-            className="story-btn"
-            onClick={() => props.onStageRequest?.('projects')}
-          >
-            {text.fallback.openProjects}
-          </button>
-        </div>
-        <div className="story-fallback-cards">
-          {props.businesses.map((biz) => (
-            <button
-              key={biz.id}
-              type="button"
-              className="story-fallback-card"
-              onClick={() => props.onInteract?.(`business:${biz.id}`)}
-            >
-              <strong>{biz.name}</strong>
-              <span>{biz.tagline}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function useLocalHours(overrideHours?: number): number {
   const [hours, setHours] = useState<number>(
     () => overrideHours ?? currentLocalHours(),
@@ -178,6 +119,13 @@ function useLocalHours(overrideHours?: number): number {
     return () => window.clearInterval(id);
   }, [overrideHours]);
   return hours;
+}
+
+/** 低档设备（少核、小内存或小屏触屏）默认进入固定镜头点选模式。 */
+function useLowEndDevice(): boolean {
+  const [lowEnd, setLowEnd] = useState(false);
+  useEffect(() => setLowEnd(isLowEndDevice(readDeviceProfile())), []);
+  return lowEnd;
 }
 
 function useCoarsePointer(): boolean {
@@ -216,7 +164,8 @@ function handleDeskKeyDown(
     event.key !== 'Tab' &&
     event.key !== 'Shift'
   ) {
-    event.preventDefault();
+    // 焦点在链接或按钮上时照常激活它，只顺带跳过开场。
+    if (!isButtonOrLink(event.target)) event.preventDefault();
     p.onSkipIntro();
     return;
   }
@@ -272,15 +221,21 @@ function dispatchStoryKeyDown(
 }
 
 function useStoryKeyboard(p: KeyboardBridgeParams): void {
+  // 参数每次渲染都是新对象，放进 ref，监听只随 enabled 注册一次。
+  const latest = useRef(p);
+  latest.current = p;
   useEffect(() => {
     if (!p.enabled) return;
-    const onKeyDown = (event: KeyboardEvent) => dispatchStoryKeyDown(event, p);
+    const onKeyDown = (event: KeyboardEvent) =>
+      dispatchStoryKeyDown(event, latest.current);
     const onKeyUp = (event: KeyboardEvent) => {
-      if (p.pressedKeysRef.current.delete(event.code)) p.onSyncKeys();
+      if (latest.current.pressedKeysRef.current.delete(event.code)) {
+        latest.current.onSyncKeys();
+      }
     };
     const onBlur = () => {
-      p.pressedKeysRef.current.clear();
-      p.onSyncKeys();
+      latest.current.pressedKeysRef.current.clear();
+      latest.current.onSyncKeys();
     };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
@@ -290,7 +245,7 @@ function useStoryKeyboard(p: KeyboardBridgeParams): void {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [p]);
+  }, [p.enabled]);
 }
 
 function resolveIntroHint(lightweight: boolean, isTouch: boolean): string {
@@ -460,8 +415,9 @@ export type StoryExperienceProps = {
   readonly onNearbyChange?: (nearby: NearbyInteractable | null) => void;
   readonly hideBuiltInPrompt?: boolean;
   readonly timeOverrideHours?: number;
-  readonly fallback?: ReactNode;
+  readonly fallback: ReactNode;
   readonly onFallbackChange?: (isFallback: boolean) => void;
+  readonly onControlModeChange?: (mode: StoryControlMode) => void;
 };
 
 export function StoryExperience(props: StoryExperienceProps) {
@@ -480,6 +436,7 @@ export function StoryExperience(props: StoryExperienceProps) {
     timeOverrideHours,
     fallback,
     onFallbackChange,
+    onControlModeChange,
   } = props;
 
   const [stageNode, setStageNode] = useState<HTMLElement | null>(null);
@@ -504,8 +461,14 @@ export function StoryExperience(props: StoryExperienceProps) {
   const [wakeSignal, setWakeSignal] = useState(0);
   const [runtimeTier, setRuntimeTier] = useState<PerformanceTier>('full');
 
+  const lowEnd = useLowEndDevice();
   const effectiveControlMode: StoryControlMode =
-    controlMode ?? (quality === 'low' || majorCaveat ? 'fixed' : 'free');
+    controlMode ??
+    (quality === 'low' || majorCaveat || lowEnd ? 'fixed' : 'free');
+
+  useEffect(() => {
+    onControlModeChange?.(effectiveControlMode);
+  }, [effectiveControlMode, onControlModeChange]);
 
   const desks = useMemo(() => resolveOfficeDesks(businesses), [businesses]);
   const localHours = useLocalHours(timeOverrideHours);
@@ -609,19 +572,7 @@ export function StoryExperience(props: StoryExperienceProps) {
     onEscape: handleEscape,
   });
 
-  if (!sceneOn) {
-    return (
-      <>
-        {fallback ?? (
-          <StoryStaticFallback
-            businesses={businesses}
-            onStageRequest={onStageRequest}
-            onInteract={onInteract}
-          />
-        )}
-      </>
-    );
-  }
+  if (!sceneOn) return <>{fallback}</>;
 
   return (
     <section

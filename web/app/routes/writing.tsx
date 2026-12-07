@@ -1,8 +1,9 @@
 import { ArticleBody, ArticleToc } from '#/components/article/index.ts';
-import { SiteChrome } from '#/components/layout/site-chrome.tsx';
+import { StoryPanel } from '#/components/story-hud/index.ts';
 import { pageMeta } from '#/lib/meta.ts';
 import { findPost, postPath, tableOfContents } from '#/lib/posts.ts';
 import config from '#config';
+import { useStoryContext } from './story-context.ts';
 import { text } from './text.ts';
 
 export function meta({ params }: { params: { slug?: string } }) {
@@ -22,13 +23,19 @@ export function meta({ params }: { params: { slug?: string } }) {
   });
 }
 
+/** 在前台旁打开的长文阅读面板。关闭回到对话。 */
 export default function Writing({ params }: { params: { slug?: string } }) {
+  const { go } = useStoryContext();
   const post = findPost(params.slug);
+  const close = () => go('/chat');
   if (!post) {
     return (
-      <SiteChrome currentPath="/writing" variant="narrow">
-        <section className="not-found" aria-labelledby="not-found-title">
-          <div className="not-found-grid" aria-hidden="true" />
+      <StoryPanel
+        variant="writing"
+        labelledBy="not-found-title"
+        onClose={close}
+      >
+        <section className="not-found">
           <p className="kicker">{text.notFoundCode}</p>
           <h1 id="not-found-title">{text.notFoundTitle}</h1>
           <p>{text.notFoundSummary}</p>
@@ -36,23 +43,23 @@ export default function Writing({ params }: { params: { slug?: string } }) {
             {text.notFoundHome}
           </a>
         </section>
-      </SiteChrome>
+      </StoryPanel>
     );
   }
   return (
-    <SiteChrome currentPath={postPath(post)} variant="narrow">
+    <StoryPanel variant="writing" labelledBy="article-title" onClose={close}>
       <article className="article">
         <div className="article-head">
           <a className="article-back" href="/chat">
             <span aria-hidden="true">←</span> {text.writingBack}
           </a>
-          <h1>{post.title}</h1>
+          <h1 id="article-title">{post.title}</h1>
         </div>
         <ArticleToc entries={tableOfContents(post)} />
         <div className="article-body">
           <ArticleBody sections={post.sections} />
         </div>
       </article>
-    </SiteChrome>
+    </StoryPanel>
   );
 }
