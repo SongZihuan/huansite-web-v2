@@ -5,8 +5,12 @@ import { projectToFrame, targetsFit } from './office-framing.ts';
 import {
   buildOfficeInteractables,
   buildOfficeObstacles,
+  CAMERA_SETTLE_FOV_EPS,
+  CAMERA_SETTLE_POS_EPS,
+  type CameraPose,
   type CameraPresetId,
   CEO_POS,
+  CHAT_DRAWER_MAX_WIDTH,
   CHAT_DRAWER_VISIBLE_BAND,
   COMPUTER_POS,
   computeChatCameraPose,
@@ -16,12 +20,15 @@ import {
   findNearestInteractable,
   frameInsetsFor,
   getDiscoverableIds,
+  isCameraPoseSettled,
+  isChatDrawerLayout,
   OFFICE_WALK_BOUNDS,
   PLAYER_RADIUS,
   presetFrameTargets,
   RECEPTION_POS,
   resolveOfficeCollision,
   resolveOfficeDesks,
+  stepCameraPose,
   stepOfficeWalker,
 } from './story-office-layout.ts';
 
@@ -130,24 +137,126 @@ describe('办公室布局、碰撞与交互判定', () => {
   });
 
   test('对话机位在宽屏将注视点右偏为 2D 对话面板留出空间', () => {
-    const wide = computeChatCameraPose(16 / 10);
-    const narrow = computeChatCameraPose(390 / 844);
+    const wide = computeChatCameraPose(1440 / 844, 1440);
+    const narrow = computeChatCameraPose(390 / 844, 390);
     assert.equal(wide.lookAt[0] > narrow.lookAt[0], true);
   });
 
-  test('手机竖屏打开对话抽屉时前台数字分身头部与胸部落在可见带内', () => {
-    const aspects = [360 / 684, 390 / 788, 430 / 876];
-    const outside = aspects.filter((aspect) => {
-      const pose = computeChatCameraPose(aspect);
+  test('对话抽屉布局断点严格对应 CSS 的 760px 宽度阈值', () => {
+    assert.equal(isChatDrawerLayout(CHAT_DRAWER_MAX_WIDTH), true);
+    assert.equal(isChatDrawerLayout(CHAT_DRAWER_MAX_WIDTH + 1), false);
+  });
+
+  test('宽 820 竖屏平板对话采用侧栏取景，数字分身落在右侧面板之外的左侧留白内', () => {
+    const width = 820;
+    const height = 1180;
+    const aspect = width / height;
+    const pose = computeChatCameraPose(aspect, width);
+    const head = projectToFrame(pose, aspect, [CEO_POS.x, 1.85, CEO_POS.z]);
+    const leftShoulder = projectToFrame(pose, aspect, [
+      CEO_POS.x - 0.35,
+      1.35,
+      CEO_POS.z,
+    ]);
+    const rightShoulder = projectToFrame(pose, aspect, [
+      CEO_POS.x + 0.35,
+      1.35,
+      CEO_POS.z,
+    ]);
+    // 侧栏宽 44vw，右侧面板占 [1 - 2 * 0.44, 1] = [0.12, 1]，左侧可见带为 [-1, 0.12]。
+    const sidebarLeftEdge = 1 - 2 * 0.44;
+    assert.equal(
+      pose.lookAt[0] > CEO_POS.x &&
+        head.x < 0 &&
+        leftShoulder.x > -1 &&
+        rightShoulder.x < sidebarLeftEdge,
+      true,
+    );
+  });
+
+  test('手机宽 390 等窄屏打开对话抽屉时前台数字分身头部与胸部落在可见带内', () => {
+    const viewports = [
+      [360, 684],
+      [390, 788],
+      [430, 876],
+    ] as const;
+    const outside = viewports.filter(([width, height]) => {
+      const aspect = width / height;
+      const pose = computeChatCameraPose(aspect, width);
       const head = projectToFrame(pose, aspect, [CEO_POS.x, 1.85, CEO_POS.z]);
       const chest = projectToFrame(pose, aspect, [CEO_POS.x, 1.35, CEO_POS.z]);
       return (
+        pose.lookAt[0] !== CEO_POS.x ||
         head.y > CHAT_DRAWER_VISIBLE_BAND.top ||
         chest.y < CHAT_DRAWER_VISIBLE_BAND.bottom ||
         Math.abs(head.x) > 0.5
       );
     });
     assert.deepEqual(outside, []);
+  });
+
+  test('相机阻尼步进在 60fps 与 120fps 下均收敛到目标机位并吸附 fov', () => {
+    const target: CameraPose = {
+      position: [2.6, 2.25, 2.2],
+      lookAt: [2.55, -0.3, -2.55],
+      fov: 64,
+    };
+    for (const dt of [1 / 60, 1 / 120]) {
+      let current: CameraPose = {
+        position: [-0.85, 3.25, 6.25],
+        lookAt: [0.1, 1.05, -1.25],
+        fov: 43,
+      };
+      let settled = false;
+      for (let i = 0; i < 300; i++) {
+        const res = stepCameraPose(current, target, 6.2, dt);
+        current = res.pose;
+        if (res.settled) {
+          settled = true;
+          break;
+        }
+      }
+      assert.equal(settled, true);
+      assert.deepEqual(current, target);
+      const idle = stepCameraPose(current, target, 6.2, dt);
+      assert.equal(idle.settled && !idle.fovChanged, true);
+    }
+  });
+
+  test('相机收敛判定在 fov 或位置超出阈值时返回 false，落入阈值内返回 true', () => {
+    const target: CameraPose = {
+      position: [1, 2, 3],
+      lookAt: [0, 1, 0],
+      fov: 50,
+    };
+    assert.equal(
+      isCameraPoseSettled(
+        { ...target, fov: target.fov - CAMERA_SETTLE_FOV_EPS - 0.01 },
+        target,
+      ),
+      false,
+    );
+    assert.equal(
+      isCameraPoseSettled(
+        {
+          ...target,
+          position: [
+            target.position[0] + CAMERA_SETTLE_POS_EPS + 0.005,
+            target.position[1],
+            target.position[2],
+          ],
+        },
+        target,
+      ),
+      false,
+    );
+    assert.equal(
+      isCameraPoseSettled(
+        { ...target, fov: target.fov - CAMERA_SETTLE_FOV_EPS * 0.5 },
+        target,
+      ),
+      true,
+    );
   });
 
   test('固定机位三组预设在手机竖屏与桌面横屏均完整容纳对应目标', () => {

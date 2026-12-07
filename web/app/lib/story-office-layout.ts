@@ -1,7 +1,7 @@
 /**
- * 依赖输入：业务清单（#businesses）、玩家位置、移动输入或目标点、视口纵横比。
+ * 依赖输入：业务清单（#businesses）、玩家位置、移动输入或目标点、视口纵横比与视口宽度。
  * 目标输出：办公室工位槽位布局、AABB 碰撞体与碰撞修正、可发现物清单、近距交互判定、
- *   按纵横比自适应的固定机位、跟随机位与推近机位，以及步行动力学纯函数。
+ *   按纵横比与布局断点自适应的固定机位、跟随机位与推近机位，以及相机阻尼收敛与步行动力学纯函数。
  * 任务边界：纯几何与状态逻辑，不依赖 React、DOM 或 Three.js。
  */
 import type { Business, BusinessDesk } from './businesses.ts';
@@ -647,19 +647,134 @@ export const OFFICE_LIVE_FEED_CAMERA: CameraPose = {
  */
 export const CHAT_DRAWER_VISIBLE_BAND = { top: 0.8, bottom: 0.39 } as const;
 
-/** stage=chat 时的前台推近机位：宽屏把数字分身偏左留出右侧 2D 对话面板空间，窄屏压低注视点，让分身露在抽屉上方。 */
-export function computeChatCameraPose(aspect: number): CameraPose {
-  if (aspect < 0.9) {
+/**
+ * 对话面板切为底部抽屉的最大视口宽度（CSS 像素）。
+ * 与 web/app/app.css 的 `@media (max-width: 760px)` 窄屏断点保持一致。
+ */
+export const CHAT_DRAWER_MAX_WIDTH = 760;
+
+/** 视口宽度是否落入底部抽屉布局（对应 web/app/app.css 的 `@media (max-width: 760px)`）。 */
+export function isChatDrawerLayout(viewportWidth: number): boolean {
+  return (
+    Number.isFinite(viewportWidth) &&
+    viewportWidth > 0 &&
+    viewportWidth <= CHAT_DRAWER_MAX_WIDTH
+  );
+}
+
+const CHAT_SIDEBAR_BASE_FOV = 38;
+const CHAT_SIDEBAR_MAX_FOV = 64;
+const CHAT_SIDEBAR_OFFSET_REF_ASPECT = 1.45;
+const CHAT_SIDEBAR_FOV_REF_ASPECT = 1.15;
+const CHAT_SIDEBAR_BASE_HALF_TAN_V = Math.tan(
+  (CHAT_SIDEBAR_BASE_FOV * 0.5 * Math.PI) / 180,
+);
+
+/**
+ * stage=chat 时的前台推近机位：
+ * - 底部抽屉布局（视口宽度 ≤ 760px）压低注视点并拉远，让数字分身露在抽屉上方；
+ * - 侧栏布局（视口宽度 > 760px）把注视点右偏为右侧 2D 对话面板留出左侧空间，
+ *   竖屏平板等较窄侧栏视口同步缩放横向偏移并放宽视场角，避免分身被左边缘裁切。
+ */
+export function computeChatCameraPose(
+  aspect: number,
+  viewportWidth: number,
+): CameraPose {
+  if (isChatDrawerLayout(viewportWidth)) {
     return {
       position: [CEO_POS.x + 0.05, 2.25, 2.2],
       lookAt: [CEO_POS.x, -0.3, CEO_POS.z],
       fov: 64,
     };
   }
+  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1.6;
+  const offsetScale = Math.min(1, safeAspect / CHAT_SIDEBAR_OFFSET_REF_ASPECT);
+  const minTanV =
+    (CHAT_SIDEBAR_BASE_HALF_TAN_V * CHAT_SIDEBAR_FOV_REF_ASPECT) / safeAspect;
+  const minFov = (2 * Math.atan(minTanV) * 180) / Math.PI;
+  const fov = Math.min(
+    CHAT_SIDEBAR_MAX_FOV,
+    Math.max(CHAT_SIDEBAR_BASE_FOV, minFov),
+  );
   return {
-    position: [CEO_POS.x + 0.65, 1.56, 0.15],
-    lookAt: [CEO_POS.x + 0.88, 1.32, CEO_POS.z],
-    fov: 38,
+    position: [CEO_POS.x + 0.65 * offsetScale, 1.56, 0.15],
+    lookAt: [CEO_POS.x + 0.88 * offsetScale, 1.32, CEO_POS.z],
+    fov,
+  };
+}
+
+/** 相机位置与注视点收敛阈值（曼哈顿总差，米），与阻尼吸附阈值共用。 */
+export const CAMERA_SETTLE_POS_EPS = 0.01;
+/** 相机视场角收敛阈值（度），与阻尼吸附阈值共用。 */
+export const CAMERA_SETTLE_FOV_EPS = 0.05;
+
+function cameraPoseDistance(a: CameraPose, b: CameraPose): number {
+  return (
+    Math.abs(a.position[0] - b.position[0]) +
+    Math.abs(a.position[1] - b.position[1]) +
+    Math.abs(a.position[2] - b.position[2]) +
+    Math.abs(a.lookAt[0] - b.lookAt[0]) +
+    Math.abs(a.lookAt[1] - b.lookAt[1]) +
+    Math.abs(a.lookAt[2] - b.lookAt[2])
+  );
+}
+
+/** 相机位置、注视点与视场角是否都已落入目标机位的收敛阈值内。 */
+export function isCameraPoseSettled(
+  current: CameraPose,
+  target: CameraPose,
+): boolean {
+  return (
+    cameraPoseDistance(current, target) <= CAMERA_SETTLE_POS_EPS &&
+    Math.abs(current.fov - target.fov) <= CAMERA_SETTLE_FOV_EPS
+  );
+}
+
+/**
+ * 单步阻尼推进相机机位：接近目标且落入收敛阈值时直接吸附到目标值，
+ * 保证按需渲染档位在镜头静止后停止 invalidate。
+ */
+export function stepCameraPose(
+  current: CameraPose,
+  target: CameraPose,
+  lambda: number,
+  dt: number,
+): {
+  readonly pose: CameraPose;
+  readonly fovChanged: boolean;
+  readonly settled: boolean;
+} {
+  const alpha = 1 - Math.exp(-lambda * Math.max(0, dt));
+  const rawPos: Vec3Tuple = [
+    current.position[0] + (target.position[0] - current.position[0]) * alpha,
+    current.position[1] + (target.position[1] - current.position[1]) * alpha,
+    current.position[2] + (target.position[2] - current.position[2]) * alpha,
+  ];
+  const rawLookAt: Vec3Tuple = [
+    current.lookAt[0] + (target.lookAt[0] - current.lookAt[0]) * alpha,
+    current.lookAt[1] + (target.lookAt[1] - current.lookAt[1]) * alpha,
+    current.lookAt[2] + (target.lookAt[2] - current.lookAt[2]) * alpha,
+  ];
+  const rawFov = current.fov + (target.fov - current.fov) * alpha;
+
+  const rawPose: CameraPose = {
+    position: rawPos,
+    lookAt: rawLookAt,
+    fov: rawFov,
+  };
+  const posSettled =
+    cameraPoseDistance(rawPose, target) <= CAMERA_SETTLE_POS_EPS;
+  const fovSettled = Math.abs(rawFov - target.fov) <= CAMERA_SETTLE_FOV_EPS;
+
+  const pose: CameraPose = {
+    position: posSettled ? target.position : rawPos,
+    lookAt: posSettled ? target.lookAt : rawLookAt,
+    fov: fovSettled ? target.fov : rawFov,
+  };
+  return {
+    pose,
+    fovChanged: pose.fov !== current.fov,
+    settled: isCameraPoseSettled(pose, target),
   };
 }
 
