@@ -24,32 +24,41 @@ function heroShellStyle(metrics?: HeroMetrics): CSSProperties | undefined {
   return vars as CSSProperties;
 }
 
+type ChromeVariant = 'default' | 'narrow' | 'home' | 'world';
+
+const SHELL_CLASS: Record<ChromeVariant, string> = {
+  default: 'site-shell',
+  narrow: 'site-shell',
+  home: 'site-shell site-shell--hero',
+  world: 'site-shell site-shell--world',
+};
+
+const MAIN_CLASS: Record<ChromeVariant, string> = {
+  default: 'page-main',
+  narrow: 'page-main page-main--narrow',
+  home: 'page-main--home',
+  world: 'page-main--world',
+};
+
 export function SiteChrome(props: {
   currentPath: string;
   children: ReactNode;
-  variant?: 'default' | 'narrow' | 'home';
+  variant?: ChromeVariant;
   heroMetrics?: HeroMetrics;
 }) {
   const variant = props.variant ?? 'default';
   const isHome = variant === 'home';
-  const shellClass = isHome ? 'site-shell site-shell--hero' : 'site-shell';
-  const mainClass =
-    variant === 'home'
-      ? 'page-main--home'
-      : variant === 'narrow'
-        ? 'page-main page-main--narrow'
-        : 'page-main';
 
   return (
     <div
-      className={shellClass}
+      className={SHELL_CLASS[variant]}
       style={isHome ? heroShellStyle(props.heroMetrics) : undefined}
     >
       <a className="skip" href="#content">
         {text.skip}
       </a>
       <SiteHeader currentPath={props.currentPath} brand={config.site.name} />
-      <main id="content" className={mainClass}>
+      <main id="content" className={MAIN_CLASS[variant]}>
         {props.children}
       </main>
       <SiteFooter />
