@@ -1,6 +1,7 @@
 /**
- * 依赖输入：可选的 GitHub 贡献日历与 X 粉丝数据（缺省时回退到 catalog / social），以及浏览器 WebGL 与减少动态偏好。
- * 目标输出：首页三幕沉浸体验壳层（开场标题、深夜工位进入按钮、钻屏光效、代码世界 HUD、地标链接与静态降级封面）。
+ * 依赖输入：调用方传入的 GitHub 贡献日历与 X 粉丝数（可为 null），以及浏览器 WebGL 与减少动态偏好。
+ * 目标输出：首页三幕沉浸体验壳层（开场标题、深夜工位进入按钮、钻屏光效、代码世界 HUD、地标链接），
+ * 工位副屏数据的读屏摘要，以及带同款遥测面板的静态降级封面。
  * 任务边界：通过 React.lazy 延迟加载 Three.js Canvas，保证预渲染 HTML 包含唯一 h1 与三个直达链接。
  */
 import {
@@ -20,9 +21,9 @@ import {
   useSceneCapability,
   useViewportActive,
 } from '#/components/scene-host/index.ts';
-import { githubData } from '#/lib/catalog.ts';
+import type { StudioTelemetry } from '#/components/studio-scene/index.ts';
 import type { Contributions } from '#/lib/github-data.ts';
-import { type XFollowers, xFollowers } from '#/lib/social.ts';
+import type { XFollowers } from '#/lib/social.ts';
 import {
   type DriveInput,
   type LandmarkSpec,
@@ -33,6 +34,7 @@ import {
   type WorldPhase,
 } from '#/lib/world-physics.ts';
 import type { CraftTelemetry } from './code-world.tsx';
+import { TelemetryPanel, TelemetrySummary } from './studio-telemetry.tsx';
 import { text } from './text.ts';
 import { VirtualJoystick } from './virtual-joystick.tsx';
 
@@ -89,7 +91,7 @@ function InputHint(props: { className: string; keys: string; touch: string }) {
   );
 }
 
-function StaticWorldCover() {
+function StaticWorldCover(props: { telemetry: StudioTelemetry }) {
   return (
     <section className="world-fallback" aria-labelledby="world-title">
       <div className="world-fallback-grid" aria-hidden="true" />
@@ -117,6 +119,7 @@ function StaticWorldCover() {
             );
           })}
         </section>
+        <TelemetryPanel data={props.telemetry} />
       </div>
     </section>
   );
@@ -476,20 +479,15 @@ function TitleAnchor(props: {
 }
 
 export type WorldExperienceProps = {
-  readonly contributions?: Contributions | null;
-  readonly xFollowers?: XFollowers | null;
+  readonly contributions: Contributions | null;
+  readonly xFollowers: XFollowers | null;
 };
 
-export function WorldExperience(props: WorldExperienceProps = {}) {
-  const contributions =
-    props.contributions !== undefined
-      ? props.contributions
-      : githubData.contributions;
-  const followers =
-    props.xFollowers !== undefined ? props.xFollowers : xFollowers;
-  const studioTelemetry = useMemo(
-    () => ({ contributions, xFollowers: followers }),
-    [contributions, followers],
+export function WorldExperience(props: WorldExperienceProps) {
+  const { contributions, xFollowers } = props;
+  const studioTelemetry = useMemo<StudioTelemetry>(
+    () => ({ contributions, xFollowers }),
+    [contributions, xFollowers],
   );
   // 舞台在水合后才挂载（预渲染时是封面），用 state 记节点，
   // 让视口观察在舞台出现后再挂上；固定的 ref 对象不会触发重新观察。
@@ -597,7 +595,7 @@ export function WorldExperience(props: WorldExperienceProps = {}) {
     onNavigate: handleNavigate,
   });
 
-  if (!sceneOn) return <StaticWorldCover />;
+  if (!sceneOn) return <StaticWorldCover telemetry={studioTelemetry} />;
 
   return (
     <section
@@ -636,6 +634,8 @@ export function WorldExperience(props: WorldExperienceProps = {}) {
           </Suspense>
         </SceneErrorBoundary>
       </div>
+
+      <TelemetrySummary data={studioTelemetry} />
 
       <div className="world-vignette" aria-hidden="true" />
 

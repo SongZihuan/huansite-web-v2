@@ -11,7 +11,7 @@ export const text = {
   xAsOfPrefix: '截至 ',
   xEmpty: '暂无粉丝数据',
   githubLabel: 'GITHUB 贡献',
-  githubWindow: '近 26 周',
+  githubWindow: '近一年',
   githubTotalUnit: '次贡献',
   githubEmpty: '暂无贡献数据',
   heatmapLess: '少',

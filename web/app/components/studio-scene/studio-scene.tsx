@@ -31,11 +31,6 @@ import {
 } from './screen-texture.ts';
 import { StudioProps } from './studio-props.tsx';
 
-const EMPTY_TELEMETRY: StudioTelemetry = {
-  contributions: null,
-  xFollowers: null,
-};
-
 const PORTAL_END_POS = new THREE.Vector3(0.0, 0.56, -0.26);
 const PORTAL_LOOK = new THREE.Vector3(0.0, 0.56, -1.8);
 const DUST_COUNT = 54;
@@ -180,7 +175,7 @@ export function StudioScene(props: {
   phase: WorldPhase;
   tier: PerformanceTier;
   lightweight: boolean;
-  telemetry?: StudioTelemetry;
+  telemetry: StudioTelemetry;
   onIntroComplete: () => void;
   onEnterPortal: () => void;
   onPortalComplete: () => void;
@@ -485,7 +480,7 @@ export function StudioScene(props: {
       <StudioProps
         tier={props.tier}
         screenController={screenController}
-        telemetry={props.telemetry ?? EMPTY_TELEMETRY}
+        telemetry={props.telemetry}
         hovered={hovered}
         screenEmissive={screenEmissive}
         glowRef={glowRef}
