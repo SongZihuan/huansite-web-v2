@@ -340,6 +340,7 @@ function populateSkylineTowers(
     towers.setMatrixAt(i, dummy.matrix);
   }
   towers.instanceMatrix.needsUpdate = true;
+  towers.computeBoundingSphere();
 }
 
 function populatePerimeterBeacons(
@@ -363,7 +364,9 @@ function populatePerimeterBeacons(
     tips.setMatrixAt(i, dummy.matrix);
   }
   posts.instanceMatrix.needsUpdate = true;
+  posts.computeBoundingSphere();
   tips.instanceMatrix.needsUpdate = true;
+  tips.computeBoundingSphere();
 }
 
 function CodeSkyline() {

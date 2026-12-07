@@ -9,6 +9,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -370,7 +371,10 @@ function useWorldKeyboard(params: KeyHandlers & { enabled: boolean }) {
 }
 
 export function WorldExperience() {
-  const stageRef = useRef<HTMLElement>(null);
+  // 舞台在水合后才挂载（预渲染时是封面），用 state 记节点，
+  // 让视口观察在舞台出现后再挂上；固定的 ref 对象不会触发重新观察。
+  const [stageNode, setStageNode] = useState<HTMLElement | null>(null);
+  const stageRef = useMemo(() => ({ current: stageNode }), [stageNode]);
   const { canRender, majorCaveat } = useSceneCapability();
   const active = useViewportActive(stageRef, false);
   const navigate = useNavigate();
@@ -474,7 +478,7 @@ export function WorldExperience() {
 
   return (
     <section
-      ref={stageRef}
+      ref={setStageNode}
       className={`world-stage world-stage--${phase}`}
       aria-labelledby="world-title"
     >
