@@ -6,48 +6,280 @@
       "name": "域名跳转服务",
       "summary": "零依赖的 Go 域名级 301/302 跳转，保留路径与查询参数。",
       "category": "网络工具",
-      "language": "Go",
-      "featured": true
+      "language": "Go"
     },
     {
       "repo": "fc-proxy",
       "name": "函数计算反向代理",
       "summary": "YAML 配置的 HTTP 反向代理，可注入 Token、改写请求和响应头。",
       "category": "网络工具",
-      "language": "Go",
-      "featured": true
+      "language": "Go"
     },
     {
       "repo": "HBlog",
       "name": "HBlog 博客",
       "summary": "基于 Python 和 Flask 的博客系统。",
       "category": "Web 应用",
-      "language": "Python",
-      "featured": true
+      "language": "Python"
+    },
+    {
+      "repo": "https-watcher",
+      "name": "HTTPS 证书监控",
+      "summary": "监控网站 HTTPS 证书是否过期或即将过期，并推送提醒。",
+      "category": "运维工具",
+      "language": "Go"
+    },
+    {
+      "repo": "web-watcher",
+      "name": "网站监控",
+      "summary": "用 GET 请求和状态码检查网站是否正常的简单监控系统。",
+      "category": "运维工具",
+      "language": "Go"
     },
     {
       "repo": "BrainFuckPro",
       "name": "BrainFuck 解释器",
       "summary": "用 C 写的 BrainFuck 解释器，附带扩展功能。",
       "category": "语言实验",
-      "language": "C",
-      "featured": false
+      "language": "C"
     },
     {
-      "repo": "CoTan",
-      "name": "CoTan 科学计算",
-      "summary": "基于 Python 的科学计算系统。",
-      "category": "科学计算",
-      "language": "Python",
-      "featured": false
+      "repo": "chuangxinyi",
+      "name": "创信易",
+      "summary": "企业客户统一身份认证与预付金支付平台，Go + go-zero 后端，Vue3 前端。",
+      "category": "Web 应用",
+      "language": "Go"
+    },
+    {
+      "repo": "auto-aliyun-cdn-ssl",
+      "name": "阿里云 CDN 证书更新",
+      "summary": "把宝塔更新好的证书上传到阿里云 CDN，自动更新 CDN 的 HTTPS 证书。",
+      "category": "运维工具",
+      "language": "Go"
+    },
+    {
+      "repo": "anonymous-message",
+      "name": "匿名留言转发",
+      "summary": "接收网站上的匿名留言，转发到企业微信机器人。",
+      "category": "Web 应用",
+      "language": "Go"
+    },
+    {
+      "repo": "ssh-watcher",
+      "name": "SSH 监听转发",
+      "summary": "简单的 SSH 监听、转发服务，支持 HAProxy 转发协议和 IP 定位限制。",
+      "category": "网络工具",
+      "language": "Go"
+    },
+    {
+      "repo": "huan-springboard",
+      "name": "TCP 端口转发",
+      "summary": "简单的 TCP 端口转发服务，使用 PROXY 转发协议。",
+      "category": "网络工具",
+      "language": "Go"
+    },
+    {
+      "repo": "fflags",
+      "name": "FFlags 参数解析",
+      "summary": "基于 C 的命令行参数解析库，支持 unix 和 windows 风格参数与子程序。",
+      "category": "C 库",
+      "language": "C"
+    },
+    {
+      "repo": "MyCA",
+      "name": "MyCA 证书工具",
+      "summary": "简单的 CA 工具，可生成根 CA、中间 CA 和终端证书。",
+      "category": "运维工具",
+      "language": "Go"
+    },
+    {
+      "repo": "cat-shop",
+      "name": "猫猫超市",
+      "summary": "Vue 3 + Go 写的超市 Demo，前后端放在同一个仓库里。",
+      "category": "Web 应用",
+      "language": "Go"
+    },
+    {
+      "repo": "aFunlang",
+      "name": "aFun 编程语言",
+      "summary": "通用的动态解释型编程语言，兼有函数式和面向对象特性，可与 C 联动。",
+      "category": "语言实验",
+      "language": "C++"
+    },
+    {
+      "repo": "VirtualMath",
+      "name": "VirtualMath 编程语言",
+      "summary": "用 C 实现的动态强类型解释型编程语言，是 VirMat 的前身。",
+      "category": "语言实验",
+      "language": "C"
+    },
+    {
+      "repo": "CFEP",
+      "name": "CFEP 依赖管理",
+      "summary": "CMake 依赖管理工具，借助 ExternalProject 在配置期安装第三方依赖库和 Windows 运行时库。",
+      "category": "构建工具",
+      "language": "CMake"
+    },
+    {
+      "repo": "huan-proxy",
+      "name": "HuanProxy 代理",
+      "summary": "简单的反向代理和静态文件托管服务器，支持 SSL 证书申请和续订。",
+      "category": "网络工具",
+      "language": "Go"
+    },
+    {
+      "repo": "GWARF",
+      "name": "GWARF 编程语言",
+      "summary": "基于 C 实现的动态语言，语法简单、类似 Python。",
+      "category": "语言实验",
+      "language": "C"
+    },
+    {
+      "repo": "go-struct-checker",
+      "name": "Go 结构体校验",
+      "summary": "校验由 JSON 转换而来的 Go 数据，支持通过 tag 设置检查规则。",
+      "category": "Go 库",
+      "language": "Go"
+    },
+    {
+      "repo": "H-Passwd",
+      "name": "H-Password 密码管理",
+      "summary": "密码管理工具，根据记住的密钥和账户信息生成无规则的标签文本。",
+      "category": "安全工具",
+      "language": "C"
+    },
+    {
+      "repo": "VirMat-Program-Language",
+      "name": "VirMat 编程语言",
+      "summary": "VirMat 编程语言，延续 VirtualMath 的设计思想重新设计。",
+      "category": "语言实验",
+      "language": "C"
+    },
+    {
+      "repo": "huan-gogs",
+      "name": "Huan-Gogs",
+      "summary": "基于 Gogs 按需改进的自助 Git 服务，调整了邮件、权限和仓库创建逻辑。",
+      "category": "自建服务",
+      "language": "Go"
+    },
+    {
+      "repo": "js-file-tool",
+      "name": "JS 文件工具",
+      "summary": "JavaScript 编写的简易文件处理程序，同时支持 CommonJS 和 ES Module。",
+      "category": "JS 库",
+      "language": "JavaScript"
+    },
+    {
+      "repo": "safe-sql",
+      "name": "SQL 安全检查",
+      "summary": "检查 SQL 是否安全，即没有副作用、只执行查询。",
+      "category": "Go 库",
+      "language": "Go"
+    },
+    {
+      "repo": "go-zero-plus",
+      "name": "go-zero-plus",
+      "summary": "开源项目 go-zero 的适配版本，新增若干功能。",
+      "category": "Go 库",
+      "language": "Go"
     },
     {
       "repo": "CMakeLearn",
       "name": "CMake 示例",
       "summary": "学习 CMake 时写的示例工程。",
       "category": "学习笔记",
-      "language": "CMake",
-      "featured": false
+      "language": "CMake"
+    },
+    {
+      "repo": "CoTan",
+      "name": "CoTan 科学计算",
+      "summary": "基于 Python 的科学计算系统。",
+      "category": "科学计算",
+      "language": "Python"
+    },
+    {
+      "repo": "CLexicalGrammarPaser",
+      "name": "C 词法语法解析器",
+      "summary": "使用 C 实现的词法和语法解析器。",
+      "category": "语言实验",
+      "language": "C"
+    },
+    {
+      "repo": "HGSSystem",
+      "name": "垃圾分类积分系统",
+      "summary": "HGSSystem 垃圾分类积分系统。",
+      "category": "Web 应用",
+      "language": "Python"
+    },
+    {
+      "repo": "HEnglish",
+      "name": "H-English 英语学习",
+      "summary": "程序员英语单词学习开源项目。",
+      "category": "学习工具",
+      "language": "Python"
+    },
+    {
+      "repo": "HuanMail",
+      "name": "HuanMail 邮件助手",
+      "summary": "基于 Python 的命令行邮件收发助手，分为 SMTP 发送和 IMAP 收件两部分。",
+      "category": "邮件工具",
+      "language": "Python"
+    },
+    {
+      "repo": "HelloEmail",
+      "name": "HelloEmail 自动发信",
+      "summary": "服务器自动发送邮件的程序，支持发送文本和指定命令的执行结果。",
+      "category": "邮件工具",
+      "language": "Python"
+    },
+    {
+      "repo": "HTalk",
+      "name": "HTalk 交流平台",
+      "summary": "基于 Python Flask 的沟通交流平台。",
+      "category": "Web 应用",
+      "language": "Python"
+    },
+    {
+      "repo": "aliyun-ddns",
+      "name": "阿里云 DDNS",
+      "summary": "用阿里云实现的 DDNS 动态域名解析。",
+      "category": "运维工具",
+      "language": "Python"
+    },
+    {
+      "repo": "PythonTranslator",
+      "name": "Python 翻译器",
+      "summary": "基于 Python 的翻译程序，把输入的中文译成英文，可输出变量、常量、类名等命名风格。",
+      "category": "学习工具",
+      "language": "Python"
+    },
+    {
+      "repo": "SimulationMotion",
+      "name": "行星运动模拟",
+      "summary": "太阳系行星运动模拟器。",
+      "category": "科学计算",
+      "language": "Python"
+    },
+    {
+      "repo": "SpringFocus",
+      "name": "弹簧仿真",
+      "summary": "基于 Python 和 Pygame 的物理弹簧仿真模型。",
+      "category": "科学计算",
+      "language": "Python"
+    },
+    {
+      "repo": "Ssearch",
+      "name": "SSearch 搜索器",
+      "summary": "用 Python 3 编写的搜索器小程序，通过命令创建和执行搜索。",
+      "category": "学习工具",
+      "language": "Python"
+    },
+    {
+      "repo": "Calculator",
+      "name": "C 计算器",
+      "summary": "基于 C 的计算器，手动实现词法分析器和语法分析器。",
+      "category": "语言实验",
+      "language": "C"
     }
   ]
 }
