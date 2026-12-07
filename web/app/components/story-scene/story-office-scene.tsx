@@ -25,9 +25,9 @@ import {
   computeBusinessFocusPose,
   computeChatCameraPose,
   computeFreeFollowPose,
+  computeOfficePresetPose,
   createInitialWalker,
   findNearestInteractable,
-  OFFICE_CAMERA_PRESETS,
   type OfficeDeskSlot,
   type OfficeInteractablePoint,
   type OfficeWalkerState,
@@ -103,6 +103,55 @@ function dampCameraPose(
       camera.fov = nextFov;
       camera.updateProjectionMatrix();
     }
+  }
+}
+
+function cameraSettled(
+  camera: THREE.Camera,
+  lookRef: THREE.Vector3,
+  pose: CameraPose,
+): boolean {
+  const p = camera.position;
+  const moved =
+    Math.abs(p.x - pose.position[0]) +
+    Math.abs(p.y - pose.position[1]) +
+    Math.abs(p.z - pose.position[2]) +
+    Math.abs(lookRef.x - pose.lookAt[0]) +
+    Math.abs(lookRef.y - pose.lookAt[1]) +
+    Math.abs(lookRef.z - pose.lookAt[2]);
+  const fovGap =
+    camera instanceof THREE.PerspectiveCamera
+      ? Math.abs(camera.fov - pose.fov)
+      : 0;
+  return moved < 0.01 && fovGap < 0.05;
+}
+
+function updateOfficeCamera(params: {
+  camera: THREE.Camera;
+  lookRef: THREE.Vector3;
+  targetPose: CameraPose;
+  dt: number;
+  lightweight: boolean;
+  onDemand: boolean;
+  invalidate: () => void;
+}): void {
+  if (params.lightweight) {
+    applyCameraPoseImmediate(params.camera, params.lookRef, params.targetPose);
+    return;
+  }
+  dampCameraPose(
+    params.camera,
+    params.lookRef,
+    params.targetPose,
+    6.2,
+    params.dt,
+  );
+  // 按需渲染档位只在有变化时出帧：镜头还没落到目标机位就继续要下一帧。
+  if (
+    params.onDemand &&
+    !cameraSettled(params.camera, params.lookRef, params.targetPose)
+  ) {
+    params.invalidate();
   }
 }
 
@@ -312,7 +361,7 @@ function resolveTargetCameraPose(params: {
       const slot = params.desks.find((d) => d.business?.id === bizId);
       if (slot) return computeBusinessFocusPose(slot);
     }
-    return OFFICE_CAMERA_PRESETS[params.preset];
+    return computeOfficePresetPose(params.preset, params.aspect, params.desks);
   }
   return computeFreeFollowPose(params.walker, params.aspect);
 }
@@ -606,11 +655,15 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
       aspect,
     });
 
-    if (props.lightweight) {
-      applyCameraPoseImmediate(camera, lookRef.current, targetPose);
-    } else {
-      dampCameraPose(camera, lookRef.current, targetPose, 6.2, dt);
-    }
+    updateOfficeCamera({
+      camera,
+      lookRef: lookRef.current,
+      targetPose,
+      dt,
+      lightweight: props.lightweight,
+      onDemand,
+      invalidate,
+    });
   });
 
   const ceoHaloActive =
