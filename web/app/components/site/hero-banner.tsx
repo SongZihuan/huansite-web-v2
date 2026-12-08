@@ -1,48 +1,47 @@
-import { text } from './text.ts';
-
-/** 首页 3D 办公室横幅：现代高对比视觉与周围复古版式形成反差，直达 /office。 */
+/** 首页办公室横幅（A 方案）：深色卡片与倾斜透视办公室实景，整块链接直达 /office。 */
 export function RetroHeroBanner(props: {
+  tag: string;
   heading: string;
   summary: string;
   ctaLabel: string;
-  ctaHref: string;
-  note: string;
+  srSuffix: string;
+  href: string;
 }) {
   return (
-    <section className="retro-hero" aria-labelledby="hero-h">
-      <div className="retro-scene" aria-hidden="true">
-        <div className="retro-cube retro-c1">
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
-        <div className="retro-cube retro-c2">
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
-        <div className="retro-cube retro-c3">
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
-      </div>
-      <span className="retro-eyebrow">{text.heroEyebrow}</span>
-      <h2 id="hero-h">{props.heading}</h2>
-      <p>{props.summary}</p>
-      <a className="retro-cta" href={props.ctaHref}>
-        {props.ctaLabel} <span aria-hidden="true">→</span>
+    <div className="retro-hero-wrap">
+      <a className="retro-hero-card" href={props.href}>
+        <span className="retro-hero-tag">
+          <span className="retro-hero-dot" aria-hidden="true" />
+          {props.tag}
+        </span>
+        <h2>{props.heading}</h2>
+        <span className="retro-hero-sub">{props.summary}</span>
+        <span className="retro-hero-go">
+          {props.ctaLabel} <span aria-hidden="true">→</span>
+        </span>
+        <span className="retro-hero-stage" aria-hidden="true">
+          <span className="retro-hero-frame">
+            <picture>
+              <source
+                type="image/webp"
+                srcSet="/banner/reception-800.webp 800w, /banner/reception-1600.webp 1600w"
+                sizes="(max-width: 860px) calc(100vw - 56px), 600px"
+              />
+              <img
+                src="/banner/reception-1600.jpg"
+                srcSet="/banner/reception-800.jpg 800w, /banner/reception-1600.jpg 1600w"
+                sizes="(max-width: 860px) calc(100vw - 56px), 600px"
+                width={1600}
+                height={689}
+                alt=""
+                fetchPriority="high"
+                decoding="async"
+              />
+            </picture>
+          </span>
+        </span>
+        <span className="retro-sr-only">{props.srSuffix}</span>
       </a>
-      <p className="retro-note">{props.note}</p>
-    </section>
+    </div>
   );
 }

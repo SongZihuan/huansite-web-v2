@@ -1,9 +1,8 @@
 import { Link } from 'react-router';
 import { RetroBreadcrumb } from '#/components/site/index.ts';
-import { catalog } from '#/lib/catalog.ts';
 import { pageMeta } from '#/lib/meta.ts';
 import { pageByPath } from '#/lib/pages.ts';
-import { postPath, posts } from '#/lib/posts.ts';
+import { postPath, sortedPosts } from '#/lib/posts.ts';
 import config from '#config';
 import { siteText } from './site-text.ts';
 
@@ -29,18 +28,23 @@ export default function SiteWriting() {
           ]}
         />
         <h1 className="retro-pagetitle">{siteText.writingHeading}</h1>
-        <p className="retro-lead">
-          {siteText.writingLeadPrefix}
-          {posts.length}
-          {siteText.writingLeadSuffix}
-        </p>
 
         <ol className="retro-postlist">
-          {posts.map((post) => (
+          {sortedPosts.map((post) => (
             <li key={post.slug}>
-              <Link className="retro-postlist-t" to={postPath(post)}>
-                {post.title}
-              </Link>
+              <div className="retro-postlist-head">
+                <Link className="retro-postlist-t" to={postPath(post)}>
+                  {post.title}
+                </Link>
+                {post.publishedAt ? (
+                  <time
+                    className="retro-postlist-date"
+                    dateTime={post.publishedAt}
+                  >
+                    {post.publishedAt}
+                  </time>
+                ) : null}
+              </div>
               <span className="retro-postlist-d">{post.description}</span>
             </li>
           ))}
@@ -55,18 +59,12 @@ export default function SiteWriting() {
               <Link to="/about">{siteText.aboutHeading}</Link>
             </li>
             <li>
-              <Link to="/projects">
-                {siteText.projectsHeading}（{catalog.length} 个）
-              </Link>
+              <Link to="/projects">{siteText.siteLinkProjects}</Link>
             </li>
             <li>
-              <a href="/office">{siteText.notFoundOffice}</a>
+              <a href="/office">{siteText.siteLinkOffice}</a>
             </li>
           </ul>
-        </section>
-        <section className="retro-box" aria-labelledby="lic-h">
-          <h2 id="lic-h">{siteText.writingLicenseHeading}</h2>
-          <p>{siteText.writingLicenseBody}</p>
         </section>
       </aside>
     </div>

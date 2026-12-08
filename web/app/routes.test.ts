@@ -9,7 +9,7 @@ const site = entries.find((entry) => entry.file === 'routes/site.tsx');
 const story = entries.find((entry) => entry.file === 'routes/story.tsx');
 
 describe('路由', () => {
-  test('首页、关于我、项目、长文列表和长文都在官网 site 布局路由之下', () => {
+  test('首页、关于、项目、文章列表和文章都在官网 site 布局路由之下', () => {
     const files = (site?.children ?? []).map((entry) => entry.file);
     assert.deepEqual(files.sort(), [
       'routes/site-about.tsx',
@@ -31,7 +31,7 @@ describe('路由', () => {
     ]);
   });
 
-  test('官网长文路径是 writing 和 writing/:slug', () => {
+  test('官网文章路径是 writing 和 writing/:slug', () => {
     const paths = (site?.children ?? []).map((entry) => entry.path);
     assert.equal(paths.includes('writing'), true);
     assert.equal(paths.includes('writing/:slug'), true);

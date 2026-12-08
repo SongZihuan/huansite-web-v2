@@ -2855,18 +2855,21 @@ ul.article-list {
 }
 
 .retro-logo-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   width: 44px;
   height: 44px;
-  background: var(--retro-orange);
-  color: #1a1200;
-  font:
-    bold 18px / 1 Verdana,
-    Tahoma,
-    sans-serif;
   border: 2px solid #ffffff;
+  border-radius: 4px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #fcfaf2;
+}
+
+.retro-logo-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .retro-logo-name {
@@ -2874,11 +2877,6 @@ ul.article-list {
   font-weight: bold;
   letter-spacing: 1px;
   line-height: 1.1;
-}
-
-.retro-tagline {
-  color: #cfe3ff;
-  font-size: 15px;
 }
 
 .retro-mainnav {
@@ -3061,226 +3059,183 @@ ul.article-list {
   overflow-wrap: anywhere;
 }
 
-/* ---------- 首页 3D 办公室横幅（刻意现代，与周围形成高对比反差） ---------- */
-.retro-hero {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
+/* ---------- 首页办公室横幅（A 方案：整块链接，深色发光与透视倾斜，与复古版式形成反差） ---------- */
+.retro-hero-wrap {
   margin-bottom: 22px;
-  padding: 34px 32px 36px;
-  min-height: 330px;
+}
+
+.retro-site .retro-hero-card {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 30px 28px 30px;
   border-radius: 14px;
+  color: #ffffff;
+  text-decoration: none;
+  font-family: var(--retro-modern);
+  background:
+    radial-gradient(
+      70% 80% at 85% 10%,
+      rgba(56, 189, 248, 0.28),
+      transparent 60%
+    ),
+    radial-gradient(
+      60% 70% at 0% 100%,
+      rgba(255, 154, 26, 0.22),
+      transparent 60%
+    ),
+    #060916;
+}
+
+.retro-site .retro-hero-card:visited,
+.retro-site .retro-hero-card:hover {
   color: #ffffff;
   background:
     radial-gradient(
-      60% 90% at 88% 20%,
-      rgba(56, 189, 248, 0.38),
-      transparent 62%
-    ),
-    radial-gradient(
-      50% 70% at 10% 110%,
-      rgba(255, 154, 26, 0.3),
+      70% 80% at 85% 10%,
+      rgba(56, 189, 248, 0.28),
       transparent 60%
     ),
-    linear-gradient(135deg, #070b24 0%, #1a1166 55%, #0b3d7a 100%);
-  font-family: var(--retro-modern);
+    radial-gradient(
+      60% 70% at 0% 100%,
+      rgba(255, 154, 26, 0.22),
+      transparent 60%
+    ),
+    #060916;
 }
 
-.retro-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
-  background-size: 36px 36px;
+.retro-site .retro-hero-card:focus-visible {
+  outline: 4px solid var(--retro-orange);
+  outline-offset: 3px;
 }
 
-.retro-eyebrow {
-  color: #7dd3fc;
-  font-size: 14px;
+.retro-hero-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #7dd3fc;
 }
 
-.retro-hero h2 {
+.retro-hero-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff5a5a;
+  box-shadow: 0 0 10px #ff5a5a;
+}
+
+.retro-hero-card h2 {
   all: unset;
   display: block;
-  margin-top: 8px;
-  max-width: 7.3em;
+  margin-top: 10px;
+  max-width: 14em;
   font-family: var(--retro-modern);
-  font-size: 46px;
+  font-size: 36px;
   font-weight: 800;
-  line-height: 1.12;
+  line-height: 1.18;
   letter-spacing: -0.01em;
   color: #ffffff;
+  text-wrap: balance;
 }
 
-.retro-hero p {
-  all: unset;
+.retro-hero-sub {
   display: block;
-  margin-top: 14px;
-  max-width: 21em;
-  font-size: 18px;
+  margin-top: 10px;
+  max-width: 28em;
+  font-size: 17px;
   line-height: 1.6;
-  color: #e6eeff;
+  color: #dbe6ff;
 }
 
-.retro-site .retro-hero .retro-cta {
+.retro-hero-go {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  margin-top: 22px;
+  margin-top: 16px;
+  padding: 11px 22px;
+  border-radius: 999px;
   background: var(--retro-orange);
   color: #1a1200;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 800;
-  padding: 14px 28px;
-  border-radius: 999px;
-  text-decoration: none;
-  box-shadow:
-    0 0 0 4px rgba(255, 154, 26, 0.28),
-    0 10px 24px rgba(0, 0, 0, 0.35);
 }
 
-.retro-site .retro-hero .retro-cta:visited {
-  color: #1a1200;
-}
-
-.retro-site .retro-hero .retro-cta:hover {
+.retro-site .retro-hero-card:hover .retro-hero-go {
   background: #ffb653;
 }
 
-.retro-site .retro-hero .retro-cta:focus-visible {
-  outline: 3px solid #ffffff;
-  outline-offset: 4px;
-}
-
-.retro-hero .retro-note {
-  max-width: 24em;
-  margin-top: 12px;
-  font-size: 14px;
-  color: #cfe0ff;
-}
-
-.retro-scene {
-  position: absolute;
-  right: 8px;
-  top: 56px;
-  width: 260px;
-  height: 260px;
-  z-index: -1;
-  perspective: 900px;
-  transform: scale(0.72);
-  transform-origin: top right;
-}
-
-.retro-cube {
-  position: absolute;
-  transform-style: preserve-3d;
-  transform: rotateX(-35deg) rotateY(45deg);
-}
-
-.retro-cube i {
-  position: absolute;
-  inset: 0;
+.retro-hero-stage {
   display: block;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  perspective: 900px;
+  margin: 40px 4px 8px;
 }
 
-.retro-c1 {
-  left: 120px;
-  top: 70px;
-  width: 90px;
-  height: 90px;
-}
-.retro-c1 i:nth-child(1) {
-  transform: translateZ(45px);
-  background: #1d4ed8;
-}
-.retro-c1 i:nth-child(2) {
-  transform: rotateY(180deg) translateZ(45px);
-  background: #1e3a8a;
-}
-.retro-c1 i:nth-child(3) {
-  transform: rotateY(90deg) translateZ(45px);
-  background: #2563eb;
-}
-.retro-c1 i:nth-child(4) {
-  transform: rotateY(-90deg) translateZ(45px);
-  background: #1e40af;
-}
-.retro-c1 i:nth-child(5) {
-  transform: rotateX(90deg) translateZ(45px);
-  background: #7dd3fc;
-}
-.retro-c1 i:nth-child(6) {
-  transform: rotateX(-90deg) translateZ(45px);
-  background: #0b1a4a;
+.retro-hero-frame {
+  display: block;
+  transform: rotateX(16deg) rotateY(-8deg) rotateZ(0.8deg);
+  transform-origin: 50% 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(125, 211, 252, 0.55);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 30px 60px -10px rgba(0, 0, 0, 0.8),
+    0 0 60px rgba(56, 189, 248, 0.35);
 }
 
-.retro-c2 {
-  left: 30px;
-  top: 150px;
-  width: 56px;
-  height: 56px;
-}
-.retro-c2 i:nth-child(1) {
-  transform: translateZ(28px);
-  background: #f59e0b;
-}
-.retro-c2 i:nth-child(2) {
-  transform: rotateY(180deg) translateZ(28px);
-  background: #b45309;
-}
-.retro-c2 i:nth-child(3) {
-  transform: rotateY(90deg) translateZ(28px);
-  background: #fbbf24;
-}
-.retro-c2 i:nth-child(4) {
-  transform: rotateY(-90deg) translateZ(28px);
-  background: #d97706;
-}
-.retro-c2 i:nth-child(5) {
-  transform: rotateX(90deg) translateZ(28px);
-  background: #fde68a;
-}
-.retro-c2 i:nth-child(6) {
-  transform: rotateX(-90deg) translateZ(28px);
-  background: #78350f;
+.retro-hero-frame picture,
+.retro-hero-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
-.retro-c3 {
-  left: 190px;
-  top: 175px;
-  width: 40px;
-  height: 40px;
+.retro-site .retro-hero-card:hover .retro-hero-frame,
+.retro-site .retro-hero-card:focus-visible .retro-hero-frame {
+  box-shadow:
+    0 30px 60px -10px rgba(0, 0, 0, 0.8),
+    0 0 80px rgba(255, 154, 26, 0.45);
 }
-.retro-c3 i:nth-child(1) {
-  transform: translateZ(20px);
-  background: #0ea5e9;
+
+@media (prefers-reduced-motion: no-preference) {
+  .retro-hero-dot {
+    animation: retro-hero-pulse 1.8s ease-in-out infinite;
+  }
+
+  .retro-hero-frame {
+    transition:
+      transform 0.5s ease,
+      box-shadow 0.5s ease;
+    animation: retro-hero-floaty 7s ease-in-out infinite;
+  }
+
+  .retro-site .retro-hero-card:hover .retro-hero-frame,
+  .retro-site .retro-hero-card:focus-visible .retro-hero-frame {
+    animation: none;
+    transform: rotateX(4deg) rotateY(-2deg) scale(1.03);
+  }
 }
-.retro-c3 i:nth-child(2) {
-  transform: rotateY(180deg) translateZ(20px);
-  background: #075985;
+
+@keyframes retro-hero-pulse {
+  50% {
+    opacity: 0.35;
+  }
 }
-.retro-c3 i:nth-child(3) {
-  transform: rotateY(90deg) translateZ(20px);
-  background: #38bdf8;
+
+@keyframes retro-hero-floaty {
+  50% {
+    transform: rotateX(16deg) rotateY(-8deg) rotateZ(0.8deg) translateY(-6px);
+  }
 }
-.retro-c3 i:nth-child(4) {
-  transform: rotateY(-90deg) translateZ(20px);
-  background: #0369a1;
-}
-.retro-c3 i:nth-child(5) {
-  transform: rotateX(90deg) translateZ(20px);
-  background: #bae6fd;
-}
-.retro-c3 i:nth-child(6) {
-  transform: rotateX(-90deg) translateZ(20px);
-  background: #082f49;
+
+@keyframes retro-hero-floaty-sm {
+  50% {
+    transform: rotateX(6deg) rotateY(-6deg) translateY(-4px);
+  }
 }
 
 /* ---------- 首页正文与信息表 ---------- */
@@ -3329,9 +3284,24 @@ table.retro-facts th {
   border-bottom: 0;
 }
 
+.retro-news-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
 .retro-news-t {
   font-weight: bold;
   font-size: 17px;
+}
+
+.retro-news-date {
+  margin-left: auto;
+  color: var(--retro-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .retro-news-d {
@@ -3439,7 +3409,7 @@ table.retro-facts th {
   border: 1px solid var(--retro-line);
   background: var(--retro-panel);
   padding: 6px 10px;
-  margin: 0 0 14px;
+  margin: 14px 0;
   font-size: 15px;
   display: flex;
   flex-wrap: wrap;
@@ -3482,8 +3452,7 @@ table.retro-dl td {
   border: 1px solid #b9cbe0;
 }
 
-table.retro-dl thead th,
-table.retro-dl thead th.retro-num {
+table.retro-dl thead th {
   background: var(--retro-navy);
   color: #ffffff;
   border-color: var(--retro-navy);
@@ -3501,19 +3470,14 @@ table.retro-dl tbody tr:has(.retro-cat-anchor:target) {
   outline: 2px solid var(--retro-orange);
 }
 
-table.retro-dl .retro-num {
-  text-align: right;
-  color: var(--retro-muted);
-  width: 3em;
-  position: relative;
-}
-
 table.retro-dl .retro-cat-anchor {
   position: absolute;
+  left: 0;
   top: -8px;
 }
 
 table.retro-dl .retro-pname {
+  position: relative;
   font-weight: bold;
   min-width: 8em;
 }
@@ -3548,16 +3512,11 @@ table.retro-dl .retro-gh {
   white-space: nowrap;
 }
 
-.retro-footnote {
-  font-size: 14px;
-  color: var(--retro-muted);
-  margin-top: 10px;
-}
-
-/* ---------- 长文列表 ---------- */
+/* ---------- 文章列表 ---------- */
 .retro-site ol.retro-postlist {
   list-style: none;
   counter-reset: post;
+  margin-top: 10px;
   padding: 0;
 }
 
@@ -3584,9 +3543,24 @@ table.retro-dl .retro-gh {
   justify-content: center;
 }
 
+.retro-postlist-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
 .retro-postlist-t {
   font-weight: bold;
   font-size: 18px;
+}
+
+.retro-postlist-date {
+  margin-left: auto;
+  color: var(--retro-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .retro-postlist-d {
@@ -3596,7 +3570,7 @@ table.retro-dl .retro-gh {
   margin-top: 3px;
 }
 
-/* ---------- 单篇长文 ---------- */
+/* ---------- 单篇文章 ---------- */
 .retro-article {
   max-width: 46em;
 }
@@ -3624,9 +3598,20 @@ table.retro-dl .retro-gh {
 }
 
 .retro-artmeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   font-size: 14px;
   color: var(--retro-muted);
   margin: 8px 0 0;
+}
+
+.retro-artlicense {
+  margin-top: 28px;
+  padding-top: 10px;
+  border-top: 1px dotted var(--retro-line);
+  font-size: 13px;
+  color: var(--retro-muted);
 }
 
 .retro-toc {
@@ -3779,12 +3764,6 @@ table.retro-dl .retro-gh {
 }
 
 /* ---------- 响应式 ---------- */
-@media (min-width: 861px) and (max-width: 1060px) {
-  .retro-scene {
-    display: none;
-  }
-}
-
 @media (max-width: 860px) {
   .retro-cols {
     grid-template-columns: minmax(0, 1fr);
@@ -3805,14 +3784,32 @@ table.retro-dl .retro-gh {
     border-top: 1px solid var(--retro-line);
   }
 
-  .retro-scene {
-    opacity: 0.55;
-    right: -10px;
-    top: 20px;
-  }
-
   .retro-article {
     max-width: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .retro-site .retro-hero-card {
+    padding: 22px 16px 24px;
+  }
+
+  .retro-hero-card h2 {
+    font-size: 30px;
+  }
+
+  .retro-hero-stage {
+    margin: 18px 0 0;
+  }
+
+  .retro-hero-frame {
+    transform: rotateX(6deg) rotateY(-6deg);
+  }
+}
+
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .retro-hero-frame {
+    animation-name: retro-hero-floaty-sm;
   }
 }
 
@@ -3853,11 +3850,6 @@ table.retro-dl .retro-gh {
     font-size: 14px;
   }
 
-  table.retro-dl .retro-num {
-    text-align: left;
-    width: auto;
-  }
-
   table.retro-dl .retro-pname {
     font-size: 17px;
   }
@@ -3883,10 +3875,6 @@ table.retro-dl .retro-gh {
 
   .retro-logo-name {
     font-size: 26px;
-  }
-
-  .retro-tagline {
-    flex-basis: 100%;
   }
 
   .retro-mainnav ul {
@@ -3915,29 +3903,6 @@ table.retro-dl .retro-gh {
     padding: 12px 12px 20px;
   }
 
-  .retro-hero {
-    padding: 24px 18px 28px;
-    min-height: 0;
-    border-radius: 12px;
-  }
-
-  .retro-hero h2 {
-    font-size: 32px;
-  }
-
-  .retro-hero p {
-    font-size: 17px;
-  }
-
-  .retro-site .retro-hero .retro-cta {
-    font-size: 18px;
-    padding: 13px 22px;
-  }
-
-  .retro-scene {
-    display: none;
-  }
-
   .retro-box li {
     padding-top: 5px;
     padding-bottom: 5px;
@@ -3962,11 +3927,5 @@ table.retro-dl .retro-gh {
   .office-home-link {
     padding: 0 0.6rem;
     font-size: var(--fs-xs);
-  }
-}
-
-@media print {
-  .retro-scene {
-    display: none;
   }
 }
