@@ -2129,6 +2129,22 @@ ul.article-list {
   position: relative;
 }
 
+.story-fallback-layer {
+  opacity: 1;
+  transition: opacity 380ms ease;
+}
+
+.story-fallback-layer--fading {
+  position: absolute;
+  inset: 0;
+  max-height: calc(100svh - var(--footer-h));
+  padding-top: var(--header-h);
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
 .story-fallback-layer--sr {
   position: absolute;
   width: 1px;
@@ -2139,6 +2155,25 @@ ul.article-list {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.story-stage-layer {
+  position: relative;
+  z-index: 2;
+  opacity: 1;
+  transition: opacity 380ms ease;
+}
+
+.story-stage-layer--loading {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(100svh - var(--footer-h));
+  opacity: 0;
+  pointer-events: none;
 }
 
 .story-shell {
@@ -2692,6 +2727,11 @@ ul.article-list {
   .story-cup--pour .story-cup-fill,
   .story-cup--pour .story-cup-steam {
     animation: none;
+  }
+
+  .story-fallback-layer,
+  .story-stage-layer {
+    transition: none;
   }
 }
 

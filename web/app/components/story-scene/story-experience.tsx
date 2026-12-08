@@ -24,7 +24,11 @@ import type { StudioTelemetry } from '#/components/studio-scene/index.ts';
 import type { Business } from '#/lib/businesses.ts';
 import type { Contributions } from '#/lib/github-data.ts';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
-import { isLowEndDevice, readDeviceProfile } from '#/lib/scene-runtime.ts';
+import {
+  isLowEndDevice,
+  prefersReducedMotion,
+  readDeviceProfile,
+} from '#/lib/scene-runtime.ts';
 import type { XFollowers } from '#/lib/social.ts';
 import {
   type CameraPresetId,
@@ -447,12 +451,45 @@ export function StoryExperience(props: StoryExperienceProps) {
   const isTouch = useCoarsePointer();
 
   const [sceneFailed, setSceneFailed] = useState(false);
-  const handleSceneFailure = useCallback(() => setSceneFailed(true), []);
+  const [sceneReady, setSceneReady] = useState(false);
+  const [fallbackSettled, setFallbackSettled] = useState(false);
+
+  const handleSceneFailure = useCallback(() => {
+    setSceneFailed(true);
+    setSceneReady(false);
+    setFallbackSettled(false);
+  }, []);
+
+  const handleFirstFrame = useCallback(() => {
+    setSceneReady(true);
+  }, []);
+
   const sceneOn = canRender && !sceneFailed;
+  const sceneLive = sceneOn && sceneReady;
 
   useEffect(() => {
-    onFallbackChange?.(!sceneOn);
-  }, [sceneOn, onFallbackChange]);
+    if (!sceneOn) {
+      setSceneReady(false);
+      setFallbackSettled(false);
+    }
+  }, [sceneOn]);
+
+  useEffect(() => {
+    if (!sceneLive) {
+      setFallbackSettled(false);
+      return;
+    }
+    if (prefersReducedMotion()) {
+      setFallbackSettled(true);
+      return;
+    }
+    const id = window.setTimeout(() => setFallbackSettled(true), 420);
+    return () => window.clearTimeout(id);
+  }, [sceneLive]);
+
+  useEffect(() => {
+    onFallbackChange?.(!sceneLive);
+  }, [sceneLive, onFallbackChange]);
 
   const [deskSubPhase, setDeskSubPhase] = useState<DeskSubPhase>(() =>
     stage === 'desk' ? 'intro' : 'ready',
@@ -559,7 +596,7 @@ export function StoryExperience(props: StoryExperienceProps) {
   }, [onStageRequest]);
 
   useStoryKeyboard({
-    enabled: sceneOn,
+    enabled: sceneLive,
     stage,
     deskSubPhase,
     controlMode: effectiveControlMode,
@@ -574,7 +611,12 @@ export function StoryExperience(props: StoryExperienceProps) {
   });
 
   return (
-    <StoryExperienceLayers sceneOn={sceneOn} fallback={fallback}>
+    <StoryExperienceLayers
+      sceneOn={sceneOn}
+      sceneReady={sceneReady}
+      fallbackSettled={fallbackSettled}
+      fallback={fallback}
+    >
       <section
         ref={setStageNode}
         className={`story-stage story-stage--${stage}`}
@@ -597,7 +639,7 @@ export function StoryExperience(props: StoryExperienceProps) {
           <SceneErrorBoundary fallback={null} onError={handleSceneFailure}>
             <Suspense fallback={null}>
               <LazyStoryCanvas
-                active={active}
+                active={sceneLive ? active : true}
                 majorCaveat={majorCaveat}
                 quality={quality}
                 stage={stage}
@@ -617,6 +659,7 @@ export function StoryExperience(props: StoryExperienceProps) {
                 onInteractTrigger={handleInteractTrigger}
                 onNearbyChange={handleNearbyPoint}
                 onTierChange={setRuntimeTier}
+                onFirstFrame={handleFirstFrame}
                 onContextLost={handleSceneFailure}
               />
             </Suspense>
