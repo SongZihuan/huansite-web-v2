@@ -51,6 +51,8 @@ export function securityHeaders(
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    // 单独一行。CSP 行已接近 Cloudflare _headers 单行 2000 字符上限。
+    'Strict-Transport-Security': 'max-age=86400',
   };
 }
 

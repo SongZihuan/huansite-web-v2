@@ -1,6 +1,8 @@
 # 目标为 main 的同仓库非草稿 PR 用 Workers Previews 部署为 pr-<PR 号>，关闭、合并或转回草稿时删除。
 # fork 的 PR 不部署。
-# 用 pull_request（不用 pull_request_target）：工作流与代码都来自 PR 自身，fork PR 拿不到密钥。
+# 部署只用 pull_request：工作流与代码都来自 PR 自身，fork PR 拿不到密钥。
+# 下线另听 pull_request_target 的 closed。PR 有合并冲突时 pull_request 的 closed
+# 可能不触发，预览会残留。这条路径用默认分支上的工作流，不检出、不运行 PR 代码。
 name: 预览版本发布
 
 on:
@@ -12,11 +14,12 @@ on:
       - ready_for_review
       - converted_to_draft
       - closed
+  pull_request_target:
+    types:
+      - closed
 
 permissions:
   contents: read
-  packages: read
-  pull-requests: write
 
 env:
   CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '0456c60bd8af48fee4d99b3a98b88552' }}
@@ -33,7 +36,12 @@ defaults:
 jobs:
   deploy:
     name: 部署预览
+    permissions:
+      contents: read
+      packages: read
+      pull-requests: write
     if: >-
+      github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.action != 'closed' &&
       github.event.action != 'converted_to_draft' &&
@@ -191,11 +199,23 @@ jobs:
               -f body="$body" --silent
           fi
 
+  # 不检出仓库，不安装依赖，不运行 PR 脚本。只调用固定版本的 wrangler 删除预览。
+  # 同一次关闭可能由 pull_request 和 pull_request_target 各跑一次，共用下面的
+  # concurrency 组排队。预览已经不存在时，删除步骤把错误码 10025 当成成功。
   cleanup:
     name: 下线预览
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.action == 'closed' || github.event.action == 'converted_to_draft')
+      (
+        (
+          github.event_name == 'pull_request' &&
+          (github.event.action == 'closed' || github.event.action == 'converted_to_draft')
+        ) ||
+        (
+          github.event_name == 'pull_request_target' &&
+          github.event.action == 'closed'
+        )
+      )
     runs-on: ubuntu-latest
     concurrency:
       group: preview-pr-${{ github.event.pull_request.number }}
