@@ -1,15 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { backgroundProfile } from './background.ts';
-import { siteLocation } from './background-location.ts';
-import { catalog } from './catalog.ts';
 import { navPages, pages } from './pages.ts';
-import { hasPost, sortedPostSummaries } from './post-summaries.ts';
-import { sortedPosts } from './posts.ts';
-import { projectList } from './project-list.ts';
+import { sortedPostSummaries, sortedPosts } from './posts.ts';
 import { siteNavItems, staticPageByPath, staticPages } from './site-meta.ts';
 
-describe('轻量页面与数据切片一致性', () => {
+describe('轻量页面元信息与文章摘要一致性', () => {
   test('siteNavItems 的路径与文案与 navPages 一致', () => {
     assert.deepEqual(
       siteNavItems.map((item) => [item.path, item.navLabel]),
@@ -31,38 +26,16 @@ describe('轻量页面与数据切片一致性', () => {
     assert.equal(staticPageByPath('/unknown'), undefined);
   });
 
-  test('sortedPostSummaries 的顺序与元数据和 sortedPosts 一致', () => {
+  test('sortedPostSummaries 的顺序与元数据和 sortedPosts 一致且不含正文', () => {
     assert.deepEqual(
-      sortedPostSummaries.map((post) => ({
-        slug: post.slug,
-        title: post.title,
-        description: post.description,
-        publishedAt: post.publishedAt,
-      })),
+      sortedPostSummaries,
       sortedPosts.map((post) => ({
         slug: post.slug,
         title: post.title,
         description: post.description,
-        publishedAt: post.publishedAt,
+        ...(post.publishedAt ? { publishedAt: post.publishedAt } : {}),
+        ...(post.updatedAt ? { updatedAt: post.updatedAt } : {}),
       })),
     );
-  });
-
-  test('hasPost 对已知文章返回 true，未知文章返回 false', () => {
-    assert.equal(
-      hasPost('my-tech-stack') && !hasPost('non-existent-post'),
-      true,
-    );
-  });
-
-  test('projectList 与 catalog 的仓库数量、顺序与名称一致', () => {
-    assert.deepEqual(
-      projectList.map((item) => [item.id, item.name, item.category]),
-      catalog.map((item) => [item.id, item.name, item.category]),
-    );
-  });
-
-  test('siteLocation 与 backgroundProfile.location 一致', () => {
-    assert.equal(siteLocation, backgroundProfile.location);
   });
 });

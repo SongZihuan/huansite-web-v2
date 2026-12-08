@@ -6,9 +6,9 @@
  *   Organization 的 logo 与 Person 的 image 都指向 /icon-512.png。
  */
 import config from '#config' with { type: 'json' };
-import type { CatalogItem } from './catalog.ts';
+import type { CatalogItem } from './catalog-utils.ts';
 import { BUILD_DATE } from './date.ts';
-import { type PostSummary, postPath } from './post-summaries.ts';
+import { type PostSummary, postPath } from './post-model.ts';
 import { absoluteUrl, canonical, postOgImagePath } from './site-meta.ts';
 
 export type JsonLdDocument = Readonly<Record<string, unknown>>;

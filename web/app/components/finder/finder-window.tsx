@@ -4,7 +4,7 @@ import {
   catalogLanguages,
   filterCatalog,
   selectedItem,
-} from '#/lib/catalog.ts';
+} from '#/lib/catalog-utils.ts';
 import { FinderInfo } from './finder-info.tsx';
 import { FinderItems, type FinderView } from './finder-items.tsx';
 import {

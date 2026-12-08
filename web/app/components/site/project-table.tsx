@@ -4,7 +4,7 @@ import {
   categoryAnchorId,
   formatDate,
   projectAnchorId,
-} from '#/lib/catalog.ts';
+} from '#/lib/catalog-utils.ts';
 import { text } from './text.ts';
 
 /** 项目页：分类跳转条与下载中心式表格。无 JS 即可锚点定位和浏览全部项目。 */

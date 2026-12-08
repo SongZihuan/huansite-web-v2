@@ -10,6 +10,12 @@ function htmlFiles(dir: string): string[] {
   });
 }
 
+function isNonExecutableDataScript(attrs: string): boolean {
+  return /\btype\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json')/i.test(
+    attrs,
+  );
+}
+
 export function inlineScriptHashes(dir: string): string[] {
   const hashes = new Set<string>();
   for (const file of htmlFiles(dir)) {
@@ -19,7 +25,9 @@ export function inlineScriptHashes(dir: string): string[] {
     )) {
       const attrs = match[1] ?? '';
       const body = match[2] ?? '';
-      if (/\bsrc=/i.test(attrs) || !body) continue;
+      if (/\bsrc=/i.test(attrs) || !body || isNonExecutableDataScript(attrs)) {
+        continue;
+      }
       hashes.add(
         `sha256-${createHash('sha256').update(body, 'utf8').digest('base64')}`,
       );

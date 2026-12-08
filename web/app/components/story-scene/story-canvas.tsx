@@ -17,7 +17,7 @@ import { AdaptiveFrameGuard } from '#/components/scene-host/adaptive-guard.tsx';
 import { ContextLossWatcher } from '#/components/scene-host/context-loss-watcher.tsx';
 import type { StudioTelemetry } from '#/components/studio-scene/index.ts';
 import type { Business } from '#/lib/businesses.ts';
-import { githubContributions } from '#/lib/github-contributions.ts';
+import { parseGithubData } from '#/lib/github-data.ts';
 import {
   initialCanvasTier,
   type PerformanceTier,
@@ -37,8 +37,11 @@ import {
   type WalkInput,
 } from '#/lib/story-office-layout.ts';
 import { computeOfficeLighting } from '#/lib/story-time.ts';
+import githubRaw from '#github-data' with { type: 'json' };
 import { type DeskSubPhase, StoryDeskScene } from './story-desk-scene.tsx';
 import { StoryOfficeScene } from './story-office-scene.tsx';
+
+const defaultGithubContributions = parseGithubData(githubRaw).contributions;
 
 function DemandBridge(props: { tier: PerformanceTier; wakeSignal: number }) {
   const invalidate = useThree((state) => state.invalidate);
@@ -139,7 +142,7 @@ export default function StoryCanvas(props: StoryCanvasProps) {
       contributions:
         props.telemetry?.contributions !== undefined
           ? props.telemetry.contributions
-          : githubContributions,
+          : defaultGithubContributions,
       xFollowers:
         props.telemetry?.xFollowers !== undefined
           ? props.telemetry.xFollowers

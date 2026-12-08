@@ -4,6 +4,7 @@
  * 目标输出：包裹静态降级层与 3D 舞台层的容器组件；3D 首帧就绪前保持静态层可见可聚焦而隐藏 3D 层，
  *   就绪后淡入 3D 层并淡出静态层，同时对不可见层施加 inert 与 aria-hidden 防止键盘落入隐藏元素。
  * 任务边界：只负责两层的可见性、过渡类名与无障碍属性切换，不持有能力检测或路由状态。
+ *   仓库单测直接由 node --test 执行 .ts 文件，不引入 TSX 转译，因此此处用 createElement 编写以便直接单测。
  */
 import { createElement, type ReactElement, type ReactNode } from 'react';
 

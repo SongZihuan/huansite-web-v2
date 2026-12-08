@@ -10,6 +10,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -28,7 +29,8 @@ import {
   type StoryStage,
 } from '#/components/story-scene/index.ts';
 import { businesses } from '#/lib/businesses.ts';
-import { officePostPath, postSummaries } from '#/lib/post-summaries.ts';
+import { officePostPath, type PostSummary } from '#/lib/post-model.ts';
+import { postSummaries } from '#/lib/posts.ts';
 import {
   addDiscovered,
   CONTROL_MODE_STORAGE_KEY,
@@ -43,6 +45,7 @@ import {
   trimSlash,
   writingSlug,
 } from '#/lib/story-route.ts';
+import type { Route } from './+types/story';
 import type { ChatSession } from './chat-session.ts';
 import { useChatSession } from './chat-session.ts';
 import type { StoryOutletContext } from './story-context.ts';
@@ -53,33 +56,39 @@ const LazyStoryDialogs = lazy(() => import('./story-dialogs.tsx'));
 
 const discoverableIds: readonly string[] = getDiscoverableIds(businesses);
 
-const staticLinks: readonly StaticLink[] = [
-  {
-    href: '/',
-    label: text.staticSiteHome,
-    summary: text.staticSiteHomeSummary,
-  },
-  {
-    href: '/office/floor',
-    label: text.staticOffice,
-    summary: text.staticOfficeSummary,
-  },
-  {
-    href: '/office/chat',
-    label: text.staticChat,
-    summary: text.staticChatSummary,
-  },
-  {
-    href: '/office/projects',
-    label: text.staticProjects,
-    summary: text.staticProjectsSummary,
-  },
-  ...postSummaries.map((post) => ({
-    href: officePostPath(post),
-    label: post.title,
-    summary: post.description,
-  })),
-];
+export function loader() {
+  return { postSummaries };
+}
+
+function buildStaticLinks(posts: readonly PostSummary[]): StaticLink[] {
+  return [
+    {
+      href: '/',
+      label: text.staticSiteHome,
+      summary: text.staticSiteHomeSummary,
+    },
+    {
+      href: '/office/floor',
+      label: text.staticOffice,
+      summary: text.staticOfficeSummary,
+    },
+    {
+      href: '/office/chat',
+      label: text.staticChat,
+      summary: text.staticChatSummary,
+    },
+    {
+      href: '/office/projects',
+      label: text.staticProjects,
+      summary: text.staticProjectsSummary,
+    },
+    ...posts.map((post) => ({
+      href: officePostPath(post),
+      label: post.title,
+      summary: post.description,
+    })),
+  ];
+}
 
 function isDialogTarget(target: StoryInteractTarget): target is DialogTarget {
   return (
@@ -144,30 +153,36 @@ function isPlainClick(event: MouseEvent): boolean {
 }
 
 /** 链接留在 3D 体验内时返回目标路径；新窗口、下载、外站、官网地址和同页锚点返回 null。 */
-function inPlacePath(anchor: HTMLAnchorElement): string | null {
+function inPlacePath(
+  anchor: HTMLAnchorElement,
+  knownPostSlugs: ReadonlySet<string>,
+): string | null {
   if (anchor.hasAttribute('download')) return null;
   if (anchor.target && anchor.target !== '_self') return null;
   const url = new URL(anchor.href, window.location.href);
   if (url.origin !== window.location.origin) return null;
-  if (stageForPath(url.pathname) === null) return null;
+  if (stageForPath(url.pathname, knownPostSlugs) === null) return null;
   if (url.pathname === window.location.pathname && url.hash) return null;
   return trimSlash(url.pathname);
 }
 
 /** 3D 体验内的站内链接改走 history，不刷新页面也不卸载 Canvas。 */
-function useInPlaceLinks(go: (path: string) => void) {
+function useInPlaceLinks(
+  go: (path: string) => void,
+  knownPostSlugs: ReadonlySet<string>,
+) {
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       if (!isPlainClick(event)) return;
       const anchor = (event.target as Element | null)?.closest?.('a');
-      const path = anchor ? inPlacePath(anchor) : null;
+      const path = anchor ? inPlacePath(anchor, knownPostSlugs) : null;
       if (path === null) return;
       event.preventDefault();
       go(path);
     };
     document.addEventListener('click', onClick);
     return () => document.removeEventListener('click', onClick);
-  }, [go]);
+  }, [go, knownPostSlugs]);
 }
 
 function useToast() {
@@ -180,12 +195,23 @@ function useToast() {
   return { message, show: setMessage };
 }
 
-export default function StoryLayout() {
+export default function StoryLayout({ loaderData }: Route.ComponentProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const pathname = trimSlash(location.pathname);
+
+  const knownPostSlugs = useMemo(
+    () => new Set(loaderData.postSummaries.map((post) => post.slug)),
+    [loaderData.postSummaries],
+  );
+  const staticLinks = useMemo(
+    () => buildStaticLinks(loaderData.postSummaries),
+    [loaderData.postSummaries],
+  );
+
   const stage: StoryStage =
-    stageForPath(pathname) ?? (writingSlug(pathname) ? 'chat' : 'desk');
+    stageForPath(pathname, knownPostSlugs) ??
+    (writingSlug(pathname) ? 'chat' : 'desk');
 
   const pathRef = useRef(pathname);
   pathRef.current = pathname;
@@ -202,10 +228,15 @@ export default function StoryLayout() {
     },
     [navigate],
   );
-  useInPlaceLinks(go);
+  useInPlaceLinks(go, knownPostSlugs);
 
   const chat: ChatSession = useChatSession();
-  const outlet: StoryOutletContext = { chat, go, panelAutoFocus };
+  const outlet: StoryOutletContext = {
+    chat,
+    go,
+    panelAutoFocus,
+    postSummaries: loaderData.postSummaries,
+  };
 
   const [isStatic, setStatic] = useState(true);
   const [dialog, setDialog] = useState<DialogTarget | null>(null);

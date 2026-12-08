@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChatAvatar,
   ChatComposer,
@@ -15,19 +15,13 @@ import {
   MAX_INPUT_CHARS,
 } from '#/lib/chat-format.ts';
 import { pageMeta } from '#/lib/meta.ts';
-import { officePostPath, postSummaries } from '#/lib/post-summaries.ts';
+import { officePostPath } from '#/lib/post-model.ts';
 import { staticPageByPath } from '#/lib/site-meta.ts';
 import config from '#config';
 import { useStoryContext } from './story-context.ts';
 import { text } from './text.ts';
 
 const page = staticPageByPath('/office/chat');
-
-const postCards = postSummaries.map((post) => ({
-  href: officePostPath(post),
-  title: post.title,
-  summary: post.description,
-}));
 
 const failureText: Record<ChatFailure, string> = {
   unavailable: text.chatUnavailable,
@@ -80,11 +74,21 @@ function useFollowBottom(
 
 /** 3D 办公室前台接待员小码的对话面板。关闭回到办公室大厅。 */
 export default function OfficeChat() {
-  const { chat, go, panelAutoFocus } = useStoryContext();
+  const { chat, go, panelAutoFocus, postSummaries } = useStoryContext();
   const [draft, setDraft] = useState('');
   const [ready, setReady] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
+
+  const postCards = useMemo(
+    () =>
+      postSummaries.map((post) => ({
+        href: officePostPath(post),
+        title: post.title,
+        summary: post.description,
+      })),
+    [postSummaries],
+  );
 
   useEffect(() => setReady(true), []);
 

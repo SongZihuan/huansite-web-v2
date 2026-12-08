@@ -1,4 +1,8 @@
-import { type CatalogItem, formatDate, languageSlug } from '#/lib/catalog.ts';
+import {
+  type CatalogItem,
+  formatDate,
+  languageSlug,
+} from '#/lib/catalog-utils.ts';
 import { text } from './text.ts';
 
 export function LanguageDot(props: { language: string | null }) {

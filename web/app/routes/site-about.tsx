@@ -5,6 +5,7 @@ import { pageMeta } from '#/lib/meta.ts';
 import { staticPageByPath } from '#/lib/site-meta.ts';
 import { xFollowers } from '#/lib/social.ts';
 import config from '#config';
+import type { Route } from './+types/site-about';
 import { siteText } from './site-text.ts';
 
 const page = staticPageByPath('/about');
@@ -13,14 +14,21 @@ const xHandle = xFollowers
   ? `@${xFollowers.handle}`
   : `@${config.site.x.split('/').pop() ?? 'songzihuan0630'}`;
 
-const displayedValues = backgroundProfile.values.filter((item) =>
-  [
-    '优雅胜于优化。',
-    '不完美的代码也值得分享。',
-    '允许带着不完善先上线。',
-    '先弄懂再评价。',
-  ].includes(item.title),
-);
+const FEATURED_VALUES = new Set([
+  '优雅胜于优化。',
+  '不完美的代码也值得分享。',
+  '允许带着不完善先上线。',
+  '先弄懂再评价。',
+]);
+
+export function loader() {
+  return {
+    timeline: backgroundProfile.timeline,
+    displayedValues: backgroundProfile.values.filter((item) =>
+      FEATURED_VALUES.has(item.title),
+    ),
+  };
+}
 
 export const meta = () =>
   pageMeta({
@@ -31,8 +39,9 @@ export const meta = () =>
     imageAlt: page?.ogImageAlt,
   });
 
-export default function SiteAbout() {
+export default function SiteAbout({ loaderData }: Route.ComponentProps) {
   const { email, github, x } = config.site;
+  const { timeline, displayedValues } = loaderData;
 
   return (
     <div className="retro-cols retro-cols-2">
@@ -57,7 +66,7 @@ export default function SiteAbout() {
           <p>{siteText.aboutDoesP3}</p>
           <h3>{siteText.aboutTimelineHeading}</h3>
           <dl className="retro-timeline">
-            {backgroundProfile.timeline.map((item) => (
+            {timeline.map((item) => (
               <div key={item.period} className="retro-timeline-row">
                 <dt>{item.period}</dt>
                 <dd>{item.detail}</dd>

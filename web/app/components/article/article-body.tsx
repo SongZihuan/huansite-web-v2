@@ -1,4 +1,4 @@
-import type { ArticleBlock, PostSection } from '#/lib/posts.ts';
+import type { ArticleBlock, PostSection } from '#/lib/post-model.ts';
 
 function Blocks(props: { items: readonly ArticleBlock[] }) {
   return props.items.map((block) => {
