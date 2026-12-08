@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import {
+  BUILD_DATE,
+  formatChineseDate,
+  formatCopyrightYears,
+} from '#/lib/date.ts';
 import { navPages } from '#/lib/pages.ts';
 import config from '#config';
 import { text } from './text.ts';
@@ -22,6 +27,8 @@ export function RetroSiteShell(props: {
   const { name, github, x, email } = config.site;
   const contactHref = props.currentPath === '/' ? '#contact' : '/about#contact';
   const nav = navPages();
+  const updatedDate = formatChineseDate(BUILD_DATE);
+  const copyrightYears = formatCopyrightYears(BUILD_DATE);
 
   return (
     <div className="retro-site">
@@ -32,7 +39,10 @@ export function RetroSiteShell(props: {
         <header className="retro-header">
           <div className="retro-strip">
             <div className="retro-strip-in">
-              <span>{text.stripSlogan}</span>
+              <span>
+                <time dateTime={BUILD_DATE}>{updatedDate}</time>
+                {text.stripUpdateSuffix}
+              </span>
               <ul className="retro-strip-links">
                 <li>
                   <a href={github}>{text.github}</a>
@@ -48,12 +58,25 @@ export function RetroSiteShell(props: {
           </div>
           <div className="retro-masthead">
             <Link className="retro-logo" to="/">
-              <span className="retro-logo-mark" aria-hidden="true">
-                &lt;/&gt;
+              <picture className="retro-logo-mark">
+                <source
+                  type="image/webp"
+                  srcSet="/brand/logo-64.webp 64w, /brand/logo-128.webp 128w, /brand/logo-256.webp 256w"
+                  sizes="44px"
+                />
+                <img
+                  src="/brand/logo-128.png"
+                  srcSet="/brand/logo-64.png 64w, /brand/logo-128.png 128w, /brand/logo-256.png 256w"
+                  sizes="44px"
+                  width={44}
+                  height={44}
+                  alt={name}
+                />
+              </picture>
+              <span className="retro-logo-name" aria-hidden="true">
+                {name}
               </span>
-              <span className="retro-logo-name">{name}</span>
             </Link>
-            <span className="retro-tagline">{text.tagline}</span>
           </div>
           <nav className="retro-mainnav" aria-label={text.mainNavLabel}>
             <ul>
@@ -105,9 +128,8 @@ export function RetroSiteShell(props: {
             </li>
           </ul>
           <p>
-            {text.footerCopyrightPrefix}
-            {name}
-            {text.footerCopyrightSuffix}
+            {text.footerCopyrightSymbol}
+            {copyrightYears} {name}
           </p>
         </footer>
       </div>

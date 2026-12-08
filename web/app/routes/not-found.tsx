@@ -1,8 +1,6 @@
 import { Link } from 'react-router';
 import { RetroBreadcrumb, RetroSiteShell } from '#/components/site/index.ts';
-import { catalog } from '#/lib/catalog.ts';
 import { pageMeta } from '#/lib/meta.ts';
-import { posts } from '#/lib/posts.ts';
 import config from '#config';
 import { siteText } from './site-text.ts';
 
@@ -38,14 +36,10 @@ export default function NotFound() {
               <Link to="/about">{siteText.aboutHeading}</Link>
             </li>
             <li>
-              <Link to="/projects">
-                {siteText.projectsHeading}（{catalog.length} 个）
-              </Link>
+              <Link to="/projects">{siteText.siteLinkProjects}</Link>
             </li>
             <li>
-              <Link to="/writing">
-                {siteText.writingHeading}（{posts.length} 篇）
-              </Link>
+              <Link to="/writing">{siteText.writingHeading}</Link>
             </li>
             <li>
               <a href="/office">{siteText.notFoundOffice}</a>

@@ -31,17 +31,11 @@ export default function SiteProjects() {
           ]}
         />
         <h1 className="retro-pagetitle">{siteText.projectsHeading}</h1>
-        <p className="retro-lead">
-          {siteText.projectsLeadPrefix}
-          {catalog.length}
-          {siteText.projectsLeadSuffix}
-        </p>
 
         <RetroProjectTable
           items={catalog}
           categories={categories}
-          captionPrefix={siteText.projectsCaptionPrefix}
-          footnote={siteText.projectsFootnote}
+          caption={siteText.projectsCaption}
         />
       </main>
 

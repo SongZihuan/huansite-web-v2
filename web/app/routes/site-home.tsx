@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import { RetroHeroBanner } from '#/components/site/index.ts';
 import { backgroundProfile } from '#/lib/background.ts';
-import { businesses } from '#/lib/businesses.ts';
 import {
   catalog,
   catalogCategories,
@@ -10,7 +9,7 @@ import {
 } from '#/lib/catalog.ts';
 import { pageMeta } from '#/lib/meta.ts';
 import { pageByPath } from '#/lib/pages.ts';
-import { postPath, posts } from '#/lib/posts.ts';
+import { postPath, sortedPosts } from '#/lib/posts.ts';
 import { xFollowers } from '#/lib/social.ts';
 import config from '#config';
 import { siteText } from './site-text.ts';
@@ -18,7 +17,6 @@ import { siteText } from './site-text.ts';
 const page = pageByPath('/');
 const featuredProjects = catalog.slice(0, 12);
 const topCategories = catalogCategories(catalog).slice(0, 10);
-const productNames = businesses.map((item) => item.name).join('、');
 const githubOwner = config.site.github.split('/').pop() ?? 'SongZihuan';
 const xHandle = xFollowers
   ? `@${xFollowers.handle}`
@@ -26,7 +24,7 @@ const xHandle = xFollowers
 
 export const meta = () =>
   pageMeta({
-    title: page?.title ?? `${config.site.name} - 独立开发、开源项目与长文`,
+    title: page?.title ?? `${config.site.name} - 独立开发、开源项目与文章`,
     description: page?.description ?? '',
     path: '/',
     image: page?.ogImage,
@@ -42,33 +40,28 @@ export default function SiteHome() {
         <h1 className="retro-sr-only">{siteText.homeSrHeading}</h1>
 
         <RetroHeroBanner
+          tag={siteText.heroTag}
           heading={siteText.heroHeading}
           summary={siteText.heroSummary}
           ctaLabel={siteText.heroCta}
-          ctaHref="/office"
-          note={siteText.heroNote}
+          srSuffix={siteText.heroSrSuffix}
+          href="/office"
         />
 
         <section className="retro-intro" aria-labelledby="intro-h">
           <h2 id="intro-h">{siteText.introHeading}</h2>
           <p>{siteText.introParagraph1}</p>
-          <p>
-            {siteText.introParagraph2Prefix}
-            {catalog.length}
-            {siteText.introParagraph2Mid}
-            {posts.length}
-            {siteText.introParagraph2Suffix}
-          </p>
+          <p>{siteText.introParagraph2}</p>
           <p>{siteText.introParagraph3}</p>
+          <p>{siteText.introParagraph4}</p>
           <table className="retro-facts">
-            <caption>{siteText.factsCaption}</caption>
             <tbody>
               <tr>
-                <th scope="row">{siteText.factName}</th>
+                <th scope="row">{siteText.factSpace}</th>
                 <td>{name}</td>
               </tr>
               <tr>
-                <th scope="row">{siteText.factFounder}</th>
+                <th scope="row">{siteText.factLead}</th>
                 <td>{person}</td>
               </tr>
               <tr>
@@ -79,24 +72,6 @@ export default function SiteHome() {
                 <th scope="row">{siteText.factLocation}</th>
                 <td>{backgroundProfile.location}</td>
               </tr>
-              <tr>
-                <th scope="row">{siteText.factProjects}</th>
-                <td>
-                  {catalog.length}
-                  {siteText.factProjectsUnit}
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">{siteText.factPosts}</th>
-                <td>
-                  {posts.length}
-                  {siteText.factPostsSuffix}
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">{siteText.factLicense}</th>
-                <td>{siteText.factLicenseValue}</td>
-              </tr>
             </tbody>
           </table>
         </section>
@@ -104,14 +79,24 @@ export default function SiteHome() {
         <section className="retro-news" aria-labelledby="news-h">
           <h2 id="news-h">{siteText.latestWritingHeading}</h2>
           <ul>
-            {posts.map((post, index) => (
+            {sortedPosts.map((post, index) => (
               <li key={post.slug}>
-                <Link className="retro-news-t" to={postPath(post)}>
-                  {post.title}
-                </Link>
-                {index === 0 ? (
-                  <span className="retro-badge">{siteText.badgeNew}</span>
-                ) : null}
+                <div className="retro-news-head">
+                  <Link className="retro-news-t" to={postPath(post)}>
+                    {post.title}
+                  </Link>
+                  {index === 0 ? (
+                    <span className="retro-badge">{siteText.badgeNew}</span>
+                  ) : null}
+                  {post.publishedAt ? (
+                    <time
+                      className="retro-news-date"
+                      dateTime={post.publishedAt}
+                    >
+                      {post.publishedAt}
+                    </time>
+                  ) : null}
+                </div>
                 <span className="retro-news-d">{post.description}</span>
               </li>
             ))}
@@ -140,11 +125,7 @@ export default function SiteHome() {
             ))}
           </ul>
           <p className="retro-more">
-            <Link to="/projects">
-              {siteText.allProjectsPrefix}
-              {catalog.length}
-              {siteText.allProjectsSuffix}
-            </Link>
+            <Link to="/projects">{siteText.allProjectsMore}</Link>
           </p>
         </section>
 
@@ -186,13 +167,7 @@ export default function SiteHome() {
         <section className="retro-box" aria-labelledby="notice-h">
           <h2 id="notice-h">{siteText.noticeHeading}</h2>
           <ul>
-            <li>
-              {siteText.noticeProductsPrefix}
-              {productNames}
-              {siteText.noticeProductsSuffix}
-            </li>
-            <li>{siteText.noticeCc}</li>
-            <li>{siteText.noticeCodeLicense}</li>
+            <li>{siteText.noticeVacation}</li>
           </ul>
         </section>
 

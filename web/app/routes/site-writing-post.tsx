@@ -4,6 +4,7 @@ import {
   RetroArticleToc,
   RetroBreadcrumb,
 } from '#/components/site/index.ts';
+import { formatChineseDate } from '#/lib/date.ts';
 import { pageMeta } from '#/lib/meta.ts';
 import { postOgImagePath } from '#/lib/pages.ts';
 import {
@@ -74,6 +75,7 @@ export default function SiteWritingPost({
 
   const toc = tableOfContents(post);
   const { prev, next } = postNeighbors(post.slug);
+  const publishedDisplay = formatChineseDate(post.publishedAt);
 
   return (
     <div className="retro-cols retro-cols-article">
@@ -90,11 +92,17 @@ export default function SiteWritingPost({
             {post.title}
           </h1>
           <p className="retro-artmeta">
-            {config.site.name}
-            {siteText.articleMetaSuffix}
+            <span>{config.site.name}</span>
+            {post.publishedAt && publishedDisplay ? (
+              <time dateTime={post.publishedAt}>
+                {siteText.articlePublishedPrefix}
+                {publishedDisplay}
+              </time>
+            ) : null}
           </p>
           <p className="retro-lead">{post.description}</p>
           <RetroArticleBody lead={post.lead} sections={post.sections} />
+          <p className="retro-artlicense">{siteText.articleLicenseNote}</p>
         </article>
 
         <div className="retro-postnav">

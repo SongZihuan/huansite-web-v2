@@ -1,7 +1,7 @@
 import { ArticleBody, ArticleToc } from '#/components/article/index.ts';
 import { StoryPanel } from '#/components/story-hud/index.ts';
 import { pageMeta } from '#/lib/meta.ts';
-import { postOgImagePath } from '#/lib/pages.ts';
+import { pageByPath, postOgImagePath } from '#/lib/pages.ts';
 import {
   findPost,
   officePostPath,
@@ -22,8 +22,9 @@ export function meta({ params }: { params: { slug?: string } }) {
       index: false,
     });
   }
+  const page = pageByPath(officePostPath(post));
   return pageMeta({
-    title: `${post.title} - 3D 办公室 - ${config.site.name}`,
+    title: page?.title ?? `${post.title} - 办公室 - ${config.site.name}`,
     description: post.description,
     path: officePostPath(post),
     canonicalPath: postPath(post),

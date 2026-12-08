@@ -21,7 +21,7 @@ function RetroBlocks(props: { blocks: readonly ArticleBlock[] }) {
   );
 }
 
-/** 官网长文正文：导语、h2 大节与 h3 小节（div.retro-subsec 避免重名地标）。 */
+/** 官网文章正文：导语、h2 大节与 h3 小节（div.retro-subsec 避免重名地标）。 */
 export function RetroArticleBody(props: {
   lead?: readonly ArticleBlock[];
   sections: readonly PostSection[];
@@ -49,7 +49,7 @@ export function RetroArticleBody(props: {
   );
 }
 
-/** 官网长文左侧两级目录。不用 nav 地标，保持每页仅页头一个 nav。 */
+/** 官网文章左侧两级目录。不用 nav 地标，保持每页仅页头一个 nav。 */
 export function RetroArticleToc(props: { entries: readonly TocEntry[] }) {
   return (
     <aside className="retro-left retro-toc" aria-labelledby="toc-h">
