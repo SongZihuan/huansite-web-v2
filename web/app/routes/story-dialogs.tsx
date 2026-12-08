@@ -1,0 +1,70 @@
+/**
+ * 依赖输入：当前打开的浮层目标（letter / coffee / business:<id>）与关闭回调。
+ * 目标输出：按需懒加载的 3D 办公室模态浮层集合（委托信、咖啡机彩蛋、业务简介卡）。
+ * 任务边界：仅在用户点击 3D 交互物后由 story.tsx 懒加载，不进入 /office 首屏包。
+ */
+import { BusinessCard } from '#/components/story-hud/business-link.tsx';
+import { CoffeeMachine } from '#/components/story-hud/coffee-machine.tsx';
+import { LetterBody } from '#/components/story-hud/letter-body.tsx';
+import { StoryDialog } from '#/components/story-hud/story-dialog.tsx';
+import { businessById } from '#/lib/businesses.ts';
+import { text } from './text.ts';
+
+export type DialogTarget = 'letter' | 'coffee' | `business:${string}`;
+
+export default function StoryDialogs(props: {
+  target: DialogTarget | null;
+  onClose: () => void;
+}) {
+  if (props.target === 'letter') {
+    return (
+      <StoryDialog
+        id="story-letter"
+        tone="paper"
+        kicker={text.letterKicker}
+        title={text.letterTitle}
+        onClose={props.onClose}
+      >
+        <LetterBody body={text.letter} />
+      </StoryDialog>
+    );
+  }
+  if (props.target === 'coffee') {
+    return (
+      <StoryDialog
+        id="story-coffee"
+        kicker={text.coffeeKicker}
+        title={text.coffeeTitle}
+        onClose={props.onClose}
+      >
+        <CoffeeMachine
+          pourLabel={text.coffeePour}
+          lines={text.coffeeLines}
+          countLabel={(cups) =>
+            `${text.coffeeCountPrefix} ${cups} ${text.coffeeCountSuffix}`
+          }
+        />
+      </StoryDialog>
+    );
+  }
+  const business = props.target
+    ? businessById(props.target.slice('business:'.length))
+    : undefined;
+  if (!business) return null;
+  return (
+    <StoryDialog
+      id="story-business"
+      kicker={text.businessKicker}
+      title={business.name}
+      onClose={props.onClose}
+    >
+      <BusinessCard
+        name={business.name}
+        role={business.role}
+        description={business.description}
+        url={business.url}
+        linkLabel={text.businessVisit}
+      />
+    </StoryDialog>
+  );
+}

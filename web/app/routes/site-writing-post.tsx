@@ -1,18 +1,18 @@
 import { Link } from 'react-router';
+import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import {
   RetroArticleBody,
   RetroArticleToc,
-  RetroBreadcrumb,
-} from '#/components/site/index.ts';
+} from '#/components/site/retro-article.tsx';
 import { formatChineseDate } from '#/lib/date.ts';
 import { pageMeta } from '#/lib/meta.ts';
-import { postOgImagePath } from '#/lib/pages.ts';
 import {
   findPost,
   postNeighbors,
   postPath,
   tableOfContents,
 } from '#/lib/posts.ts';
+import { postOgImagePath } from '#/lib/site-meta.ts';
 import { articleStructuredData } from '#/lib/structured-data.ts';
 import config from '#config';
 import { siteText } from './site-text.ts';

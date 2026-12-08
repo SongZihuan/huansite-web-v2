@@ -13,7 +13,7 @@ export {
   type StoryInteractTarget,
   type StoryQualityPreference,
   type StoryStage,
-} from '#/lib/story-office-layout.ts';
+} from '#/lib/story-discoverables.ts';
 export {
   StoryExperience,
   type StoryExperienceProps,

@@ -6,10 +6,18 @@
  */
 import { Environment, Lightformer } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { type MutableRefObject, useEffect, useRef, useState } from 'react';
+import {
+  type MutableRefObject,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { AdaptiveFrameGuard } from '#/components/scene-host/adaptive-guard.tsx';
 import { ContextLossWatcher } from '#/components/scene-host/context-loss-watcher.tsx';
 import type { StudioTelemetry } from '#/components/studio-scene/index.ts';
+import type { Business } from '#/lib/businesses.ts';
+import { githubContributions } from '#/lib/github-contributions.ts';
 import {
   initialCanvasTier,
   type PerformanceTier,
@@ -17,17 +25,18 @@ import {
   tierUseSoftShadows,
 } from '#/lib/scene-performance.ts';
 import { isLowEndDevice, readDeviceProfile } from '#/lib/scene-runtime.ts';
-import type {
-  CameraPresetId,
-  OfficeDeskSlot,
-  OfficeInteractablePoint,
-  StoryControlMode,
-  StoryInteractTarget,
-  StoryQualityPreference,
-  StoryStage,
-  WalkInput,
+import { xFollowers as defaultXFollowers } from '#/lib/social.ts';
+import {
+  type CameraPresetId,
+  type OfficeInteractablePoint,
+  resolveOfficeDesks,
+  type StoryControlMode,
+  type StoryInteractTarget,
+  type StoryQualityPreference,
+  type StoryStage,
+  type WalkInput,
 } from '#/lib/story-office-layout.ts';
-import type { OfficeLightingSpec } from '#/lib/story-time.ts';
+import { computeOfficeLighting } from '#/lib/story-time.ts';
 import { type DeskSubPhase, StoryDeskScene } from './story-desk-scene.tsx';
 import { StoryOfficeScene } from './story-office-scene.tsx';
 
@@ -85,9 +94,9 @@ export type StoryCanvasProps = {
   readonly quality: StoryQualityPreference;
   readonly stage: StoryStage;
   readonly deskSubPhase: DeskSubPhase;
-  readonly desks: readonly OfficeDeskSlot[];
-  readonly lighting: OfficeLightingSpec;
-  readonly telemetry: StudioTelemetry;
+  readonly businesses: readonly Business[];
+  readonly localHours: number;
+  readonly telemetry?: Partial<StudioTelemetry>;
   readonly controlMode: StoryControlMode;
   readonly cameraPreset: CameraPresetId;
   readonly focus: StoryInteractTarget | null;
@@ -116,6 +125,28 @@ export default function StoryCanvas(props: StoryCanvasProps) {
   useEffect(() => {
     props.onTierChange?.(tier);
   }, [tier, props.onTierChange]);
+
+  const desks = useMemo(
+    () => resolveOfficeDesks(props.businesses),
+    [props.businesses],
+  );
+  const lighting = useMemo(
+    () => computeOfficeLighting(props.localHours),
+    [props.localHours],
+  );
+  const telemetry = useMemo<StudioTelemetry>(
+    () => ({
+      contributions:
+        props.telemetry?.contributions !== undefined
+          ? props.telemetry.contributions
+          : githubContributions,
+      xFollowers:
+        props.telemetry?.xFollowers !== undefined
+          ? props.telemetry.xFollowers
+          : defaultXFollowers,
+    }),
+    [props.telemetry],
+  );
 
   const onDemand = tier === 'demand';
   const frameloop = !props.active ? 'never' : onDemand ? 'demand' : 'always';
@@ -164,9 +195,9 @@ export default function StoryCanvas(props: StoryCanvasProps) {
           tier={tier}
           lightweight={props.majorCaveat}
           isTouch={props.isTouch}
-          telemetry={props.telemetry}
-          desks={props.desks}
-          lighting={props.lighting}
+          telemetry={telemetry}
+          desks={desks}
+          lighting={lighting}
           onIntroComplete={props.onIntroComplete}
           onEnterOffice={props.onEnterOffice}
           onPortalComplete={props.onPortalComplete}
@@ -175,9 +206,9 @@ export default function StoryCanvas(props: StoryCanvasProps) {
       ) : (
         <StoryOfficeScene
           stage={props.stage}
-          desks={props.desks}
-          lighting={props.lighting}
-          contributions={props.telemetry.contributions}
+          desks={desks}
+          lighting={lighting}
+          contributions={telemetry.contributions}
           tier={tier}
           lightweight={props.majorCaveat}
           controlMode={props.controlMode}

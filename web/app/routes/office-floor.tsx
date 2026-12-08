@@ -1,9 +1,9 @@
 import { pageMeta } from '#/lib/meta.ts';
-import { pageByPath } from '#/lib/pages.ts';
+import { staticPageByPath } from '#/lib/site-meta.ts';
 import config from '#config';
 import { text } from './text.ts';
 
-const page = pageByPath('/office/floor');
+const page = staticPageByPath('/office/floor');
 
 export const meta = () =>
   pageMeta({

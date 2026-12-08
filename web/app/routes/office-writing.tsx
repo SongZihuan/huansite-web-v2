@@ -1,13 +1,13 @@
 import { ArticleBody, ArticleToc } from '#/components/article/index.ts';
-import { StoryPanel } from '#/components/story-hud/index.ts';
+import { StoryPanel } from '#/components/story-hud/story-panel.tsx';
 import { pageMeta } from '#/lib/meta.ts';
-import { pageByPath, postOgImagePath } from '#/lib/pages.ts';
 import {
   findPost,
   officePostPath,
   postPath,
   tableOfContents,
 } from '#/lib/posts.ts';
+import { postOgImagePath } from '#/lib/site-meta.ts';
 import config from '#config';
 import { useStoryContext } from './story-context.ts';
 import { text } from './text.ts';
@@ -22,9 +22,8 @@ export function meta({ params }: { params: { slug?: string } }) {
       index: false,
     });
   }
-  const page = pageByPath(officePostPath(post));
   return pageMeta({
-    title: page?.title ?? `${post.title} - 办公室 - ${config.site.name}`,
+    title: `${post.title} - 办公室 - ${config.site.name}`,
     description: post.description,
     path: officePostPath(post),
     canonicalPath: postPath(post),

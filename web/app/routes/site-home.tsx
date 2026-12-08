@@ -1,22 +1,22 @@
 import { Link } from 'react-router';
-import { RetroHeroBanner } from '#/components/site/index.ts';
-import { backgroundProfile } from '#/lib/background.ts';
+import { RetroHeroBanner } from '#/components/site/hero-banner.tsx';
+import { siteLocation } from '#/lib/background-location.ts';
+import { pageMeta } from '#/lib/meta.ts';
+import { postPath, sortedPostSummaries } from '#/lib/post-summaries.ts';
 import {
-  catalog,
-  catalogCategories,
   categoryAnchorId,
   projectAnchorId,
-} from '#/lib/catalog.ts';
-import { pageMeta } from '#/lib/meta.ts';
-import { pageByPath } from '#/lib/pages.ts';
-import { postPath, sortedPosts } from '#/lib/posts.ts';
+  projectCategories,
+  projectList,
+} from '#/lib/project-list.ts';
+import { staticPageByPath } from '#/lib/site-meta.ts';
 import { xFollowers } from '#/lib/social.ts';
 import config from '#config';
 import { siteText } from './site-text.ts';
 
-const page = pageByPath('/');
-const featuredProjects = catalog.slice(0, 12);
-const topCategories = catalogCategories(catalog).slice(0, 10);
+const page = staticPageByPath('/');
+const featuredProjects = projectList.slice(0, 12);
+const topCategories = projectCategories.slice(0, 10);
 const githubOwner = config.site.github.split('/').pop() ?? 'SongZihuan';
 const xHandle = xFollowers
   ? `@${xFollowers.handle}`
@@ -70,7 +70,7 @@ export default function SiteHome() {
               </tr>
               <tr>
                 <th scope="row">{siteText.factLocation}</th>
-                <td>{backgroundProfile.location}</td>
+                <td>{siteLocation}</td>
               </tr>
             </tbody>
           </table>
@@ -79,7 +79,7 @@ export default function SiteHome() {
         <section className="retro-news" aria-labelledby="news-h">
           <h2 id="news-h">{siteText.latestWritingHeading}</h2>
           <ul>
-            {sortedPosts.map((post, index) => (
+            {sortedPostSummaries.map((post, index) => (
               <li key={post.slug}>
                 <div className="retro-news-head">
                   <Link className="retro-news-t" to={postPath(post)}>

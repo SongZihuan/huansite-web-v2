@@ -7,10 +7,13 @@
  * 简介优先用白名单 summary，没有 summary 时才用 GitHub 描述。
  * 业务清单仍由 businesses.ts 提供，只给首页卡片和 /office 使用，不进入本目录。
  */
-import githubRaw from '#github-data' with { type: 'json' };
 import projectsData from '#projects' with { type: 'json' };
 import { formatShanghaiIsoDate } from './date.ts';
-import { type GithubData, parseGithubData } from './github-data.ts';
+import type { GithubData } from './github-data.ts';
+import { githubRepoData } from './github-repos.ts';
+import { categoryAnchorId, projectAnchorId } from './project-list.ts';
+
+export { categoryAnchorId, projectAnchorId };
 
 export type CatalogKind = 'business' | 'open-source';
 
@@ -150,14 +153,6 @@ export function catalogCategories(
   }));
 }
 
-export function projectAnchorId(repo: string): string {
-  return `p-${repo}`;
-}
-
-export function categoryAnchorId(category: string): string {
-  return `cat-${category}`;
-}
-
 /** 所有项目中最新的提交日期（YYYY-MM-DD），无有效日期时返回 null。 */
 export function latestCommitDate(items: readonly CatalogItem[]): string | null {
   let latest: string | null = null;
@@ -168,7 +163,7 @@ export function latestCommitDate(items: readonly CatalogItem[]): string | null {
   return latest;
 }
 
-export const githubData: GithubData = parseGithubData(githubRaw);
+export const githubData: GithubData = githubRepoData;
 
 export const catalog: readonly CatalogItem[] = buildCatalog({
   owner: projectsData.owner,

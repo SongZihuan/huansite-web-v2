@@ -1,12 +1,12 @@
 import { Link } from 'react-router';
-import { RetroBreadcrumb } from '#/components/site/index.ts';
+import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { pageMeta } from '#/lib/meta.ts';
-import { pageByPath } from '#/lib/pages.ts';
-import { postPath, sortedPosts } from '#/lib/posts.ts';
+import { postPath, sortedPostSummaries } from '#/lib/post-summaries.ts';
+import { staticPageByPath } from '#/lib/site-meta.ts';
 import config from '#config';
 import { siteText } from './site-text.ts';
 
-const page = pageByPath('/writing');
+const page = staticPageByPath('/writing');
 
 export const meta = () =>
   pageMeta({
@@ -30,7 +30,7 @@ export default function SiteWriting() {
         <h1 className="retro-pagetitle">{siteText.writingHeading}</h1>
 
         <ol className="retro-postlist">
-          {sortedPosts.map((post) => (
+          {sortedPostSummaries.map((post) => (
             <li key={post.slug}>
               <div className="retro-postlist-head">
                 <Link className="retro-postlist-t" to={postPath(post)}>

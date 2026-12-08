@@ -7,23 +7,23 @@ import {
   PostGuide,
   SuggestionList,
 } from '#/components/chat/index.ts';
-import { StoryPanel } from '#/components/story-hud/index.ts';
+import { StoryPanel } from '#/components/story-hud/story-panel.tsx';
 import {
   type ChatFailure,
   type ChatMessage,
   canRetry,
   MAX_INPUT_CHARS,
-} from '#/lib/chat.ts';
+} from '#/lib/chat-format.ts';
 import { pageMeta } from '#/lib/meta.ts';
-import { pageByPath } from '#/lib/pages.ts';
-import { officePostPath, posts } from '#/lib/posts.ts';
+import { officePostPath, postSummaries } from '#/lib/post-summaries.ts';
+import { staticPageByPath } from '#/lib/site-meta.ts';
 import config from '#config';
 import { useStoryContext } from './story-context.ts';
 import { text } from './text.ts';
 
-const page = pageByPath('/office/chat');
+const page = staticPageByPath('/office/chat');
 
-const postCards = posts.map((post) => ({
+const postCards = postSummaries.map((post) => ({
   href: officePostPath(post),
   title: post.title,
   summary: post.description,

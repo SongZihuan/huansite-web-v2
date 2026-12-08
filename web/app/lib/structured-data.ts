@@ -7,13 +7,9 @@
  */
 import config from '#config' with { type: 'json' };
 import type { CatalogItem } from './catalog.ts';
-import {
-  absoluteUrl,
-  canonical,
-  defaultLastmod,
-  postOgImagePath,
-} from './pages.ts';
-import { type Post, postPath } from './posts.ts';
+import { BUILD_DATE } from './date.ts';
+import { type PostSummary, postPath } from './post-summaries.ts';
+import { absoluteUrl, canonical, postOgImagePath } from './site-meta.ts';
 
 export type JsonLdDocument = Readonly<Record<string, unknown>>;
 
@@ -64,15 +60,15 @@ export function siteStructuredData() {
 
 export function articleStructuredData(
   post: Pick<
-    Post,
+    PostSummary,
     'slug' | 'title' | 'description' | 'publishedAt' | 'updatedAt'
   >,
 ): JsonLdDocument {
   const homeUrl = canonical('/');
   const articleUrl = canonical(postPath(post));
   const imageUrl = absoluteUrl(postOgImagePath(post));
-  const datePublished = post.publishedAt ?? defaultLastmod;
-  const dateModified = post.updatedAt ?? post.publishedAt ?? defaultLastmod;
+  const datePublished = post.publishedAt ?? BUILD_DATE;
+  const dateModified = post.updatedAt ?? post.publishedAt ?? BUILD_DATE;
   return {
     '@context': 'https://schema.org',
     '@type': 'Article',
