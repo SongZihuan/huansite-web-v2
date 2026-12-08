@@ -1,11 +1,21 @@
 /**
- * 依赖输入：web/config.json 的站名、对外称呼、法定名、规范地址、X 与 GitHub。
- * 目标输出：首页 head 使用的 schema.org @graph（WebSite、Organization、Person）。
- * 任务边界：只描述站点身份。实体只通过 @id 引用，不重复展开。
- * Organization 的 logo 与 Person 的 image 都指向 /icon-512.png。
+ * 依赖输入：web/config.json、catalog.ts、posts.ts、pages.ts。
+ * 目标输出：首页（WebSite + Organization + Person）、长文页（Article）、项目页（ItemList）
+ *   使用的 schema.org JSON-LD 结构化数据。
+ * 任务边界：只描述站点、作者、文章与项目列表语义，实体通过 @id 引用，不涉及渲染。
+ *   Organization 的 logo 与 Person 的 image 都指向 /icon-512.png。
  */
 import config from '#config' with { type: 'json' };
-import { canonical } from './pages.ts';
+import type { CatalogItem } from './catalog.ts';
+import {
+  absoluteUrl,
+  canonical,
+  defaultLastmod,
+  postOgImagePath,
+} from './pages.ts';
+import { type Post, postPath } from './posts.ts';
+
+export type JsonLdDocument = Readonly<Record<string, unknown>>;
 
 export function siteStructuredData() {
   const url = canonical('/');
@@ -21,6 +31,8 @@ export function siteStructuredData() {
         '@id': websiteId,
         name: config.site.name,
         url,
+        inLanguage: 'zh-CN',
+        description: `${config.site.name}：创始人${config.site.person}在广州做独立开发，公开开源项目、技术长文与 3D 办公室。`,
         publisher: { '@id': organizationId },
       },
       {
@@ -36,10 +48,86 @@ export function siteStructuredData() {
         '@id': personId,
         name: config.site.person,
         alternateName: config.site.legalName,
+        jobTitle: '独立开源开发者',
+        description: `${config.site.name}创始人，在广州做独立开发与开源项目，主要使用 Go、TypeScript、Python 与 C。`,
+        homeLocation: {
+          '@type': 'Place',
+          name: '广州',
+        },
         url,
         image: logo,
         sameAs: [config.site.x, config.site.github],
       },
     ],
   } as const;
+}
+
+export function articleStructuredData(
+  post: Pick<
+    Post,
+    'slug' | 'title' | 'description' | 'publishedAt' | 'updatedAt'
+  >,
+): JsonLdDocument {
+  const homeUrl = canonical('/');
+  const articleUrl = canonical(postPath(post));
+  const imageUrl = absoluteUrl(postOgImagePath(post));
+  const datePublished = post.publishedAt ?? defaultLastmod;
+  const dateModified = post.updatedAt ?? post.publishedAt ?? defaultLastmod;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: post.title,
+    description: post.description,
+    url: articleUrl,
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': articleUrl,
+    },
+    inLanguage: 'zh-CN',
+    datePublished,
+    dateModified,
+    license: 'https://creativecommons.org/licenses/by/4.0/',
+    image: {
+      '@type': 'ImageObject',
+      url: imageUrl,
+      width: 1200,
+      height: 630,
+    },
+    author: {
+      '@type': 'Person',
+      '@id': `${homeUrl}#person`,
+      name: config.site.person,
+      url: homeUrl,
+    },
+    publisher: {
+      '@type': 'Organization',
+      '@id': `${homeUrl}#organization`,
+      name: config.site.name,
+      url: homeUrl,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${config.site.url}/icon-512.png`,
+      },
+    },
+  };
+}
+
+export function projectsStructuredData(
+  items: readonly CatalogItem[],
+): JsonLdDocument {
+  const url = canonical('/projects');
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: `开源项目 - ${config.site.name}`,
+    url,
+    numberOfItems: items.length,
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      description: item.description,
+      url: item.url,
+    })),
+  };
 }

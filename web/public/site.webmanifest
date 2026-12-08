@@ -1,6 +1,8 @@
 {
   "name": "代码小桓",
   "short_name": "代码小桓",
+  "start_url": "/",
+  "display": "standalone",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -13,6 +15,6 @@
       "type": "image/png"
     }
   ],
-  "theme_color": "#04070f",
-  "background_color": "#04070f"
+  "theme_color": "#002f6c",
+  "background_color": "#ffffff"
 }

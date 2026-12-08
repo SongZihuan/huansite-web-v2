@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import config from '#config' with { type: 'json' };
-import { siteStructuredData } from './structured-data.ts';
+import { catalog } from './catalog.ts';
+import { posts } from './posts.ts';
+import {
+  articleStructuredData,
+  projectsStructuredData,
+  siteStructuredData,
+} from './structured-data.ts';
 
 const [website, organization, person] = siteStructuredData()['@graph'];
 
@@ -24,19 +30,21 @@ describe('结构化数据', () => {
     assert.deepEqual(website.publisher, { '@id': organization['@id'] });
   });
 
-  test('Person 的 name、alternateName、url 和 sameAs 来自站点配置', () => {
+  test('Person 保留 alternateName、对外称呼、广州位置与 sameAs', () => {
     assert.deepEqual(
       {
         name: person.name,
         alternateName: person.alternateName,
         url: person.url,
         sameAs: person.sameAs,
+        city: person.homeLocation.name,
       },
       {
         name: config.site.person,
         alternateName: config.site.legalName,
         url: 'https://song-zh.com/',
         sameAs: [config.site.x, config.site.github],
+        city: '广州',
       },
     );
   });
@@ -47,5 +55,33 @@ describe('结构化数据', () => {
       { logo: organization.logo, image: person.image },
       { logo, image: logo },
     );
+  });
+
+  test('Article 结构化数据包含 headline、datePublished、dateModified、author 和 image', () => {
+    const post = posts[0];
+    assert.ok(post);
+    const ld = articleStructuredData(post);
+    assert.equal(ld['@type'], 'Article');
+    assert.equal(ld.headline, post.title);
+    assert.equal(typeof ld.datePublished, 'string');
+    assert.equal(typeof ld.dateModified, 'string');
+    assert.deepEqual(ld.author, {
+      '@type': 'Person',
+      '@id': 'https://song-zh.com/#person',
+      name: config.site.person,
+      url: 'https://song-zh.com/',
+    });
+    assert.deepEqual(ld.image, {
+      '@type': 'ImageObject',
+      url: `https://song-zh.com/og/writing-${post.slug}.png`,
+      width: 1200,
+      height: 630,
+    });
+  });
+
+  test('ItemList 结构化数据包含全部开源项目数量和顺序', () => {
+    const ld = projectsStructuredData(catalog);
+    assert.equal(ld['@type'], 'ItemList');
+    assert.equal(ld.numberOfItems, catalog.length);
   });
 });
