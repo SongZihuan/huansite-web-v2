@@ -39,6 +39,7 @@ import {
 } from '#/lib/story-office-layout.ts';
 import { computeOfficeLighting, currentLocalHours } from '#/lib/story-time.ts';
 import type { DeskSubPhase } from './story-desk-scene.tsx';
+import { StoryExperienceLayers } from './story-experience-layers.ts';
 import { StoryJoystick } from './story-joystick.tsx';
 import { text } from './text.ts';
 
@@ -419,33 +420,6 @@ export type StoryExperienceProps = {
   readonly onFallbackChange?: (isFallback: boolean) => void;
   readonly onControlModeChange?: (mode: StoryControlMode) => void;
 };
-
-/** 常驻静态入口层并在 sceneOn 时叠加 3D 舞台，保证 JS 接管后静态内容不卸载。 */
-function StoryExperienceLayers(props: {
-  sceneOn: boolean;
-  fallback: ReactNode;
-  children: ReactNode;
-}) {
-  const { sceneOn, fallback, children } = props;
-  return (
-    <div
-      className={
-        sceneOn ? 'story-experience story-experience--live' : 'story-experience'
-      }
-    >
-      <div
-        className={
-          sceneOn
-            ? 'story-fallback-layer story-fallback-layer--sr'
-            : 'story-fallback-layer'
-        }
-      >
-        {fallback}
-      </div>
-      {sceneOn ? children : null}
-    </div>
-  );
-}
 
 export function StoryExperience(props: StoryExperienceProps) {
   const {
