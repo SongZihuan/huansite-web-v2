@@ -420,6 +420,33 @@ export type StoryExperienceProps = {
   readonly onControlModeChange?: (mode: StoryControlMode) => void;
 };
 
+/** 常驻静态入口层并在 sceneOn 时叠加 3D 舞台，保证 JS 接管后静态内容不卸载。 */
+function StoryExperienceLayers(props: {
+  sceneOn: boolean;
+  fallback: ReactNode;
+  children: ReactNode;
+}) {
+  const { sceneOn, fallback, children } = props;
+  return (
+    <div
+      className={
+        sceneOn ? 'story-experience story-experience--live' : 'story-experience'
+      }
+    >
+      <div
+        className={
+          sceneOn
+            ? 'story-fallback-layer story-fallback-layer--sr'
+            : 'story-fallback-layer'
+        }
+      >
+        {fallback}
+      </div>
+      {sceneOn ? children : null}
+    </div>
+  );
+}
+
 export function StoryExperience(props: StoryExperienceProps) {
   const {
     stage,
@@ -572,83 +599,83 @@ export function StoryExperience(props: StoryExperienceProps) {
     onEscape: handleEscape,
   });
 
-  if (!sceneOn) return <>{fallback}</>;
-
   return (
-    <section
-      ref={setStageNode}
-      className={`story-stage story-stage--${stage}`}
-      data-stage={stage}
-      data-control-mode={effectiveControlMode}
-      data-tier={runtimeTier}
-      data-time-phase={lighting.phase}
-      aria-label={text.sceneLabel}
-    >
-      <div
-        className="story-canvas-layer"
-        role="img"
+    <StoryExperienceLayers sceneOn={sceneOn} fallback={fallback}>
+      <section
+        ref={setStageNode}
+        className={`story-stage story-stage--${stage}`}
+        data-stage={stage}
+        data-control-mode={effectiveControlMode}
+        data-tier={runtimeTier}
+        data-time-phase={lighting.phase}
         aria-label={text.sceneLabel}
-        onPointerDown={
-          stage === 'desk' && deskSubPhase === 'intro'
-            ? handleSkipIntro
-            : undefined
-        }
       >
-        <SceneErrorBoundary fallback={null} onError={handleSceneFailure}>
-          <Suspense fallback={null}>
-            <LazyStoryCanvas
-              active={active}
-              majorCaveat={majorCaveat}
-              quality={quality}
-              stage={stage}
-              deskSubPhase={deskSubPhase}
-              desks={desks}
-              lighting={lighting}
-              telemetry={telemetry}
-              controlMode={effectiveControlMode}
-              cameraPreset={cameraPreset}
-              focus={focus}
-              isTouch={isTouch}
-              wakeSignal={wakeSignal}
-              walkInputRef={walkInputRef}
-              onIntroComplete={handleSkipIntro}
-              onEnterOffice={handleStartPortal}
-              onPortalComplete={handlePortalComplete}
-              onInteractTrigger={handleInteractTrigger}
-              onNearbyChange={handleNearbyPoint}
-              onTierChange={setRuntimeTier}
-              onContextLost={handleSceneFailure}
-            />
-          </Suspense>
-        </SceneErrorBoundary>
-      </div>
+        <div
+          className="story-canvas-layer"
+          role="img"
+          aria-label={text.sceneLabel}
+          onPointerDown={
+            stage === 'desk' && deskSubPhase === 'intro'
+              ? handleSkipIntro
+              : undefined
+          }
+        >
+          <SceneErrorBoundary fallback={null} onError={handleSceneFailure}>
+            <Suspense fallback={null}>
+              <LazyStoryCanvas
+                active={active}
+                majorCaveat={majorCaveat}
+                quality={quality}
+                stage={stage}
+                deskSubPhase={deskSubPhase}
+                desks={desks}
+                lighting={lighting}
+                telemetry={telemetry}
+                controlMode={effectiveControlMode}
+                cameraPreset={cameraPreset}
+                focus={focus}
+                isTouch={isTouch}
+                wakeSignal={wakeSignal}
+                walkInputRef={walkInputRef}
+                onIntroComplete={handleSkipIntro}
+                onEnterOffice={handleStartPortal}
+                onPortalComplete={handlePortalComplete}
+                onInteractTrigger={handleInteractTrigger}
+                onNearbyChange={handleNearbyPoint}
+                onTierChange={setRuntimeTier}
+                onContextLost={handleSceneFailure}
+              />
+            </Suspense>
+          </SceneErrorBoundary>
+        </div>
 
-      {stage === 'desk' ? (
-        <DeskHudOverlay
-          subPhase={deskSubPhase}
-          lightweight={majorCaveat}
-          isTouch={isTouch}
-          onSkipIntro={handleSkipIntro}
-          onStartPortal={handleStartPortal}
-          onOpenLetter={() => handleInteractTrigger('letter')}
-        />
-      ) : null}
+        {stage === 'desk' ? (
+          <DeskHudOverlay
+            subPhase={deskSubPhase}
+            lightweight={majorCaveat}
+            isTouch={isTouch}
+            onSkipIntro={handleSkipIntro}
+            onStartPortal={handleStartPortal}
+            onOpenLetter={() => handleInteractTrigger('letter')}
+          />
+        ) : null}
 
-      {stage === 'office' ? (
-        <OfficeHudOverlay
-          controlMode={effectiveControlMode}
-          cameraPreset={cameraPreset}
-          nearby={nearby}
-          hideBuiltInPrompt={hideBuiltInPrompt}
-          isTouch={isTouch}
-          onPresetChange={(p) => {
-            setCameraPreset(p);
-            setWakeSignal((n) => n + 1);
-          }}
-          onInteract={handleInteractTrigger}
-          onJoystickChange={handleJoystickChange}
-        />
-      ) : null}
-    </section>
+        {stage === 'office' ? (
+          <OfficeHudOverlay
+            controlMode={effectiveControlMode}
+            cameraPreset={cameraPreset}
+            nearby={nearby}
+            hideBuiltInPrompt={hideBuiltInPrompt}
+            isTouch={isTouch}
+            onPresetChange={(p) => {
+              setCameraPreset(p);
+              setWakeSignal((n) => n + 1);
+            }}
+            onInteract={handleInteractTrigger}
+            onJoystickChange={handleJoystickChange}
+          />
+        ) : null}
+      </section>
+    </StoryExperienceLayers>
   );
 }

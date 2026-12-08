@@ -16,15 +16,15 @@ import {
 } from '#/lib/chat.ts';
 import { pageMeta } from '#/lib/meta.ts';
 import { pageByPath } from '#/lib/pages.ts';
-import { postPath, posts } from '#/lib/posts.ts';
+import { officePostPath, posts } from '#/lib/posts.ts';
 import config from '#config';
 import { useStoryContext } from './story-context.ts';
 import { text } from './text.ts';
 
-const page = pageByPath('/chat');
+const page = pageByPath('/office/chat');
 
 const postCards = posts.map((post) => ({
-  href: postPath(post),
+  href: officePostPath(post),
   title: post.title,
   summary: post.description,
 }));
@@ -43,13 +43,12 @@ export const meta = () =>
   pageMeta({
     title: page?.title ?? `${text.chatHeading} - ${config.site.name}`,
     description: page?.description ?? '',
-    path: '/chat',
+    path: '/office/chat',
+    canonicalPath: page?.canonicalPath,
+    image: page?.ogImage,
+    imageAlt: page?.ogImageAlt,
   });
 
-/**
- * 跟随到底：访客在面板里往上翻（离底部超过 160px）时停止跟随，翻回底部或发出新问题时恢复。
- * 用瞬时滚动，避免平滑滚动追不上逐字输出。
- */
 function useFollowBottom(
   scroller: RefObject<HTMLDivElement | null>,
   messages: readonly ChatMessage[],
@@ -79,11 +78,10 @@ function useFollowBottom(
   }, [scroller, messages]);
 }
 
-/** 前台接待员小码的对话面板。无对话时显示建议问题与推荐长文。关闭回到办公室。 */
-export default function Chat() {
-  const { chat, go } = useStoryContext();
+/** 3D 办公室前台接待员小码的对话面板。关闭回到办公室大厅。 */
+export default function OfficeChat() {
+  const { chat, go, panelAutoFocus } = useStoryContext();
   const [draft, setDraft] = useState('');
-  // 预渲染与无 JS 时为 false：输入框与建议问题保持禁用。
   const [ready, setReady] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -102,8 +100,9 @@ export default function Chat() {
     <StoryPanel
       variant="chat"
       labelledBy="chat-heading"
+      autoFocus={panelAutoFocus}
       bodyRef={scroller}
-      onClose={() => go('/office')}
+      onClose={() => go('/office/floor')}
     >
       <div className={started ? 'chat chat--started' : 'chat'}>
         <div className="chat-intro">
@@ -120,7 +119,6 @@ export default function Chat() {
             disabled={!ready}
             onPick={(question, byKeyboard) => {
               send(question);
-              // 按钮随即消失。键盘用户的焦点交给输入框；触屏点击不弹出软键盘。
               if (byKeyboard) inputRef.current?.focus({ preventScroll: true });
             }}
           />

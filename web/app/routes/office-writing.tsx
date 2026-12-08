@@ -1,7 +1,13 @@
 import { ArticleBody, ArticleToc } from '#/components/article/index.ts';
 import { StoryPanel } from '#/components/story-hud/index.ts';
 import { pageMeta } from '#/lib/meta.ts';
-import { findPost, postPath, tableOfContents } from '#/lib/posts.ts';
+import { postOgImagePath } from '#/lib/pages.ts';
+import {
+  findPost,
+  officePostPath,
+  postPath,
+  tableOfContents,
+} from '#/lib/posts.ts';
 import config from '#config';
 import { useStoryContext } from './story-context.ts';
 import { text } from './text.ts';
@@ -17,22 +23,31 @@ export function meta({ params }: { params: { slug?: string } }) {
     });
   }
   return pageMeta({
-    title: `${post.title} - ${config.site.name}`,
+    title: `${post.title} - 3D 办公室 - ${config.site.name}`,
     description: post.description,
-    path: postPath(post),
+    path: officePostPath(post),
+    canonicalPath: postPath(post),
+    type: 'article',
+    image: postOgImagePath(post),
+    imageAlt: `${post.title} - ${config.site.name}`,
   });
 }
 
-/** 在前台旁打开的长文阅读面板。关闭回到对话。 */
-export default function Writing({ params }: { params: { slug?: string } }) {
-  const { go } = useStoryContext();
+/** 3D 办公室前台旁打开的长文阅读面板。关闭回到前台对话。 */
+export default function OfficeWriting({
+  params,
+}: {
+  params: { slug?: string };
+}) {
+  const { go, panelAutoFocus } = useStoryContext();
   const post = findPost(params.slug);
-  const close = () => go('/chat');
+  const close = () => go('/office/chat');
   if (!post) {
     return (
       <StoryPanel
         variant="writing"
         labelledBy="not-found-title"
+        autoFocus={panelAutoFocus}
         onClose={close}
       >
         <section className="not-found">
@@ -47,10 +62,15 @@ export default function Writing({ params }: { params: { slug?: string } }) {
     );
   }
   return (
-    <StoryPanel variant="writing" labelledBy="article-title" onClose={close}>
+    <StoryPanel
+      variant="writing"
+      labelledBy="article-title"
+      autoFocus={panelAutoFocus}
+      onClose={close}
+    >
       <article className="article">
         <div className="article-head">
-          <a className="article-back" href="/chat">
+          <a className="article-back" href="/office/chat">
             <span aria-hidden="true">←</span> {text.writingBack}
           </a>
           <h1 id="article-title">{post.title}</h1>
