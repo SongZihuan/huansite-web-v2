@@ -274,6 +274,16 @@ function reason(error: unknown): string {
   return error instanceof FetchFailure ? error.message : '未知错误';
 }
 
+/** 新的仓库统计缺提交时间时，保留上一次已经拿到的 committedAt。 */
+function keepCommitDate(
+  partial: RepoStats | null,
+  previous: RepoStats | undefined,
+): RepoStats | null {
+  if (!partial) return previous ?? null;
+  if (partial.committedAt !== null || !previous?.committedAt) return partial;
+  return { ...partial, committedAt: previous.committedAt };
+}
+
 async function resolveContributions(
   options: ResolveOptions,
 ): Promise<{ value: Contributions | null; failure?: string }> {
@@ -322,7 +332,7 @@ async function resolveRepo(
     const partial = error instanceof FetchFailure ? error.partial : null;
     return {
       key,
-      value: partial ?? options.previous.repos[key] ?? null,
+      value: keepCommitDate(partial, options.previous.repos[key]),
       failure: `${key}（${reason(error)}）`,
       rateLimited: error instanceof FetchFailure && error.rateLimited,
     };
@@ -444,7 +454,7 @@ async function resolveListedRepo(
     const partial = error instanceof FetchFailure ? error.partial : null;
     return {
       key,
-      value: partial ?? options.previous.repos[key] ?? null,
+      value: keepCommitDate(partial, options.previous.repos[key]),
       failure: `${key}（${reason(error)}）`,
       rateLimited: error instanceof FetchFailure && error.rateLimited,
     };
