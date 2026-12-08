@@ -390,7 +390,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 ├─ scripts/                     # 对构建产物的审计
 │  └─ audit/                    # 静态服务、链接爬取、axe、Lighthouse
 ├─ tests/                       # 工作流、wrangler、爬取
-├─ .github/workflows/           # test、preview、release、rollback、daily-data
+├─ .github/workflows/           # test、preview、main-preview、release、rollback、daily-data
 └─ package.json、wrangler.jsonc、.dev.vars.example
 ```
 
@@ -426,13 +426,21 @@ Worker 名是 `huansite-web-v2`。
 
 - **测试（`test.yml`）**：目标为 `main` 的 PR（含草稿）以及推送到 `main`。运行
   Biome、tsc、`node --test`、构建、对构建产物的审计，以及
-  `wrangler deploy --dry-run`。不部署。`release.yml` 复用它。
-- **预览（`preview.yml`）**：目标为 `main` 的同仓库非草稿 PR，部署为 Workers
+  `wrangler deploy --dry-run`。不部署。`main-preview.yml` 与 `release.yml`
+  复用它。
+- **PR 预览（`preview.yml`）**：目标为 `main` 的同仓库非草稿 PR，部署为 Workers
   Previews `pr-<PR 号>`，把地址和 `/api/health` 探活结果写进 PR 评论。PR
   关闭、合并或转回草稿时执行 `wrangler preview delete`。fork 的 PR 不部署。
+- **主分支预览（`main-preview.yml`）**：推送到 `main` 时先复用
+  `test.yml`，通过后
+  执行 `wrangler versions upload --env="" --preview-alias main` 上传新版本到固定
+  预览地址 `main-huansite-web-v2.songzihuan.workers.dev`（不部署生产流量），并在
+  job summary 写出预览地址。`wrangler versions upload` 不会主动同步
+  `preview_urls` 设置，依赖 Worker 在 Cloudflare 侧已开启
+  `preview_urls: true`（保持 `workers_dev: false`）。
 - **发布（`release.yml`）**：推送 `v*` tag 后，先确认该提交在 `origin/main`
-  历史上，再复用 `test.yml`，然后 `wrangler deploy`。合入 `main` 不部署。打 tag
-  前须维护者同意。
+  历史上，再复用 `test.yml`，然后 `wrangler deploy` 部署生产。合入 `main` 不部署
+  生产。打 tag 前须维护者同意。
 - **每日数据（`daily-data.yml`）**：每天 UTC 20:17 定时和手动运行。用
   `actions/cache` 恢复上次的生成物，用 Actions 自带的 `secrets.GITHUB_TOKEN`
   抓数据并保存缓存，再跑检查、测试、构建、审计和

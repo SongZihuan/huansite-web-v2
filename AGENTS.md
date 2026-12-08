@@ -196,9 +196,12 @@ api/src/health/
 
 项目部署于 Cloudflare。
 
-- `test.yml` 检查合入 `main` 的代码，不部署。
+- `test.yml` 检查 PR 与合入 `main` 的代码，不部署。
 - `preview.yml` 只为同仓库、非草稿、目标分支为 `main` 的 PR
   发布预览，关闭或转回草稿时删除。
+- `main-preview.yml` 在合入 `main` 时先复用 `test.yml`，通过后执行
+  `wrangler versions upload --env="" --preview-alias main` 上传新版本到固定预览
+  地址（不部署生产）。
 - 推送 `v*` tag 且该提交已经在 `main` 历史上，才由 `release.yml` 部署生产。打
   tag 前须维护者同意。
 - 回滚只走 `rollback.yml`，确认字符串是 `rollback`。

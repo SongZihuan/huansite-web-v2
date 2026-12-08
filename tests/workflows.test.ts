@@ -25,9 +25,10 @@ function stringsOf(value: Yaml): string[] {
 }
 
 describe('工作流', () => {
-  test('工作流是 daily-data、test、preview、release 和 rollback', () => {
+  test('工作流是 daily-data、main-preview、preview、release、rollback 和 test', () => {
     assert.deepEqual(names().sort(), [
       'daily-data.yml',
+      'main-preview.yml',
       'preview.yml',
       'release.yml',
       'rollback.yml',
@@ -112,6 +113,35 @@ describe('工作流', () => {
     assert.equal(source.includes('d1 '), false);
     assert.equal(source.includes('wrangler rollback'), false);
     assert.equal(source.toLowerCase().includes('turnstile'), false);
+  });
+
+  test('main-preview.yml 只在推送到 main 时触发', () => {
+    const doc = workflow('main-preview.yml');
+    const on = record(doc.on);
+    assert.deepEqual(Object.keys(on), ['push']);
+    const push = record(on.push);
+    assert.deepEqual(push.branches, ['main']);
+    assert.equal('tags' in push, false);
+  });
+
+  test('main-preview.yml 先复用 test.yml，再执行 versions upload 并带 --preview-alias main', () => {
+    const doc = workflow('main-preview.yml');
+    const jobs = record(doc.jobs);
+    assert.equal(record(jobs.test).uses, './.github/workflows/test.yml');
+    assert.equal(record(jobs.upload).needs, 'test');
+    const uploadText = stringsOf(record(jobs.upload)).join('\n');
+    assert.equal(uploadText.includes('versions upload'), true);
+    assert.equal(uploadText.includes('--preview-alias main'), true);
+  });
+
+  test('main-preview.yml 不含 wrangler deploy', () => {
+    const source = read('main-preview.yml');
+    assert.equal(source.includes('wrangler deploy'), false);
+  });
+
+  test('main-preview.yml 的 CLOUDFLARE_API_TOKEN 来自 secrets.CLOUDFLARE_API_TOKEN', () => {
+    const values = tokenValues(workflow('main-preview.yml'));
+    assert.deepEqual(values, [TOKEN]);
   });
 
   test('rollback.yml 只在手动确认后执行 wrangler rollback，不部署', () => {
