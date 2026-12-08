@@ -13,7 +13,7 @@ export type StaticLink = { href: string; label: string; summary: string };
 
 /**
  * 静态入口：预渲染 HTML、减少动态效果、无 WebGL 或上下文丢失时代替 3D 场景。
- * 委托信全文、业务列表与外链、站内入口（办公室、对话、项目、长文）都是普通 HTML。
+ * 委托信全文、业务列表与外链、站内入口（办公室、对话、项目、文章）都是普通 HTML。
  */
 export function StoryStatic(props: {
   letterTitle: string;

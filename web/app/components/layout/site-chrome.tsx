@@ -5,7 +5,7 @@ import { SiteHeader } from './header.tsx';
 import { text } from './text.ts';
 
 /**
- * default：标准宽度内容页。narrow：长文、对话、404 的窄栏。
+ * default：标准宽度内容页。narrow：文章、对话、404 的窄栏。
  * world：首页全幅舞台，页头浮在画面上，主内容不留边。
  */
 type ChromeVariant = 'default' | 'narrow' | 'world';

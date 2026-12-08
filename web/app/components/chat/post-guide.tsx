@@ -1,4 +1,4 @@
-/** 精选长文入口。标题由调用方传入，每项是链接加一句摘要。 */
+/** 精选文章入口。标题由调用方传入，每项是链接加一句摘要。 */
 export function PostGuide(props: {
   title: string;
   items: readonly { href: string; title: string; summary: string }[];
