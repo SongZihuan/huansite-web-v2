@@ -2,7 +2,6 @@ export const text = {
   homeHeading: '深夜工位',
   officeHeading: '办公室',
 
-  letterKicker: '致：我的朋友',
   letterTitle: '委托信',
   letter:
     '我的朋友：\n\n嘿伙计，我要出去享受几天假期了，这个数字空间先交给你了。\n\n这一切都很简单，不用拘束，随便逛，看到有意思的就点开看看。回来请你喝咖啡。\n\n你的朋友\n小桓',
