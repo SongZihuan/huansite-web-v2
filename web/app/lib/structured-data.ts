@@ -1,6 +1,6 @@
 /**
  * 依赖输入：web/config.json、catalog.ts、posts.ts、pages.ts。
- * 目标输出：首页（WebSite + Organization + Person）、长文页（Article）、项目页（ItemList）
+ * 目标输出：首页（WebSite + Organization + Person）、文章页（Article）、项目页（ItemList）
  *   使用的 schema.org JSON-LD 结构化数据。
  * 任务边界：只描述站点、作者、文章与项目列表语义，实体通过 @id 引用，不涉及渲染。
  *   Organization 的 logo 与 Person 的 image 都指向 /icon-512.png。
@@ -32,7 +32,7 @@ export function siteStructuredData() {
         name: config.site.name,
         url,
         inLanguage: 'zh-CN',
-        description: `${config.site.name}：创始人${config.site.person}在广州做独立开发，公开开源项目、技术长文与 3D 办公室。`,
+        description: `${config.site.name}：负责人${config.site.person}在广州做独立开发，公开开源项目、技术文章与线上办公室。`,
         publisher: { '@id': organizationId },
       },
       {
@@ -49,7 +49,7 @@ export function siteStructuredData() {
         name: config.site.person,
         alternateName: config.site.legalName,
         jobTitle: '独立开源开发者',
-        description: `${config.site.name}创始人，在广州做独立开发与开源项目，主要使用 Go、TypeScript、Python 与 C。`,
+        description: `${config.site.name}负责人，在广州做独立开发与开源项目，主要使用 Go、TypeScript、Python 与 C。`,
         homeLocation: {
           '@type': 'Place',
           name: '广州',
@@ -119,7 +119,7 @@ export function projectsStructuredData(
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: `开源项目 - ${config.site.name}`,
+    name: `项目 - ${config.site.name}`,
     url,
     numberOfItems: items.length,
     itemListElement: items.map((item, index) => ({

@@ -1,12 +1,11 @@
 /**
- * 依赖输入：config.json、catalog.ts、posts.ts、pages.ts。
+ * 依赖输入：config.json、posts.ts、pages.ts。
  * 目标输出：全站 1200×630 OG 分享图清单与渲染用 HTML 模板。
  * 任务边界：只导出纯函数，不启动浏览器、不读写文件系统。
  */
 
-import { catalog } from '../../app/lib/catalog.ts';
 import { DEFAULT_OG_IMAGE, postOgImagePath } from '../../app/lib/pages.ts';
-import { posts } from '../../app/lib/posts.ts';
+import { sortedPosts } from '../../app/lib/posts.ts';
 import config from '../../config.json' with { type: 'json' };
 
 export const OG_WIDTH = 1200;
@@ -43,21 +42,24 @@ export function ogCardSpecs(): OgCardSpec[] {
     {
       filePath: DEFAULT_OG_IMAGE.replace(/^\//, ''),
       badge: '官方网站',
-      title: '独立开发、开源项目与长文',
-      subtitle: `创始人${person}在广州做独立开发。公开 ${catalog.length} 个开源项目、${posts.length} 篇长文，以及一间可走进去的 3D 办公室。`,
-      footerNote: `${catalog.length} 个开源项目 | ${posts.length} 篇长文 | 3D 办公室`,
+      title: '独立开发、开源项目与文章',
+      subtitle: `负责人${person}在广州做独立开发。公开开源项目、技术文章，以及一间可以走进去的办公室。`,
+      footerNote: '开源项目 | 技术文章 | 线上办公室',
     },
-    ...posts.map((post) => ({
+    ...sortedPosts.map((post) => ({
       filePath: postOgImagePath(post).replace(/^\//, ''),
-      badge: '技术长文',
+      badge: '技术文章',
       title: post.title,
       subtitle: post.description,
-      footerNote: `${name} | 原创文章采用 CC BY 4.0`,
+      footerNote: post.publishedAt ? `${name} | ${post.publishedAt}` : name,
     })),
   ];
 }
 
-export function renderOgCardHtml(spec: OgCardSpec): string {
+export function renderOgCardHtml(
+  spec: OgCardSpec,
+  options: { logoSrc?: string } = {},
+): string {
   const siteName = escapeHtml(config.site.name);
   const host = escapeHtml(hostOf(config.site.url));
   const badge = escapeHtml(spec.badge);
@@ -65,6 +67,9 @@ export function renderOgCardHtml(spec: OgCardSpec): string {
   const subtitle = escapeHtml(spec.subtitle);
   const footerNote = escapeHtml(spec.footerNote);
   const titleSize = spec.title.length > 16 ? 48 : 56;
+  const markHtml = options.logoSrc
+    ? `<img class="mark-img" src="${escapeHtml(options.logoSrc)}" alt="${siteName}" width="56" height="56" />`
+    : `<div class="mark">${siteName.slice(0, 2)}</div>`;
 
   return `<!DOCTYPE html>
 <html lang="zh-CN">
@@ -112,16 +117,23 @@ export function renderOgCardHtml(spec: OgCardSpec): string {
       align-items: center;
       gap: 18px;
     }
-    .mark {
+    .mark, .mark-img {
       width: 56px;
       height: 56px;
+      border: 3px solid #ffffff;
+      border-radius: 6px;
+      display: block;
+    }
+    .mark {
       background: #ff9a1a;
       color: #1a1200;
-      border: 3px solid #ffffff;
-      font: 700 24px/1 Verdana, Tahoma, sans-serif;
+      font: 700 22px/1 Verdana, Tahoma, sans-serif;
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+    .mark-img {
+      object-fit: cover;
     }
     .brand-name {
       font-size: 38px;
@@ -185,12 +197,12 @@ export function renderOgCardHtml(spec: OgCardSpec): string {
 <body>
   <div class="card">
     <div class="strip">
-      <span>独立开发 / 开源 / 长文</span>
+      <span>独立开发 / 开源 / 文章</span>
       <span>${host}</span>
     </div>
     <div class="masthead">
       <div class="brand">
-        <div class="mark">&lt;/&gt;</div>
+        ${markHtml}
         <div class="brand-name">${siteName}</div>
       </div>
       <div class="badge">${badge}</div>

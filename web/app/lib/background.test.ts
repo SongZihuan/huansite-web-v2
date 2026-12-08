@@ -6,7 +6,7 @@ describe('背景资料解析', () => {
   test('从 background.json 提取所在地广州和 4 段技术经历时间线', () => {
     assert.equal(backgroundProfile.location, '广州');
     assert.equal(backgroundProfile.timeline.length, 4);
-    assert.equal(backgroundProfile.timeline[0]?.period, '2016 前后');
+    assert.equal(backgroundProfile.timeline[0]?.period, '2016 前期');
   });
 
   test('从 background.json 提取价值观与方法论', () => {

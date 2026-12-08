@@ -6,6 +6,7 @@ import {
   catalog,
   catalogCategories,
   filterCatalog,
+  formatDate,
   languageSlug,
   latestCommitDate,
   projectItem,
@@ -122,6 +123,12 @@ describe('项目目录', () => {
       categories.reduce((sum, item) => sum + item.count, 0),
       catalog.length,
     );
+  });
+
+  test('formatDate 按 Asia/Shanghai 时区格式化最后提交日期', () => {
+    assert.equal(formatDate('2026-11-29T16:00:00Z'), '2026-11-30');
+    assert.equal(formatDate('2026-11-29T15:59:59Z'), '2026-11-29');
+    assert.equal(formatDate(null), null);
   });
 
   test('latestCommitDate 返回最新提交日期 YYYY-MM-DD', () => {

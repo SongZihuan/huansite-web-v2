@@ -60,7 +60,7 @@ describe('页面清单', () => {
     );
   });
 
-  test('sitemap 包含官网页、四篇长文和 /office 且带 lastmod，不含 404 与重复 3D 页', () => {
+  test('sitemap 包含官网页、四篇文章和 /office 且使用文章发布日期作为 lastmod，不含 404 与重复 3D 页', () => {
     const xml = sitemapXml();
     assert.equal(xml.includes('<loc>https://song-zh.com/</loc>'), true);
     assert.equal(xml.includes('<loc>https://song-zh.com/about</loc>'), true);
@@ -68,7 +68,19 @@ describe('页面清单', () => {
     assert.equal(xml.includes('<loc>https://song-zh.com/writing</loc>'), true);
     assert.equal(
       xml.includes(
-        '<loc>https://song-zh.com/writing/indie-developer-agent</loc>',
+        '<loc>https://song-zh.com/writing/my-tech-stack</loc>\n    <lastmod>2026-11-30</lastmod>',
+      ),
+      true,
+    );
+    assert.equal(
+      xml.includes(
+        '<loc>https://song-zh.com/writing/k8s-declarative-programming</loc>\n    <lastmod>2024-01-06</lastmod>',
+      ),
+      true,
+    );
+    assert.equal(
+      xml.includes(
+        '<loc>https://song-zh.com/writing</loc>\n    <lastmod>2026-11-30</lastmod>',
       ),
       true,
     );
@@ -80,17 +92,31 @@ describe('页面清单', () => {
     assert.equal(sitemapPages().length, 9);
   });
 
-  test('官网主导航是首页、关于我、项目、长文、3D 办公室', () => {
+  test('官网主导航是首页、关于、项目、文章、办公室', () => {
     assert.deepEqual(
       navPages().map((page) => [page.path, page.navLabel]),
       [
         ['/', '首页'],
-        ['/about', '关于我'],
+        ['/about', '关于'],
         ['/projects', '项目'],
-        ['/writing', '长文'],
-        ['/office', '3D 办公室'],
+        ['/writing', '文章'],
+        ['/office', '办公室'],
       ],
     );
+  });
+
+  test('页面标题与描述不含已废弃叫法和写死计数', () => {
+    const forbidden = ['长文', '关于我', '公司', '创始人', '40 个', '4 篇'];
+    for (const page of pages) {
+      const combined = `${page.title} ${page.description} ${page.ogImageAlt}`;
+      for (const word of forbidden) {
+        assert.equal(
+          combined.includes(word),
+          false,
+          `${page.path} 不应含「${word}」`,
+        );
+      }
+    }
   });
 
   test('所有页面标题唯一且不含中点或竖线', () => {
@@ -111,7 +137,7 @@ describe('页面清单', () => {
     );
   });
 
-  test('长文页标题以空格连字符接站名', () => {
+  test('文章页标题以空格连字符接站名', () => {
     assert.equal(
       pageByPath('/writing/indie-developer-agent')?.title,
       `新自由开发者如何适应 Agent 开发？ - ${config.site.name}`,
