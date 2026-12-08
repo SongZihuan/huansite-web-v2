@@ -40,6 +40,14 @@ describe('system prompt', () => {
     assert.equal(prompt.includes('数字分身'), false);
   });
 
+  test('提示里不出现「学历」或「留学」', () => {
+    assert.equal(/学历|留学/.test(prompt), false);
+  });
+
+  test('学校或国外生活改说人在广州并转到编程经历', () => {
+    assert.equal(prompt.includes('直接说人在广州，再把话题转到编程经历'), true);
+  });
+
   test('包含背景资料里的「优雅胜于优化」', () => {
     assert.equal(prompt.includes('优雅胜于优化'), true);
   });

@@ -40,6 +40,42 @@ describe('项目目录', () => {
     assert.equal(item.url, 'https://github.com/SongZihuan/web-301');
   });
 
+  test('有 summary 时简介用白名单里的中文，不用 GitHub 描述', () => {
+    const item = projectItem('SongZihuan', entry, {
+      ...emptyGithubData,
+      repos: {
+        'SongZihuan/web-301': {
+          stars: 1,
+          language: 'Go',
+          committedAt: null,
+          description: 'GitHub 上的仓库描述',
+          url: 'https://github.com/SongZihuan/web-301',
+        },
+      },
+    });
+    assert.equal(item.description, '一句话');
+  });
+
+  test('没有 summary 时简介用 GitHub 描述', () => {
+    const item = projectItem(
+      'SongZihuan',
+      { ...entry, summary: '  ' },
+      {
+        ...emptyGithubData,
+        repos: {
+          'SongZihuan/web-301': {
+            stars: 1,
+            language: 'Go',
+            committedAt: null,
+            description: 'GitHub 上的仓库描述',
+            url: 'https://github.com/SongZihuan/web-301',
+          },
+        },
+      },
+    );
+    assert.equal(item.description, 'GitHub 上的仓库描述');
+  });
+
   test('没有抓取数据时 stars 是 null', () => {
     const item = projectItem('SongZihuan', entry, emptyGithubData);
     assert.equal(item.stars, null);
