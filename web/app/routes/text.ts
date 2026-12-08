@@ -31,7 +31,9 @@ export const text = {
 
   staticBusinessesTitle: '办公室里的业务',
   staticLinksTitle: '随便逛逛',
-  staticOffice: '办公室',
+  staticSiteHome: '返回文字版官网',
+  staticSiteHomeSummary: '查看关于我、全部开源项目和长文。',
+  staticOffice: '办公室大厅',
   staticOfficeSummary: '每项业务一位数字员工。',
   staticChat: '前台小码',
   staticChatSummary: '问问小桓、业务和开源项目。',

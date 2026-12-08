@@ -1,13 +1,16 @@
 /**
- * 单页体验布局路由交给子路由的共享状态：跨面板保留的对话，以及关闭面板时的去向。
+ * 3D 单页体验布局路由交给子路由的共享状态：跨面板保留的对话、关闭面板时的去向，
+ * 以及是否为「用户主动打开面板」（避免直接打开页面时抢占焦点）。
  */
 import { useOutletContext } from 'react-router';
 import type { ChatSession } from './chat-session.ts';
 
 export type StoryOutletContext = {
   readonly chat: ChatSession;
-  /** 切到体验内的另一个地址；与当前地址相同时什么都不做。 */
+  /** 切到 3D 体验内的另一个地址；与当前地址相同时什么都不做。 */
   readonly go: (path: string) => void;
+  /** 仅在用户主动切换进入面板时为 true；直接访问页面加载时为 false。 */
+  readonly panelAutoFocus: boolean;
 };
 
 export function useStoryContext(): StoryOutletContext {

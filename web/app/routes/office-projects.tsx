@@ -8,22 +8,24 @@ import config from '#config';
 import { useStoryContext } from './story-context.ts';
 import { text } from './text.ts';
 
-const page = pageByPath('/projects');
+const page = pageByPath('/office/projects');
 
 export const meta = () =>
   pageMeta({
     title: page?.title ?? `${text.projectsTitle} - ${config.site.name}`,
     description: page?.description ?? '',
-    path: '/projects',
+    path: '/office/projects',
+    canonicalPath: page?.canonicalPath ?? '/projects',
+    image: page?.ogImage,
+    imageAlt: page?.ogImageAlt,
   });
 
-/** 前台旁的项目电脑：访达窗口。关闭回到办公室。 */
-export default function Projects() {
-  const { go } = useStoryContext();
+/** 3D 办公室前台旁的项目电脑：访达窗口。关闭回到办公室大厅。 */
+export default function OfficeProjects() {
+  const { go, panelAutoFocus } = useStoryContext();
   const [filter, setFilter] = useState<CatalogFilter>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<FinderView>('icons');
-  // 预渲染与无 JS 时为 false：每项直接展示描述和链接。水合后切成访达交互。
   const [enhanced, setEnhanced] = useState(false);
 
   useEffect(() => setEnhanced(true), []);
@@ -32,7 +34,8 @@ export default function Projects() {
     <StoryPanel
       variant="projects"
       labelledBy="finder-title"
-      onClose={() => go('/office')}
+      autoFocus={panelAutoFocus}
+      onClose={() => go('/office/floor')}
     >
       <FinderWindow
         title={text.projectsTitle}

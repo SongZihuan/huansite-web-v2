@@ -34,7 +34,7 @@ export function SiteChrome(props: {
         {text.skip}
       </a>
       <SiteHeader currentPath={props.currentPath} brand={config.site.name} />
-      <main id="content" className={MAIN_CLASS[variant]}>
+      <main id="content" tabIndex={-1} className={MAIN_CLASS[variant]}>
         {props.children}
       </main>
       <SiteFooter />
