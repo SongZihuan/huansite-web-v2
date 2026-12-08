@@ -21,7 +21,6 @@ export default function StoryDialogs(props: {
       <StoryDialog
         id="story-letter"
         tone="paper"
-        kicker={text.letterKicker}
         title={text.letterTitle}
         onClose={props.onClose}
       >
