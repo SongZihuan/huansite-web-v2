@@ -17,7 +17,6 @@ export const text = {
   deskEnterPrompt: '点击屏幕进入办公室',
   deskEnterPromptTouch: '轻点屏幕进入办公室',
   deskPortalLabel: '正在钻进办公室',
-  deskLetterTo: '致：我的朋友',
   deskLetterTitle: '休假委托信',
   deskLetterFrom: '小桓',
   deskLetterHint: '点击阅读委托信',
