@@ -525,19 +525,15 @@ export function createLetterEnvelopeTexture(): THREE.CanvasTexture {
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    // 手写感收件人与落款
+    // 标题与落款：放在封口三角下方区域的中间
     ctx.fillStyle = '#1e293b';
     ctx.font = `700 38px ${FONT_SANS}`;
-    ctx.fillText(text.deskLetterTo, 44, 232);
-
-    ctx.fillStyle = '#64748b';
-    ctx.font = `600 22px ${FONT_SANS}`;
-    ctx.fillText(text.deskLetterTitle, 44, 282);
+    ctx.fillText(text.deskLetterTitle, 44, 270);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#92400e';
     ctx.font = `700 24px ${FONT_SANS}`;
-    ctx.fillText(text.deskLetterFrom, w - 44, 286);
+    ctx.fillText(text.deskLetterFrom, w - 44, 270);
   });
 }
 
