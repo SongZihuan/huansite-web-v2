@@ -5,7 +5,7 @@
  *
  * /              → desk（深夜工位）
  * /office        → office（办公室）
- * /chat          → chat（前台数字分身）
+ * /chat          → chat（前台接待员小码）
  * /writing/:slug → chat（在前台旁打开长文）
  * /projects      → projects（项目电脑）
  */

@@ -34,12 +34,14 @@ describe('system prompt', () => {
     }
   });
 
-  test('自称人物的数字分身，提到他用对外称呼', () => {
-    assert.equal(
-      prompt.includes(`你是「${config.site.person}的数字分身」`),
-      true,
-    );
-    assert.equal(prompt.includes(`一律称「${config.site.person}」`), true);
+  test('自称是前台接待员「小码」，提到他用第三人称，提示里不出现数字分身', () => {
+    assert.equal(prompt.includes('前台接待员「小码」'), true);
+    assert.equal(prompt.includes(`第三人称称「${config.site.person}」`), true);
+    assert.equal(prompt.includes('数字分身'), false);
+  });
+
+  test('包含背景资料里的「优雅胜于优化」', () => {
+    assert.equal(prompt.includes('优雅胜于优化'), true);
   });
 
   test('资料给出公开法定名，并写明只在问起真名时说出', () => {

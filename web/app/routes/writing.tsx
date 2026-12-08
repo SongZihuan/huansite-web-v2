@@ -57,7 +57,7 @@ export default function Writing({ params }: { params: { slug?: string } }) {
         </div>
         <ArticleToc entries={tableOfContents(post)} />
         <div className="article-body">
-          <ArticleBody sections={post.sections} />
+          <ArticleBody lead={post.lead} sections={post.sections} />
         </div>
       </article>
     </StoryPanel>

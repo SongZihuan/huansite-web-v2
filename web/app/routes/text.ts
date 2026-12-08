@@ -33,12 +33,12 @@ export const text = {
   staticLinksTitle: '随便逛逛',
   staticOffice: '办公室',
   staticOfficeSummary: '每项业务一位数字员工。',
-  staticChat: '前台的数字分身',
+  staticChat: '前台小码',
   staticChatSummary: '问问小桓、业务和开源项目。',
   staticProjects: '项目电脑',
   staticProjectsSummary: '小桓的开源项目。',
 
-  chatHeading: '问问小桓的数字分身',
+  chatHeading: '问问前台小码',
   chatPlaceholder: '问点关于小桓的事',
   chatSuggestions: [
     '介绍一下小桓',

@@ -17,7 +17,8 @@ export type Contributions = {
 export type RepoStats = {
   readonly stars: number;
   readonly language: string | null;
-  readonly pushedAt: string | null;
+  /** 默认分支最新提交的 committer 时间。没有则是 null。 */
+  readonly committedAt: string | null;
   readonly description: string | null;
   readonly url: string;
 };
@@ -82,7 +83,7 @@ export function parseContributions(value: unknown): Contributions | null {
 
 export function parseRepoStats(value: unknown): RepoStats | null {
   if (!isRecord(value)) return null;
-  const { stars, url, pushedAt } = value;
+  const { stars, url, committedAt } = value;
   if (!isCount(stars)) return null;
   if (typeof url !== 'string' || !url.startsWith('https://github.com/')) {
     return null;
@@ -90,7 +91,7 @@ export function parseRepoStats(value: unknown): RepoStats | null {
   return {
     stars,
     language: optionalText(value.language),
-    pushedAt: isTimestamp(pushedAt) ? pushedAt : null,
+    committedAt: isTimestamp(committedAt) ? committedAt : null,
     description: optionalText(value.description),
     url,
   };

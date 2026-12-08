@@ -24,7 +24,7 @@ const previous: GithubData = {
     'SongZihuan/web-301': {
       stars: 1,
       language: 'Go',
-      pushedAt: '2026-11-16T18:50:03Z',
+      committedAt: '2026-11-16T18:50:03Z',
       description: '上一次的描述',
       url: 'https://github.com/SongZihuan/web-301',
     },
@@ -36,6 +36,7 @@ const repoPayload = {
   stargazers_count: 7,
   language: 'Go',
   pushed_at: '2026-12-05T00:00:00Z',
+  default_branch: 'main',
   description: '新的描述',
   html_url: 'https://github.com/SongZihuan/web-301',
 };
@@ -67,12 +68,38 @@ function json(body: unknown, status = 200): ReturnType<FetchLike> {
   });
 }
 
-const succeed: FetchLike = (url) =>
-  url.endsWith('/graphql') ? json(calendarPayload) : json(repoPayload);
+const commitPayload = [
+  {
+    sha: 'abc',
+    commit: {
+      author: { date: '2026-12-01T00:00:00Z' },
+      committer: { date: '2026-12-04T08:00:00Z' },
+    },
+  },
+];
+
+const succeed: FetchLike = (url) => {
+  if (url.endsWith('/graphql')) return json(calendarPayload);
+  if (url.includes('/commits?')) return json(commitPayload);
+  return json(repoPayload);
+};
 
 const failNetwork: FetchLike = () => Promise.reject(new TypeError('down'));
 
 describe('GitHub 数据抓取与回退', () => {
+  test('抓取成功时 committedAt 是默认分支最新提交的 committer 时间', async () => {
+    const result = await resolveGithubData({
+      whitelist,
+      token: TOKEN,
+      previous,
+      fetchImpl: succeed,
+    });
+    assert.equal(
+      result.data.repos['SongZihuan/web-301']?.committedAt,
+      '2026-12-04T08:00:00Z',
+    );
+  });
+
   test('抓取成功时 repos 的 stars 是新数据 7', async () => {
     const result = await resolveGithubData({
       whitelist,
@@ -217,6 +244,26 @@ describe('GitHub 数据抓取与回退', () => {
       fetchImpl: failNetwork,
     });
     assert.equal(warningLine(result.failures)?.includes(TOKEN), false);
+  });
+
+  test('没有 token 且遇到速率限制时不再请求后面的仓库', async () => {
+    const urls: string[] = [];
+    await resolveGithubData({
+      whitelist: { owner: 'SongZihuan', repos: ['one', 'two'] },
+      token: undefined,
+      previous: emptyGithubData,
+      fetchImpl: (url) => {
+        urls.push(url);
+        if (url.endsWith('/rate_limit')) {
+          return json({ resources: { core: { remaining: 60 } } });
+        }
+        return json({ message: 'API rate limit exceeded' }, 403);
+      },
+    });
+    assert.equal(
+      urls.some((url) => url.includes('/two')),
+      false,
+    );
   });
 
   test('全部成功时没有告警行', async () => {

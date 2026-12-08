@@ -28,7 +28,7 @@ export const pages: readonly Page[] = [
   {
     path: '/chat',
     title: `对话 - ${config.site.name}`,
-    description: `在办公室前台和${person}的数字分身对话，问问${person}、业务和开源项目，或者从这里读长文。`,
+    description: `在办公室前台和接待员小码对话，问问${person}、业务和开源项目，或者从这里读长文。`,
     navLabel: '对话',
   },
   {

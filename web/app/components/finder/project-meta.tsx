@@ -10,7 +10,7 @@ export function LanguageDot(props: { language: string | null }) {
   );
 }
 
-/** 语言色点、星标和最近推送。业务项显示分类。 */
+/** 语言色点、星标和最近一次代码提交。业务项显示分类。 */
 export function ProjectMeta(props: { item: CatalogItem }) {
   const { item } = props;
   if (item.kind === 'business') {
@@ -20,7 +20,7 @@ export function ProjectMeta(props: { item: CatalogItem }) {
       </span>
     );
   }
-  const pushed = formatDate(item.pushedAt);
+  const committed = formatDate(item.committedAt);
   return (
     <span className="project-meta">
       {item.language ? (
@@ -36,10 +36,10 @@ export function ProjectMeta(props: { item: CatalogItem }) {
           {item.stars}
         </span>
       ) : null}
-      {pushed ? (
+      {committed ? (
         <span className="project-meta-date">
-          <span className="sr-only">{text.pushedLabel}</span>
-          <time dateTime={pushed}>{pushed}</time>
+          <span className="sr-only">{text.committedLabel}</span>
+          <time dateTime={committed}>{committed}</time>
         </span>
       ) : null}
     </span>

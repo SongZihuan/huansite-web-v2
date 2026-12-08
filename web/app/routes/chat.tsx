@@ -79,7 +79,7 @@ function useFollowBottom(
   }, [scroller, messages]);
 }
 
-/** 前台数字分身的对话面板。无对话时显示建议问题与推荐长文。关闭回到办公室。 */
+/** 前台接待员小码的对话面板。无对话时显示建议问题与推荐长文。关闭回到办公室。 */
 export default function Chat() {
   const { chat, go } = useStoryContext();
   const [draft, setDraft] = useState('');

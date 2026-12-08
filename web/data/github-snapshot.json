@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-06T21:07:22.962Z",
+  "generatedAt": "2026-12-08T00:18:16.262Z",
   "contributions": {
     "total": 905,
     "days": [
@@ -1474,44 +1474,282 @@
     "SongZihuan/web-301": {
       "stars": 0,
       "language": "Go",
-      "pushedAt": "2026-11-16T18:50:03Z",
+      "committedAt": "2026-11-16T18:47:45Z",
       "description": "零第三方依赖的 Go 域名级 HTTP 301/302/307/308 跳转服务，保留路径与查询参数，支持阿里云函数计算部署。",
       "url": "https://github.com/SongZihuan/web-301"
     },
     "SongZihuan/fc-proxy": {
       "stars": 0,
       "language": "Go",
-      "pushedAt": "2026-11-16T17:34:36Z",
+      "committedAt": "2026-11-16T17:33:32Z",
       "description": "YAML 配置驱动的本地 HTTP 反向代理，支持固定 Token 注入和请求、响应头改写，适用于阿里云函数计算等 HTTP 服务。",
       "url": "https://github.com/SongZihuan/fc-proxy"
     },
     "SongZihuan/HBlog": {
       "stars": 34,
       "language": "Python",
-      "pushedAt": "2025-03-21T11:54:56Z",
+      "committedAt": "2022-11-09T05:48:05Z",
       "description": "基于Python和flask的博客系统",
       "url": "https://github.com/SongZihuan/HBlog"
+    },
+    "SongZihuan/https-watcher": {
+      "stars": 0,
+      "language": "Go",
+      "committedAt": "2025-04-30T10:59:05Z",
+      "description": "HTTPSWatcher：Https监控（监视证书过期时间，并推送提醒消息）",
+      "url": "https://github.com/SongZihuan/https-watcher"
+    },
+    "SongZihuan/web-watcher": {
+      "stars": 0,
+      "language": "Go",
+      "committedAt": "2025-04-01T09:24:22Z",
+      "description": "Web-Watcher：简单的网站监控系统",
+      "url": "https://github.com/SongZihuan/web-watcher"
     },
     "SongZihuan/BrainFuckPro": {
       "stars": 21,
       "language": "C",
-      "pushedAt": "2021-07-17T06:09:14Z",
+      "committedAt": "2021-07-17T05:55:04Z",
       "description": "使用C语言实现的BranchFuck解释器, 并且附带更多功能",
       "url": "https://github.com/SongZihuan/BrainFuckPro"
     },
-    "SongZihuan/CoTan": {
+    "SongZihuan/chuangxinyi": {
+      "stars": 0,
+      "language": "Go",
+      "committedAt": "2026-09-29T18:56:07Z",
+      "description": "创信易 · 企业客户统一身份认证与预付金支付平台（Go + go-zero / Vue3 单仓）",
+      "url": "https://github.com/SongZihuan/chuangxinyi"
+    },
+    "SongZihuan/auto-aliyun-cdn-ssl": {
+      "stars": 1,
+      "language": "Go",
+      "committedAt": "2025-05-10T16:39:30Z",
+      "description": "阿里云CDN（内容分发）自动HTTPS证书更新（不自带证书申请系统，依赖于宝塔等第三方实现证书申请）",
+      "url": "https://github.com/SongZihuan/auto-aliyun-cdn-ssl"
+    },
+    "SongZihuan/anonymous-message": {
+      "stars": 1,
+      "language": "Go",
+      "committedAt": "2025-03-27T21:41:18Z",
+      "description": "网络信箱后端（企业微信机器人Webhook版）",
+      "url": "https://github.com/SongZihuan/anonymous-message"
+    },
+    "SongZihuan/ssh-watcher": {
+      "stars": 0,
+      "language": "Go",
+      "committedAt": "2025-02-27T11:16:45Z",
+      "description": "SSH-Watcher：SSH守护器",
+      "url": "https://github.com/SongZihuan/ssh-watcher"
+    },
+    "SongZihuan/huan-springboard": {
+      "stars": 0,
+      "language": "Go",
+      "committedAt": "2025-02-20T11:11:41Z",
+      "description": "简单的TCP转发服务",
+      "url": "https://github.com/SongZihuan/huan-springboard"
+    },
+    "SongZihuan/fflags": {
       "stars": 10,
-      "language": "Python",
-      "pushedAt": "2020-04-10T03:43:35Z",
-      "description": "基于Python的科学计算系统CoTan！",
-      "url": "https://github.com/SongZihuan/CoTan"
+      "language": "C",
+      "committedAt": "2021-12-06T13:09:35Z",
+      "description": "fflags是基于C语言的命令行参数解析程序",
+      "url": "https://github.com/SongZihuan/fflags"
+    },
+    "SongZihuan/MyCA": {
+      "stars": 0,
+      "language": "Go",
+      "committedAt": "2025-04-01T07:58:29Z",
+      "description": "MyCA: 一个简单的CA程序",
+      "url": "https://github.com/SongZihuan/MyCA"
+    },
+    "SongZihuan/cat-shop": {
+      "stars": 0,
+      "language": "Go",
+      "committedAt": "2026-09-29T06:53:07Z",
+      "description": "猫猫超市，这是一个 Vue + Go 写的超市 Demo。其实还没完成，因为前后端没对接。",
+      "url": "https://github.com/SongZihuan/cat-shop"
+    },
+    "SongZihuan/aFunlang": {
+      "stars": 0,
+      "language": "C++",
+      "committedAt": "2022-02-21T16:29:59Z",
+      "description": "aFun 编程语言",
+      "url": "https://github.com/SongZihuan/aFunlang"
+    },
+    "SongZihuan/VirtualMath": {
+      "stars": 0,
+      "language": "C",
+      "committedAt": "2021-01-02T07:31:38Z",
+      "description": "VirtualMath编程语言是一款通用编程语言，是VirMat的前身。",
+      "url": "https://github.com/SongZihuan/VirtualMath"
+    },
+    "SongZihuan/CFEP": {
+      "stars": 10,
+      "language": "CMake",
+      "committedAt": "2021-12-06T14:54:05Z",
+      "description": "CMake程序，用于在配置时处理依赖库已经.dll的安装",
+      "url": "https://github.com/SongZihuan/CFEP"
+    },
+    "SongZihuan/huan-proxy": {
+      "stars": 0,
+      "language": "Go",
+      "committedAt": "2025-02-17T12:53:52Z",
+      "description": "HuanProxy：简单的反向代理和静态文件托管服务器，支持SSL证书申请和续订",
+      "url": "https://github.com/SongZihuan/huan-proxy"
+    },
+    "SongZihuan/GWARF": {
+      "stars": 1,
+      "language": "C",
+      "committedAt": "2020-05-09T07:55:18Z",
+      "description": "基于C实现的动态语言，语法简单类似于python",
+      "url": "https://github.com/SongZihuan/GWARF"
+    },
+    "SongZihuan/go-struct-checker": {
+      "stars": 0,
+      "language": null,
+      "committedAt": "2024-01-04T09:08:21Z",
+      "description": "json转换后的golang结构体校验",
+      "url": "https://github.com/SongZihuan/go-struct-checker"
+    },
+    "SongZihuan/H-Passwd": {
+      "stars": 4,
+      "language": "C",
+      "committedAt": "2021-07-26T07:30:17Z",
+      "description": "H-Password是一个密码管理工具",
+      "url": "https://github.com/SongZihuan/H-Passwd"
+    },
+    "SongZihuan/VirMat-Program-Language": {
+      "stars": 0,
+      "language": "C",
+      "committedAt": "2026-09-29T08:28:43Z",
+      "description": "VirMat 编程语言，从 VirutalMath 发展而来。",
+      "url": "https://github.com/SongZihuan/VirMat-Program-Language"
+    },
+    "SongZihuan/huan-gogs": {
+      "stars": 0,
+      "language": "Go",
+      "committedAt": "2025-04-01T10:06:55Z",
+      "description": "基于Gogs的定制",
+      "url": "https://github.com/SongZihuan/huan-gogs"
+    },
+    "SongZihuan/js-file-tool": {
+      "stars": 0,
+      "language": "JavaScript",
+      "committedAt": "2025-02-09T11:16:01Z",
+      "description": "JavaScript简单的文件工具库",
+      "url": "https://github.com/SongZihuan/js-file-tool"
+    },
+    "SongZihuan/safe-sql": {
+      "stars": 2,
+      "language": "Go",
+      "committedAt": "2023-12-01T07:47:45Z",
+      "description": "golang检查安全的sql",
+      "url": "https://github.com/SongZihuan/safe-sql"
+    },
+    "SongZihuan/go-zero-plus": {
+      "stars": 0,
+      "language": null,
+      "committedAt": "2024-01-04T09:25:06Z",
+      "description": "go-zero的升级版",
+      "url": "https://github.com/SongZihuan/go-zero-plus"
     },
     "SongZihuan/CMakeLearn": {
       "stars": 13,
       "language": "CMake",
-      "pushedAt": "2021-09-27T21:07:16Z",
+      "committedAt": "2021-09-27T21:07:16Z",
       "description": "CMake的实例程序",
       "url": "https://github.com/SongZihuan/CMakeLearn"
+    },
+    "SongZihuan/CoTan": {
+      "stars": 10,
+      "language": "Python",
+      "committedAt": "2020-04-10T03:43:17Z",
+      "description": "基于Python的科学计算系统CoTan！",
+      "url": "https://github.com/SongZihuan/CoTan"
+    },
+    "SongZihuan/CLexicalGrammarPaser": {
+      "stars": 1,
+      "language": "C",
+      "committedAt": "2020-04-27T15:16:26Z",
+      "description": "读取文件，使用词法解析器匹配生成token流，使用语法解析器归约和易进。基于C，扩展性高。",
+      "url": "https://github.com/SongZihuan/CLexicalGrammarPaser"
+    },
+    "SongZihuan/HGSSystem": {
+      "stars": 0,
+      "language": "Python",
+      "committedAt": "2021-11-26T04:56:56Z",
+      "description": "HGSSystem - 垃圾分类积分系统",
+      "url": "https://github.com/SongZihuan/HGSSystem"
+    },
+    "SongZihuan/HEnglish": {
+      "stars": 2,
+      "language": "Python",
+      "committedAt": "2022-10-28T02:33:18Z",
+      "description": "H-English-Learn是程序员英语单词学习开源项目",
+      "url": "https://github.com/SongZihuan/HEnglish"
+    },
+    "SongZihuan/HuanMail": {
+      "stars": 0,
+      "language": "Python",
+      "committedAt": "2022-11-04T11:51:54Z",
+      "description": "基于python的邮件助手",
+      "url": "https://github.com/SongZihuan/HuanMail"
+    },
+    "SongZihuan/HelloEmail": {
+      "stars": 0,
+      "language": "Python",
+      "committedAt": "2022-11-01T02:30:15Z",
+      "description": "服务器自动发送邮件程序",
+      "url": "https://github.com/SongZihuan/HelloEmail"
+    },
+    "SongZihuan/HTalk": {
+      "stars": 0,
+      "language": "Python",
+      "committedAt": "2022-10-21T14:14:35Z",
+      "description": "基于Python-Flask的沟通交流平台",
+      "url": "https://github.com/SongZihuan/HTalk"
+    },
+    "SongZihuan/aliyun-ddns": {
+      "stars": 0,
+      "language": "Python",
+      "committedAt": "2022-09-08T03:27:24Z",
+      "description": "阿里云实现DDNS",
+      "url": "https://github.com/SongZihuan/aliyun-ddns"
+    },
+    "SongZihuan/PythonTranslator": {
+      "stars": 1,
+      "language": "Python",
+      "committedAt": "2020-07-05T03:24:17Z",
+      "description": "基于python的翻译器",
+      "url": "https://github.com/SongZihuan/PythonTranslator"
+    },
+    "SongZihuan/SimulationMotion": {
+      "stars": 1,
+      "language": "Python",
+      "committedAt": "2020-06-21T06:31:27Z",
+      "description": "行星运动模拟器",
+      "url": "https://github.com/SongZihuan/SimulationMotion"
+    },
+    "SongZihuan/SpringFocus": {
+      "stars": 1,
+      "language": "Python",
+      "committedAt": "2020-06-20T04:38:15Z",
+      "description": "弹簧模拟实验",
+      "url": "https://github.com/SongZihuan/SpringFocus"
+    },
+    "SongZihuan/Ssearch": {
+      "stars": 1,
+      "language": "Python",
+      "committedAt": "2020-05-27T14:09:16Z",
+      "description": "聚合搜索系统",
+      "url": "https://github.com/SongZihuan/Ssearch"
+    },
+    "SongZihuan/Calculator": {
+      "stars": 1,
+      "language": "C",
+      "committedAt": "2020-04-10T03:25:51Z",
+      "description": "An Calculator Base on C",
+      "url": "https://github.com/SongZihuan/Calculator"
     }
   }
 }

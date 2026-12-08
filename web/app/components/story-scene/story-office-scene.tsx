@@ -259,7 +259,7 @@ export function OfficeWorldContent(props: {
         />
       ))}
 
-      {/* 前台客服：小桓的数字分身（珊瑚+金色带，聚焦/对话时开启全息光环） */}
+      {/* 前台接待员小码（珊瑚+金色带，聚焦/对话时开启全息光环） */}
       <MannequinFigure
         position={[CEO_POS.x, 0, CEO_POS.z]}
         rotationY={0}

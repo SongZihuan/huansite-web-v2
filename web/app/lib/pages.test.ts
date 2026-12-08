@@ -16,20 +16,26 @@ describe('页面清单', () => {
     assert.equal(canonical('/office'), 'https://song-zh.com/office');
   });
 
-  test('预渲染包含五个页面和 /404', () => {
+  test('预渲染包含导航页、四篇长文和 /404', () => {
     assert.deepEqual(prerenderPaths(), [
       '/',
       '/office',
       '/chat',
       '/projects',
-      '/writing/anchor',
+      '/writing/indie-developer-agent',
+      '/writing/my-tech-stack',
+      '/writing/k8s-declarative-programming',
+      '/writing/programming-languages',
       '/404',
     ]);
   });
 
   test('sitemap 只列出可索引页面的 loc', () => {
     const xml = sitemapXml();
-    assert.equal(xml.includes('https://song-zh.com/writing/anchor'), true);
+    assert.equal(
+      xml.includes('https://song-zh.com/writing/indie-developer-agent'),
+      true,
+    );
     assert.equal(xml.includes('/404'), false);
   });
 
@@ -42,14 +48,14 @@ describe('页面清单', () => {
 
   test('内容页标题是页面名、空格连字符和站名', () => {
     assert.deepEqual(
-      ['/office', '/chat', '/projects', '/writing/anchor'].map(
+      ['/office', '/chat', '/projects', '/writing/indie-developer-agent'].map(
         (path) => pageByPath(path)?.title,
       ),
       [
         `办公室 - ${config.site.name}`,
         `对话 - ${config.site.name}`,
         `项目 - ${config.site.name}`,
-        `数字锚点 - ${config.site.name}`,
+        `新自由开发者如何适应 Agent 开发？ - ${config.site.name}`,
       ],
     );
   });
@@ -70,10 +76,14 @@ describe('页面清单', () => {
     );
   });
 
-  test('示例长文的 slug 是 anchor', () => {
-    assert.equal(findPost('anchor')?.title, '数字锚点');
+  test('第一篇长文的 slug 是 indie-developer-agent', () => {
     assert.equal(
-      (pageByPath('/writing/anchor')?.description.length ?? 0) > 0,
+      findPost('indie-developer-agent')?.title,
+      '新自由开发者如何适应 Agent 开发？',
+    );
+    assert.equal(
+      (pageByPath('/writing/indie-developer-agent')?.description.length ?? 0) >
+        0,
       true,
     );
     assert.equal(findPost('missing'), undefined);

@@ -4,7 +4,7 @@ import { text } from './text.ts';
 
 function InfoFacts(props: { item: CatalogItem }) {
   const { item } = props;
-  const pushed = formatDate(item.pushedAt);
+  const committed = formatDate(item.committedAt);
   return (
     <dl className="finder-facts">
       <div>
@@ -26,11 +26,11 @@ function InfoFacts(props: { item: CatalogItem }) {
           <dd>{item.stars}</dd>
         </div>
       ) : null}
-      {pushed ? (
+      {committed ? (
         <div>
-          <dt>{text.pushedLabel}</dt>
+          <dt>{text.committedLabel}</dt>
           <dd>
-            <time dateTime={pushed}>{pushed}</time>
+            <time dateTime={committed}>{committed}</time>
           </dd>
         </div>
       ) : null}

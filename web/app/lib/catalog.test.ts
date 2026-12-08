@@ -4,7 +4,6 @@ import projectsData from '#projects' with { type: 'json' };
 import {
   buildCatalog,
   catalog,
-  featuredProjects,
   filterCatalog,
   languageSlug,
   projectItem,
@@ -27,7 +26,7 @@ describe('项目目录', () => {
         'SongZihuan/web-301': {
           stars: 1,
           language: 'Rust',
-          pushedAt: null,
+          committedAt: null,
           description: null,
           url: 'https://github.com/SongZihuan/web-301',
         },
@@ -66,11 +65,10 @@ describe('项目目录', () => {
     );
   });
 
-  test('精选项目是 3 个开源项目', () => {
-    const featured = featuredProjects(catalog);
+  test('目录顺序与 projects.json 的数组顺序一致', () => {
     assert.deepEqual(
-      featured.map((item) => item.kind),
-      ['open-source', 'open-source', 'open-source'],
+      catalog.map((item) => item.id),
+      projectsData.projects.map((item) => `${projectsData.owner}/${item.repo}`),
     );
   });
 

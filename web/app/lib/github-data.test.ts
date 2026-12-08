@@ -5,7 +5,7 @@ import { emptyGithubData, parseGithubData } from './github-data.ts';
 const repo = {
   stars: 3,
   language: 'Go',
-  pushedAt: '2026-11-16T18:50:03Z',
+  committedAt: '2026-11-16T18:50:03Z',
   description: '描述',
   url: 'https://github.com/SongZihuan/web-301',
 };
@@ -47,6 +47,15 @@ describe('GitHub 数据校验', () => {
       repos: { 'SongZihuan/web-301': { ...repo, url: 'https://evil.test/' } },
     });
     assert.deepEqual(data.repos, {});
+  });
+
+  test('缺少提交时间时 committedAt 是 null', () => {
+    const { committedAt: _ignored, ...rest } = repo;
+    const data = parseGithubData({
+      version: 1,
+      repos: { 'SongZihuan/web-301': rest },
+    });
+    assert.equal(data.repos['SongZihuan/web-301']?.committedAt, null);
   });
 
   test('合法仓库原样保留', () => {

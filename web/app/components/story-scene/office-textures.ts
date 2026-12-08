@@ -574,7 +574,7 @@ export function createLiveScreenOverlayTexture(
   });
 }
 
-/** 全息光环扫描线纹理（用于前台数字分身聚焦时的全息圆柱光幕）。 */
+/** 全息光环扫描线纹理（用于前台接待员小码聚焦时的全息圆柱光幕）。 */
 export function createHologramScanTexture(): THREE.CanvasTexture {
   const tex = makeCanvas(64, 256, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);

@@ -147,7 +147,7 @@ describe('办公室布局、碰撞与交互判定', () => {
     assert.equal(isChatDrawerLayout(CHAT_DRAWER_MAX_WIDTH + 1), false);
   });
 
-  test('宽 820 竖屏平板对话采用侧栏取景，数字分身落在右侧面板之外的左侧留白内', () => {
+  test('宽 820 竖屏平板对话采用侧栏取景，小码落在右侧面板之外的左侧留白内', () => {
     const width = 820;
     const height = 1180;
     const aspect = width / height;
@@ -174,7 +174,7 @@ describe('办公室布局、碰撞与交互判定', () => {
     );
   });
 
-  test('手机宽 390 等窄屏打开对话抽屉时前台数字分身头部与胸部落在可见带内', () => {
+  test('手机宽 390 等窄屏打开对话抽屉时前台小码头部与胸部落在可见带内', () => {
     const viewports = [
       [360, 684],
       [390, 788],
