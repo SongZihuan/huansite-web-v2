@@ -2,7 +2,7 @@ import { type ReactNode, type Ref, useEffect, useRef } from 'react';
 import { text } from './text.ts';
 
 /**
- * 场景旁的非模态面板（对话、项目、长文）。标题由内容自己渲染，用 labelledBy 关联。
+ * 场景旁的非模态面板（对话、项目、文章）。标题由内容自己渲染，用 labelledBy 关联。
  * 仅在用户主动打开面板（autoFocus 为 true）时将焦点移进面板，避免页面直接加载时抢占焦点；
  * Esc 或关闭按钮调用 onClose。键盘事件不冒泡到 window。
  */

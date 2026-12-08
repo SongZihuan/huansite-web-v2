@@ -506,7 +506,7 @@ body {
 }
 
 /* ==========================================================================
-   /writing：长文
+   /writing：文章
    ========================================================================== */
 
 .article {
@@ -2180,7 +2180,7 @@ ul.article-list {
   color: var(--text);
 }
 
-/* 场景旁面板：对话在右侧，长文更宽，项目窗口居中；窄屏都是底部抽屉。 */
+/* 场景旁面板：对话在右侧，文章更宽，项目窗口居中；窄屏都是底部抽屉。 */
 .story-panel {
   z-index: 20;
   display: flex;
@@ -2805,12 +2805,6 @@ ul.article-list {
   gap: 0;
 }
 
-.retro-strip-links li + li::before {
-  content: "|";
-  padding: 0 10px;
-  color: var(--retro-line);
-}
-
 .retro-site .retro-strip a,
 .retro-site .retro-strip a:visited {
   color: #ffffff;
@@ -2921,6 +2915,20 @@ ul.article-list {
   background: #ffffff;
 }
 
+/* 页脚链接写在办公室导航之前：办公室导航特异性更高，颜色和背景仍由它决定。 */
+.retro-site .retro-footer a {
+  color: #ffffff;
+}
+
+.retro-site .retro-footer a:visited {
+  color: #d9c8ff;
+}
+
+.retro-site .retro-footer a:hover {
+  background: transparent;
+  color: #ffd08a;
+}
+
 .retro-site .retro-mainnav .retro-nav-office a,
 .retro-site .retro-mainnav .retro-nav-office a:visited {
   background: var(--retro-orange);
@@ -3028,8 +3036,8 @@ ul.article-list {
   font-size: 15px;
 }
 
-.retro-box .retro-more,
-.retro-more {
+.retro-more,
+.retro-box .retro-more {
   padding: 0 10px 10px;
   font-size: 15px;
   font-weight: bold;
@@ -3325,12 +3333,6 @@ table.retro-facts th {
   gap: 0;
 }
 
-.retro-crumb li + li::before {
-  content: "›";
-  padding: 0 8px;
-  color: var(--retro-muted);
-}
-
 .retro-pagetitle {
   font-size: 28px;
   line-height: 1.25;
@@ -3427,12 +3429,6 @@ table.retro-facts th {
   flex-wrap: wrap;
 }
 
-.retro-catbar li + li::before {
-  content: "|";
-  padding: 0 8px;
-  color: #5b7ba6;
-}
-
 table.retro-dl {
   width: 100%;
   border-collapse: collapse;
@@ -3497,10 +3493,6 @@ table.retro-dl .retro-psum {
 table.retro-dl td[data-label="分类"],
 table.retro-dl td[data-label="语言"] {
   white-space: nowrap;
-}
-
-.retro-wide-main .retro-left li {
-  font-size: 15px;
 }
 
 table.retro-dl .retro-date {
@@ -3579,6 +3571,14 @@ table.retro-dl .retro-gh {
   margin-top: 34px;
 }
 
+/* 页脚 ul 的特异性低于后面的文章列表 ul，因此写在它前面。声明的属性不重叠。 */
+.retro-footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  margin-bottom: 8px;
+}
+
 .retro-article article ol,
 .retro-article article ul {
   margin-top: 8px;
@@ -3591,10 +3591,6 @@ table.retro-dl .retro-gh {
 
 .retro-article article ul {
   list-style: disc;
-}
-
-.retro-article article li {
-  margin: 4px 0;
 }
 
 .retro-artmeta {
@@ -3724,6 +3720,16 @@ table.retro-dl .retro-gh {
   border-left: 6px solid var(--retro-navy);
 }
 
+/* 文章正文 li 与项目页左栏 li 特异性更高，放在其余 li 规则之后。
+   字号和外边距的胜出关系与调整前相同。 */
+.retro-article article li {
+  margin: 4px 0;
+}
+
+.retro-wide-main .retro-left li {
+  font-size: 15px;
+}
+
 /* ---------- 页脚 ---------- */
 .retro-footer {
   background: var(--retro-navy);
@@ -3733,30 +3739,30 @@ table.retro-dl .retro-gh {
   font-size: 14px;
 }
 
-.retro-footer ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 0;
-  margin-bottom: 8px;
+/* 分隔用的 li + li::before 特异性高于箭头形 li::before，集中写在那些规则之后。
+   同等特异性仍按原来的先后：顶栏、面包屑、分类条、页脚。层叠结果不变。 */
+.retro-strip-links li + li::before {
+  content: "|";
+  padding: 0 10px;
+  color: var(--retro-line);
+}
+
+.retro-crumb li + li::before {
+  content: "›";
+  padding: 0 8px;
+  color: var(--retro-muted);
+}
+
+.retro-catbar li + li::before {
+  content: "|";
+  padding: 0 8px;
+  color: #5b7ba6;
 }
 
 .retro-footer li + li::before {
   content: "|";
   padding: 0 10px;
   color: var(--retro-line);
-}
-
-.retro-site .retro-footer a {
-  color: #ffffff;
-}
-
-.retro-site .retro-footer a:visited {
-  color: #d9c8ff;
-}
-
-.retro-site .retro-footer a:hover {
-  background: transparent;
-  color: #ffd08a;
 }
 
 .retro-footer p {
@@ -3895,6 +3901,10 @@ table.retro-dl .retro-gh {
     border-right: 0;
   }
 
+  .site-nav a {
+    padding: 0 0.45rem;
+  }
+
   .retro-site .retro-mainnav a {
     padding: 12px 14px;
   }
@@ -3918,10 +3928,6 @@ table.retro-dl .retro-gh {
 
   .site-header-inner {
     gap: 0.35rem;
-  }
-
-  .site-nav a {
-    padding: 0 0.45rem;
   }
 
   .office-home-link {

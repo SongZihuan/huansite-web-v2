@@ -3,7 +3,7 @@
  * /office/writing/:slug 共用这一层。
  * 3D 场景（StoryExperience）只在这里挂载一次，切换地址时不重新挂载；场景阶段由地址决定，
  * 浏览器前进后退即可同步场景。委托信、业务简介卡、咖啡机、彩蛋提示、「已发现」计数和
- * 固定镜头开关也在这一层；对话、项目和长文面板由子路由渲染。
+ * 固定镜头开关也在这一层；对话、项目和文章面板由子路由渲染。
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
@@ -279,7 +279,7 @@ export default function StoryLayout() {
 
   const handleStageRequest = useCallback(
     (next: StoryStage) => {
-      // 长文里按 Esc 先回到对话。
+      // 文章里按 Esc 先回到对话。
       if (next === 'office' && writingSlug(pathRef.current)) {
         go('/office/chat');
       } else {

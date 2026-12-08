@@ -1,5 +1,5 @@
 /**
- * 依赖输入：浏览器地址的 pathname 与长文清单（posts.ts）。
+ * 依赖输入：浏览器地址的 pathname 与文章清单（posts.ts）。
  * 目标输出：3D 单页体验（/office 前缀下）里 URL 与 3D 场景阶段的双向映射，
  *   以及「站内链接是否留在 3D 体验内」的判断。
  * 任务边界：纯函数，不读 history、不操作 DOM。
@@ -7,7 +7,7 @@
  * /office                → desk（深夜工位）
  * /office/floor          → office（开放式办公室）
  * /office/chat           → chat（前台接待员小码）
- * /office/writing/:slug  → chat（在前台旁打开长文）
+ * /office/writing/:slug  → chat（在前台旁打开文章）
  * /office/projects       → projects（项目电脑）
  */
 import { findPost } from './posts.ts';
@@ -29,13 +29,13 @@ export function trimSlash(pathname: string): string {
   return pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
 }
 
-/** 3D 体验内的长文 slug；不是 /office/writing/<slug> 形式时为 null。 */
+/** 3D 体验内的文章 slug；不是 /office/writing/<slug> 形式时为 null。 */
 export function writingSlug(pathname: string): string | null {
   const match = /^\/office\/writing\/([^/]+)$/.exec(trimSlash(pathname));
   return match?.[1] ? decodeURIComponent(match[1]) : null;
 }
 
-/** 3D 体验内的路径返回对应阶段；其他路径（含官网页面和未知长文）返回 null。 */
+/** 3D 体验内的路径返回对应阶段；其他路径（含官网页面和未知文章）返回 null。 */
 export function stageForPath(pathname: string): StoryStage | null {
   const path = trimSlash(pathname);
   for (const [stage, stagePath] of Object.entries(STAGE_PATH)) {

@@ -1,5 +1,5 @@
 /**
- * 前台对话的会话状态。放在体验布局里，打开长文再回到对话时消息仍在。
+ * 前台对话的会话状态。放在体验布局里，打开文章再回到对话时消息仍在。
  */
 import { useCallback, useRef, useState } from 'react';
 import {

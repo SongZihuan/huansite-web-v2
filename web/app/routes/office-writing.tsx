@@ -34,7 +34,7 @@ export function meta({ params }: { params: { slug?: string } }) {
   });
 }
 
-/** 3D 办公室前台旁打开的长文阅读面板。关闭回到前台对话。 */
+/** 3D 办公室前台旁打开的文章阅读面板。关闭回到前台对话。 */
 export default function OfficeWriting({
   params,
 }: {
