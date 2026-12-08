@@ -5,8 +5,8 @@
  * 任务边界：仅由 story-experience 通过 React.lazy 按需加载，不直接管理页面路由。
  */
 import { Environment, Lightformer } from '@react-three/drei';
-import { Canvas, useThree } from '@react-three/fiber';
-import { type MutableRefObject, useEffect, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { type MutableRefObject, useEffect, useRef, useState } from 'react';
 import { AdaptiveFrameGuard } from '#/components/scene-host/adaptive-guard.tsx';
 import { ContextLossWatcher } from '#/components/scene-host/context-loss-watcher.tsx';
 import type { StudioTelemetry } from '#/components/studio-scene/index.ts';
@@ -36,6 +36,36 @@ function DemandBridge(props: { tier: PerformanceTier; wakeSignal: number }) {
   useEffect(() => {
     if (props.tier === 'demand' && props.wakeSignal >= 0) invalidate();
   }, [props.tier, props.wakeSignal, invalidate]);
+  return null;
+}
+
+/** 监听首帧渲染并等待浏览器完成该帧绘制后再回调，避免静态入口到 3D 出现黑屏闪切。 */
+function FirstFrameWatcher(props: { onFirstFrame?: () => void }) {
+  const reportedRef = useRef(false);
+  const rafRef = useRef<number | null>(null);
+  const invalidate = useThree((state) => state.invalidate);
+  const onFirstFrameRef = useRef(props.onFirstFrame);
+  onFirstFrameRef.current = props.onFirstFrame;
+
+  useEffect(() => {
+    invalidate();
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, [invalidate]);
+
+  useFrame(() => {
+    if (reportedRef.current) return;
+    reportedRef.current = true;
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null;
+      onFirstFrameRef.current?.();
+    });
+  });
+
   return null;
 }
 
@@ -70,6 +100,7 @@ export type StoryCanvasProps = {
   readonly onInteractTrigger: (target: StoryInteractTarget) => void;
   readonly onNearbyChange: (item: OfficeInteractablePoint | null) => void;
   readonly onTierChange?: (tier: PerformanceTier) => void;
+  readonly onFirstFrame?: () => void;
   readonly onContextLost: () => void;
 };
 
@@ -160,6 +191,7 @@ export default function StoryCanvas(props: StoryCanvasProps) {
       )}
 
       <ContextLossWatcher onLost={props.onContextLost} />
+      <FirstFrameWatcher onFirstFrame={props.onFirstFrame} />
       <DemandBridge tier={tier} wakeSignal={props.wakeSignal} />
       <AdaptiveFrameGuard
         active={props.active}
