@@ -32,7 +32,7 @@ async function audit(origin: string): Promise<string[]> {
   const crawled = await crawlLinks(origin);
   const urls = pages.map((page) => joinUrl(origin, page.path));
   const seoUrls = sitemapPages().map((page) => joinUrl(origin, page.path));
-  const axe = await auditAxe([...urls, `${origin}/missing-page`]);
+  const axe = await auditAxe([...urls, `${origin}/missing-page`], origin);
   const seo = await auditSeo(seoUrls);
   return [
     ...pagesResult,

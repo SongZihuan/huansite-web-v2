@@ -2,20 +2,43 @@ import axe from 'axe-core';
 import { launch } from 'chrome-launcher';
 import lighthouse from 'lighthouse';
 import puppeteer from 'puppeteer';
+import { auditOfficeOverlays } from './office-axe.ts';
 
 const chromeArgs = ['--headless=new', '--no-sandbox', '--disable-gpu'];
+const puppeteerArgs = [
+  '--no-sandbox',
+  '--disable-dev-shm-usage',
+  '--use-gl=angle',
+  '--use-angle=swiftshader',
+  '--enable-unsafe-swiftshader',
+  '--ignore-gpu-blocklist',
+];
 
-export async function auditAxe(urls: string[]): Promise<string[]> {
+export async function auditAxe(
+  urls: string[],
+  officeOrigin?: string,
+): Promise<string[]> {
   const browser = await puppeteer.launch({
     executablePath: puppeteer.executablePath(),
     headless: true,
-    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+    args: puppeteerArgs,
   });
   const failures: string[] = [];
   try {
     const page = await browser.newPage();
     for (const url of urls) {
       failures.push(...(await axeUrl(page, url)));
+    }
+    if (officeOrigin) {
+      const officePage = await browser.newPage();
+      failures.push(
+        ...(await auditOfficeOverlays(
+          officePage,
+          officeOrigin,
+          axeCurrentPage,
+        )),
+      );
+      await officePage.close();
     }
   } finally {
     await browser.close();
@@ -37,14 +60,26 @@ export async function auditSeo(urls: string[]): Promise<string[]> {
   return failures;
 }
 
+async function axeCurrentPage(
+  page: import('puppeteer').Page,
+  label: string,
+): Promise<string[]> {
+  const hasAxe = await page.evaluate(() =>
+    Boolean((globalThis as { axe?: unknown }).axe),
+  );
+  if (!hasAxe) {
+    await page.addScriptTag({ content: axe.source });
+  }
+  const violations = await page.evaluate(readAxeViolations);
+  return violations.map((item) => `${label} ${item}`);
+}
+
 async function axeUrl(
   page: import('puppeteer').Page,
   url: string,
 ): Promise<string[]> {
   await page.goto(url, { waitUntil: 'networkidle0' });
-  await page.addScriptTag({ content: axe.source });
-  const violations = await page.evaluate(readAxeViolations);
-  return violations.map((item) => `${url} ${item}`);
+  return axeCurrentPage(page, url);
 }
 
 async function readAxeViolations(): Promise<string[]> {
