@@ -105,6 +105,10 @@ export type TextSegment =
 // 网址只认 ASCII 的 URL 字符，紧跟的中文不会被吞进链接。
 const LINK =
   /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'*+,;=%]+|\/(?:office(?:\/(?:floor|chat|projects|writing\/[a-z0-9-]+))?|writing\/[a-z0-9-]+|writing|projects|about|chat)\b/g;
+// 旧地址 /chat 已迁到 /office/chat，回答里偶尔还会出现。
+const LEGACY_PATH: Readonly<Record<string, string>> = {
+  '/chat': '/office/chat',
+};
 // 句末的标点不算网址的一部分。
 const TRAILING = /[.,;:!?'\]]+$/;
 
@@ -119,7 +123,12 @@ export function linkSegments(text: string): TextSegment[] {
     if (match[0].startsWith('/') && /[\w/]$/.test(before)) continue;
     const link = match[0].replace(TRAILING, '');
     if (before) segments.push({ kind: 'text', start: last, text: before });
-    segments.push({ kind: 'link', start, text: link, href: link });
+    segments.push({
+      kind: 'link',
+      start,
+      text: link,
+      href: LEGACY_PATH[link] ?? link,
+    });
     last = start + link.length;
   }
   const rest = text.slice(last);
