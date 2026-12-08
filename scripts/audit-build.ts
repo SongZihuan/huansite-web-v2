@@ -1,6 +1,11 @@
 import { fileURLToPath } from 'node:url';
-import { canonical, pages } from '../web/app/lib/pages.ts';
-import { text } from '../web/app/routes/text.ts';
+import {
+  canonical,
+  pageCanonical,
+  pages,
+  sitemapPages,
+} from '../web/app/lib/pages.ts';
+import { siteText } from '../web/app/routes/site-text.ts';
 import config from '../web/config.json' with { type: 'json' };
 import { auditAxe, auditSeo } from './audit/browser.ts';
 import { crawlLinks } from './audit/crawl.ts';
@@ -26,8 +31,9 @@ async function audit(origin: string): Promise<string[]> {
   const extras = await checkExtras(origin);
   const crawled = await crawlLinks(origin);
   const urls = pages.map((page) => joinUrl(origin, page.path));
+  const seoUrls = sitemapPages().map((page) => joinUrl(origin, page.path));
   const axe = await auditAxe([...urls, `${origin}/missing-page`]);
-  const seo = await auditSeo(urls);
+  const seo = await auditSeo(seoUrls);
   return [
     ...pagesResult,
     ...extras,
@@ -45,26 +51,28 @@ async function checkPages(origin: string): Promise<string[]> {
   for (const page of pages) {
     const response = await fetch(joinUrl(origin, page.path));
     const html = await response.text();
-    failures.push(...pageProblems(page.path, response.status, html, page));
+    failures.push(...pageProblems(page, response.status, html));
   }
   return failures;
 }
 
 function pageProblems(
-  path: string,
+  page: (typeof pages)[number],
   status: number,
   html: string,
-  page: { title: string; description: string },
 ): string[] {
   const failures: string[] = [];
-  if (status !== 200) failures.push(`${path} 状态 ${status}`);
-  if (!html.includes('lang="zh-CN"')) failures.push(`${path} 缺少 lang`);
+  if (status !== 200) failures.push(`${page.path} 状态 ${status}`);
+  if (!html.includes('lang="zh-CN"')) failures.push(`${page.path} 缺少 lang`);
   if (!html.includes(`<title>${page.title}</title>`)) {
-    failures.push(`${path} 标题不是 ${page.title}`);
+    failures.push(`${page.path} 标题不是 ${page.title}`);
   }
-  if (!html.includes(canonical(path))) failures.push(`${path} 缺少 canonical`);
-  if (!html.includes(page.description))
-    failures.push(`${path} 缺少 description`);
+  if (!html.includes(pageCanonical(page))) {
+    failures.push(`${page.path} 缺少 canonical`);
+  }
+  if (!html.includes(page.description)) {
+    failures.push(`${page.path} 缺少 description`);
+  }
   return failures;
 }
 
@@ -73,10 +81,27 @@ async function checkExtras(origin: string): Promise<string[]> {
   const missingHtml = await missing.text();
   const robots = await (await fetch(`${origin}/robots.txt`)).text();
   const sitemap = await (await fetch(`${origin}/sitemap.xml`)).text();
+  const llms = await fetch(`${origin}/llms.txt`);
+  const llmsText = await llms.text();
   const home = await (await fetch(`${origin}/`)).text();
+  const ogImages = [...new Set(pages.map((page) => page.ogImage))];
+  const ogFailures: string[] = [];
+  for (const imgPath of ogImages) {
+    const res = await fetch(`${origin}${imgPath}`);
+    if (res.status !== 200)
+      ogFailures.push(`OG 图 ${imgPath} 状态 ${res.status}`);
+  }
   return [
-    ...statusProblems(missing.status, missingHtml, robots, sitemap),
+    ...statusProblems(
+      missing.status,
+      missingHtml,
+      robots,
+      sitemap,
+      llms.status,
+      llmsText,
+    ),
     ...footerProblems(home),
+    ...ogFailures,
   ];
 }
 
@@ -85,19 +110,24 @@ function statusProblems(
   html: string,
   robots: string,
   sitemap: string,
+  llmsStatus: number,
+  llmsText: string,
 ): string[] {
   const failures: string[] = [];
   if (status !== 404) failures.push(`缺失路径状态 ${status}`);
-  if (!html.includes(text.notFoundTitle)) failures.push('404 页缺少标题');
+  if (!html.includes(siteText.notFoundTitle)) failures.push('404 页缺少标题');
   if (!robots.includes(`Sitemap: ${config.site.url}/sitemap.xml`)) {
     failures.push('robots.txt 缺少 sitemap');
   }
-  for (const page of pages) {
+  for (const page of sitemapPages()) {
     if (!sitemap.includes(canonical(page.path))) {
       failures.push(`sitemap 缺少 ${page.path}`);
     }
   }
   if (sitemap.includes('/404')) failures.push('sitemap 含有 404');
+  if (llmsStatus !== 200 || !llmsText.includes(config.site.name)) {
+    failures.push(`llms.txt 异常（状态 ${llmsStatus}）`);
+  }
   return failures;
 }
 

@@ -5,26 +5,39 @@ import routes from './routes.ts';
 type Entry = { file: string; path?: string; children?: Entry[] };
 
 const entries = routes as unknown as Entry[];
+const site = entries.find((entry) => entry.file === 'routes/site.tsx');
 const story = entries.find((entry) => entry.file === 'routes/story.tsx');
 
 describe('路由', () => {
-  test('首页、办公室、对话、项目和长文都在 story 布局路由之下', () => {
-    const files = (story?.children ?? []).map((entry) => entry.file);
+  test('首页、关于我、项目、长文列表和长文都在官网 site 布局路由之下', () => {
+    const files = (site?.children ?? []).map((entry) => entry.file);
     assert.deepEqual(files.sort(), [
-      'routes/chat.tsx',
-      'routes/home.tsx',
-      'routes/office.tsx',
-      'routes/projects.tsx',
-      'routes/writing.tsx',
+      'routes/site-about.tsx',
+      'routes/site-home.tsx',
+      'routes/site-projects.tsx',
+      'routes/site-writing-post.tsx',
+      'routes/site-writing.tsx',
     ]);
   });
 
-  test('长文路径是 writing/:slug', () => {
+  test('3D 体验全部挂在 /office 前缀并共用 story 布局路由', () => {
     const paths = (story?.children ?? []).map((entry) => entry.path);
+    assert.deepEqual(paths.sort(), [
+      'office',
+      'office/chat',
+      'office/floor',
+      'office/projects',
+      'office/writing/:slug',
+    ]);
+  });
+
+  test('官网长文路径是 writing 和 writing/:slug', () => {
+    const paths = (site?.children ?? []).map((entry) => entry.path);
+    assert.equal(paths.includes('writing'), true);
     assert.equal(paths.includes('writing/:slug'), true);
   });
 
-  test('未知路径的 404 页不在 story 布局之下', () => {
+  test('未知路径的 404 页不在 site 或 story 布局之下', () => {
     const notFound = entries.find(
       (entry) => entry.file === 'routes/not-found.tsx',
     );

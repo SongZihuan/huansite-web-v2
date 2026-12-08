@@ -1,28 +1,58 @@
-import { SiteChrome } from '#/components/layout/site-chrome.tsx';
+import { Link } from 'react-router';
+import { RetroBreadcrumb, RetroSiteShell } from '#/components/site/index.ts';
+import { catalog } from '#/lib/catalog.ts';
 import { pageMeta } from '#/lib/meta.ts';
+import { posts } from '#/lib/posts.ts';
 import config from '#config';
-import { text } from './text.ts';
+import { siteText } from './site-text.ts';
 
 export const meta = () =>
   pageMeta({
-    title: `${text.notFoundTitle} - ${config.site.name}`,
-    description: text.notFoundSummary,
+    title: `404 ${siteText.notFoundTitle} - ${config.site.name}`,
+    description: siteText.notFoundSummary,
     path: '/404',
     index: false,
   });
 
 export default function NotFound() {
   return (
-    <SiteChrome currentPath="/404" variant="narrow">
-      <section className="not-found" aria-labelledby="not-found-title">
-        <div className="not-found-grid" aria-hidden="true" />
-        <p className="kicker">{text.notFoundCode}</p>
-        <h1 id="not-found-title">{text.notFoundTitle}</h1>
-        <p>{text.notFoundSummary}</p>
-        <a className="cta-link" href="/">
-          {text.notFoundHome}
-        </a>
-      </section>
-    </SiteChrome>
+    <RetroSiteShell currentPath="/404">
+      <main id="content" tabIndex={-1} className="retro-main retro-notfound">
+        <RetroBreadcrumb
+          items={[
+            { label: siteText.crumbHome, to: '/' },
+            { label: siteText.crumbNotFound },
+          ]}
+        />
+        <div className="retro-nf-box">
+          <p className="retro-nf-code" aria-hidden="true">
+            404
+          </p>
+          <h1 className="retro-pagetitle">{siteText.notFoundTitle}</h1>
+          <p>{siteText.notFoundSummary}</p>
+          <ul className="retro-nf-links">
+            <li>
+              <Link to="/">{siteText.notFoundHome}</Link>
+            </li>
+            <li>
+              <Link to="/about">{siteText.aboutHeading}</Link>
+            </li>
+            <li>
+              <Link to="/projects">
+                {siteText.projectsHeading}（{catalog.length} 个）
+              </Link>
+            </li>
+            <li>
+              <Link to="/writing">
+                {siteText.writingHeading}（{posts.length} 篇）
+              </Link>
+            </li>
+            <li>
+              <a href="/office">{siteText.notFoundOffice}</a>
+            </li>
+          </ul>
+        </div>
+      </main>
+    </RetroSiteShell>
   );
 }

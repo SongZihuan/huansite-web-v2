@@ -1,9 +1,31 @@
 /* ==========================================================================
-   设计令牌：全站深色电影风格。颜色、字号、间距只在这里定义。
+   设计令牌：
+   - 官网（.retro-site）：1995-2005 风格，白底深蓝顶栏，结构思路参考 retrostrap
+     （MIT，见 web/app/styles/retro/LICENSE-retrostrap）。
+   - 3D 办公室（.site-shell）：深色电影风格。
+   颜色、字号、间距只在这里定义。
    ========================================================================== */
 
 :root {
-  color-scheme: dark;
+  --retro-navy: #002f6c;
+  --retro-navy-dark: #001f4d;
+  --retro-navy-mid: #0a4a9e;
+  --retro-bar: #cfe3f7;
+  --retro-bar-line: #7aa7d9;
+  --retro-panel: #f0f6fc;
+  --retro-link: #0033cc;
+  --retro-visited: #551a8b;
+  --retro-orange: #ff9a1a;
+  --retro-orange-text: #9a3412;
+  --retro-text: #1a1a1a;
+  --retro-muted: #444444;
+  --retro-line: #9db7d5;
+  --retro-sans:
+    Verdana, Tahoma, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC",
+    "Noto Sans SC", SimSun, sans-serif;
+  --retro-modern:
+    "Segoe UI", "SF Pro Display", "PingFang SC", "Microsoft YaHei",
+    "Noto Sans CJK SC", system-ui, sans-serif;
 
   --bg: #04070f;
   --bg-deep: #03060c;
@@ -94,75 +116,85 @@
   --gutter: clamp(0.75rem, 3vw, 1.5rem);
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 html {
-  scroll-behavior: smooth;
-  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  background: #ffffff;
 }
 
 body {
   margin: 0;
   min-height: 100svh;
+  color: var(--retro-text);
+  background: #ffffff;
+  font-family: var(--retro-sans);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.site-shell {
+  color-scheme: dark;
   color: var(--text);
-  background: var(--bg);
   font: var(--fs-md) / 1.7 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
 
-main {
+:where(.site-shell) main {
   flex: 1;
 }
 
-h1,
-h2,
-h3 {
+:where(.site-shell) h1,
+:where(.site-shell) h2,
+:where(.site-shell) h3 {
   line-height: 1.25;
   font-weight: 700;
   color: var(--text);
   letter-spacing: 0.01em;
 }
 
-h1 {
+:where(.site-shell) h1 {
   margin: 0 0 var(--space-3);
   font-size: var(--fs-display);
 }
 
-h2 {
+:where(.site-shell) h2 {
   margin: 0 0 var(--space-2);
   font-size: var(--fs-xl);
 }
 
-h3 {
+:where(.site-shell) h3 {
   margin: 0 0 var(--space-1);
   font-size: var(--fs-lg);
 }
 
-p {
+:where(.site-shell) p {
   margin: var(--space-2) 0 0;
   color: var(--text-soft);
 }
 
-a {
+:where(.site-shell) a {
   color: var(--cyan);
   text-underline-offset: 3px;
 }
 
-a:hover {
+:where(.site-shell) a:hover {
   color: var(--cyan-soft);
 }
 
-a:focus-visible,
-button:focus-visible,
-textarea:focus-visible,
-.skip:focus {
+:where(.site-shell) a:focus-visible,
+:where(.site-shell) button:focus-visible,
+:where(.site-shell) textarea:focus-visible,
+:where(.site-shell) .skip:focus {
   outline: 2px solid var(--cyan);
   outline-offset: 3px;
 }
 
-::selection {
+:where(.site-shell) ::selection {
   background: rgba(56, 189, 248, 0.35);
   color: var(--text);
 }
@@ -242,6 +274,7 @@ textarea:focus-visible,
 }
 
 .brand {
+  order: 1;
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
@@ -257,6 +290,39 @@ textarea:focus-visible,
 
 .brand:hover {
   color: var(--text);
+}
+
+.site-nav {
+  order: 2;
+  margin-left: auto;
+}
+
+.office-home-link {
+  order: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 0.85rem;
+  color: #1a1200;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-decoration: none;
+  background: var(--retro-orange);
+  border: 1px solid #ffd08a;
+  border-radius: var(--radius-sm);
+  transition: background-color 0.16s ease;
+}
+
+.site-shell .office-home-link {
+  color: #1a1200;
+}
+
+.site-shell .office-home-link:hover {
+  color: #1a1200;
+  background: #ffb653;
 }
 
 .brand-mark {
@@ -2059,6 +2125,22 @@ ul.article-list {
 }
 
 /* 单页体验的外壳：live 时 3D 舞台铺满一屏，面板与浮层压在舞台上；static 时按文档流排开。 */
+.story-experience {
+  position: relative;
+}
+
+.story-fallback-layer--sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .story-shell {
   position: relative;
   flex: 1;
@@ -2610,5 +2692,1281 @@ ul.article-list {
   .story-cup--pour .story-cup-fill,
   .story-cup--pour .story-cup-steam {
     animation: none;
+  }
+}
+
+/* ==========================================================================
+   官网样式：1995-2005 互联网/软件公司官网风格
+   结构思路参考 retrostrap（MIT，见 web/app/styles/retro/LICENSE-retrostrap）。
+   ========================================================================== */
+
+.retro-site {
+  min-height: 100svh;
+  background: #ffffff;
+  color: var(--retro-text);
+  font-family: var(--retro-sans);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.retro-site a {
+  color: var(--retro-link);
+  text-decoration: underline;
+}
+
+.retro-site a:visited {
+  color: var(--retro-visited);
+}
+
+.retro-site a:hover {
+  background: #fff3d6;
+}
+
+.retro-site a:focus-visible,
+.retro-site button:focus-visible {
+  outline: 3px solid var(--retro-orange-text);
+  outline-offset: 2px;
+}
+
+.retro-site h1,
+.retro-site h2,
+.retro-site h3,
+.retro-site p,
+.retro-site ul,
+.retro-site ol,
+.retro-site dl,
+.retro-site table {
+  margin: 0;
+}
+
+.retro-site ul,
+.retro-site ol {
+  padding: 0;
+  list-style: none;
+}
+
+.retro-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.retro-skip {
+  position: absolute;
+  left: 8px;
+  top: -60px;
+  z-index: 10;
+  background: var(--retro-orange);
+  color: #1a1200;
+  padding: 8px 14px;
+  font-weight: bold;
+}
+
+.retro-site .retro-skip:visited {
+  color: #1a1200;
+}
+
+.retro-skip:focus {
+  top: 8px;
+}
+
+.retro-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  border-left: 1px solid var(--retro-line);
+  border-right: 1px solid var(--retro-line);
+  background: #ffffff;
+}
+
+/* ---------- 顶栏 ---------- */
+.retro-strip {
+  background: var(--retro-navy-dark);
+  color: #e8f0fb;
+  font-size: 14px;
+}
+
+.retro-strip-in {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 16px;
+  flex-wrap: wrap;
+}
+
+.retro-strip-links {
+  display: flex;
+  gap: 0;
+}
+
+.retro-strip-links li + li::before {
+  content: "|";
+  padding: 0 10px;
+  color: var(--retro-line);
+}
+
+.retro-site .retro-strip a,
+.retro-site .retro-strip a:visited {
+  color: #ffffff;
+}
+
+.retro-site .retro-strip a:hover {
+  background: transparent;
+  color: #ffd08a;
+}
+
+.retro-site .retro-strip a:focus-visible,
+.retro-site .retro-masthead a:focus-visible,
+.retro-site .retro-mainnav a:focus-visible,
+.retro-site .retro-footer a:focus-visible {
+  outline-color: #ffd08a;
+}
+
+.retro-masthead {
+  background: var(--retro-navy);
+  color: #ffffff;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.retro-site .retro-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: #ffffff;
+}
+
+.retro-site .retro-logo:visited {
+  color: #ffffff;
+}
+
+.retro-site .retro-logo:hover {
+  background: transparent;
+}
+
+.retro-logo-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: var(--retro-orange);
+  color: #1a1200;
+  font:
+    bold 18px / 1 Verdana,
+    Tahoma,
+    sans-serif;
+  border: 2px solid #ffffff;
+}
+
+.retro-logo-name {
+  font-size: 30px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  line-height: 1.1;
+}
+
+.retro-tagline {
+  color: #cfe3ff;
+  font-size: 15px;
+}
+
+.retro-mainnav {
+  background: var(--retro-navy-mid);
+  border-top: 1px solid #5b8fd1;
+  border-bottom: 3px solid var(--retro-orange);
+}
+
+.retro-mainnav ul {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.retro-mainnav li {
+  border-right: 1px solid #5b8fd1;
+}
+
+.retro-site .retro-mainnav a {
+  display: block;
+  padding: 9px 20px;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: bold;
+  font-size: 16px;
+}
+
+.retro-site .retro-mainnav a:visited {
+  color: #ffffff;
+}
+
+.retro-site .retro-mainnav a:hover {
+  background: var(--retro-navy);
+  text-decoration: underline;
+}
+
+.retro-site .retro-mainnav a[aria-current="page"] {
+  background: #ffffff;
+  color: var(--retro-navy);
+}
+
+.retro-site .retro-mainnav a[aria-current="page"]:hover {
+  background: #ffffff;
+}
+
+.retro-site .retro-mainnav .retro-nav-office a,
+.retro-site .retro-mainnav .retro-nav-office a:visited {
+  background: var(--retro-orange);
+  color: #1a1200;
+}
+
+.retro-site .retro-mainnav .retro-nav-office a:hover {
+  background: #ffb653;
+}
+
+.retro-badge {
+  display: inline-block;
+  background: var(--retro-orange);
+  color: #1a1200;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1;
+  padding: 3px 5px;
+  margin-left: 6px;
+  border: 1px solid #1a1200;
+  vertical-align: 1px;
+}
+
+/* ---------- 三栏与两栏布局 ---------- */
+.retro-cols {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr) 220px;
+  grid-template-areas: "left main right";
+  align-items: start;
+}
+
+.retro-cols-2 {
+  grid-template-columns: 210px minmax(0, 1fr);
+  grid-template-areas: "left main";
+}
+
+.retro-wide-main {
+  grid-template-columns: 190px minmax(0, 1fr);
+}
+
+.retro-cols-article {
+  grid-template-columns: 270px minmax(0, 1fr);
+  grid-template-areas: "left main";
+}
+
+.retro-left {
+  grid-area: left;
+  background: var(--retro-panel);
+  border-right: 1px solid var(--retro-line);
+}
+
+.retro-main {
+  grid-area: main;
+  padding: 14px 16px 24px;
+  min-width: 0;
+}
+
+.retro-main:focus {
+  outline: none;
+}
+
+.retro-right {
+  grid-area: right;
+  background: var(--retro-panel);
+  border-left: 1px solid var(--retro-line);
+}
+
+.retro-box h2,
+.retro-main h2 {
+  background: var(--retro-bar);
+  color: var(--retro-navy);
+  font-size: 16px;
+  line-height: 1.3;
+  padding: 5px 10px;
+  border-top: 2px solid var(--retro-navy);
+  border-bottom: 1px solid var(--retro-bar-line);
+}
+
+.retro-main section + section {
+  margin-top: 22px;
+}
+
+.retro-box ul {
+  padding: 6px 0 8px;
+}
+
+.retro-box li {
+  padding: 2px 10px 2px 22px;
+  position: relative;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.retro-box li::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 0.7em;
+  border: 4px solid transparent;
+  border-left: 5px solid var(--retro-navy);
+}
+
+.retro-box p {
+  padding: 6px 10px 8px;
+  font-size: 15px;
+}
+
+.retro-box .retro-more,
+.retro-more {
+  padding: 0 10px 10px;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.retro-news .retro-more {
+  padding: 8px 2px 0;
+}
+
+.retro-count {
+  color: var(--retro-muted);
+  font-size: 14px;
+}
+
+.retro-box dl {
+  padding: 6px 10px 8px;
+  font-size: 15px;
+}
+
+.retro-box dt {
+  font-weight: bold;
+  margin-top: 6px;
+}
+
+.retro-box dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 首页 3D 办公室横幅（刻意现代，与周围形成高对比反差） ---------- */
+.retro-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  margin-bottom: 22px;
+  padding: 34px 32px 36px;
+  min-height: 330px;
+  border-radius: 14px;
+  color: #ffffff;
+  background:
+    radial-gradient(
+      60% 90% at 88% 20%,
+      rgba(56, 189, 248, 0.38),
+      transparent 62%
+    ),
+    radial-gradient(
+      50% 70% at 10% 110%,
+      rgba(255, 154, 26, 0.3),
+      transparent 60%
+    ),
+    linear-gradient(135deg, #070b24 0%, #1a1166 55%, #0b3d7a 100%);
+  font-family: var(--retro-modern);
+}
+
+.retro-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.retro-eyebrow {
+  color: #7dd3fc;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.retro-hero h2 {
+  all: unset;
+  display: block;
+  margin-top: 8px;
+  max-width: 7.3em;
+  font-family: var(--retro-modern);
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+
+.retro-hero p {
+  all: unset;
+  display: block;
+  margin-top: 14px;
+  max-width: 21em;
+  font-size: 18px;
+  line-height: 1.6;
+  color: #e6eeff;
+}
+
+.retro-site .retro-hero .retro-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  background: var(--retro-orange);
+  color: #1a1200;
+  font-size: 20px;
+  font-weight: 800;
+  padding: 14px 28px;
+  border-radius: 999px;
+  text-decoration: none;
+  box-shadow:
+    0 0 0 4px rgba(255, 154, 26, 0.28),
+    0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.retro-site .retro-hero .retro-cta:visited {
+  color: #1a1200;
+}
+
+.retro-site .retro-hero .retro-cta:hover {
+  background: #ffb653;
+}
+
+.retro-site .retro-hero .retro-cta:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 4px;
+}
+
+.retro-hero .retro-note {
+  max-width: 24em;
+  margin-top: 12px;
+  font-size: 14px;
+  color: #cfe0ff;
+}
+
+.retro-scene {
+  position: absolute;
+  right: 8px;
+  top: 56px;
+  width: 260px;
+  height: 260px;
+  z-index: -1;
+  perspective: 900px;
+  transform: scale(0.72);
+  transform-origin: top right;
+}
+
+.retro-cube {
+  position: absolute;
+  transform-style: preserve-3d;
+  transform: rotateX(-35deg) rotateY(45deg);
+}
+
+.retro-cube i {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.retro-c1 {
+  left: 120px;
+  top: 70px;
+  width: 90px;
+  height: 90px;
+}
+.retro-c1 i:nth-child(1) {
+  transform: translateZ(45px);
+  background: #1d4ed8;
+}
+.retro-c1 i:nth-child(2) {
+  transform: rotateY(180deg) translateZ(45px);
+  background: #1e3a8a;
+}
+.retro-c1 i:nth-child(3) {
+  transform: rotateY(90deg) translateZ(45px);
+  background: #2563eb;
+}
+.retro-c1 i:nth-child(4) {
+  transform: rotateY(-90deg) translateZ(45px);
+  background: #1e40af;
+}
+.retro-c1 i:nth-child(5) {
+  transform: rotateX(90deg) translateZ(45px);
+  background: #7dd3fc;
+}
+.retro-c1 i:nth-child(6) {
+  transform: rotateX(-90deg) translateZ(45px);
+  background: #0b1a4a;
+}
+
+.retro-c2 {
+  left: 30px;
+  top: 150px;
+  width: 56px;
+  height: 56px;
+}
+.retro-c2 i:nth-child(1) {
+  transform: translateZ(28px);
+  background: #f59e0b;
+}
+.retro-c2 i:nth-child(2) {
+  transform: rotateY(180deg) translateZ(28px);
+  background: #b45309;
+}
+.retro-c2 i:nth-child(3) {
+  transform: rotateY(90deg) translateZ(28px);
+  background: #fbbf24;
+}
+.retro-c2 i:nth-child(4) {
+  transform: rotateY(-90deg) translateZ(28px);
+  background: #d97706;
+}
+.retro-c2 i:nth-child(5) {
+  transform: rotateX(90deg) translateZ(28px);
+  background: #fde68a;
+}
+.retro-c2 i:nth-child(6) {
+  transform: rotateX(-90deg) translateZ(28px);
+  background: #78350f;
+}
+
+.retro-c3 {
+  left: 190px;
+  top: 175px;
+  width: 40px;
+  height: 40px;
+}
+.retro-c3 i:nth-child(1) {
+  transform: translateZ(20px);
+  background: #0ea5e9;
+}
+.retro-c3 i:nth-child(2) {
+  transform: rotateY(180deg) translateZ(20px);
+  background: #075985;
+}
+.retro-c3 i:nth-child(3) {
+  transform: rotateY(90deg) translateZ(20px);
+  background: #38bdf8;
+}
+.retro-c3 i:nth-child(4) {
+  transform: rotateY(-90deg) translateZ(20px);
+  background: #0369a1;
+}
+.retro-c3 i:nth-child(5) {
+  transform: rotateX(90deg) translateZ(20px);
+  background: #bae6fd;
+}
+.retro-c3 i:nth-child(6) {
+  transform: rotateX(-90deg) translateZ(20px);
+  background: #082f49;
+}
+
+/* ---------- 首页正文与信息表 ---------- */
+.retro-intro p {
+  padding: 8px 2px 0;
+}
+
+.retro-intro p:first-of-type {
+  padding-top: 10px;
+}
+
+table.retro-facts {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+  font-size: 15px;
+}
+
+table.retro-facts caption {
+  text-align: left;
+  font-weight: bold;
+  color: var(--retro-navy);
+  padding: 0 0 4px;
+}
+
+table.retro-facts th,
+table.retro-facts td {
+  text-align: left;
+  padding: 5px 10px;
+  border: 1px solid var(--retro-line);
+  vertical-align: top;
+}
+
+table.retro-facts th {
+  background: var(--retro-panel);
+  width: 7.5em;
+  font-weight: bold;
+}
+
+.retro-news li {
+  padding: 10px 2px;
+  border-bottom: 1px dotted var(--retro-line);
+}
+
+.retro-news li:last-child {
+  border-bottom: 0;
+}
+
+.retro-news-t {
+  font-weight: bold;
+  font-size: 17px;
+}
+
+.retro-news-d {
+  display: block;
+  color: var(--retro-muted);
+  font-size: 15px;
+  margin-top: 2px;
+}
+
+/* ---------- 官网内页共用 ---------- */
+.retro-crumb {
+  font-size: 14px;
+  color: var(--retro-muted);
+  margin: 0 0 8px;
+}
+
+.retro-crumb ol {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+}
+
+.retro-crumb li + li::before {
+  content: "›";
+  padding: 0 8px;
+  color: var(--retro-muted);
+}
+
+.retro-pagetitle {
+  font-size: 28px;
+  line-height: 1.25;
+  color: var(--retro-navy);
+  margin: 0 0 6px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--retro-navy);
+}
+
+.retro-lead {
+  font-size: 16px;
+  color: #333333;
+  margin: 8px 0 16px;
+}
+
+.retro-sec {
+  margin-top: 26px;
+}
+
+.retro-sec h2,
+.retro-article h2 {
+  background: var(--retro-bar);
+  color: var(--retro-navy);
+  font-size: 20px;
+  line-height: 1.3;
+  padding: 5px 10px;
+  border-top: 2px solid var(--retro-navy);
+  border-bottom: 1px solid var(--retro-bar-line);
+}
+
+.retro-sec h3,
+.retro-article h3 {
+  font-size: 17px;
+  color: var(--retro-navy);
+  margin: 16px 0 4px;
+}
+
+.retro-sec p,
+.retro-article p {
+  margin-top: 10px;
+}
+
+.retro-site ul.retro-bul {
+  list-style: disc;
+  padding-left: 1.6em;
+  margin-top: 6px;
+}
+
+.retro-bul li {
+  margin: 5px 0;
+}
+
+.retro-timeline {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin-top: 8px;
+}
+
+.retro-timeline-row {
+  display: contents;
+}
+
+.retro-timeline dt {
+  font-weight: bold;
+  color: var(--retro-navy);
+  white-space: nowrap;
+}
+
+.retro-timeline dd {
+  margin: 0;
+}
+
+/* ---------- 开源项目：下载中心式表格 ---------- */
+.retro-catbar {
+  border: 1px solid var(--retro-line);
+  background: var(--retro-panel);
+  padding: 6px 10px;
+  margin: 0 0 14px;
+  font-size: 15px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 0;
+}
+
+.retro-catbar-label {
+  font-weight: bold;
+  color: var(--retro-navy);
+  margin-right: 6px;
+}
+
+.retro-catbar ul {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.retro-catbar li + li::before {
+  content: "|";
+  padding: 0 8px;
+  color: #5b7ba6;
+}
+
+table.retro-dl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+table.retro-dl caption {
+  text-align: left;
+}
+
+table.retro-dl th,
+table.retro-dl td {
+  text-align: left;
+  vertical-align: top;
+  padding: 7px 9px;
+  border: 1px solid #b9cbe0;
+}
+
+table.retro-dl thead th,
+table.retro-dl thead th.retro-num {
+  background: var(--retro-navy);
+  color: #ffffff;
+  border-color: var(--retro-navy);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+table.retro-dl tbody tr:nth-child(even) {
+  background: var(--retro-panel);
+}
+
+table.retro-dl tbody tr:target,
+table.retro-dl tbody tr:has(.retro-cat-anchor:target) {
+  background: #fff3d6;
+  outline: 2px solid var(--retro-orange);
+}
+
+table.retro-dl .retro-num {
+  text-align: right;
+  color: var(--retro-muted);
+  width: 3em;
+  position: relative;
+}
+
+table.retro-dl .retro-cat-anchor {
+  position: absolute;
+  top: -8px;
+}
+
+table.retro-dl .retro-pname {
+  font-weight: bold;
+  min-width: 8em;
+}
+
+table.retro-dl .retro-pname .retro-repo {
+  display: block;
+  font-weight: normal;
+  font-size: 14px;
+  color: var(--retro-muted);
+  font-family: Verdana, Tahoma, sans-serif;
+}
+
+table.retro-dl .retro-psum {
+  min-width: 14em;
+}
+
+table.retro-dl td[data-label="分类"],
+table.retro-dl td[data-label="语言"] {
+  white-space: nowrap;
+}
+
+.retro-wide-main .retro-left li {
+  font-size: 15px;
+}
+
+table.retro-dl .retro-date {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+table.retro-dl .retro-gh {
+  white-space: nowrap;
+}
+
+.retro-footnote {
+  font-size: 14px;
+  color: var(--retro-muted);
+  margin-top: 10px;
+}
+
+/* ---------- 长文列表 ---------- */
+.retro-site ol.retro-postlist {
+  list-style: none;
+  counter-reset: post;
+  padding: 0;
+}
+
+.retro-postlist li {
+  counter-increment: post;
+  position: relative;
+  padding: 12px 4px 12px 44px;
+  border-bottom: 1px dotted var(--retro-line);
+}
+
+.retro-postlist li::before {
+  content: counter(post);
+  position: absolute;
+  left: 4px;
+  top: 12px;
+  width: 30px;
+  height: 30px;
+  background: var(--retro-bar);
+  color: var(--retro-navy);
+  border: 1px solid var(--retro-bar-line);
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.retro-postlist-t {
+  font-weight: bold;
+  font-size: 18px;
+}
+
+.retro-postlist-d {
+  display: block;
+  color: var(--retro-muted);
+  font-size: 15px;
+  margin-top: 3px;
+}
+
+/* ---------- 单篇长文 ---------- */
+.retro-article {
+  max-width: 46em;
+}
+
+.retro-article h2 {
+  margin-top: 34px;
+}
+
+.retro-article article ol,
+.retro-article article ul {
+  margin-top: 8px;
+  padding-left: 1.8em;
+}
+
+.retro-article article ol {
+  list-style: decimal;
+}
+
+.retro-article article ul {
+  list-style: disc;
+}
+
+.retro-article article li {
+  margin: 4px 0;
+}
+
+.retro-artmeta {
+  font-size: 14px;
+  color: var(--retro-muted);
+  margin: 8px 0 0;
+}
+
+.retro-toc {
+  background: var(--retro-panel);
+  border-right: 1px solid var(--retro-line);
+}
+
+.retro-toc h2 {
+  background: var(--retro-bar);
+  color: var(--retro-navy);
+  font-size: 16px;
+  padding: 5px 10px;
+  border-top: 2px solid var(--retro-navy);
+  border-bottom: 1px solid var(--retro-bar-line);
+}
+
+.retro-toc-list {
+  padding: 6px 10px 12px 12px;
+  list-style: none;
+  counter-reset: toc;
+  font-size: 15px;
+}
+
+.retro-toc-list > li {
+  margin: 6px 0;
+  font-weight: bold;
+  counter-increment: toc;
+}
+
+.retro-toc-list > li::before {
+  content: counter(toc) ". ";
+  color: var(--retro-navy);
+}
+
+.retro-toc-sub {
+  list-style: none;
+  padding: 2px 0 0 8px;
+  font-weight: normal;
+  font-size: 14px;
+}
+
+.retro-toc-sub li {
+  margin: 2px 0;
+}
+
+.retro-toc-sub li::before {
+  content: "- ";
+  color: var(--retro-navy);
+}
+
+.retro-postnav {
+  margin-top: 36px;
+  padding-top: 10px;
+  border-top: 1px solid var(--retro-line);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.retro-postnav-lbl {
+  color: var(--retro-muted);
+}
+
+/* ---------- 404 ---------- */
+.retro-notfound {
+  padding: 18px 16px 40px;
+}
+
+.retro-nf-box {
+  border: 1px solid var(--retro-line);
+  background: #ffffff;
+  padding: 18px 22px 24px;
+  max-width: 44em;
+  margin: 10px auto 0;
+}
+
+.retro-nf-box .retro-pagetitle {
+  border: 0;
+  padding: 0;
+}
+
+.retro-nf-code {
+  font-family: Verdana, Tahoma, sans-serif;
+  font-size: 84px;
+  font-weight: bold;
+  line-height: 1;
+  color: var(--retro-navy);
+  letter-spacing: 4px;
+  margin: 0 0 8px;
+}
+
+.retro-nf-links {
+  margin-top: 14px;
+  border-top: 1px solid var(--retro-line);
+}
+
+.retro-nf-links li {
+  padding: 8px 0 8px 20px;
+  border-bottom: 1px dotted var(--retro-line);
+  position: relative;
+}
+
+.retro-nf-links li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 1.15em;
+  border: 5px solid transparent;
+  border-left: 6px solid var(--retro-navy);
+}
+
+/* ---------- 页脚 ---------- */
+.retro-footer {
+  background: var(--retro-navy);
+  color: #ffffff;
+  border-top: 3px solid var(--retro-orange);
+  padding: 14px 16px 18px;
+  font-size: 14px;
+}
+
+.retro-footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  margin-bottom: 8px;
+}
+
+.retro-footer li + li::before {
+  content: "|";
+  padding: 0 10px;
+  color: var(--retro-line);
+}
+
+.retro-site .retro-footer a {
+  color: #ffffff;
+}
+
+.retro-site .retro-footer a:visited {
+  color: #d9c8ff;
+}
+
+.retro-site .retro-footer a:hover {
+  background: transparent;
+  color: #ffd08a;
+}
+
+.retro-footer p {
+  color: #e8f0fb;
+}
+
+/* ---------- 响应式 ---------- */
+@media (min-width: 861px) and (max-width: 1060px) {
+  .retro-scene {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .retro-cols {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "main" "left" "right";
+  }
+
+  .retro-cols-2,
+  .retro-wide-main,
+  .retro-cols-article {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "main" "left";
+  }
+
+  .retro-left,
+  .retro-right,
+  .retro-toc {
+    border: 0;
+    border-top: 1px solid var(--retro-line);
+  }
+
+  .retro-scene {
+    opacity: 0.55;
+    right: -10px;
+    top: 20px;
+  }
+
+  .retro-article {
+    max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .retro-pagetitle {
+    font-size: 24px;
+  }
+
+  table.retro-dl,
+  table.retro-dl tbody,
+  table.retro-dl tr,
+  table.retro-dl td,
+  table.retro-dl th {
+    display: block;
+  }
+
+  table.retro-dl thead {
+    display: none;
+  }
+
+  table.retro-dl tr {
+    border: 1px solid #b9cbe0;
+    margin-bottom: 10px;
+    padding: 4px 0;
+  }
+
+  table.retro-dl td,
+  table.retro-dl th {
+    border: 0;
+    padding: 3px 10px;
+  }
+
+  table.retro-dl td[data-label]::before,
+  table.retro-dl th[data-label]::before {
+    content: attr(data-label) "：";
+    color: var(--retro-muted);
+    font-weight: normal;
+    font-size: 14px;
+  }
+
+  table.retro-dl .retro-num {
+    text-align: left;
+    width: auto;
+  }
+
+  table.retro-dl .retro-pname {
+    font-size: 17px;
+  }
+
+  .retro-timeline {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .retro-timeline dd {
+    margin-bottom: 8px;
+  }
+
+  .retro-nf-code {
+    font-size: 64px;
+  }
+}
+
+@media (max-width: 560px) {
+  .retro-page {
+    border: 0;
+  }
+
+  .retro-logo-name {
+    font-size: 26px;
+  }
+
+  .retro-tagline {
+    flex-basis: 100%;
+  }
+
+  .retro-mainnav ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .retro-mainnav li {
+    border-bottom: 1px solid #5b8fd1;
+  }
+
+  .retro-mainnav li:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .retro-mainnav li.retro-nav-office {
+    grid-column: 1 / -1;
+    border-right: 0;
+  }
+
+  .retro-site .retro-mainnav a {
+    padding: 12px 14px;
+  }
+
+  .retro-main {
+    padding: 12px 12px 20px;
+  }
+
+  .retro-hero {
+    padding: 24px 18px 28px;
+    min-height: 0;
+    border-radius: 12px;
+  }
+
+  .retro-hero h2 {
+    font-size: 32px;
+  }
+
+  .retro-hero p {
+    font-size: 17px;
+  }
+
+  .retro-site .retro-hero .retro-cta {
+    font-size: 18px;
+    padding: 13px 22px;
+  }
+
+  .retro-scene {
+    display: none;
+  }
+
+  .retro-box li {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+
+  .retro-strip-in {
+    padding: 4px 12px;
+  }
+
+  table.retro-facts th {
+    width: 6em;
+  }
+
+  .site-header-inner {
+    gap: 0.35rem;
+  }
+
+  .site-nav a {
+    padding: 0 0.45rem;
+  }
+
+  .office-home-link {
+    padding: 0 0.6rem;
+    font-size: var(--fs-xs);
+  }
+}
+
+@media print {
+  .retro-scene {
+    display: none;
   }
 }

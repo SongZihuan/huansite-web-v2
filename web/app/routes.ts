@@ -5,14 +5,25 @@ import {
   route,
 } from '@react-router/dev/routes';
 
-/** 体验内的地址共用 story 布局，3D 场景只挂载一次；未知路径走 404 页。 */
+/**
+ * 官网路由共用 site 布局，零 3D 依赖；
+ * 3D 体验整体挂在 /office 前缀下共用 story 布局，3D 场景只挂载一次；
+ * 未知路径走官网风格的 404 页。
+ */
 export default [
+  layout('routes/site.tsx', [
+    index('routes/site-home.tsx'),
+    route('about', 'routes/site-about.tsx'),
+    route('projects', 'routes/site-projects.tsx'),
+    route('writing', 'routes/site-writing.tsx'),
+    route('writing/:slug', 'routes/site-writing-post.tsx'),
+  ]),
   layout('routes/story.tsx', [
-    index('routes/home.tsx'),
-    route('office', 'routes/office.tsx'),
-    route('chat', 'routes/chat.tsx'),
-    route('projects', 'routes/projects.tsx'),
-    route('writing/:slug', 'routes/writing.tsx'),
+    route('office', 'routes/office-desk.tsx'),
+    route('office/floor', 'routes/office-floor.tsx'),
+    route('office/chat', 'routes/office-chat.tsx'),
+    route('office/projects', 'routes/office-projects.tsx'),
+    route('office/writing/:slug', 'routes/office-writing.tsx'),
   ]),
   route('*', 'routes/not-found.tsx'),
 ] satisfies RouteConfig;

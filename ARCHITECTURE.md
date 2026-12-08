@@ -29,45 +29,72 @@ Worker：
 
 ### 页面
 
-全站是一个单页连续体验：访客从深夜工位读完委托信，钻进主屏，落进小桓的开放式办公室，
-在前台和接待员小码对话、在旁边的电脑上翻项目。切换场景只改地址（history），不刷新页面，
-3D 画布也不重新挂载。每个地址都单独预渲染，直接打开就落在对应场景。
+应用由两部分组成，同属一个 React Router 8 静态预渲染应用，按路由代码分割：
 
-页头是站名和导航，浮在舞台上。页脚是三个图标链接：
+1. **「代码小桓」官网（默认入口，零 3D 依赖）**：1995–2005
+   互联网/软件公司官网风格，
+   白底深蓝顶栏，负责 SEO、无障碍、社交分享与快速浏览内容，不加载 three.js /
+   R3F。
+2. **3D 办公室（`/office` 前缀，按需懒加载）**：单页连续 3D 体验，从深夜工位钻进
+   开放式办公室，在前台和接待员小码对话、在旁边的电脑上翻项目。切换场景只改地址
+   （history），不刷新页面，3D 画布也不重新挂载。右上角固定「官网」链接返回
+   `/`，
+   左上角站名链接回到 `/office`。
 
-| 图标   | 地址                            |
-| ------ | ------------------------------- |
-| GitHub | `https://github.com/SongZihuan` |
-| X      | `https://x.com/songzihuan0630`  |
-| 邮箱   | `mailto:songzh0630@gmail.com`   |
+官网与 3D 的外链统一来自 `web/config.json`：
 
-| 路径             | 场景（`stage`） | 内容                                                     |
-| ---------------- | --------------- | -------------------------------------------------------- |
-| `/`              | `desk`          | 电影开场、深夜工位、桌上的委托信，点主屏钻进办公室       |
-| `/office`        | `office`        | 开放式办公室：每项业务一位数字员工、前台、项目电脑、彩蛋 |
-| `/chat`          | `chat`          | 镜头推近前台的接待员小码，旁边是对话面板                 |
-| `/writing/:slug` | `chat`          | 前台旁打开的长文阅读面板，关闭回到 `/chat`               |
-| `/projects`      | `projects`      | 镜头推近项目电脑，访达窗口面板                           |
-| 其他路径         | 无              | `404.html`，HTTP 状态码 404                              |
+| 图标 / 名称 | 地址                            |
+| ----------- | ------------------------------- |
+| GitHub      | `https://github.com/SongZihuan` |
+| X           | `https://x.com/songzihuan0630`  |
+| 邮箱        | `mailto:songzh0630@gmail.com`   |
 
-路由在 `web/app/routes.ts`：前五个地址是布局路由 `routes/story.tsx` 的子路由，
-`*` 的 404 页在布局之外。地址与场景的对应在 `lib/story-route.ts`。长文数据在
-`web/data/posts.json`（经由 `#posts` 别名与 `web/app/lib/posts.ts`
-读取）。每篇是 `slug`、`title`、`description` 和分节
-`sections: [{ id, heading, blocks, subsections? }]`，可选 `lead`。`lead`
-是第一个标题之前的段落和列表，不进目录。`blocks` 是段落
-`{ type: "paragraph", text }` 或列表 `{ type: "list", ordered, items }`。
-`heading` 渲染成 h2，`subsections` 渲染成 h3，有序列表用 `ol`，无序列表用
-`ul`。页内目录由分节生成。目录不用 `nav`，全站只有页头一个
-导航地标。页面清单、规范地址和 sitemap 正文在 `web/app/lib/pages.ts`。
+| 路径                    | 归属与阶段       | 内容                                                             |
+| ----------------------- | ---------------- | ---------------------------------------------------------------- |
+| `/`                     | 官网（`site`）   | 三栏官网首页：3D 办公室横幅、公司简介、最新长文、项目索引与联系  |
+| `/about`                | 官网（`site`）   | 关于我：创始人小桓、技术经历、价值观与方法论、前台小码、联系方式 |
+| `/projects`             | 官网（`site`）   | 下载中心式开源项目表（40 个公开仓库、分类锚点与最近提交日期）    |
+| `/writing`              | 官网（`site`）   | 长文列表（编号列表与简介，CC BY 4.0）                            |
+| `/writing/:slug`        | 官网（`site`）   | 单篇长文正文、左侧两级目录与上下篇导航                           |
+| `/office`               | 3D（`desk`）     | 电影开场、深夜工位、桌上的委托信，点主屏钻进办公室               |
+| `/office/floor`         | 3D（`office`）   | 开放式办公室：每项业务一位数字员工、前台、项目电脑、彩蛋         |
+| `/office/chat`          | 3D（`chat`）     | 镜头推近前台的接待员小码，旁边是对话面板                         |
+| `/office/projects`      | 3D（`projects`） | 镜头推近项目电脑，访达窗口面板                                   |
+| `/office/writing/:slug` | 3D（`chat`）     | 前台旁打开的长文阅读面板，关闭回到 `/office/chat`                |
+| 其他路径                | 404              | 官网风格 `404.html`，HTTP 状态码 404                             |
+
+路由在 `web/app/routes.ts`：前五个地址归 `routes/site.tsx` 布局路由；五个
+`/office*` 地址归 `routes/story.tsx` 布局路由；`*` 的 404 页在布局之外。3D
+地址与场景的对应在 `lib/story-route.ts`。长文数据在 `web/data/posts.json`（经由
+`#posts` 别名与 `web/app/lib/posts.ts` 读取），背景资料在
+`web/data/background.json`（经由 `#background` 与 `web/app/lib/background.ts`
+读取）。每篇长文是 `slug`、`title`、
+`description` 和分节 `sections: [{ id, heading, blocks, subsections? }]`，可选
+`lead`、`publishedAt`、`updatedAt`。`lead`
+是第一个标题之前的段落和列表，不进目录。
+`blocks` 是段落 `{ type: "paragraph", text }` 或列表
+`{ type: "list", ordered, items }`。
+`heading` 渲染成 h2，`subsections` 渲染成 h3，有序列表用 `ol`，无序列表用 `ul`。
+页内目录不用 `nav`，全站每个页面只有页头一个 `nav`
+导航地标。页面清单、规范地址、
+OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`/llms.txt`
+生成在 `web/app/lib/llms.ts`。
 
 ### 视觉
 
-2D 界面是同一套深色电影风格：近黑底、细描边的深色面板、青色为主强调色，琥珀与
-翠绿区分写作和对话，等宽字体用于标签与数据。委托信是一张米色信纸。颜色、字号、
-间距和圆角只在 `app/app.css` 顶部的 `:root` 令牌里定义，组件不写颜色。圆角不超过
-6px。文字与背景的对比度满足 WCAG AA。3D 办公室是明亮的白天科技办公室，天色随访客
-本地时间在黎明、白天、黄昏、夜晚之间连续变化（`lib/story-time.ts`）。
+- **官网（`.retro-site`）**：1995–2005 互联网/软件公司官网风格（结构参考
+  retrostrap，
+  MIT 许可见 `web/app/styles/retro/LICENSE-retrostrap`）：白底、深蓝顶栏
+  `#002f6c`、
+  顶条 `#001f4d`、导航条 `#0a4a9e` 带橙线 `#ff9a1a`、浅蓝分区条 `#cfe3f7`、侧栏
+  `#f0f6fc`、正文 16px，几乎无动画；首页中间嵌入现代高对比 3D 办公室横幅入口。
+- **3D 办公室（`.site-shell`）**：深色电影风格：近黑底、细描边的深色面板、青色为
+  主强调色，琥珀与翠绿区分写作和对话，等宽字体用于标签与数据。委托信是一张米色信纸。
+  3D
+  办公室是明亮的白天科技办公室，天色随访客本地时间连续变化（`lib/story-time.ts`）。
+
+所有颜色、字号、间距只在 `app/app.css` 顶部的 `:root` 令牌里定义，组件不写颜色。
+文字与背景的对比度满足 WCAG AA。
 
 ### 单页体验
 
@@ -156,18 +183,19 @@ Worker：
 - 开场和钻屏按真实时间推进，帧慢时跳帧而不拉长。
 
 `html` 的 `lang` 是 `zh-CN`。每个预渲染页面有自己的 `title`、`description`、
-`og:title`（与 title 相同）、`og:site_name`（站名）和 `canonical`。首页 title 是
-「站名 - 对外称呼的数字空间」，其余页面是「页面名 - 站名」，分隔符是半角连字符，
-两边各一个空格。首页 head 另有一份 schema.org JSON-LD：WebSite 与 Organization
-都用站名，Organization 的 founder 用 `@id` 指向 Person，Person 的 name
-是对外称呼、alternateName 是法定名，sameAs 是 X 和 GitHub。Organization 的 logo
-与 Person 的 image 都是 `https://song-zh.com/icon-512.png`。客户端切换
-地址时子路由的 `meta` 同步更新标题。`canonical` 使用 `site.url` 加路径，首页是
-`https://song-zh.com/`。404 页带 `noindex`，不进入 sitemap。
+`canonical`、Open Graph（`og:title`、`og:description`、`og:url`、`og:type`、
+`og:image` 含宽/高/alt、`og:site_name`、`og:locale=zh_CN`）和 Twitter Card
+（`twitter:card=summary_large_image` 等）。1200×630 静态 PNG 分享图位于
+`web/public/og/`（站点默认图与每篇长文专属图，由 `web/scripts/generate-og.ts`
+生成）。与官网重复的 3D 页（`/office/projects`、`/office/writing/:slug`、
+`/office/floor`）的 `canonical` 分别指向官网对应页或 `/office`。结构化数据：
+首页 `WebSite` + `Organization` + `Person`（保留 `alternateName` 法定名）、
+长文页 `Article`、项目页 `ItemList`。404 页带 `noindex`，不进入 sitemap。
 
-`web/public/robots.txt` 允许抓取，并指向
-`https://song-zh.com/sitemap.xml`。sitemap 在构建结束时写入
-`web/build/client/sitemap.xml`，条目与 `pages` 一致。
+`web/public/robots.txt` 允许抓取，并指向 `https://song-zh.com/sitemap.xml`。
+构建结束时写入 `web/build/client/sitemap.xml`（包含官网页、全部长文与
+`/office`，
+带 `<lastmod>`）和 `web/build/client/llms.txt`。
 
 ### 数据
 
@@ -327,9 +355,11 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 ├─ web/                         # 前端 @huansite/web
 │  ├─ app/
 │  │  ├─ root.tsx、routes.ts、entry.server.tsx、app.css
-│  │  ├─ routes/                # 体验布局路由与各地址的面板、meta
+│  │  ├─ routes/                # 官网布局与页面（site-*）、3D 体验布局（story.tsx）与 /office/* 子路由
+│  │  ├─ styles/retro/          # retrostrap MIT 许可声明
 │  │  ├─ components/
-│  │  │  ├─ layout/             # 页头、页脚
+│  │  │  ├─ site/               # 官网复古风格壳层、面包屑、3D 横幅、项目表、长文与目录（零 3D 依赖）
+│  │  │  ├─ layout/             # 3D 体验页头（含右上角「官网」返回入口）、页脚
 │  │  │  ├─ story-scene/        # 单页 3D 体验：工位、办公室、人偶（Canvas 懒加载）
 │  │  │  ├─ studio-scene/       # 深夜工位的桌面道具与副屏贴图
 │  │  │  ├─ story-hud/          # 3D 之上的浮层、面板、计数与静态入口
@@ -339,10 +369,11 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  │  └─ scene-host/         # 3D 视口暂停与降级控制
 │  │  └─ lib/                   # 页面清单、结构化数据、业务、项目目录、GitHub 数据、长文、对话、meta、3D 与场景纯函数
 │  ├─ public/
-│  │  └─ robots.txt、favicon.ico、图标、site.webmanifest、brand/
+│  │  └─ robots.txt、favicon.ico、图标、site.webmanifest、brand/、og/
 │  ├─ scripts/
 │  │  ├─ fetch-data.ts          # 构建前抓取 GitHub 数据的入口
-│  │  └─ build/                 # 404、_headers、sitemap、GitHub 抓取与降级
+│  │  ├─ generate-og.ts         # 1200×630 静态 OG 分享图生成脚本
+│  │  └─ build/                 # 404、_headers、sitemap、llms.txt、OG 模板、GitHub 抓取与降级
 │  ├─ data/
 │  │  ├─ projects.json、social.json、posts.json、background.json、github-snapshot.json
 │  │  └─ generated/             # 构建前抓取的生成物（git 忽略）

@@ -1,0 +1,21 @@
+/**
+ * 官网页面的共享布局路由：/、/about、/projects、/writing、/writing/:slug。
+ * 不引入任何 3D 或 story 模块，保证官网静态页轻量且零 3D 依赖。
+ */
+import { Outlet, useLocation } from 'react-router';
+import { RetroSiteShell } from '#/components/site/index.ts';
+
+function normalizePath(pathname: string): string {
+  return pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+}
+
+export default function SiteLayout() {
+  const location = useLocation();
+  const pathname = normalizePath(location.pathname);
+
+  return (
+    <RetroSiteShell currentPath={pathname}>
+      <Outlet />
+    </RetroSiteShell>
+  );
+}
