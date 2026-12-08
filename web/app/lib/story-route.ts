@@ -10,8 +10,8 @@
  * /office/writing/:slug  → chat（在前台旁打开文章）
  * /office/projects       → projects（项目电脑）
  */
-import { findPost } from './posts.ts';
-import type { StoryStage } from './story-office-layout.ts';
+import { hasPost } from './post-summaries.ts';
+import type { StoryStage } from './story-discoverables.ts';
 
 const STAGE_PATH: Readonly<Record<StoryStage, string>> = {
   desk: '/office',
@@ -42,6 +42,6 @@ export function stageForPath(pathname: string): StoryStage | null {
     if (stagePath === path) return stage as StoryStage;
   }
   const slug = writingSlug(path);
-  if (slug !== null && findPost(slug)) return 'chat';
+  if (slug !== null && hasPost(slug)) return 'chat';
   return null;
 }

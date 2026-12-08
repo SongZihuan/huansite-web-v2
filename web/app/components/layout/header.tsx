@@ -1,4 +1,4 @@
-import { officeNavItems } from '#/lib/pages.ts';
+import { officeNavItems } from '#/lib/site-meta.ts';
 import { text } from './text.ts';
 
 export function SiteHeader(props: { currentPath: string; brand: string }) {

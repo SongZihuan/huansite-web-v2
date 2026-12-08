@@ -30,18 +30,20 @@ import {
   readDeviceProfile,
 } from '#/lib/scene-runtime.ts';
 import type { XFollowers } from '#/lib/social.ts';
+import type {
+  CameraPresetId,
+  NearbyInteractable,
+  StoryControlMode,
+  StoryInteractTarget,
+  StoryQualityPreference,
+  StoryStage,
+  WalkInput,
+} from '#/lib/story-discoverables.ts';
+import type { OfficeInteractablePoint } from '#/lib/story-office-layout.ts';
 import {
-  type CameraPresetId,
-  type NearbyInteractable,
-  type OfficeInteractablePoint,
-  resolveOfficeDesks,
-  type StoryControlMode,
-  type StoryInteractTarget,
-  type StoryQualityPreference,
-  type StoryStage,
-  type WalkInput,
-} from '#/lib/story-office-layout.ts';
-import { computeOfficeLighting, currentLocalHours } from '#/lib/story-time.ts';
+  classifyTimeOfDay,
+  currentLocalHours,
+} from '#/lib/story-time-phase.ts';
 import type { DeskSubPhase } from './story-desk-scene.tsx';
 import { StoryExperienceLayers } from './story-experience-layers.ts';
 import { StoryJoystick } from './story-joystick.tsx';
@@ -410,8 +412,8 @@ function OfficeHudOverlay(props: {
 export type StoryExperienceProps = {
   readonly stage: StoryStage;
   readonly businesses: readonly Business[];
-  readonly contributions: Contributions | null;
-  readonly xFollowers: XFollowers | null;
+  readonly contributions?: Contributions | null;
+  readonly xFollowers?: XFollowers | null;
   readonly onStageRequest?: (stage: StoryStage) => void;
   readonly onInteract?: (target: StoryInteractTarget) => void;
   readonly focus?: StoryInteractTarget | null;
@@ -508,14 +510,13 @@ export function StoryExperience(props: StoryExperienceProps) {
     onControlModeChange?.(effectiveControlMode);
   }, [effectiveControlMode, onControlModeChange]);
 
-  const desks = useMemo(() => resolveOfficeDesks(businesses), [businesses]);
   const localHours = useLocalHours(timeOverrideHours);
-  const lighting = useMemo(
-    () => computeOfficeLighting(localHours),
-    [localHours],
-  );
-  const telemetry = useMemo<StudioTelemetry>(
-    () => ({ contributions, xFollowers }),
+  const timePhase = useMemo(() => classifyTimeOfDay(localHours), [localHours]);
+  const telemetry = useMemo<Partial<StudioTelemetry> | undefined>(
+    () =>
+      contributions !== undefined || xFollowers !== undefined
+        ? { contributions, xFollowers }
+        : undefined,
     [contributions, xFollowers],
   );
 
@@ -623,7 +624,7 @@ export function StoryExperience(props: StoryExperienceProps) {
         data-stage={stage}
         data-control-mode={effectiveControlMode}
         data-tier={runtimeTier}
-        data-time-phase={lighting.phase}
+        data-time-phase={timePhase}
         aria-label={text.sceneLabel}
       >
         <div
@@ -644,8 +645,8 @@ export function StoryExperience(props: StoryExperienceProps) {
                 quality={quality}
                 stage={stage}
                 deskSubPhase={deskSubPhase}
-                desks={desks}
-                lighting={lighting}
+                businesses={businesses}
+                localHours={localHours}
                 telemetry={telemetry}
                 controlMode={effectiveControlMode}
                 cameraPreset={cameraPreset}

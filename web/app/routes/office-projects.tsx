@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { type FinderView, FinderWindow } from '#/components/finder/index.ts';
-import { StoryPanel } from '#/components/story-hud/index.ts';
+import { StoryPanel } from '#/components/story-hud/story-panel.tsx';
 import { type CatalogFilter, catalog } from '#/lib/catalog.ts';
 import { pageMeta } from '#/lib/meta.ts';
-import { pageByPath } from '#/lib/pages.ts';
+import { staticPageByPath } from '#/lib/site-meta.ts';
 import config from '#config';
 import { useStoryContext } from './story-context.ts';
 import { text } from './text.ts';
 
-const page = pageByPath('/office/projects');
+const page = staticPageByPath('/office/projects');
 
 export const meta = () =>
   pageMeta({

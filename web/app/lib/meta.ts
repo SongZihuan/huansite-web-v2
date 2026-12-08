@@ -5,7 +5,7 @@
  * 任务边界：纯函数，不访问 DOM 或运行时路由状态。
  */
 import config from '#config' with { type: 'json' };
-import { absoluteUrl, canonical, DEFAULT_OG_IMAGE } from './pages.ts';
+import { absoluteUrl, canonical, DEFAULT_OG_IMAGE } from './site-meta.ts';
 import { type JsonLdDocument, siteStructuredData } from './structured-data.ts';
 
 export const OG_IMAGE_WIDTH = '1200';

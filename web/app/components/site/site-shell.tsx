@@ -5,7 +5,7 @@ import {
   formatChineseDate,
   formatCopyrightYears,
 } from '#/lib/date.ts';
-import { navPages } from '#/lib/pages.ts';
+import { siteNavItems } from '#/lib/site-meta.ts';
 import config from '#config';
 import { text } from './text.ts';
 
@@ -26,7 +26,7 @@ export function RetroSiteShell(props: {
 }) {
   const { name, github, x, email } = config.site;
   const contactHref = props.currentPath === '/' ? '#contact' : '/about#contact';
-  const nav = navPages();
+  const nav = siteNavItems;
   const updatedDate = formatChineseDate(BUILD_DATE);
   const copyrightYears = formatCopyrightYears(BUILD_DATE);
 

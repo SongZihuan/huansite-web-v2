@@ -11,34 +11,32 @@ import {
   type FrameTarget,
   fitPoseToTargets,
 } from './office-framing.ts';
+import {
+  type CameraPresetId,
+  getDiscoverableIds,
+  type InteractableKind,
+  type NearbyInteractable,
+  STATIC_DISCOVERABLE_IDS,
+  type StaticDiscoverableId,
+  type StoryControlMode,
+  type StoryInteractTarget,
+  type StoryQualityPreference,
+  type StoryStage,
+  type WalkInput,
+} from './story-discoverables.ts';
 
-export type StoryStage = 'desk' | 'office' | 'chat' | 'projects';
-export type StoryControlMode = 'free' | 'fixed';
-export type StoryQualityPreference = 'auto' | 'high' | 'low';
-
-export type StaticDiscoverableId =
-  | 'letter'
-  | 'frontdesk'
-  | 'computer'
-  | 'coffee'
-  | 'easter:github-wall'
-  | 'easter:window-plant'
-  | 'easter:whiteboard'
-  | 'easter:trophy-shelf';
-
-export type StoryInteractTarget = StaticDiscoverableId | `business:${string}`;
-
-export type InteractableKind =
-  | 'business'
-  | 'frontdesk'
-  | 'computer'
-  | 'coffee'
-  | 'easter';
-
-export type NearbyInteractable = {
-  readonly id: StoryInteractTarget;
-  readonly label: string;
-  readonly kind: InteractableKind;
+export {
+  type CameraPresetId,
+  getDiscoverableIds,
+  type InteractableKind,
+  type NearbyInteractable,
+  STATIC_DISCOVERABLE_IDS,
+  type StaticDiscoverableId,
+  type StoryControlMode,
+  type StoryInteractTarget,
+  type StoryQualityPreference,
+  type StoryStage,
+  type WalkInput,
 };
 
 export type Vec3Tuple = readonly [number, number, number];
@@ -48,8 +46,6 @@ export type CameraPose = {
   readonly lookAt: Vec3Tuple;
   readonly fov: number;
 };
-
-export type CameraPresetId = 'overview' | 'desks' | 'reception';
 
 export type Aabb2D = {
   readonly minX: number;
@@ -80,11 +76,6 @@ export type OfficeInteractablePoint = {
   readonly businessName?: string;
 };
 
-export type WalkInput = {
-  readonly moveX: number;
-  readonly moveZ: number;
-};
-
 export type WalkTarget = {
   readonly x: number;
   readonly z: number;
@@ -99,28 +90,6 @@ export type OfficeWalkerState = {
   yaw: number;
   speed: number;
 };
-
-/** 办公室静态可发现物清单（不含动态业务工位）。 */
-export const STATIC_DISCOVERABLE_IDS: readonly StaticDiscoverableId[] = [
-  'letter',
-  'frontdesk',
-  'computer',
-  'coffee',
-  'easter:github-wall',
-  'easter:window-plant',
-  'easter:whiteboard',
-  'easter:trophy-shelf',
-] as const;
-
-/** 返回完整可发现物 ID 列表，供 2D 层的「已发现 N/M」计数使用。 */
-export function getDiscoverableIds(
-  businesses: readonly Business[],
-): readonly StoryInteractTarget[] {
-  const businessIds = businesses.map(
-    (b) => `business:${b.id}` as StoryInteractTarget,
-  );
-  return ['letter', ...businessIds, ...STATIC_DISCOVERABLE_IDS.slice(1)];
-}
 
 /** 室内可走区域边界（留出墙体厚度）。 */
 export const OFFICE_WALK_BOUNDS: Aabb2D = {

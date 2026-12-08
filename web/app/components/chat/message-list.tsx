@@ -1,4 +1,4 @@
-import { type ChatMessage, linkSegments } from '#/lib/chat.ts';
+import { type ChatMessage, linkSegments } from '#/lib/chat-format.ts';
 import { text } from './text.ts';
 
 function MessageText(props: { content: string }) {

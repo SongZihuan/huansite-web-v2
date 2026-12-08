@@ -1,13 +1,13 @@
 import { Link } from 'react-router';
-import { RetroBreadcrumb } from '#/components/site/index.ts';
+import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { backgroundProfile } from '#/lib/background.ts';
 import { pageMeta } from '#/lib/meta.ts';
-import { pageByPath } from '#/lib/pages.ts';
+import { staticPageByPath } from '#/lib/site-meta.ts';
 import { xFollowers } from '#/lib/social.ts';
 import config from '#config';
 import { siteText } from './site-text.ts';
 
-const page = pageByPath('/about');
+const page = staticPageByPath('/about');
 const githubOwner = config.site.github.split('/').pop() ?? 'SongZihuan';
 const xHandle = xFollowers
   ? `@${xFollowers.handle}`

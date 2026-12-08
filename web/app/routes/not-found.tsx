@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
-import { RetroBreadcrumb, RetroSiteShell } from '#/components/site/index.ts';
+import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
+import { RetroSiteShell } from '#/components/site/site-shell.tsx';
 import { pageMeta } from '#/lib/meta.ts';
 import config from '#config';
 import { siteText } from './site-text.ts';

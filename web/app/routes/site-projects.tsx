@@ -1,12 +1,13 @@
-import { RetroBreadcrumb, RetroProjectTable } from '#/components/site/index.ts';
+import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
+import { RetroProjectTable } from '#/components/site/project-table.tsx';
 import { catalog, catalogCategories, categoryAnchorId } from '#/lib/catalog.ts';
 import { pageMeta } from '#/lib/meta.ts';
-import { pageByPath } from '#/lib/pages.ts';
+import { staticPageByPath } from '#/lib/site-meta.ts';
 import { projectsStructuredData } from '#/lib/structured-data.ts';
 import config from '#config';
 import { siteText } from './site-text.ts';
 
-const page = pageByPath('/projects');
+const page = staticPageByPath('/projects');
 const categories = catalogCategories(catalog);
 const githubOwner = config.site.github.split('/').pop() ?? 'SongZihuan';
 

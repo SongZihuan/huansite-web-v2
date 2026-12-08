@@ -4,7 +4,19 @@
  * 任务边界：纯数值与颜色插值计算，不依赖 React、DOM 或 Three.js。
  */
 
-export type TimeOfDayPhase = 'dawn' | 'day' | 'dusk' | 'night';
+import {
+  classifyTimeOfDay,
+  currentLocalHours,
+  normalizeHours,
+  type TimeOfDayPhase,
+} from './story-time-phase.ts';
+
+export {
+  classifyTimeOfDay,
+  currentLocalHours,
+  normalizeHours,
+  type TimeOfDayPhase,
+};
 
 export type OfficeLightingSpec = {
   readonly phase: TimeOfDayPhase;
@@ -201,24 +213,6 @@ const KEYFRAMES: readonly Keyframe[] = [
     },
   },
 ];
-
-export function normalizeHours(hours: number): number {
-  if (!Number.isFinite(hours)) return 12;
-  const wrapped = ((hours % 24) + 24) % 24;
-  return wrapped;
-}
-
-export function currentLocalHours(date: Date = new Date()): number {
-  return date.getHours() + date.getMinutes() / 60;
-}
-
-export function classifyTimeOfDay(hours: number): TimeOfDayPhase {
-  const h = normalizeHours(hours);
-  if (h >= 5.5 && h < 7.5) return 'dawn';
-  if (h >= 7.5 && h < 17) return 'day';
-  if (h >= 17 && h < 19.5) return 'dusk';
-  return 'night';
-}
 
 function parseHex(hex: string): readonly [number, number, number] {
   const clean = hex.startsWith('#') ? hex.slice(1) : hex;

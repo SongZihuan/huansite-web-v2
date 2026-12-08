@@ -5,19 +5,21 @@
  * 浏览器前进后退即可同步场景。委托信、业务简介卡、咖啡机、彩蛋提示、「已发现」计数和
  * 固定镜头开关也在这一层；对话、项目和文章面板由子路由渲染。
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { SiteChrome } from '#/components/layout/site-chrome.tsx';
+import { StoryHud, StoryToast } from '#/components/story-hud/story-hud.tsx';
 import {
-  BusinessCard,
-  CoffeeMachine,
-  LetterBody,
   type StaticLink,
-  StoryDialog,
-  StoryHud,
   StoryStatic,
-  StoryToast,
-} from '#/components/story-hud/index.ts';
+} from '#/components/story-hud/story-static.tsx';
 import {
   getDiscoverableIds,
   type StoryControlMode,
@@ -25,10 +27,8 @@ import {
   type StoryInteractTarget,
   type StoryStage,
 } from '#/components/story-scene/index.ts';
-import { businessById, businesses } from '#/lib/businesses.ts';
-import { githubData } from '#/lib/catalog.ts';
-import { officePostPath, posts } from '#/lib/posts.ts';
-import { xFollowers } from '#/lib/social.ts';
+import { businesses } from '#/lib/businesses.ts';
+import { officePostPath, postSummaries } from '#/lib/post-summaries.ts';
 import {
   addDiscovered,
   CONTROL_MODE_STORAGE_KEY,
@@ -46,7 +46,10 @@ import {
 import type { ChatSession } from './chat-session.ts';
 import { useChatSession } from './chat-session.ts';
 import type { StoryOutletContext } from './story-context.ts';
+import type { DialogTarget } from './story-dialogs.tsx';
 import { text } from './text.ts';
+
+const LazyStoryDialogs = lazy(() => import('./story-dialogs.tsx'));
 
 const discoverableIds: readonly string[] = getDiscoverableIds(businesses);
 
@@ -71,14 +74,12 @@ const staticLinks: readonly StaticLink[] = [
     label: text.staticProjects,
     summary: text.staticProjectsSummary,
   },
-  ...posts.map((post) => ({
+  ...postSummaries.map((post) => ({
     href: officePostPath(post),
     label: post.title,
     summary: post.description,
   })),
 ];
-
-type DialogTarget = 'letter' | 'coffee' | `business:${string}`;
 
 function isDialogTarget(target: StoryInteractTarget): target is DialogTarget {
   return (
@@ -179,63 +180,6 @@ function useToast() {
   return { message, show: setMessage };
 }
 
-function StoryDialogs(props: {
-  target: DialogTarget | null;
-  onClose: () => void;
-}) {
-  if (props.target === 'letter') {
-    return (
-      <StoryDialog
-        id="story-letter"
-        tone="paper"
-        kicker={text.letterKicker}
-        title={text.letterTitle}
-        onClose={props.onClose}
-      >
-        <LetterBody body={text.letter} />
-      </StoryDialog>
-    );
-  }
-  if (props.target === 'coffee') {
-    return (
-      <StoryDialog
-        id="story-coffee"
-        kicker={text.coffeeKicker}
-        title={text.coffeeTitle}
-        onClose={props.onClose}
-      >
-        <CoffeeMachine
-          pourLabel={text.coffeePour}
-          lines={text.coffeeLines}
-          countLabel={(cups) =>
-            `${text.coffeeCountPrefix} ${cups} ${text.coffeeCountSuffix}`
-          }
-        />
-      </StoryDialog>
-    );
-  }
-  const business = props.target
-    ? businessById(props.target.slice('business:'.length))
-    : undefined;
-  if (!business) return null;
-  return (
-    <StoryDialog
-      id="story-business"
-      kicker={text.businessKicker}
-      title={business.name}
-      onClose={props.onClose}
-    >
-      <BusinessCard
-        name={business.name}
-        role={business.role}
-        description={business.description}
-        url={business.url}
-        linkLabel={text.businessVisit}
-      />
-    </StoryDialog>
-  );
-}
-
 export default function StoryLayout() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -326,8 +270,6 @@ export default function StoryLayout() {
         <StoryExperience
           stage={stage}
           businesses={businesses}
-          contributions={githubData.contributions}
-          xFollowers={xFollowers}
           onStageRequest={handleStageRequest}
           onInteract={handleInteract}
           focus={dialog?.startsWith('business:') ? dialog : null}
@@ -348,7 +290,11 @@ export default function StoryLayout() {
           />
         ) : null}
         <StoryToast message={toast.message} />
-        <StoryDialogs target={dialog} onClose={() => setDialog(null)} />
+        {dialog ? (
+          <Suspense fallback={null}>
+            <LazyStoryDialogs target={dialog} onClose={() => setDialog(null)} />
+          </Suspense>
+        ) : null}
       </div>
     </SiteChrome>
   );

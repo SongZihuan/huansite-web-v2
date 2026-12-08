@@ -1,15 +1,9 @@
 /**
  * 前台对话的会话状态。放在体验布局里，打开文章再回到对话时消息仍在。
+ * 真正的流式请求模块（#/lib/chat.ts）仅在用户发送消息或重试时按需加载，不进 /office 首包。
  */
 import { useCallback, useRef, useState } from 'react';
-import {
-  appendDelta,
-  type ChatFailure,
-  type ChatMessage,
-  retryBase,
-  streamChat,
-  withoutEmptyReplies,
-} from '#/lib/chat.ts';
+import type { ChatFailure, ChatMessage } from '#/lib/chat-format.ts';
 
 export type ChatSession = {
   readonly messages: readonly ChatMessage[];
@@ -42,6 +36,9 @@ export function useChatSession(): ChatSession {
       ]);
       setFailure(null);
       setBusy(true);
+      const { appendDelta, streamChat, withoutEmptyReplies } = await import(
+        '#/lib/chat.ts'
+      );
       const result = await streamChat({
         messages: history,
         signal: controller.signal,
@@ -61,8 +58,11 @@ export function useChatSession(): ChatSession {
   const stop = useCallback(() => abortRef.current?.abort(), []);
 
   const retry = useCallback(() => {
-    const target = retryBase(withoutEmptyReplies(messages));
-    if (target) void ask(target.question, target.base);
+    void (async () => {
+      const { retryBase, withoutEmptyReplies } = await import('#/lib/chat.ts');
+      const target = retryBase(withoutEmptyReplies(messages));
+      if (target) void ask(target.question, target.base);
+    })();
   }, [ask, messages]);
 
   return {
