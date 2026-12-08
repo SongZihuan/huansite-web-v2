@@ -88,6 +88,105 @@ describe('工作流', () => {
     );
   });
 
+  test('PR 关闭时 pull_request_target 也触发，类型只有 closed', () => {
+    const on = record(workflow('preview.yml').on);
+    assert.deepEqual(record(on.pull_request_target).types, ['closed']);
+  });
+
+  test('部署预览只在 pull_request 事件运行', () => {
+    const deploy = record(record(workflow('preview.yml').jobs).deploy);
+    assert.equal(
+      String(deploy.if).includes("github.event_name == 'pull_request'"),
+      true,
+    );
+  });
+
+  test('部署预览的条件不包含 pull_request_target', () => {
+    const deploy = record(record(workflow('preview.yml').jobs).deploy);
+    assert.equal(String(deploy.if).includes('pull_request_target'), false);
+  });
+
+  test('下线预览在 pull_request_target 的 closed 也会运行', () => {
+    const cleanup = record(record(workflow('preview.yml').jobs).cleanup);
+    assert.equal(
+      String(cleanup.if).includes("github.event_name == 'pull_request_target'"),
+      true,
+    );
+  });
+
+  test('下线预览只处理同仓库 PR', () => {
+    const cleanup = record(record(workflow('preview.yml').jobs).cleanup);
+    assert.equal(
+      String(cleanup.if).includes('head.repo.full_name == github.repository'),
+      true,
+    );
+  });
+
+  test('下线预览不检出代码', () => {
+    const cleanup = record(record(workflow('preview.yml').jobs).cleanup);
+    assert.equal(
+      stringsOf(cleanup).some((item) => item.includes('actions/checkout')),
+      false,
+    );
+  });
+
+  test('下线预览不运行 pnpm', () => {
+    const cleanup = record(record(workflow('preview.yml').jobs).cleanup);
+    assert.equal(
+      stringsOf(cleanup).some((item) => item.includes('pnpm')),
+      false,
+    );
+  });
+
+  test('下线命令使用固定版本号的 wrangler', () => {
+    const version = String(
+      record(workflow('preview.yml').env).WRANGLER_VERSION,
+    );
+    assert.equal(/^\d+\.\d+\.\d+$/.test(version), true);
+  });
+
+  test('下线命令按 WRANGLER_VERSION 调用 wrangler', () => {
+    const cleanup = record(record(workflow('preview.yml').jobs).cleanup);
+    assert.equal(
+      /wrangler@\$\{WRANGLER_VERSION\}/.test(stringsOf(cleanup).join('\n')),
+      true,
+    );
+  });
+
+  test('预览不存在时下线视为成功', () => {
+    const cleanup = record(record(workflow('preview.yml').jobs).cleanup);
+    assert.equal(
+      stringsOf(cleanup).some((item) => item.includes('code: 10025')),
+      true,
+    );
+  });
+
+  test('下线作业与部署共用同一预览 concurrency 组', () => {
+    const jobs = record(workflow('preview.yml').jobs);
+    assert.equal(
+      record(record(jobs.cleanup).concurrency).group,
+      record(record(jobs.deploy).concurrency).group,
+    );
+  });
+
+  test('下线作业权限只有 pull-requests 写', () => {
+    const cleanup = record(record(workflow('preview.yml').jobs).cleanup);
+    assert.deepEqual(cleanup.permissions, { 'pull-requests': 'write' });
+  });
+
+  test('preview.yml 工作流默认权限只有 contents 读', () => {
+    assert.deepEqual(workflow('preview.yml').permissions, { contents: 'read' });
+  });
+
+  test('部署作业可以读内容、读包、写 PR 评论', () => {
+    const deploy = record(record(workflow('preview.yml').jobs).deploy);
+    assert.deepEqual(deploy.permissions, {
+      contents: 'read',
+      packages: 'read',
+      'pull-requests': 'write',
+    });
+  });
+
   test('预览不迁移数据库，也不改 Secret', () => {
     const source = read('preview.yml');
     assert.equal(source.includes('wrangler preview'), true);

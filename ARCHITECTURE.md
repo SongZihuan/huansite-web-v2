@@ -296,10 +296,11 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
 ### 安全头
 
 `_headers` 由 `web/scripts/build/headers.ts` 生成。页面 `Cache-Control` 是
-`no-cache`。带内容哈希的 `/assets` 文件是一年 `immutable`。CSP
-的脚本只允许本站；若预渲染 HTML 里有可执行内联脚本，附上其
-sha256（跳过非可执行的 `application/ld+json` 数据块）。样式允许
-`'unsafe-inline'`，图片允许 `'self' data: blob:`（兼容 three
+`no-cache`。带内容哈希的 `/assets` 文件是一年 `immutable`。每个页面另有一行
+`Strict-Transport-Security: max-age=86400`（不含 `includeSubDomains`，不含
+`preload`），不并进 CSP 行。CSP 的脚本只允许本站；若预渲染 HTML
+里有可执行内联脚本，附上其 sha256（跳过非可执行的 `application/ld+json`
+数据块）。样式允许 `'unsafe-inline'`，图片允许 `'self' data: blob:`（兼容 three
 的贴图加载），`connect-src` 仅允许 `'self'`。不放行 Turnstile、wasm
 或其他第三方源。
 
@@ -432,9 +433,11 @@ Worker 名是 `huansite-web-v2`。
   Biome、tsc、`node --test`、构建、对构建产物的审计，以及
   `wrangler deploy --dry-run`。不部署。`main-preview.yml` 与 `release.yml`
   复用它。
-- **PR 预览（`preview.yml`）**：目标为 `main` 的同仓库非草稿 PR，部署为 Workers
-  Previews `pr-<PR 号>`，把地址和 `/api/health` 探活结果写进 PR 评论。PR
-  关闭、合并或转回草稿时执行 `wrangler preview delete`。fork 的 PR 不部署。
+- **PR 预览（`preview.yml`）**：目标为 `main` 的同仓库非草稿 PR，由
+  `pull_request` 部署为 Workers Previews `pr-<PR 号>`，把地址和 `/api/health`
+  探活结果写进 PR 评论。关闭、合并或转回草稿时执行 `wrangler preview delete`。
+  关闭另由 `pull_request_target` 的 `closed` 触发同一下线作业（不检出、不运行 PR
+  代码，只用固定版本的 wrangler）。预览不存在时删除视为成功。fork 的 PR 不部署。
 - **主分支预览（`main-preview.yml`）**：推送到 `main` 时先复用
   `test.yml`，通过后
   执行 `wrangler versions upload --env="" --preview-alias main` 上传新版本到固定
