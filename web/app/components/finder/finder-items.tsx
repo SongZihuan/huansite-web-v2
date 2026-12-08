@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import type { CatalogItem } from '#/lib/catalog.ts';
+import type { CatalogItem } from '#/lib/catalog-utils.ts';
 import { ProjectMeta } from './project-meta.tsx';
 import { text } from './text.ts';
 

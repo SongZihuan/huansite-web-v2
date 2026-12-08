@@ -1,8 +1,9 @@
 /**
- * 3D 单页体验布局路由交给子路由的共享状态：跨面板保留的对话、关闭面板时的去向，
- * 以及是否为「用户主动打开面板」（避免直接打开页面时抢占焦点）。
+ * 3D 单页体验布局路由交给子路由的共享状态：跨面板保留的对话、关闭面板时的去向、
+ * 是否为「用户主动打开面板」（避免直接打开页面时抢占焦点），以及构建期下发的文章摘要列表。
  */
 import { useOutletContext } from 'react-router';
+import type { PostSummary } from '#/lib/post-model.ts';
 import type { ChatSession } from './chat-session.ts';
 
 export type StoryOutletContext = {
@@ -11,6 +12,8 @@ export type StoryOutletContext = {
   readonly go: (path: string) => void;
   /** 仅在用户主动切换进入面板时为 true；直接访问页面加载时为 false。 */
   readonly panelAutoFocus: boolean;
+  /** 由 story 布局 loader 在构建期下发的文章摘要，供对话面板推荐文章复用。 */
+  readonly postSummaries: readonly PostSummary[];
 };
 
 export function useStoryContext(): StoryOutletContext {

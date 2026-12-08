@@ -1,4 +1,4 @@
-import type { TocEntry } from '#/lib/posts.ts';
+import type { TocEntry } from '#/lib/post-model.ts';
 import { text } from './text.ts';
 
 function TocList(props: { entries: readonly TocEntry[]; labelledBy?: string }) {

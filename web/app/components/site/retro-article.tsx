@@ -1,4 +1,4 @@
-import type { ArticleBlock, PostSection, TocEntry } from '#/lib/posts.ts';
+import type { ArticleBlock, PostSection, TocEntry } from '#/lib/post-model.ts';
 import { text } from './text.ts';
 
 function RetroBlocks(props: { blocks: readonly ArticleBlock[] }) {

@@ -6,19 +6,42 @@ import {
 } from '#/components/site/retro-article.tsx';
 import { formatChineseDate } from '#/lib/date.ts';
 import { pageMeta } from '#/lib/meta.ts';
+import { postPath } from '#/lib/post-model.ts';
 import {
   findPost,
   postNeighbors,
-  postPath,
   tableOfContents,
+  toPostSummary,
 } from '#/lib/posts.ts';
 import { postOgImagePath } from '#/lib/site-meta.ts';
 import { articleStructuredData } from '#/lib/structured-data.ts';
 import config from '#config';
+import type { Route } from './+types/site-writing-post';
 import { siteText } from './site-text.ts';
 
-export function meta({ params }: { params: { slug?: string } }) {
+export function loader({ params }: Route.LoaderArgs) {
   const post = findPost(params.slug);
+  if (!post) {
+    return {
+      post: null,
+      toc: [],
+      prev: null,
+      next: null,
+      structuredData: null,
+    };
+  }
+  const { prev, next } = postNeighbors(post.slug);
+  return {
+    post,
+    toc: tableOfContents(post),
+    prev: prev ? toPostSummary(prev) : null,
+    next: next ? toPostSummary(next) : null,
+    structuredData: articleStructuredData(post),
+  };
+}
+
+export function meta({ loaderData }: Route.MetaArgs) {
+  const post = loaderData?.post;
   if (!post) {
     return pageMeta({
       title: `404 ${siteText.notFoundTitle} - ${config.site.name}`,
@@ -34,16 +57,12 @@ export function meta({ params }: { params: { slug?: string } }) {
     type: 'article',
     image: postOgImagePath(post),
     imageAlt: `${post.title} - ${config.site.name}`,
-    structuredData: articleStructuredData(post),
+    structuredData: loaderData.structuredData ?? undefined,
   });
 }
 
-export default function SiteWritingPost({
-  params,
-}: {
-  params: { slug?: string };
-}) {
-  const post = findPost(params.slug);
+export default function SiteWritingPost({ loaderData }: Route.ComponentProps) {
+  const { post, toc, prev, next } = loaderData;
   if (!post) {
     return (
       <main id="content" tabIndex={-1} className="retro-main retro-notfound">
@@ -73,8 +92,6 @@ export default function SiteWritingPost({
     );
   }
 
-  const toc = tableOfContents(post);
-  const { prev, next } = postNeighbors(post.slug);
   const publishedDisplay = formatChineseDate(post.publishedAt);
 
   return (

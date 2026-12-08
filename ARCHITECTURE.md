@@ -266,14 +266,17 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   `demand`）、
   错误边界降级，以及只给懒加载 Canvas 用的 WebGL 上下文丢失监听
   （`context-loss-watcher.tsx`，不从 `index.ts` 导出）。
-- `app/lib/`：页面清单、日期与构建时间（`date.ts`，Asia/Shanghai）、业务读取、项目目录合并与筛选（`catalog.ts`）、GitHub
+- `app/lib/`：静态页元信息（`site-meta.ts`）、页面清单（`pages.ts`）、日期与构建时间（`date.ts`，Asia/Shanghai）、业务读取、项目目录数据（`catalog.ts`）与无数据纯函数（`catalog-utils.ts`）、GitHub
   数据校验（`github-data.ts`）、贡献热力图分组与色阶（`contributions.ts`）、X
-  粉丝数读取与校验（`social.ts`）、文章排序与目录（`posts.ts`）、对话请求与消息列表
-  纯函数（`chat.ts`）、对话事件流解析（`chat-stream.ts`）、meta、3D 运行时与
+  粉丝数读取与校验（`social.ts`）、文章数据（`posts.ts`）与无数据纯函数（`post-model.ts`）、对话请求与消息列表
+  纯函数（`chat.ts`、`chat-format.ts`）、对话事件流解析（`chat-stream.ts`）、meta、3D
+  运行时与
   低档设备判断（`scene-runtime.ts`）、性能档位（`scene-performance.ts`）、开场
   计时与工位机位（`studio-framing.ts`）、办公室机位取景投影（`office-framing.ts`）、办公室布局与交互几何
-  （`story-office-layout.ts`）、天色（`story-time.ts`）、地址与场景映射
-  （`story-route.ts`）、已发现与操控偏好的解析（`story-progress.ts`）、`apiFetch`。
+  （`story-office-layout.ts`、`story-discoverables.ts`）、天色（`story-time.ts`、`story-time-phase.ts`）、地址与场景映射
+  （`story-route.ts`）、已发现与操控偏好的解析（`story-progress.ts`）、`apiFetch`。需要读取
+  JSON 数据子集的预渲染路由通过构建期 `loader` 下发数据（随预渲染 HTML 与
+  `.data` 文件提供），不把原始 JSON 打进客户端首屏 JS 包。
 - `app/app.css`：全站样式。
 - `scripts/build/`：把预渲染的 `404/index.html` 挪成 `404.html`，删掉
   `__spa-fallback.html`，写 `_headers` 和 sitemap；抓取 GitHub 数据与降级
@@ -294,7 +297,8 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
 
 `_headers` 由 `web/scripts/build/headers.ts` 生成。页面 `Cache-Control` 是
 `no-cache`。带内容哈希的 `/assets` 文件是一年 `immutable`。CSP
-的脚本只允许本站；若预渲染 HTML 里有内联脚本，附上其 sha256。样式允许
+的脚本只允许本站；若预渲染 HTML 里有可执行内联脚本，附上其
+sha256（跳过非可执行的 `application/ld+json` 数据块）。样式允许
 `'unsafe-inline'`，图片允许 `'self' data: blob:`（兼容 three
 的贴图加载），`connect-src` 仅允许 `'self'`。不放行 Turnstile、wasm
 或其他第三方源。

@@ -1,27 +1,39 @@
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { RetroProjectTable } from '#/components/site/project-table.tsx';
-import { catalog, catalogCategories, categoryAnchorId } from '#/lib/catalog.ts';
+import { catalog, catalogCategories } from '#/lib/catalog.ts';
+import { categoryAnchorId } from '#/lib/catalog-utils.ts';
 import { pageMeta } from '#/lib/meta.ts';
 import { staticPageByPath } from '#/lib/site-meta.ts';
 import { projectsStructuredData } from '#/lib/structured-data.ts';
 import config from '#config';
+import type { Route } from './+types/site-projects';
 import { siteText } from './site-text.ts';
 
 const page = staticPageByPath('/projects');
-const categories = catalogCategories(catalog);
 const githubOwner = config.site.github.split('/').pop() ?? 'SongZihuan';
 
-export const meta = () =>
-  pageMeta({
+export function loader() {
+  return {
+    catalog,
+    categories: catalogCategories(catalog),
+    structuredData: projectsStructuredData(catalog),
+  };
+}
+
+export function meta({ loaderData }: Route.MetaArgs) {
+  return pageMeta({
     title: page?.title ?? `${siteText.projectsHeading} - ${config.site.name}`,
     description: page?.description ?? '',
     path: '/projects',
     image: page?.ogImage,
     imageAlt: page?.ogImageAlt,
-    structuredData: projectsStructuredData(catalog),
+    structuredData: loaderData?.structuredData,
   });
+}
 
-export default function SiteProjects() {
+export default function SiteProjects({ loaderData }: Route.ComponentProps) {
+  const { catalog: items, categories } = loaderData;
+
   return (
     <div className="retro-cols retro-cols-2 retro-wide-main">
       <main id="content" tabIndex={-1} className="retro-main">
@@ -34,7 +46,7 @@ export default function SiteProjects() {
         <h1 className="retro-pagetitle">{siteText.projectsHeading}</h1>
 
         <RetroProjectTable
-          items={catalog}
+          items={items}
           categories={categories}
           caption={siteText.projectsCaption}
         />

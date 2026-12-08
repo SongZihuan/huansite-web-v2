@@ -1,26 +1,41 @@
 import { Link } from 'react-router';
 import { RetroHeroBanner } from '#/components/site/hero-banner.tsx';
-import { siteLocation } from '#/lib/background-location.ts';
+import { backgroundProfile } from '#/lib/background.ts';
+import { catalog, catalogCategories } from '#/lib/catalog.ts';
+import { categoryAnchorId, projectAnchorId } from '#/lib/catalog-utils.ts';
 import { pageMeta } from '#/lib/meta.ts';
-import { postPath, sortedPostSummaries } from '#/lib/post-summaries.ts';
-import {
-  categoryAnchorId,
-  projectAnchorId,
-  projectCategories,
-  projectList,
-} from '#/lib/project-list.ts';
+import { postPath } from '#/lib/post-model.ts';
+import { sortedPostSummaries } from '#/lib/posts.ts';
 import { staticPageByPath } from '#/lib/site-meta.ts';
 import { xFollowers } from '#/lib/social.ts';
 import config from '#config';
+import type { Route } from './+types/site-home';
 import { siteText } from './site-text.ts';
 
 const page = staticPageByPath('/');
-const featuredProjects = projectList.slice(0, 12);
-const topCategories = projectCategories.slice(0, 10);
 const githubOwner = config.site.github.split('/').pop() ?? 'SongZihuan';
 const xHandle = xFollowers
   ? `@${xFollowers.handle}`
   : `@${config.site.x.split('/').pop() ?? 'songzihuan0630'}`;
+
+export function loader() {
+  return {
+    location: backgroundProfile.location,
+    posts: sortedPostSummaries,
+    featuredProjects: catalog.slice(0, 12).map((item) => ({
+      id: item.id,
+      repo: item.repo,
+      name: item.name,
+      description: item.description,
+    })),
+    topCategories: catalogCategories(catalog)
+      .slice(0, 10)
+      .map((cat) => ({
+        category: cat.category,
+        count: cat.count,
+      })),
+  };
+}
 
 export const meta = () =>
   pageMeta({
@@ -31,8 +46,9 @@ export const meta = () =>
     imageAlt: page?.ogImageAlt,
   });
 
-export default function SiteHome() {
+export default function SiteHome({ loaderData }: Route.ComponentProps) {
   const { name, person, email, github, x } = config.site;
+  const { location, posts, featuredProjects, topCategories } = loaderData;
 
   return (
     <div className="retro-cols">
@@ -70,7 +86,7 @@ export default function SiteHome() {
               </tr>
               <tr>
                 <th scope="row">{siteText.factLocation}</th>
-                <td>{siteLocation}</td>
+                <td>{location}</td>
               </tr>
             </tbody>
           </table>
@@ -79,7 +95,7 @@ export default function SiteHome() {
         <section className="retro-news" aria-labelledby="news-h">
           <h2 id="news-h">{siteText.latestWritingHeading}</h2>
           <ul>
-            {sortedPostSummaries.map((post, index) => (
+            {posts.map((post, index) => (
               <li key={post.slug}>
                 <div className="retro-news-head">
                   <Link className="retro-news-t" to={postPath(post)}>

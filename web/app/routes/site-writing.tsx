@@ -1,12 +1,18 @@
 import { Link } from 'react-router';
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { pageMeta } from '#/lib/meta.ts';
-import { postPath, sortedPostSummaries } from '#/lib/post-summaries.ts';
+import { postPath } from '#/lib/post-model.ts';
+import { sortedPostSummaries } from '#/lib/posts.ts';
 import { staticPageByPath } from '#/lib/site-meta.ts';
 import config from '#config';
+import type { Route } from './+types/site-writing';
 import { siteText } from './site-text.ts';
 
 const page = staticPageByPath('/writing');
+
+export function loader() {
+  return { posts: sortedPostSummaries };
+}
 
 export const meta = () =>
   pageMeta({
@@ -17,7 +23,9 @@ export const meta = () =>
     imageAlt: page?.ogImageAlt,
   });
 
-export default function SiteWriting() {
+export default function SiteWriting({ loaderData }: Route.ComponentProps) {
+  const { posts } = loaderData;
+
   return (
     <div className="retro-cols retro-cols-2">
       <main id="content" tabIndex={-1} className="retro-main">
@@ -30,7 +38,7 @@ export default function SiteWriting() {
         <h1 className="retro-pagetitle">{siteText.writingHeading}</h1>
 
         <ol className="retro-postlist">
-          {sortedPostSummaries.map((post) => (
+          {posts.map((post) => (
             <li key={post.slug}>
               <div className="retro-postlist-head">
                 <Link className="retro-postlist-t" to={postPath(post)}>

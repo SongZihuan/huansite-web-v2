@@ -1,4 +1,4 @@
-import { type CatalogItem, formatDate } from '#/lib/catalog.ts';
+import { type CatalogItem, formatDate } from '#/lib/catalog-utils.ts';
 import { LanguageDot } from './project-meta.tsx';
 import { text } from './text.ts';
 

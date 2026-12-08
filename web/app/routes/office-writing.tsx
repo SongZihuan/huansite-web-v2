@@ -1,19 +1,22 @@
 import { ArticleBody, ArticleToc } from '#/components/article/index.ts';
 import { StoryPanel } from '#/components/story-hud/story-panel.tsx';
 import { pageMeta } from '#/lib/meta.ts';
-import {
-  findPost,
-  officePostPath,
-  postPath,
-  tableOfContents,
-} from '#/lib/posts.ts';
+import { officePostPath, postPath } from '#/lib/post-model.ts';
+import { findPost, tableOfContents } from '#/lib/posts.ts';
 import { postOgImagePath } from '#/lib/site-meta.ts';
 import config from '#config';
+import type { Route } from './+types/office-writing';
 import { useStoryContext } from './story-context.ts';
 import { text } from './text.ts';
 
-export function meta({ params }: { params: { slug?: string } }) {
+export function loader({ params }: Route.LoaderArgs) {
   const post = findPost(params.slug);
+  if (!post) return { post: null, toc: [] };
+  return { post, toc: tableOfContents(post) };
+}
+
+export function meta({ loaderData }: Route.MetaArgs) {
+  const post = loaderData?.post;
   if (!post) {
     return pageMeta({
       title: `${text.notFoundTitle} - ${config.site.name}`,
@@ -34,13 +37,9 @@ export function meta({ params }: { params: { slug?: string } }) {
 }
 
 /** 3D 办公室前台旁打开的文章阅读面板。关闭回到前台对话。 */
-export default function OfficeWriting({
-  params,
-}: {
-  params: { slug?: string };
-}) {
+export default function OfficeWriting({ loaderData }: Route.ComponentProps) {
   const { go, panelAutoFocus } = useStoryContext();
-  const post = findPost(params.slug);
+  const { post, toc } = loaderData;
   const close = () => go('/office/chat');
   if (!post) {
     return (
@@ -75,7 +74,7 @@ export default function OfficeWriting({
           </a>
           <h1 id="article-title">{post.title}</h1>
         </div>
-        <ArticleToc entries={tableOfContents(post)} />
+        <ArticleToc entries={toc} />
         <div className="article-body">
           <ArticleBody lead={post.lead} sections={post.sections} />
         </div>
