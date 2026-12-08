@@ -75,7 +75,9 @@ jobs:
             alias_url="$(sed -n 's/^Version Preview Alias URL:[[:space:]]*//p' "$stdout_file" | tail -n 1 || true)"
           fi
           if [ -z "$alias_url" ]; then
-            alias_url="https://main-huansite-web-v2.songzihuan.workers.dev"
+            # wrangler 只在 Worker 已开启 Preview URLs 时输出别名地址；没输出说明别名不可访问。
+            echo "::warning::版本已上传，但没有生成预览别名地址：Worker 的 Preview URLs 未开启"
+            alias_url="未生成（Worker 的 Preview URLs 未开启，需在 Cloudflare 控制台开启）"
           fi
 
           version_id=""
