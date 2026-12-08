@@ -4,6 +4,7 @@
  * 目标输出：/projects 使用的开源项目目录 catalog，及筛选、语言统计和日期格式化等纯函数。
  * 展示顺序就是 projects.json 的数组顺序。
  * 任务边界：只做数据合并与计算，不发请求、不涉及界面状态。抓取数据缺字段时用白名单里的值。
+ * 简介优先用白名单 summary，没有 summary 时才用 GitHub 描述。
  * 业务清单仍由 businesses.ts 提供，只给首页卡片和 /office 使用，不进入本目录。
  */
 import githubRaw from '#github-data' with { type: 'json' };
@@ -48,7 +49,7 @@ export function projectItem(
     kind: 'open-source',
     name: entry.name,
     summary: entry.summary,
-    description: stats?.description ?? entry.summary,
+    description: entry.summary.trim() || stats?.description || '',
     category: entry.category,
     url: stats?.url ?? `https://github.com/${key}`,
     language: stats?.language ?? entry.language ?? null,
