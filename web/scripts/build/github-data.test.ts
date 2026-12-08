@@ -100,6 +100,23 @@ describe('GitHub 数据抓取与回退', () => {
     );
   });
 
+  test('提交接口失败时 committedAt 仍是上一次的时间', async () => {
+    const result = await resolveGithubData({
+      whitelist,
+      token: TOKEN,
+      previous,
+      fetchImpl: (url) => {
+        if (url.endsWith('/graphql')) return json(calendarPayload);
+        if (url.includes('/commits?')) return json({}, 500);
+        return json(repoPayload);
+      },
+    });
+    assert.equal(
+      result.data.repos['SongZihuan/web-301']?.committedAt,
+      '2026-11-16T18:50:03Z',
+    );
+  });
+
   test('抓取成功时 repos 的 stars 是新数据 7', async () => {
     const result = await resolveGithubData({
       whitelist,
