@@ -8,6 +8,9 @@
   "main": "./api/dist/index.js",
   "no_bundle": true,
   "compatibility_date": "2025-09-01",
+  // 关闭 workers.dev 默认生产入口，仅开启版本预览地址（preview_urls: true）。
+  // 注意：wrangler versions upload 只读取 Cloudflare 侧已生效的 previews_enabled 状态，
+  // 不会主动同步此字段；preview_urls 需通过至少一次 wrangler deploy（或控制台设置）生效。
   "workers_dev": false,
   "preview_urls": true,
   "triggers": { "crons": [] },

@@ -36,5 +36,7 @@ pnpm run dev
 AI 对话需要 `DEEPSEEK_API_KEY`：本地复制 `.dev.vars.example` 为 `.dev.vars`
 后填写；线上是 Worker secret。没有 key 时 `/api/chat` 返回 503。
 
-发布：Pull Request 可以有预览；合入 `main` 只跑检查；推送 `v*` tag 且该提交已在
-`main` 历史上，才部署生产。打 tag 前须维护者同意。回滚用 `wrangler rollback`。
+发布：Pull Request 可以有预览；合入 `main` 会先跑检查并上传 Worker
+版本到固定预览地址
+（不部署生产）；推送 `v*` tag 且该提交已在 `main` 历史上，才部署生产。打 tag
+前须维护者同意。回滚用 `wrangler rollback`。
