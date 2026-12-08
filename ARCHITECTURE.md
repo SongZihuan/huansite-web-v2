@@ -49,19 +49,19 @@ Worker：
 | X           | `https://x.com/songzihuan0630`  |
 | 邮箱        | `mailto:songzh0630@gmail.com`   |
 
-| 路径                    | 归属与阶段       | 内容                                                             |
-| ----------------------- | ---------------- | ---------------------------------------------------------------- |
-| `/`                     | 官网（`site`）   | 三栏官网首页：3D 办公室横幅、公司简介、最新长文、项目索引与联系  |
-| `/about`                | 官网（`site`）   | 关于我：创始人小桓、技术经历、价值观与方法论、前台小码、联系方式 |
-| `/projects`             | 官网（`site`）   | 下载中心式开源项目表（40 个公开仓库、分类锚点与最近提交日期）    |
-| `/writing`              | 官网（`site`）   | 长文列表（编号列表与简介，CC BY 4.0）                            |
-| `/writing/:slug`        | 官网（`site`）   | 单篇长文正文、左侧两级目录与上下篇导航                           |
-| `/office`               | 3D（`desk`）     | 电影开场、深夜工位、桌上的委托信，点主屏钻进办公室               |
-| `/office/floor`         | 3D（`office`）   | 开放式办公室：每项业务一位数字员工、前台、项目电脑、彩蛋         |
-| `/office/chat`          | 3D（`chat`）     | 镜头推近前台的接待员小码，旁边是对话面板                         |
-| `/office/projects`      | 3D（`projects`） | 镜头推近项目电脑，访达窗口面板                                   |
-| `/office/writing/:slug` | 3D（`chat`）     | 前台旁打开的长文阅读面板，关闭回到 `/office/chat`                |
-| 其他路径                | 404              | 官网风格 `404.html`，HTTP 状态码 404                             |
+| 路径                    | 归属与阶段       | 内容                                                                            |
+| ----------------------- | ---------------- | ------------------------------------------------------------------------------- |
+| `/`                     | 官网（`site`）   | 三栏官网首页：办公室横幅（A 方案）、简介与一览表、最新文章、项目索引与联系      |
+| `/about`                | 官网（`site`）   | 关于：负责人介绍、业务与能力、个人经历、技术信仰、关于小码、联系方式            |
+| `/projects`             | 官网（`site`）   | 下载中心式开源项目表（公开仓库、分类锚点与按 Asia/Shanghai 计算的最后提交日期） |
+| `/writing`              | 官网（`site`）   | 文章列表（按发布日期倒序，含编号、日期与简介）                                  |
+| `/writing/:slug`        | 官网（`site`）   | 单篇文章正文、发布日期、末尾 CC BY 4.0 许可行、左侧两级目录与上下篇导航         |
+| `/office`               | 3D（`desk`）     | 电影开场、深夜工位、桌上的委托信，点主屏钻进办公室                              |
+| `/office/floor`         | 3D（`office`）   | 开放式办公室：每项业务一位数字员工、前台、项目电脑、彩蛋                        |
+| `/office/chat`          | 3D（`chat`）     | 镜头推近前台的接待员小码，旁边是对话面板                                        |
+| `/office/projects`      | 3D（`projects`） | 镜头推近项目电脑，访达窗口面板                                                  |
+| `/office/writing/:slug` | 3D（`chat`）     | 前台旁打开的长文阅读面板，关闭回到 `/office/chat`                               |
+| 其他路径                | 404              | 官网风格 `404.html`，HTTP 状态码 404                                            |
 
 路由在 `web/app/routes.ts`：前五个地址归 `routes/site.tsx` 布局路由；五个
 `/office*` 地址归 `routes/story.tsx` 布局路由；`*` 的 404 页在布局之外。3D
@@ -266,9 +266,9 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   `demand`）、
   错误边界降级，以及只给懒加载 Canvas 用的 WebGL 上下文丢失监听
   （`context-loss-watcher.tsx`，不从 `index.ts` 导出）。
-- `app/lib/`：页面清单、业务读取、项目目录合并与筛选（`catalog.ts`）、GitHub
+- `app/lib/`：页面清单、日期与构建时间（`date.ts`，Asia/Shanghai）、业务读取、项目目录合并与筛选（`catalog.ts`）、GitHub
   数据校验（`github-data.ts`）、贡献热力图分组与色阶（`contributions.ts`）、X
-  粉丝数读取与校验（`social.ts`）、长文与目录（`posts.ts`）、对话请求与消息列表
+  粉丝数读取与校验（`social.ts`）、文章排序与目录（`posts.ts`）、对话请求与消息列表
   纯函数（`chat.ts`）、对话事件流解析（`chat-stream.ts`）、meta、3D 运行时与
   低档设备判断（`scene-runtime.ts`）、性能档位（`scene-performance.ts`）、开场
   计时与工位机位（`studio-framing.ts`）、办公室机位取景投影（`office-framing.ts`）、办公室布局与交互几何
@@ -358,7 +358,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  ├─ routes/                # 官网布局与页面（site-*）、3D 体验布局（story.tsx）与 /office/* 子路由
 │  │  ├─ styles/retro/          # retrostrap MIT 许可声明
 │  │  ├─ components/
-│  │  │  ├─ site/               # 官网复古风格壳层、面包屑、3D 横幅、项目表、长文与目录（零 3D 依赖）
+│  │  │  ├─ site/               # 官网复古风格壳层、面包屑、办公室横幅、项目表、文章与目录（零 3D 依赖）
 │  │  │  ├─ layout/             # 3D 体验页头（含右上角「官网」返回入口）、页脚
 │  │  │  ├─ story-scene/        # 单页 3D 体验：工位、办公室、人偶（Canvas 懒加载）
 │  │  │  ├─ studio-scene/       # 深夜工位的桌面道具与副屏贴图
@@ -367,9 +367,9 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  │  ├─ chat/               # 对话头像、气泡、输入框、建议问题
 │  │  │  ├─ article/            # 长文正文分节与页内目录
 │  │  │  └─ scene-host/         # 3D 视口暂停与降级控制
-│  │  └─ lib/                   # 页面清单、结构化数据、业务、项目目录、GitHub 数据、长文、对话、meta、3D 与场景纯函数
+│  │  └─ lib/                   # 页面清单、日期与构建时间、结构化数据、业务、项目目录、GitHub 数据、文章、对话、meta、3D 与场景纯函数
 │  ├─ public/
-│  │  └─ robots.txt、favicon.ico、图标、site.webmanifest、brand/、og/
+│  │  └─ robots.txt、favicon.ico、图标、site.webmanifest、brand/、banner/、og/
 │  ├─ scripts/
 │  │  ├─ fetch-data.ts          # 构建前抓取 GitHub 数据的入口
 │  │  ├─ generate-og.ts         # 1200×630 静态 OG 分享图生成脚本
