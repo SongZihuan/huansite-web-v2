@@ -130,7 +130,7 @@ export function buildSystemPrompt(profile: SiteProfile = siteProfile): string {
     ...rules.map((rule) => fillRule(rule, profile)),
     '',
     '资料：',
-    `- 网站：${profile.name}，${profile.url}。页面有首页 /、办公室 /office（业务）、对话 /chat、项目 /projects（开源项目）。`,
+    `- 网站：${profile.name}，${profile.url}。页面有官网首页 /、3D 办公室入口 /office、办公室 /office/floor（业务）、对话 /office/chat、项目 /projects（开源项目）。`,
     `- 对外称呼：${profile.person}`,
     `- 公开法定名：${profile.legalName}。只在访客问起真名时说出。`,
     `- GitHub：${profile.github}`,

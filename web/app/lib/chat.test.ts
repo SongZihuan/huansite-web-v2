@@ -136,6 +136,13 @@ describe('消息列表', () => {
     ]);
   });
 
+  test('linkSegments 把旧地址 /chat 指到 /office/chat', () => {
+    const link = linkSegments('去 /chat 聊聊').find(
+      (segment) => segment.kind === 'link',
+    );
+    assert.equal(link?.kind === 'link' ? link.href : null, '/office/chat');
+  });
+
   test('linkSegments 的网址不吞掉紧跟的中文和句末标点', () => {
     const segments = linkSegments(
       '打开 https://invest.song-zh.com就行，或 https://x.com/a.',
