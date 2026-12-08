@@ -216,7 +216,7 @@ function deskObstacle(slot: OfficeDeskSlot): Aabb2D {
 }
 
 const STATIC_OBSTACLES: readonly Aabb2D[] = [
-  // 前台与数字分身站立区
+  // 前台与小码站立区
   { minX: 1.45, maxX: 4.95, minZ: -3.05, maxZ: -1.1 },
   // 居中圆桌
   { minX: -0.7, maxX: 1.2, minZ: -4.25, maxZ: -2.45 },
@@ -571,7 +571,7 @@ export function deskFrameTargets(slot: OfficeDeskSlot): FrameTarget[] {
   ];
 }
 
-/** 前台数字分身（头与躯干）与前台电脑。 */
+/** 前台接待员小码（头与躯干）与前台电脑。 */
 export const RECEPTION_FRAME_TARGETS: readonly FrameTarget[] = [
   { center: [CEO_POS.x, 1.75, CEO_POS.z], radius: 0.3 },
   { center: [CEO_POS.x, 0.95, CEO_POS.z], radius: 0.45 },
@@ -642,7 +642,7 @@ export const OFFICE_LIVE_FEED_CAMERA: CameraPose = {
 };
 
 /**
- * 窄屏对话时底部抽屉盖住画面下方约 64%，数字分身要落在页头与抽屉之间。
+ * 窄屏对话时底部抽屉盖住画面下方约 64%，小码要落在页头与抽屉之间。
  * 这是画面归一化纵坐标（上为 1）里的可见带。
  */
 export const CHAT_DRAWER_VISIBLE_BAND = { top: 0.8, bottom: 0.39 } as const;
@@ -672,9 +672,9 @@ const CHAT_SIDEBAR_BASE_HALF_TAN_V = Math.tan(
 
 /**
  * stage=chat 时的前台推近机位：
- * - 底部抽屉布局（视口宽度 ≤ 760px）压低注视点并拉远，让数字分身露在抽屉上方；
+ * - 底部抽屉布局（视口宽度 ≤ 760px）压低注视点并拉远，让小码露在抽屉上方；
  * - 侧栏布局（视口宽度 > 760px）把注视点右偏为右侧 2D 对话面板留出左侧空间，
- *   竖屏平板等较窄侧栏视口同步缩放横向偏移并放宽视场角，避免分身被左边缘裁切。
+ *   竖屏平板等较窄侧栏视口同步缩放横向偏移并放宽视场角，避免小码被左边缘裁切。
  */
 export function computeChatCameraPose(
   aspect: number,

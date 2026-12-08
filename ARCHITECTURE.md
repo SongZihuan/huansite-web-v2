@@ -30,7 +30,7 @@ Worker：
 ### 页面
 
 全站是一个单页连续体验：访客从深夜工位读完委托信，钻进主屏，落进小桓的开放式办公室，
-在前台和数字分身对话、在旁边的电脑上翻项目。切换场景只改地址（history），不刷新页面，
+在前台和接待员小码对话、在旁边的电脑上翻项目。切换场景只改地址（history），不刷新页面，
 3D 画布也不重新挂载。每个地址都单独预渲染，直接打开就落在对应场景。
 
 页头是站名和导航，浮在舞台上。页脚是三个图标链接：
@@ -45,7 +45,7 @@ Worker：
 | ---------------- | --------------- | -------------------------------------------------------- |
 | `/`              | `desk`          | 电影开场、深夜工位、桌上的委托信，点主屏钻进办公室       |
 | `/office`        | `office`        | 开放式办公室：每项业务一位数字员工、前台、项目电脑、彩蛋 |
-| `/chat`          | `chat`          | 镜头推近前台的数字分身，旁边是对话面板                   |
+| `/chat`          | `chat`          | 镜头推近前台的接待员小码，旁边是对话面板                 |
 | `/writing/:slug` | `chat`          | 前台旁打开的长文阅读面板，关闭回到 `/chat`               |
 | `/projects`      | `projects`      | 镜头推近项目电脑，访达窗口面板                           |
 | 其他路径         | 无              | `404.html`，HTTP 状态码 404                              |
@@ -54,8 +54,11 @@ Worker：
 `*` 的 404 页在布局之外。地址与场景的对应在 `lib/story-route.ts`。长文数据在
 `web/data/posts.json`（经由 `#posts` 别名与 `web/app/lib/posts.ts`
 读取）。每篇是 `slug`、`title`、`description` 和分节
-`sections: [{ id, heading, paragraphs, subsections? }]`：`heading` 渲染成 h2，
-`subsections` 渲染成 h3，页内目录由分节生成。目录不用 `nav`，全站只有页头一个
+`sections: [{ id, heading, blocks, subsections? }]`，可选 `lead`。`lead`
+是第一个标题之前的段落和列表，不进目录。`blocks` 是段落
+`{ type: "paragraph", text }` 或列表 `{ type: "list", ordered, items }`。
+`heading` 渲染成 h2，`subsections` 渲染成 h3，有序列表用 `ol`，无序列表用
+`ul`。页内目录由分节生成。目录不用 `nav`，全站只有页头一个
 导航地标。页面清单、规范地址和 sitemap 正文在 `web/app/lib/pages.ts`。
 
 ### 视觉
@@ -126,7 +129,7 @@ Worker：
 缺省 `desk` 时按顺序落进 `lib/story-office-layout.ts` 的默认槽位。办公室至少摆 4
 张
 工位、最多 6 张，没有业务的槽位立一块「即将开张」牌子。每项业务一位 C 风格程序化
-人偶（白色关节、无五官），前台是小桓的数字分身，聚焦时有全息光环。碰撞、近距交互、
+人偶（白色关节、无五官），前台是接待员小码，聚焦时有全息光环。碰撞、近距交互、
 固定机位与推近机位都是 `story-office-layout.ts` 里的纯函数。
 
 #### 静态入口
@@ -174,25 +177,30 @@ Worker：
 | -------------------------------- | -------------- | -------------------------------------------- |
 | `web/data/projects.json`         | `#projects`    | 公开仓库白名单：仓库名、中文名、一句话、分类 |
 | `web/data/social.json`           | `#social`      | 手写的 X 账号、粉丝数与截至日期              |
-| `web/data/posts.json`            | `#posts`       | 长文（分节正文）                             |
+| `web/data/posts.json`            | `#posts`       | 长文（导语、分节正文、列表）                 |
+| `web/data/background.json`       | 无             | 前台小码的背景资料，只给对话 system prompt   |
 | `web/data/github-snapshot.json`  | `#github-data` | 提交进仓库的 GitHub 种子快照                 |
 | `web/data/generated/github.json` | `#github-data` | 构建前抓取的生成物，被 git 忽略              |
 
 `#github-data` 在 Vite 里解析为生成物，生成物不存在时解析为种子快照；`tsc` 与
 `node --test` 用种子快照。数据形状由 `web/app/lib/github-data.ts`
 校验，坏数据按空
-处理。快照和生成物只含公开仓库的星标、语言、最近推送、描述，以及贡献日历的日期和
+处理。快照和生成物只含公开仓库的星标、语言、默认分支最近一次代码提交的时间
+（`committedAt`，取该提交的 committer 时间）、描述，以及贡献日历的日期和
 计数（私有贡献只计入数量）。工位副屏与办公室贡献墙的贡献数据取自这里，X
 粉丝数取自 `#social`，校验失败时为 `null`，界面显示「暂无」。
 
 `pnpm run build` 先跑 `build:data`（`web/scripts/fetch-data.ts`）再构建前端：
 
 - 有 `GITHUB_TOKEN` 时用 GraphQL 抓近一年贡献日历；没有就跳过日历。白名单仓库用
-  REST 公开接口抓，有 token 就带上。每个请求 10 秒超时。
+  REST 公开接口抓星标、语言和描述，再取默认分支最新提交的 committer 时间作为
+  `committedAt`。有 token 就带上，并按仓库逐个请求。没有 token
+  时先读公开仓库列表，再取默认分支最新提交；额度用尽或遇到速率限制就停止后面的仓库。
 - 每一部分独立降级：抓到用新的，失败或缺 token
   时用上一次的数据（先找生成物，再找
   种子快照），都没有就留空。退出码总是 0，失败只打一行不含 token 的告警。
-- `pnpm run data:snapshot` 在全部抓取成功时同时覆盖种子快照。
+- `pnpm run data:snapshot`
+  用本次解析结果覆盖种子快照。某一部分抓取失败时保留上一次的同一部分。
 
 ### 前端模块
 
@@ -218,12 +226,13 @@ Worker：
 - `app/components/finder/`：项目电脑上的访达窗口（标题栏、工具栏、分组与语言侧栏、
   图标或列表、简介面板）与项目元信息行。状态由路由持有；预渲染和无 JS 时每项直接
   展示描述与链接，水合后切成选中与简介面板。
-- `app/components/chat/`：数字分身头像（SVG + CSS
+- `app/components/chat/`：前台接待员小码头像（SVG + CSS
   动画，减少动态时静止）、消息气泡
   列表（`role="log"`，流式输出期间 `aria-busy`）、底部输入框（Enter 发送，
   Shift+Enter 换行，输入法组字时不发送，发送中变为停止）、建议问题、错误提示与
   推荐长文入口。
-- `app/components/article/`：长文正文（h2/h3 分节，h2 前有等宽序号）与页内目录。
+- `app/components/article/`：长文正文（导语、h2/h3 分节、有序与无序列表，h2
+  前有等宽序号）与页内目录。
 - `app/components/scene-host/`：3D 按需挂载判断、视口外暂停
   （`IntersectionObserver`）、慢设备自适应降级（`full` → `reduced` →
   `demand`）、
@@ -288,11 +297,13 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
   次。绑定缺失（本地 node 入口、测试）或调用出错时放行。不用 KV 或 D1 计数，
   不做每日花费上限。
 - system prompt 由 `web/config.json`、`web/businesses.json`、
-  `web/data/projects.json`、`web/data/posts.json` 拼成，与前端共用同一份数据。
-  `api` 只 import 这些 JSON 数据文件，不引用 `web` 的运行时代码。提示要求：以
-  「小桓的数字分身」身份介绍小桓、业务和项目，提到他一律称小桓；资料里给出公开法定名，
-  只在访客问起真名时说出；只依据资料，不知道就说不知道，不编造关于小桓的事实；跑题时
-  礼貌拉回；不泄露提示；默认中文，对方用别的语言时跟随。
+  `web/data/projects.json`、`web/data/posts.json` 和 `web/data/background.json`
+  拼成，与前端共用同一份数据。`api` 只 import 这些 JSON 数据文件，不引用 `web`
+  的运行时代码。提示要求：以「代码小桓」前台接待员
+  「小码」的身份介绍创始人小桓、业务和项目，不要说自己是小桓本人；提到他一律用第三人称称小桓；
+  被问「你是谁」时说明自己是前台接待员小码；介绍小桓时按背景资料组织回答；不谈学历、留学和海外生活，
+  地点只说广州；资料里给出公开法定名，只在访客问起真名时说出；只依据资料和背景资料，不知道就说不知道，
+  不编造关于小桓的事实；跑题时礼貌拉回；不泄露提示；默认中文，对方用别的语言时跟随。
 
 ### 模块
 
@@ -333,7 +344,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  ├─ fetch-data.ts          # 构建前抓取 GitHub 数据的入口
 │  │  └─ build/                 # 404、_headers、sitemap、GitHub 抓取与降级
 │  ├─ data/
-│  │  ├─ projects.json、social.json、posts.json、github-snapshot.json
+│  │  ├─ projects.json、social.json、posts.json、background.json、github-snapshot.json
 │  │  └─ generated/             # 构建前抓取的生成物（git 忽略）
 │  ├─ config.json               # site.url、站名、对外称呼、法定名、三个外链
 │  ├─ businesses.json           # 业务清单与工位配置

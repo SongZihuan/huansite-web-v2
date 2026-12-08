@@ -1,7 +1,8 @@
 /**
  * 依赖输入：#projects（web/data/projects.json 项目白名单）、#github-data（构建前抓取的
  * GitHub 数据，缺失时为种子快照）。
- * 目标输出：首页精选与 /projects 共用的开源项目目录 catalog，及筛选、语言统计、精选和日期格式化等纯函数。
+ * 目标输出：/projects 使用的开源项目目录 catalog，及筛选、语言统计和日期格式化等纯函数。
+ * 展示顺序就是 projects.json 的数组顺序。
  * 任务边界：只做数据合并与计算，不发请求、不涉及界面状态。抓取数据缺字段时用白名单里的值。
  * 业务清单仍由 businesses.ts 提供，只给首页卡片和 /office 使用，不进入本目录。
  */
@@ -21,8 +22,8 @@ export type CatalogItem = {
   readonly url: string;
   readonly language: string | null;
   readonly stars: number | null;
-  readonly pushedAt: string | null;
-  readonly featured: boolean;
+  /** 默认分支最新一次代码提交的时间。 */
+  readonly committedAt: string | null;
 };
 
 export type ProjectEntry = {
@@ -31,7 +32,6 @@ export type ProjectEntry = {
   readonly summary: string;
   readonly category: string;
   readonly language?: string;
-  readonly featured?: boolean;
 };
 
 export type CatalogFilter = 'all' | CatalogKind | `lang:${string}`;
@@ -53,8 +53,7 @@ export function projectItem(
     url: stats?.url ?? `https://github.com/${key}`,
     language: stats?.language ?? entry.language ?? null,
     stars: stats?.stars ?? null,
-    pushedAt: stats?.pushedAt ?? null,
-    featured: entry.featured === true,
+    committedAt: stats?.committedAt ?? null,
   };
 }
 
@@ -101,17 +100,6 @@ export function catalogLanguages(
   return [...counts.entries()]
     .map(([language, count]) => ({ language, count }))
     .sort((a, b) => b.count - a.count || a.language.localeCompare(b.language));
-}
-
-/** 白名单标了 featured 的开源项目，不足时按白名单顺序补齐。 */
-export function featuredProjects(
-  items: readonly CatalogItem[],
-  limit = 3,
-): CatalogItem[] {
-  const projects = items.filter((item) => item.kind === 'open-source');
-  const marked = projects.filter((item) => item.featured);
-  const rest = projects.filter((item) => !item.featured);
-  return [...marked, ...rest].slice(0, limit);
 }
 
 /** 语言名转成 CSS 类名后缀，例如 C++ 转成 c-plus-plus。 */

@@ -559,6 +559,29 @@ textarea:focus-visible,
   color: var(--text-soft);
 }
 
+.article-list {
+  margin: 0 0 1.1em;
+  padding-left: 1.5rem;
+  color: var(--text-soft);
+}
+
+ol.article-list {
+  list-style: decimal;
+}
+
+ul.article-list {
+  list-style: disc;
+}
+
+.article-list li {
+  margin: 0.35em 0;
+  padding-left: 0.25rem;
+}
+
+.article-list li::marker {
+  color: var(--amber-soft);
+}
+
 /* ==========================================================================
    /chat：对话
    ========================================================================== */

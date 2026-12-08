@@ -1,5 +1,5 @@
 /**
- * 数字分身头像：深色玻璃终端里的一枚信号光点。busy 时光点脉动、波形滚动。
+ * 前台接待员小码头像：深色玻璃终端里的一枚信号光点。busy 时光点脉动、波形滚动。
  * 颜色全部来自 app.css 的类名。纯装饰，对读屏隐藏。
  */
 export function ChatAvatar(props: { busy: boolean; compact: boolean }) {

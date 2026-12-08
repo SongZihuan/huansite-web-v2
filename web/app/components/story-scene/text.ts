@@ -38,11 +38,11 @@ export const text = {
   githubWallUnit: '次贡献',
   githubWallEmpty: '暂无贡献数据',
   whiteboardTitle: 'Q4 路线图',
-  whiteboardNotes: ['上线新业务', '开放式办公', 'AI 前台分身', '保持简洁'],
+  whiteboardNotes: ['上线新业务', '开放式办公', 'AI 前台小码', '保持简洁'],
 
   interactLabels: {
     letter: '委托信',
-    frontdesk: '前台数字分身',
+    frontdesk: '前台小码',
     computer: '项目电脑',
     coffee: '咖啡机',
     'easter:github-wall': 'GitHub 贡献墙',

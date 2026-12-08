@@ -126,11 +126,14 @@ describe('消息列表', () => {
 
   test('linkSegments 切出站内长文路径和完整网址', () => {
     const links = linkSegments(
-      '看 /writing/anchor，或 https://invest.song-zh.com 。',
+      '看 /writing/indie-developer-agent，或 https://invest.song-zh.com 。',
     )
       .filter((segment) => segment.kind === 'link')
       .map((segment) => segment.text);
-    assert.deepEqual(links, ['/writing/anchor', 'https://invest.song-zh.com']);
+    assert.deepEqual(links, [
+      '/writing/indie-developer-agent',
+      'https://invest.song-zh.com',
+    ]);
   });
 
   test('linkSegments 的网址不吞掉紧跟的中文和句末标点', () => {

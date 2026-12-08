@@ -13,10 +13,42 @@ describe('长文', () => {
     }
   });
 
-  test('anchor 的地址是 /writing/anchor', () => {
-    const post = findPost('anchor');
+  test('indie-developer-agent 的地址是 /writing/indie-developer-agent', () => {
+    const post = findPost('indie-developer-agent');
     assert.ok(post);
-    assert.equal(postPath(post), '/writing/anchor');
+    assert.equal(postPath(post), '/writing/indie-developer-agent');
+  });
+
+  test('有导语的长文目录不包含「开头」', () => {
+    for (const slug of [
+      'indie-developer-agent',
+      'my-tech-stack',
+      'k8s-declarative-programming',
+    ]) {
+      const post = findPost(slug);
+      assert.equal(
+        tableOfContents(post ?? { sections: [] }).some(
+          (entry) => entry.heading === '开头',
+        ),
+        false,
+        slug,
+      );
+    }
+  });
+
+  test('Lisp 的特点是 4 项有序列表', () => {
+    const post = findPost('programming-languages');
+    const lisp = post?.sections.find((section) =>
+      section.heading.startsWith('Lisp'),
+    );
+    const points = lisp?.subsections?.find(
+      (section) => section.heading === '特点',
+    );
+    const list = points?.blocks.find((block) => block.type === 'list');
+    assert.equal(
+      list?.type === 'list' && list.ordered && list.items.length === 4,
+      true,
+    );
   });
 
   test('目录把 h3 小节放在所属 h2 的 children 里', () => {
@@ -25,10 +57,10 @@ describe('长文', () => {
         {
           id: 'a',
           heading: '甲',
-          paragraphs: [],
-          subsections: [{ id: 'a-1', heading: '甲一', paragraphs: [] }],
+          blocks: [],
+          subsections: [{ id: 'a-1', heading: '甲一', blocks: [] }],
         },
-        { id: 'b', heading: '乙', paragraphs: [] },
+        { id: 'b', heading: '乙', blocks: [] },
       ],
     });
     assert.deepEqual(

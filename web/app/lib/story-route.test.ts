@@ -40,8 +40,11 @@ describe('单页体验的 URL 与场景', () => {
     }
   });
 
-  test('writingSlug 取出 /writing/anchor 的 slug', () => {
-    assert.equal(writingSlug('/writing/anchor'), 'anchor');
+  test('writingSlug 取出 /writing/indie-developer-agent 的 slug', () => {
+    assert.equal(
+      writingSlug('/writing/indie-developer-agent'),
+      'indie-developer-agent',
+    );
     assert.equal(writingSlug('/chat'), null);
   });
 

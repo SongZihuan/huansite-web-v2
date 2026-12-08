@@ -1,7 +1,7 @@
 /**
  * 依赖输入：位姿、坐姿/站姿、身份强调色、CEO 标识、是否互动聚焦、玩家位置 ref、动画启用标志与点击回调。
  * 目标输出：C 风格程序化白色关节人偶（成年比例、胶囊与金属球关节、身份色带与极简面罩、无五官），
- *   内置打字/喝咖啡/伸懒腰轮换待机与点击后转头挥手回应，以及前台数字分身专属全息光环。
+ *   内置打字/喝咖啡/伸懒腰轮换待机与点击后转头挥手回应，以及前台接待员小码专属全息光环。
  * 任务边界：纯程序化 Three.js 几何与骨骼层级动画，不加载外部模型或贴图。
  */
 import { type ThreeEvent, useFrame } from '@react-three/fiber';
@@ -230,7 +230,7 @@ function LegLimb(props: {
   );
 }
 
-/** 前台数字分身聚焦时的全息光环（环形发光 + 旋转刻度环 + 垂直扫描线光幕）。 */
+/** 前台接待员小码聚焦时的全息光环（环形发光 + 旋转刻度环 + 垂直扫描线光幕）。 */
 export function HolographicHalo(props: { active: boolean; animate: boolean }) {
   const ringRef = useRef<THREE.Mesh>(null);
   const outerRingRef = useRef<THREE.Mesh>(null);

@@ -93,7 +93,7 @@ export function FinderItems(props: {
           <span>{text.columnName}</span>
           <span>{text.columnLanguage}</span>
           <span>{text.columnStars}</span>
-          <span>{text.columnPushed}</span>
+          <span>{text.columnCommitted}</span>
         </div>
       ) : null}
       <ul className="finder-grid" onKeyDown={moveFocus}>
