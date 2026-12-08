@@ -104,7 +104,7 @@ export type TextSegment =
 
 // 网址只认 ASCII 的 URL 字符，紧跟的中文不会被吞进链接。
 const LINK =
-  /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'*+,;=%]+|\/(?:writing\/[a-z0-9-]+|projects|office|chat)\b/g;
+  /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'*+,;=%]+|\/(?:office(?:\/(?:floor|chat|projects|writing\/[a-z0-9-]+))?|writing\/[a-z0-9-]+|writing|projects|about|chat)\b/g;
 // 句末的标点不算网址的一部分。
 const TRAILING = /[.,;:!?'\]]+$/;
 

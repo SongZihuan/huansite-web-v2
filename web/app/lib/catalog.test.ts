@@ -4,8 +4,10 @@ import projectsData from '#projects' with { type: 'json' };
 import {
   buildCatalog,
   catalog,
+  catalogCategories,
   filterCatalog,
   languageSlug,
+  latestCommitDate,
   projectItem,
 } from './catalog.ts';
 import { emptyGithubData } from './github-data.ts';
@@ -110,5 +112,20 @@ describe('项目目录', () => {
 
   test('C++ 的类名后缀是 c-plus-plus', () => {
     assert.equal(languageSlug('C++'), 'c-plus-plus');
+  });
+
+  test('catalogCategories 按首次出现顺序统计各分类数量与首个仓库', () => {
+    const categories = catalogCategories(catalog);
+    assert.equal(categories[0]?.category, '网络工具');
+    assert.equal(categories[0]?.firstRepo, 'web-301');
+    assert.equal(
+      categories.reduce((sum, item) => sum + item.count, 0),
+      catalog.length,
+    );
+  });
+
+  test('latestCommitDate 返回最新提交日期 YYYY-MM-DD', () => {
+    const latest = latestCommitDate(catalog);
+    assert.equal(latest !== null && /^\d{4}-\d{2}-\d{2}$/.test(latest), true);
   });
 });

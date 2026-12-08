@@ -31,6 +31,9 @@ export type Post = {
   readonly slug: string;
   readonly title: string;
   readonly description: string;
+  /** 可选发布与更新日期（YYYY-MM-DD），用于结构化数据与 sitemap。 */
+  readonly publishedAt?: string;
+  readonly updatedAt?: string;
   /** 第一个标题之前的段落和列表，不进目录。 */
   readonly lead?: readonly ArticleBlock[];
   readonly sections: readonly PostSection[];
@@ -50,6 +53,22 @@ export function findPost(slug: string | undefined): Post | undefined {
 
 export function postPath(post: Pick<Post, 'slug'>): string {
   return `/writing/${post.slug}`;
+}
+
+export function officePostPath(post: Pick<Post, 'slug'>): string {
+  return `/office/writing/${post.slug}`;
+}
+
+export function postNeighbors(slug: string): {
+  readonly prev: Post | null;
+  readonly next: Post | null;
+} {
+  const index = posts.findIndex((post) => post.slug === slug);
+  if (index < 0) return { prev: null, next: null };
+  return {
+    prev: posts[index - 1] ?? null,
+    next: posts[index + 1] ?? null,
+  };
 }
 
 /** 两级目录：h2 是一级，h3 是二级。lead 不出现在目录里。 */

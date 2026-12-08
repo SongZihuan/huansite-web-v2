@@ -15,6 +15,7 @@ export type CatalogKind = 'business' | 'open-source';
 
 export type CatalogItem = {
   readonly id: string;
+  readonly repo: string;
   readonly kind: CatalogKind;
   readonly name: string;
   readonly summary: string;
@@ -46,6 +47,7 @@ export function projectItem(
   const stats = github.repos[key];
   return {
     id: key,
+    repo: entry.repo,
     kind: 'open-source',
     name: entry.name,
     summary: entry.summary,
@@ -122,6 +124,50 @@ export function formatDate(iso: string | null): string | null {
   const time = Date.parse(iso);
   if (Number.isNaN(time)) return null;
   return new Date(time).toISOString().slice(0, 10);
+}
+
+export type CatalogCategorySummary = {
+  readonly category: string;
+  readonly count: number;
+  readonly firstRepo: string;
+};
+
+/** 按分类首次出现的顺序汇总分类数和首个仓库名，供项目页锚点与首页侧栏使用。 */
+export function catalogCategories(
+  items: readonly CatalogItem[],
+): CatalogCategorySummary[] {
+  const map = new Map<string, { count: number; firstRepo: string }>();
+  for (const item of items) {
+    const existing = map.get(item.category);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      map.set(item.category, { count: 1, firstRepo: item.repo });
+    }
+  }
+  return [...map.entries()].map(([category, info]) => ({
+    category,
+    count: info.count,
+    firstRepo: info.firstRepo,
+  }));
+}
+
+export function projectAnchorId(repo: string): string {
+  return `p-${repo}`;
+}
+
+export function categoryAnchorId(category: string): string {
+  return `cat-${category}`;
+}
+
+/** 所有项目中最新的提交日期（YYYY-MM-DD），无有效日期时返回 null。 */
+export function latestCommitDate(items: readonly CatalogItem[]): string | null {
+  let latest: string | null = null;
+  for (const item of items) {
+    const date = formatDate(item.committedAt);
+    if (date && (!latest || date > latest)) latest = date;
+  }
+  return latest;
 }
 
 export const githubData: GithubData = parseGithubData(githubRaw);
