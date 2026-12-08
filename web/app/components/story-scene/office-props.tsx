@@ -80,7 +80,7 @@ function usePointerHandlers(
   };
 }
 
-/** 建筑外壳：橡木地板、地毯色块、全景落地窗与动态天色、双色主题墙、吊灯条与公司灯牌。 */
+/** 建筑外壳：橡木地板、地毯色块、全景落地窗与动态天色、双色主题墙与公司灯牌。 */
 export function OfficeShell(props: {
   lighting: OfficeLightingSpec;
   onFloorClick?: (x: number, z: number) => void;
@@ -215,21 +215,6 @@ export function OfficeShell(props: {
         <boxGeometry args={[0.04, 0.12, 12.0]} />
         <meshStandardMaterial color={COLORS.white} roughness={0.45} />
       </mesh>
-
-      {/* 悬挂科技线性灯带 */}
-      {[-4.2, -0.6, 3.0, 6.2].map((x, idx) => (
-        <group key={x} position={[x, 4.75, idx % 2 === 0 ? -1.4 : 1.1]}>
-          <mesh>
-            <boxGeometry args={[3.4, 0.06, 0.24]} />
-            <meshStandardMaterial
-              color="#e2e8f0"
-              emissive="#f8fafc"
-              emissiveIntensity={0.45 + props.lighting.ceilingGlow * 0.9}
-              roughness={0.3}
-            />
-          </mesh>
-        </group>
-      ))}
 
       {/* 公司悬挂标识牌 代码小桓 */}
       <group position={[2.8, 3.35, -5.22]}>
