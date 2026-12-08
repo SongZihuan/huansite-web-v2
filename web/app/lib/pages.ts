@@ -1,6 +1,6 @@
 /**
- * 依赖输入：#config（web/config.json）、catalog.ts（项目数量与最新提交日期）、posts.ts（长文清单）。
- * 目标输出：全站预渲染页面清单、官网导航与 3D 导航清单、规范地址 canonical、OG 分享图路径、
+ * 依赖输入：#config（web/config.json）、catalog.ts（项目最新提交日期）、posts.ts（文章清单与发布日期）、date.ts（构建日期）。
+ * 目标输出：全站预渲染页面清单、官网导航与办公室导航清单、规范地址 canonical、OG 分享图路径、
  *   以及带 lastmod 的 sitemap.xml 正文。
  * 任务边界：只做页面元信息与清单计算，不读写文件、不渲染界面。
  */
@@ -11,7 +11,14 @@ import {
   githubData,
   latestCommitDate,
 } from './catalog.ts';
-import { officePostPath, type Post, postPath, posts } from './posts.ts';
+import { BUILD_DATE } from './date.ts';
+import {
+  latestPostDate,
+  officePostPath,
+  type Post,
+  postPath,
+  sortedPosts,
+} from './posts.ts';
 
 export const siteUrl = config.site.url;
 
@@ -33,7 +40,7 @@ export type Page = {
   readonly lastmod: string;
   /** 官网主导航显示文案。 */
   readonly navLabel?: string;
-  /** 是否在官网主导航中作为 3D 办公室突出入口。 */
+  /** 是否在官网主导航中作为办公室突出入口。 */
   readonly navAccent?: boolean;
   readonly ogType?: 'website' | 'article';
   readonly ogImage: string;
@@ -47,60 +54,59 @@ export type OfficeNavItem = {
 
 const person = config.site.person;
 const siteName = config.site.name;
-const projectCount = catalog.length;
-const postCount = posts.length;
 
 export const defaultLastmod: string =
-  formatDate(githubData.generatedAt) ?? '2026-12-08';
+  formatDate(githubData.generatedAt) ?? BUILD_DATE;
 
 const projectsLastmod: string = latestCommitDate(catalog) ?? defaultLastmod;
+const writingLastmod: string = latestPostDate(sortedPosts) ?? defaultLastmod;
 
 export const pages: readonly Page[] = [
   {
     path: '/',
-    title: `${siteName} - 独立开发、开源项目与长文`,
-    description: `${siteName}：创始人${person}在广州做独立开发。这里有 ${projectCount} 个开源项目、${postCount} 篇长文，还有一间可以走进去的 3D 办公室，前台小码在那里接待访客。`,
+    title: `${siteName} - 独立开发、开源项目与文章`,
+    description: `${siteName}：负责人${person}在广州做独立开发。这里有开源项目、技术文章，还有一间可以走进去的办公室，前台小码在那里接待访客。`,
     inSitemap: true,
     lastmod: defaultLastmod,
     navLabel: '首页',
     ogType: 'website',
     ogImage: DEFAULT_OG_IMAGE,
-    ogImageAlt: `${siteName}官网：独立开发、开源项目与长文`,
+    ogImageAlt: `${siteName}官网：独立开发、开源项目与文章`,
   },
   {
     path: '/about',
-    title: `关于我 - ${siteName}`,
-    description: `「${siteName}」创始人${person}的介绍：他是谁、做什么、价值观与方法论，以及前台员工小码和联系方式。`,
+    title: `关于 - ${siteName}`,
+    description: `「${siteName}」负责人${person}的介绍：个人经历、业务与能力、技术信仰，以及关于小码和联系方式。`,
     inSitemap: true,
     lastmod: defaultLastmod,
-    navLabel: '关于我',
+    navLabel: '关于',
     ogType: 'website',
     ogImage: DEFAULT_OG_IMAGE,
-    ogImageAlt: `关于我 - ${siteName}`,
+    ogImageAlt: `关于 - ${siteName}`,
   },
   {
     path: '/projects',
-    title: `开源项目 - ${siteName}`,
-    description: `${siteName}的 ${projectCount} 个开源项目：名称、简介、分类、语言、最后提交日期和 GitHub 链接。`,
+    title: `项目 - ${siteName}`,
+    description: `${siteName}的开源项目清单：名称、简介、分类、语言、最后提交日期和 GitHub 链接。`,
     inSitemap: true,
     lastmod: projectsLastmod,
     navLabel: '项目',
     ogType: 'website',
     ogImage: DEFAULT_OG_IMAGE,
-    ogImageAlt: `开源项目 - ${siteName}`,
+    ogImageAlt: `项目 - ${siteName}`,
   },
   {
     path: '/writing',
-    title: `长文 - ${siteName}`,
-    description: `${siteName}的 ${postCount} 篇长文列表，涵盖独立开发、技术栈选择、声明式编程与编程语言观察。`,
+    title: `文章 - ${siteName}`,
+    description: `${siteName}的技术与独立开发文章列表，涵盖 Agent 开发、技术栈选择、声明式编程与编程语言观察。`,
     inSitemap: true,
-    lastmod: defaultLastmod,
-    navLabel: '长文',
+    lastmod: writingLastmod,
+    navLabel: '文章',
     ogType: 'website',
     ogImage: DEFAULT_OG_IMAGE,
-    ogImageAlt: `长文 - ${siteName}`,
+    ogImageAlt: `文章 - ${siteName}`,
   },
-  ...posts.map(
+  ...sortedPosts.map(
     (post): Page => ({
       path: postPath(post),
       title: `${post.title} - ${siteName}`,
@@ -114,31 +120,31 @@ export const pages: readonly Page[] = [
   ),
   {
     path: '/office',
-    title: `3D 办公室 - ${siteName}`,
-    description: `走进${person}的 3D 数字办公室：从深夜工位钻进开放式办公室，逛业务工位、找前台小码对话、翻看项目电脑。`,
+    title: `办公室 - ${siteName}`,
+    description: `走进${person}的线上数字办公室：从深夜工位钻进开放式办公室，逛业务工位、找前台小码对话、翻看项目电脑。`,
     inSitemap: true,
     lastmod: defaultLastmod,
-    navLabel: '3D 办公室',
+    navLabel: '办公室',
     navAccent: true,
     ogType: 'website',
     ogImage: DEFAULT_OG_IMAGE,
-    ogImageAlt: `3D 办公室 - ${siteName}`,
+    ogImageAlt: `办公室 - ${siteName}`,
   },
   {
     path: '/office/floor',
     title: `办公室大厅 - ${siteName}`,
-    description: `${person}的开放式 3D 办公室。每项业务一位数字员工，点一下就能看业务简介和站点。`,
+    description: `${person}的开放式办公室。每项业务一位数字员工，点一下就能看业务简介和站点。`,
     canonicalPath: '/office',
     inSitemap: false,
     lastmod: defaultLastmod,
     ogType: 'website',
     ogImage: DEFAULT_OG_IMAGE,
-    ogImageAlt: `3D 办公室 - ${siteName}`,
+    ogImageAlt: `办公室 - ${siteName}`,
   },
   {
     path: '/office/chat',
     title: `前台小码对话 - ${siteName}`,
-    description: `在 3D 办公室前台和接待员小码对话，问问${person}、业务和开源项目，或者从这里读长文。`,
+    description: `在办公室前台和接待员小码对话，问问${person}、业务和开源项目，或者从这里读文章。`,
     canonicalPath: '/office/chat',
     inSitemap: false,
     lastmod: defaultLastmod,
@@ -149,18 +155,18 @@ export const pages: readonly Page[] = [
   {
     path: '/office/projects',
     title: `项目电脑 - ${siteName}`,
-    description: `3D 办公室前台旁的项目电脑。${person}的开源项目排在一个访达窗口里，可按分组和语言筛选。`,
+    description: `办公室前台旁的项目电脑。${person}的开源项目排在一个访达窗口里，可按分组和语言筛选。`,
     canonicalPath: '/projects',
     inSitemap: false,
     lastmod: projectsLastmod,
     ogType: 'website',
     ogImage: DEFAULT_OG_IMAGE,
-    ogImageAlt: `开源项目 - ${siteName}`,
+    ogImageAlt: `项目 - ${siteName}`,
   },
-  ...posts.map(
+  ...sortedPosts.map(
     (post): Page => ({
       path: officePostPath(post),
-      title: `${post.title} - 3D 办公室 - ${siteName}`,
+      title: `${post.title} - 办公室 - ${siteName}`,
       description: post.description,
       canonicalPath: postPath(post),
       inSitemap: false,

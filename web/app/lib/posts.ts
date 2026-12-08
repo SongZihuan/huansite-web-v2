@@ -1,6 +1,6 @@
 /**
- * 依赖输入：#posts（web/data/posts.json）里手写的长文。后端的 system prompt 也读这份文件。
- * 目标输出：长文列表、按 slug 查找，以及由 h2/h3 分节生成的页内目录。
+ * 依赖输入：#posts（web/data/posts.json）里手写的文章。后端的 system prompt 也读这份文件。
+ * 目标输出：文章列表、按发布日期排序后的列表、按 slug 查找，以及由 h2/h3 分节生成的页内目录。
  * 任务边界：只读数据和计算目录，不渲染界面。lead 是第一个标题之前的正文，不进目录。
  * 正文块是段落或列表。
  */
@@ -47,6 +47,31 @@ export type TocEntry = {
 
 export const posts: readonly Post[] = data.posts as readonly Post[];
 
+/** 按发布日期降序排列文章（无日期排在后面，同日期保持原顺序）。 */
+export function sortPostsByDate(items: readonly Post[]): Post[] {
+  return items
+    .map((post, index) => ({ post, index }))
+    .sort((a, b) => {
+      const aDate = a.post.publishedAt ?? '';
+      const bDate = b.post.publishedAt ?? '';
+      if (aDate === bDate) return a.index - b.index;
+      return bDate.localeCompare(aDate);
+    })
+    .map((entry) => entry.post);
+}
+
+export const sortedPosts: readonly Post[] = sortPostsByDate(posts);
+
+/** 所有文章中最新的更新或发布日期（YYYY-MM-DD），无有效日期时返回 null。 */
+export function latestPostDate(items: readonly Post[]): string | null {
+  let latest: string | null = null;
+  for (const post of items) {
+    const date = post.updatedAt ?? post.publishedAt ?? null;
+    if (date && (!latest || date > latest)) latest = date;
+  }
+  return latest;
+}
+
 export function findPost(slug: string | undefined): Post | undefined {
   return posts.find((post) => post.slug === slug);
 }
@@ -63,11 +88,11 @@ export function postNeighbors(slug: string): {
   readonly prev: Post | null;
   readonly next: Post | null;
 } {
-  const index = posts.findIndex((post) => post.slug === slug);
+  const index = sortedPosts.findIndex((post) => post.slug === slug);
   if (index < 0) return { prev: null, next: null };
   return {
-    prev: posts[index - 1] ?? null,
-    next: posts[index + 1] ?? null,
+    prev: sortedPosts[index - 1] ?? null,
+    next: sortedPosts[index + 1] ?? null,
   };
 }
 

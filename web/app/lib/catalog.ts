@@ -9,6 +9,7 @@
  */
 import githubRaw from '#github-data' with { type: 'json' };
 import projectsData from '#projects' with { type: 'json' };
+import { formatShanghaiIsoDate } from './date.ts';
 import { type GithubData, parseGithubData } from './github-data.ts';
 
 export type CatalogKind = 'business' | 'open-source';
@@ -118,12 +119,9 @@ export function languageSlug(language: string | null): string {
   );
 }
 
-/** ISO 时间转成 UTC 日期 YYYY-MM-DD，无效时返回 null。 */
+/** ISO 时间转成 Asia/Shanghai 时区日期 YYYY-MM-DD，无效时返回 null。 */
 export function formatDate(iso: string | null): string | null {
-  if (!iso) return null;
-  const time = Date.parse(iso);
-  if (Number.isNaN(time)) return null;
-  return new Date(time).toISOString().slice(0, 10);
+  return formatShanghaiIsoDate(iso);
 }
 
 export type CatalogCategorySummary = {

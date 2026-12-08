@@ -57,14 +57,14 @@ describe('结构化数据', () => {
     );
   });
 
-  test('Article 结构化数据包含 headline、datePublished、dateModified、author 和 image', () => {
-    const post = posts[0];
+  test('Article 结构化数据使用文章 publishedAt 作为 datePublished 与 dateModified', () => {
+    const post = posts.find((item) => item.slug === 'my-tech-stack');
     assert.ok(post);
     const ld = articleStructuredData(post);
     assert.equal(ld['@type'], 'Article');
     assert.equal(ld.headline, post.title);
-    assert.equal(typeof ld.datePublished, 'string');
-    assert.equal(typeof ld.dateModified, 'string');
+    assert.equal(ld.datePublished, '2026-11-30');
+    assert.equal(ld.dateModified, '2026-11-30');
     assert.deepEqual(ld.author, {
       '@type': 'Person',
       '@id': 'https://song-zh.com/#person',
@@ -77,6 +77,13 @@ describe('结构化数据', () => {
       width: 1200,
       height: 630,
     });
+  });
+
+  test('WebSite 与 Person 描述使用「负责人」「文章」，不含「创始人」「长文」', () => {
+    const text = `${website.description} ${person.description}`;
+    assert.equal(text.includes('负责人'), true);
+    assert.equal(text.includes('创始人'), false);
+    assert.equal(text.includes('长文'), false);
   });
 
   test('ItemList 结构化数据包含全部开源项目数量和顺序', () => {

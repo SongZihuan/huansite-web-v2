@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { findPost, postPath, posts, tableOfContents } from './posts.ts';
+import {
+  findPost,
+  latestPostDate,
+  postNeighbors,
+  postPath,
+  posts,
+  sortedPosts,
+  tableOfContents,
+} from './posts.ts';
 
-describe('长文', () => {
-  test('每篇长文的分节 id 在本篇内不重复', () => {
+describe('文章', () => {
+  test('每篇文章的分节 id 在本篇内不重复', () => {
     for (const post of posts) {
       const ids = tableOfContents(post).flatMap((entry) => [
         entry.id,
@@ -49,6 +57,25 @@ describe('长文', () => {
       list?.type === 'list' && list.ordered && list.items.length === 4,
       true,
     );
+  });
+
+  test('四篇文章都带发布日期，且 sortedPosts 按发布日期降序排列', () => {
+    assert.deepEqual(
+      sortedPosts.map((post) => [post.slug, post.publishedAt]),
+      [
+        ['my-tech-stack', '2026-11-30'],
+        ['indie-developer-agent', '2026-11-25'],
+        ['programming-languages', '2026-06-25'],
+        ['k8s-declarative-programming', '2024-01-06'],
+      ],
+    );
+    assert.equal(latestPostDate(posts), '2026-11-30');
+  });
+
+  test('postNeighbors 按发布日期降序给出上下篇', () => {
+    const mid = postNeighbors('indie-developer-agent');
+    assert.equal(mid.prev?.slug, 'my-tech-stack');
+    assert.equal(mid.next?.slug, 'programming-languages');
   });
 
   test('目录把 h3 小节放在所属 h2 的 children 里', () => {
