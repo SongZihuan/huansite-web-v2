@@ -6,6 +6,10 @@
  */
 import type { Business, BusinessDesk } from './businesses.ts';
 import {
+  computeProjectsCameraPose,
+  PROJECTS_MONITOR_SPEC,
+} from './monitor-screen.ts';
+import {
   blendPose,
   type FrameInsets,
   type FrameTarget,
@@ -27,6 +31,7 @@ import {
 
 export {
   type CameraPresetId,
+  computeProjectsCameraPose,
   getDiscoverableIds,
   type InteractableKind,
   type NearbyInteractable,
@@ -129,7 +134,11 @@ export const OFFICE_SPAWN_Z = 4.05;
 
 export const RECEPTION_POS = { x: 3.2, z: -1.7 } as const;
 export const CEO_POS = { x: 2.55, z: -2.55 } as const;
-export const COMPUTER_POS = { x: 4.15, y: 1.02, z: -1.62 } as const;
+export const COMPUTER_POS = {
+  x: PROJECTS_MONITOR_SPEC.position[0],
+  y: PROJECTS_MONITOR_SPEC.position[1],
+  z: PROJECTS_MONITOR_SPEC.position[2],
+} as const;
 export const COFFEE_POS = { x: 6.45, z: 1.75 } as const;
 export const GITHUB_WALL_POS = { x: -8.35, z: 0.25 } as const;
 export const WINDOW_PLANT_POS = { x: -6.85, z: -4.1 } as const;
@@ -844,12 +853,8 @@ export function stepCameraPose(
   };
 }
 
-/** stage=projects 时的前台旁电脑推近机位。 */
-export const PROJECTS_CAMERA_POSE: CameraPose = {
-  position: [3.95, 1.42, -0.52],
-  lookAt: [COMPUTER_POS.x, COMPUTER_POS.y + 0.36, COMPUTER_POS.z],
-  fov: 35,
-};
+/** stage=projects 时的默认宽屏前台旁电脑正对推近机位（随纵横比自适应见 computeProjectsCameraPose）。 */
+export const PROJECTS_CAMERA_POSE: CameraPose = computeProjectsCameraPose(1.6);
 
 /** 跟随相机在竖屏上至少保留的横向半视场角正切，出生点看得到完整的前台。 */
 export const FOLLOW_MIN_HALF_TAN_H = 0.5;
