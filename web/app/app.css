@@ -682,104 +682,6 @@ ul.article-list {
   font-size: var(--fs-lg);
 }
 
-.chat-avatar {
-  width: 112px;
-  height: 112px;
-  filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.25));
-}
-
-.chat-avatar--compact {
-  width: 48px;
-  height: 48px;
-}
-
-.chat-avatar svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.chat-avatar-frame {
-  fill: var(--panel);
-  stroke: var(--line-strong);
-  stroke-width: 2;
-}
-
-.chat-avatar-grid {
-  fill: none;
-  stroke: rgba(56, 189, 248, 0.12);
-  stroke-width: 1;
-}
-
-.chat-avatar-corner {
-  fill: none;
-  stroke: var(--cyan);
-  stroke-width: 3;
-}
-
-.chat-avatar-wave {
-  fill: none;
-  stroke: var(--emerald);
-  stroke-width: 3;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  stroke-dasharray: 160;
-  stroke-dashoffset: 0;
-}
-
-.chat-avatar-core {
-  fill: var(--cyan);
-}
-
-.chat-avatar-halo {
-  fill: none;
-  stroke: var(--cyan);
-  stroke-width: 1.5;
-  opacity: 0.4;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: chat-halo 3.2s ease-in-out infinite;
-}
-
-.chat-avatar--busy .chat-avatar-core {
-  animation: chat-core 0.8s ease-in-out infinite alternate;
-}
-
-.chat-avatar--busy .chat-avatar-wave {
-  animation: chat-wave 1.2s linear infinite;
-}
-
-@keyframes chat-halo {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.4;
-  }
-  50% {
-    transform: scale(1.15);
-    opacity: 0.15;
-  }
-}
-
-@keyframes chat-core {
-  from {
-    fill: var(--cyan);
-  }
-  to {
-    fill: var(--cyan-soft);
-  }
-}
-
-@keyframes chat-wave {
-  from {
-    stroke-dashoffset: 320;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
 .chat-suggestions {
   display: flex;
   flex-direction: column;
@@ -1660,9 +1562,6 @@ ul.article-list {
     scroll-behavior: auto;
   }
 
-  .chat-avatar-halo,
-  .chat-avatar--busy .chat-avatar-core,
-  .chat-avatar--busy .chat-avatar-wave,
   .chat-typing-dot {
     animation: none;
   }
@@ -2222,8 +2121,8 @@ ul.article-list {
 
 @media (max-width: 960px) {
   .story-shell--live .story-panel--projects .finder-body {
-    grid-template-rows: minmax(10rem, 1fr) auto;
-    overflow-y: auto;
+    grid-template-rows: minmax(0, 1fr) auto;
+    overflow: hidden;
   }
 
   .story-shell--live .story-panel--projects .finder-info {
@@ -2234,12 +2133,51 @@ ul.article-list {
 
 @media (max-width: 640px) {
   .story-shell--live .story-panel--projects .finder-body {
-    grid-template-rows: auto minmax(10rem, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow: hidden;
   }
 
   .story-shell--live .story-panel--projects .finder-sidebar {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
     min-height: auto;
+    padding: var(--space-2) var(--space-3);
     overflow: visible;
+  }
+
+  .story-shell--live .story-panel--projects .finder-side-group {
+    display: flex;
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .story-shell--live .story-panel--projects .finder-side-label {
+    margin: 0;
+  }
+
+  .story-shell--live .story-panel--projects .finder-side-list {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  .story-shell--live .story-panel--projects .finder-side-btn {
+    flex: none;
+    width: auto;
+  }
+
+  .story-shell--live .story-panel--projects .finder-info {
+    min-height: auto;
+    padding: var(--space-3);
+    overflow: visible;
+  }
+
+  .story-shell--live .story-panel--projects .finder-facts {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
@@ -2284,8 +2222,12 @@ ul.article-list {
   min-height: min-content;
 }
 
-.story-panel--chat .chat {
-  padding-right: var(--space-6);
+.story-panel--chat .chat-intro {
+  padding-right: calc(2.25rem + var(--space-3) - var(--space-5));
+}
+
+.story-panel .chat--started .chat-composer {
+  bottom: calc(-1 * var(--space-4));
 }
 
 .story-shell--static .story-panel--chat .chat {
@@ -2724,6 +2666,10 @@ ul.article-list {
 
   .story-panel-body {
     padding: var(--space-4) var(--space-3) var(--space-3);
+  }
+
+  .story-panel--chat .chat-intro {
+    padding-right: 2.25rem;
   }
 
   /* 窄屏底部只留机位条与提示两行；计数和开关留在右上角，不与底部控件抢位置。 */
