@@ -18,3 +18,4 @@ export {
   StoryExperience,
   type StoryExperienceProps,
 } from './story-experience.tsx';
+export type { StoryLayerPhase } from './story-experience-layers.ts';

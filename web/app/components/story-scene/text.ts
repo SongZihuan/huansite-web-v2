@@ -5,6 +5,7 @@
  */
 export const text = {
   sceneLabel: '深夜数字工位与悬浮剖面三维办公室沉浸体验',
+  loadingLabel: '正在进入办公室',
   introSkip: '跳过',
   introSkipAria: '跳过开场动画',
 

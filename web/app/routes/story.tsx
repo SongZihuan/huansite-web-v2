@@ -26,6 +26,7 @@ import {
   type StoryControlMode,
   StoryExperience,
   type StoryInteractTarget,
+  type StoryLayerPhase,
   type StoryStage,
 } from '#/components/story-scene/index.ts';
 import { businesses } from '#/lib/businesses.ts';
@@ -228,7 +229,8 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
   );
   useInPlaceLinks(go, knownPostSlugs);
 
-  const [isStatic, setStatic] = useState(true);
+  const [layerPhase, setLayerPhase] = useState<StoryLayerPhase>('loading');
+  const isStatic = layerPhase === 'fallback';
   const [instantCamera, setInstantCamera] = useState(false);
   const projectsScreenRef = useRef<HTMLElement | null>(null);
   const [projectsScreenSignal, setProjectsScreenSignal] = useState(0);
@@ -310,9 +312,7 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
     />
   );
 
-  const shellClass = isStatic
-    ? 'story-shell story-shell--static'
-    : `story-shell story-shell--live story-shell--${stage}`;
+  const shellClass = `story-shell story-shell--${layerPhase} story-shell--${stage}`;
 
   return (
     <SiteChrome currentPath={pathname} variant="world">
@@ -326,7 +326,7 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
           focus={dialog?.startsWith('business:') ? dialog : null}
           controlMode={mode.preference ?? undefined}
           onControlModeChange={setResolvedMode}
-          onFallbackChange={setStatic}
+          onPhaseChange={setLayerPhase}
           onInstantCameraChange={setInstantCamera}
           projectsScreenRef={projectsScreenRef}
           projectsScreenSignal={projectsScreenSignal}
@@ -335,7 +335,7 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
         <StoryHud
           currentPath={pathname}
           overviewCamera={resolvedMode === 'fixed'}
-          showModeToggle={!isStatic && stage === 'office'}
+          showModeToggle={layerPhase === 'live' && stage === 'office'}
           onToggleMode={() =>
             mode.choose(resolvedMode === 'fixed' ? 'free' : 'fixed')
           }

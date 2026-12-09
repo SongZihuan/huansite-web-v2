@@ -33,7 +33,7 @@ export function StoryStatic(props: {
           aria-labelledby="story-static-letter"
         >
           <h2 id="story-static-letter">{props.letterTitle}</h2>
-          <LetterBody body={props.letter} />
+          <LetterBody body={props.letter} lazy />
         </section>
         <section aria-labelledby="story-static-businesses">
           <h2 id="story-static-businesses">{props.businessesTitle}</h2>
