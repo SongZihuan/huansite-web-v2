@@ -81,6 +81,7 @@ export const pages: readonly Page[] = [
   requireStatic('/about'),
   requireStatic('/projects'),
   requireStatic('/writing'),
+  requireStatic('/privacy'),
   ...sortedPosts.map(
     (post): Page => ({
       path: postPath(post),

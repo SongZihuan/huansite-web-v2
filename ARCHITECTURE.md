@@ -58,6 +58,7 @@ Worker：
 | `/projects`             | 官网（`site`）   | 下载中心式开源项目表（公开仓库、分类锚点与按 Asia/Shanghai 计算的最后提交日期） |
 | `/writing`              | 官网（`site`）   | 文章列表（按发布日期倒序，含编号、日期与简介）                                  |
 | `/writing/:slug`        | 官网（`site`）   | 单篇文章正文、发布日期、末尾 CC BY 4.0 许可行、左侧两级目录与上下篇导航         |
+| `/privacy`              | 官网（`site`）   | 隐私政策：说明访问统计工具、GA4 收集范围、用途、退出方式与联系邮箱              |
 | `/office`               | 3D（`desk`）     | 电影开场、深夜工位、桌上的委托信，点主屏钻进办公室                              |
 | `/office/floor`         | 3D（`office`）   | 开放式办公室：每项业务一位数字员工、前台、项目电脑、彩蛋                        |
 | `/office/chat`          | 3D（`chat`）     | 镜头推近前台的接待员小码，旁边是对话面板                                        |
@@ -65,7 +66,7 @@ Worker：
 | `/office/writing/:slug` | 3D（`chat`）     | 前台旁打开的长文阅读面板，关闭回到 `/office/chat`                               |
 | 其他路径                | 404              | 官网风格 `404.html`，HTTP 状态码 404                                            |
 
-路由在 `web/app/routes.ts`：前五个地址归 `routes/site.tsx` 布局路由；五个
+路由在 `web/app/routes.ts`：前六个地址归 `routes/site.tsx` 布局路由；五个
 `/office*` 地址归 `routes/story.tsx` 布局路由；`*` 的 404 页在布局之外。3D
 地址与场景的对应在 `lib/story-route.ts`。长文数据在 `web/data/posts.json`（经由
 `#posts` 别名与 `web/app/lib/posts.ts` 读取），背景资料在
@@ -300,7 +301,9 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   `demand`）、
   错误边界降级，以及只给懒加载 Canvas 用的 WebGL 上下文丢失监听
   （`context-loss-watcher.tsx`，不从 `index.ts` 导出）。
-- `app/lib/`：静态页元信息（`site-meta.ts`）、页面清单（`pages.ts`）、日期与构建时间（`date.ts`，Asia/Shanghai）、业务读取、项目目录数据（`catalog.ts`）与无数据纯函数（`catalog-utils.ts`）、GitHub
+- `app/lib/`：静态页元信息（`site-meta.ts`）、页面清单（`pages.ts`）、日期与构建时间（`date.ts`，Asia/Shanghai）、生产域名
+  GA4
+  空闲加载调度（`analytics.ts`）、业务读取、项目目录数据（`catalog.ts`）与无数据纯函数（`catalog-utils.ts`）、GitHub
   数据校验（`github-data.ts`）、贡献热力图分组与色阶（`contributions.ts`）、X
   粉丝数读取与校验（`social.ts`）、文章数据（`posts.ts`）与无数据纯函数（`post-model.ts`）、对话请求与消息列表
   纯函数（`chat.ts`、`chat-format.ts`）、对话事件流解析（`chat-stream.ts`）、meta、3D
@@ -340,10 +343,14 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
 `<!--$-->`。去掉之后模块脚本按默认 defer 执行，前面的经典阻塞脚本先跑完。
 `application/ld+json` 等非执行
 数据块仍内联。这些文件名带内容哈希，吃到 `/assets` 的一年 `immutable` 规则。CSP
-不再附 sha256。`script-src` 是 `'self'` 与
-`https://static.cloudflareinsights.com`，`connect-src` 是 `'self'` 与
-`https://cloudflareinsights.com`。样式允许 `'unsafe-inline'`，图片允许
-`'self' data: blob:`（兼容 three 的贴图加载）。不放行 Turnstile 或 wasm。
+不再附 sha256。`script-src` 是 `'self'`、
+`https://static.cloudflareinsights.com` 与 `https://www.googletagmanager.com`，
+`connect-src` 是 `'self'`、`https://cloudflareinsights.com`、
+`https://*.google-analytics.com`、`https://*.analytics.google.com` 与
+`https://www.googletagmanager.com`。样式允许 `'unsafe-inline'`，图片允许
+`'self' data: blob:`（兼容 three 的贴图加载）以及
+`https://*.google-analytics.com` 与 `https://www.googletagmanager.com`。不放行
+`unsafe-eval`、nonce、Turnstile 或 wasm。
 
 ## 后端架构（`api/`）
 
@@ -423,7 +430,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  ├─ data/
 │  │  ├─ projects.json、social.json、posts.json、background.json、github-snapshot.json
 │  │  └─ generated/             # 构建前抓取的生成物（git 忽略）
-│  ├─ config.json               # site.url、站名、对外称呼、法定名、三个外链
+│  ├─ config.json               # site.url、站名、对外称呼、法定名、三个外链、GA4 衡量 ID
 │  ├─ businesses.json           # 业务清单与工位配置
 │  └─ package.json、vite.config.ts、react-router.config.ts
 ├─ api/                         # 后端 @huansite/api

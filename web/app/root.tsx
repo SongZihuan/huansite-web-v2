@@ -1,4 +1,7 @@
+import { useEffect } from 'react';
 import { Links, Meta, Outlet, Scripts } from 'react-router';
+import { scheduleGoogleAnalytics } from '#/lib/analytics.ts';
+import config from '#config';
 import './app.css';
 
 export const links = () => [
@@ -14,6 +17,8 @@ export const links = () => [
 ];
 
 export default function Root() {
+  useEffect(() => scheduleGoogleAnalytics(config.site.gaMeasurementId), []);
+
   return (
     <html lang="zh-CN">
       <head>

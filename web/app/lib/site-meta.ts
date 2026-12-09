@@ -81,6 +81,15 @@ export const staticPages: readonly StaticPageMeta[] = [
     ogImageAlt: `文章 - ${siteName}`,
   },
   {
+    path: '/privacy',
+    title: `隐私政策 - ${siteName}`,
+    description: `${siteName}的隐私政策：说明本站使用的 Cloudflare Web Analytics 与 Google Analytics 4 访问统计、收集范围、用途、退出方式及联系邮箱。`,
+    inSitemap: true,
+    ogType: 'website',
+    ogImage: DEFAULT_OG_IMAGE,
+    ogImageAlt: `隐私政策 - ${siteName}`,
+  },
+  {
     path: '/office',
     title: `办公室 - ${siteName}`,
     description: `走进${person}的线上数字办公室：从深夜工位钻进开放式办公室，逛业务工位、找前台小码对话、翻看项目电脑。`,

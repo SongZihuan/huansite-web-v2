@@ -17,6 +17,7 @@ export default [
     route('projects', 'routes/site-projects.tsx'),
     route('writing', 'routes/site-writing.tsx'),
     route('writing/:slug', 'routes/site-writing-post.tsx'),
+    route('privacy', 'routes/site-privacy.tsx'),
   ]),
   layout('routes/story.tsx', [
     route('office', 'routes/office-desk.tsx'),

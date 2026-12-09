@@ -118,6 +118,9 @@ export function RetroSiteShell(props: {
               </li>
             ))}
             <li>
+              <Link to="/privacy">{text.privacy}</Link>
+            </li>
+            <li>
               <a href={github}>{text.github}</a>
             </li>
             <li>
