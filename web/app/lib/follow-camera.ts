@@ -638,3 +638,75 @@ export function shouldStartOrbitPresetTransition(
   if (viewChanged) return true;
   return !input.userOrbited;
 }
+
+/** 判定用户真实拖动或缩放轨道相机的最小归一化变化阈值（约 0.001 rad / 0.1% 缩放）。 */
+export const ORBIT_USER_CHANGE_EPSILON = 1e-3;
+
+/**
+ * 计算两次轨道相机快照之间的归一化变化量（相对镜头到注视点距离的比例），
+ * 用于区分真实的手动旋转/缩放与无位移点击或微小数值抖动。
+ */
+export function computeOrbitCameraChangeMagnitude(
+  prevPos: readonly [number, number, number],
+  prevTarget: readonly [number, number, number],
+  nextPos: readonly [number, number, number],
+  nextTarget: readonly [number, number, number],
+): number {
+  const refDist = Math.max(
+    1e-3,
+    Math.hypot(
+      prevPos[0] - prevTarget[0],
+      prevPos[1] - prevTarget[1],
+      prevPos[2] - prevTarget[2],
+    ),
+  );
+  const posDelta = Math.hypot(
+    nextPos[0] - prevPos[0],
+    nextPos[1] - prevPos[1],
+    nextPos[2] - prevPos[2],
+  );
+  const targetDelta = Math.hypot(
+    nextTarget[0] - prevTarget[0],
+    nextTarget[1] - prevTarget[1],
+    nextTarget[2] - prevTarget[2],
+  );
+  return (posDelta + targetDelta) / refDist;
+}
+
+export type OrbitInteractionDecisionInput = {
+  /** 用户当前是否处于 OrbitControls 交互中（start 到 end 之间）。 */
+  readonly interacting: boolean;
+  /** 本次事件是否由程序同步 OrbitControls（如过渡帧 handoff）触发。 */
+  readonly programmaticSync: boolean;
+  /** 相机位置或注视目标是否发生了可感知的用户变化。 */
+  readonly cameraChanged: boolean;
+  /** 当前是否正处于预设或聚焦的自动镜头过渡中。 */
+  readonly transitioning: boolean;
+};
+
+export type OrbitInteractionDecision = {
+  /** 是否应取消正在进行的预设/聚焦自动镜头过渡。 */
+  readonly cancelTransition: boolean;
+  /** 是否应标记用户已手动调整过轨道视角（userOrbited）。 */
+  readonly markUserOrbited: boolean;
+};
+
+/**
+ * 判断俯视全景下一次轨道交互事件是否应打断镜头过渡并标记用户已手动取景：
+ * - 非交互期、程序同步期，或未发生可感知相机变化（纯点击空地或点击 3D 物体）时，
+ *   既不取消过渡，也不置位 userOrbited；
+ * - 仅当用户在交互中确实拖动或缩放了相机时，才置位 userOrbited，并在过渡中取消过渡。
+ */
+export function resolveOrbitInteractionChange(
+  input: OrbitInteractionDecisionInput,
+): OrbitInteractionDecision {
+  const userMovedCamera =
+    input.interacting && !input.programmaticSync && input.cameraChanged;
+  if (!userMovedCamera) {
+    return { cancelTransition: false, markUserOrbited: false };
+  }
+  return {
+    cancelTransition: input.transitioning,
+    markUserOrbited: true,
+  };
+}

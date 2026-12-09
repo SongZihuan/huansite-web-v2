@@ -7,6 +7,7 @@ import {
   clampFollowSegment,
   computeFollowFov,
   computeInputWorldHeading,
+  computeOrbitCameraChangeMagnitude,
   computeOrbitHandoffLimits,
   createFollowCameraState,
   dampAngle,
@@ -23,9 +24,11 @@ import {
   FOLLOW_WIDE_FOV,
   followStateToCameraPose,
   normalizeAngle,
+  ORBIT_USER_CHANGE_EPSILON,
   type OrbitLimits,
   ratchetOrbitLimitsInPlace,
   resetFollowCameraBehind,
+  resolveOrbitInteractionChange,
   resolveOrbitLimitsForPose,
   resolveWalkReferenceYaw,
   shortestAngleDelta,
@@ -734,5 +737,76 @@ describe('第三人称跟随相机纯函数', () => {
       }),
       true,
     );
+  });
+
+  test('镜头过渡期间纯点击（相机未变化）不取消过渡也不标记 userOrbited', () => {
+    assert.deepEqual(
+      resolveOrbitInteractionChange({
+        interacting: true,
+        programmaticSync: false,
+        cameraChanged: false,
+        transitioning: true,
+      }),
+      { cancelTransition: false, markUserOrbited: false },
+    );
+  });
+
+  test('镜头过渡期间程序同步 OrbitControls 引发的 change 不取消过渡也不标记 userOrbited', () => {
+    assert.deepEqual(
+      resolveOrbitInteractionChange({
+        interacting: true,
+        programmaticSync: true,
+        cameraChanged: true,
+        transitioning: true,
+      }),
+      { cancelTransition: false, markUserOrbited: false },
+    );
+  });
+
+  test('镜头过渡期间用户实际拖动或缩放相机时取消过渡并标记 userOrbited', () => {
+    assert.deepEqual(
+      resolveOrbitInteractionChange({
+        interacting: true,
+        programmaticSync: false,
+        cameraChanged: true,
+        transitioning: true,
+      }),
+      { cancelTransition: true, markUserOrbited: true },
+    );
+  });
+
+  test('非过渡状态下用户拖动相机仅标记 userOrbited，不要求取消过渡', () => {
+    assert.deepEqual(
+      resolveOrbitInteractionChange({
+        interacting: true,
+        programmaticSync: false,
+        cameraChanged: true,
+        transitioning: false,
+      }),
+      { cancelTransition: false, markUserOrbited: true },
+    );
+  });
+
+  test('computeOrbitCameraChangeMagnitude 区分无变化/微小抖动与真实旋转或缩放', () => {
+    const pos: readonly [number, number, number] = [0, 8, 10];
+    const target: readonly [number, number, number] = [0, 1, 0];
+    assert.equal(
+      computeOrbitCameraChangeMagnitude(pos, target, pos, target),
+      0,
+    );
+    const tinyJitter = computeOrbitCameraChangeMagnitude(
+      pos,
+      target,
+      [0.0005, 8, 10],
+      target,
+    );
+    assert.equal(tinyJitter < ORBIT_USER_CHANGE_EPSILON, true);
+    const realRotate = computeOrbitCameraChangeMagnitude(
+      pos,
+      target,
+      [0.35, 8, 9.95],
+      target,
+    );
+    assert.equal(realRotate >= ORBIT_USER_CHANGE_EPSILON, true);
   });
 });
