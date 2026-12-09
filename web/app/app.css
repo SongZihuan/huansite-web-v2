@@ -2295,10 +2295,6 @@ ul.article-list {
   );
 }
 
-.story-panel .chat--started .chat-composer {
-  bottom: calc(-1 * var(--space-4));
-}
-
 .story-close {
   display: inline-flex;
   align-items: center;
