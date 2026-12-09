@@ -619,6 +619,29 @@ function stepReadyCamera(params: {
   setFov(camera, f.studioFov);
 }
 
+/**
+ * 减少动态效果（非软件渲染）时没有过渡动画，也没有软件渲染的 520ms 计时器，
+ * 这里直接结束开场与钻屏，避免停在开场机位或一直显示钻屏遮罩。
+ */
+function finishReducedMotionPhase(params: {
+  subPhase: StoryDeskSceneProps['subPhase'];
+  reducedMotion: boolean | undefined;
+  lightweight: boolean;
+  introDoneRef: { current: boolean };
+  portalDoneRef: { current: boolean };
+  onIntroComplete: () => void;
+  onPortalComplete: () => void;
+}) {
+  if (!params.reducedMotion || params.lightweight) return;
+  if (params.subPhase === 'intro' && !params.introDoneRef.current) {
+    params.introDoneRef.current = true;
+    params.onIntroComplete();
+  } else if (params.subPhase === 'portal' && !params.portalDoneRef.current) {
+    params.portalDoneRef.current = true;
+    params.onPortalComplete();
+  }
+}
+
 export function StoryDeskScene(props: StoryDeskSceneProps) {
   const [screenHovered, setScreenHovered] = useState(false);
   const invalidate = useThree((state) => state.invalidate);
@@ -664,8 +687,9 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
     const f = framingRef.current;
     introClockRef.current = createPhaseClock();
     introDoneRef.current = false;
-    glowRef.current = props.lightweight ? 1 : 0.12;
-    if (props.lightweight) {
+    const snap = props.lightweight || Boolean(props.reducedMotion);
+    glowRef.current = snap ? 1 : 0.12;
+    if (snap) {
       applyPose(camera, currentLook, f.studioPos, f.studioLook, f.studioFov);
       return;
     }
@@ -676,7 +700,7 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
       f.introStartLook,
       f.introStartFov,
     );
-  }, [props.lightweight, camera, currentLook]);
+  }, [props.lightweight, props.reducedMotion, camera, currentLook]);
 
   const applyPortalStart = useCallback(() => {
     const f = framingRef.current;
@@ -727,6 +751,15 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
     const onDemand = props.tier === 'demand';
 
     const instant = props.lightweight || Boolean(props.reducedMotion);
+    finishReducedMotionPhase({
+      subPhase: props.subPhase,
+      reducedMotion: props.reducedMotion,
+      lightweight: props.lightweight,
+      introDoneRef,
+      portalDoneRef,
+      onIntroComplete: props.onIntroComplete,
+      onPortalComplete: props.onPortalComplete,
+    });
     if (props.subPhase === 'intro' && !instant) {
       const level = stepIntroCamera({
         clock: introClockRef.current,
