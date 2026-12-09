@@ -58,8 +58,6 @@ export const siteText = {
   recentHeatmapLabel: 'GitHub 贡献热图',
   recentHeatmapComma: '，',
   recentHeatmapTo: '至',
-  recentHeatmapTotalPrefix: '共 ',
-  recentHeatmapTotalSuffix: ' 次',
 
   crumbHome: '首页',
   crumbAbout: '关于',

@@ -21,25 +21,10 @@ import { siteText } from './site-text.ts';
 const page = staticPageByPath('/');
 const githubOwner = config.site.github.split('/').pop() ?? 'SongZihuan';
 
-function formatHeatmapAriaLabel(
-  rangeLabel: string,
-  total: number | null,
-): string {
-  if (total === null) {
-    const rangeText = rangeLabel.replace(
-      ' — ',
-      ` ${siteText.recentHeatmapTo} `,
-    );
-    return rangeLabel
-      ? `${siteText.recentHeatmapLabel}${siteText.recentHeatmapComma}${rangeText}`
-      : siteText.recentHeatmapLabel;
-  }
-  const totalText = `${siteText.recentHeatmapTotalPrefix}${total}${siteText.recentHeatmapTotalSuffix}`;
-  if (!rangeLabel) {
-    return `${siteText.recentHeatmapLabel}${siteText.recentHeatmapComma}${totalText}`;
-  }
+function formatHeatmapAriaLabel(rangeLabel: string): string {
+  if (!rangeLabel) return siteText.recentHeatmapLabel;
   const rangeText = rangeLabel.replace(' — ', ` ${siteText.recentHeatmapTo} `);
-  return `${siteText.recentHeatmapLabel}${siteText.recentHeatmapComma}${rangeText}${siteText.recentHeatmapComma}${totalText}`;
+  return `${siteText.recentHeatmapLabel}${siteText.recentHeatmapComma}${rangeText}`;
 }
 
 export function loader() {
@@ -301,10 +286,7 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
             {recent.heatmap ? (
               <RetroContributionHeatmap
                 heatmap={recent.heatmap}
-                ariaLabel={formatHeatmapAriaLabel(
-                  recent.heatmap.rangeLabel,
-                  recent.contributionTotal,
-                )}
+                ariaLabel={formatHeatmapAriaLabel(recent.heatmap.rangeLabel)}
               />
             ) : null}
           </div>
