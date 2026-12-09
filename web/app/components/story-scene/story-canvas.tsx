@@ -160,7 +160,7 @@ export default function StoryCanvas(props: StoryCanvasProps) {
       shadows={enableShadows ? 'percentage' : false}
       dpr={tierDpr(tier, props.majorCaveat)}
       frameloop={frameloop}
-      camera={{ position: [0, 1.5, 4.5], fov: 42, near: 0.1, far: 90 }}
+      camera={{ position: [0, 1.5, 4.5], fov: 42, near: 0.1, far: 140 }}
       gl={{
         antialias: tier === 'full',
         powerPreference: 'high-performance',
