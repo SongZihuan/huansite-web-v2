@@ -1,5 +1,8 @@
 import { ArticleBody, ArticleToc } from '#/components/article/index.ts';
-import { StoryPanel } from '#/components/story-hud/story-panel.tsx';
+import {
+  isStoryPanelHidden,
+  StoryPanel,
+} from '#/components/story-hud/story-panel.tsx';
 import { pageMeta } from '#/lib/meta.ts';
 import { officePostPath, postPath } from '#/lib/post-model.ts';
 import { findPost, tableOfContents } from '#/lib/posts.ts';
@@ -38,8 +41,9 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 /** 3D 办公室前台旁打开的文章阅读面板。关闭回到前台对话。 */
 export default function OfficeWriting({ loaderData }: Route.ComponentProps) {
-  const { go, panelAutoFocus } = useStoryContext();
+  const { go, panelAutoFocus, layerPhase } = useStoryContext();
   const { post, toc } = loaderData;
+  const panelHidden = isStoryPanelHidden(layerPhase);
   const close = () => go('/office/chat');
   if (!post) {
     return (
@@ -47,6 +51,7 @@ export default function OfficeWriting({ loaderData }: Route.ComponentProps) {
         variant="writing"
         labelledBy="not-found-title"
         autoFocus={panelAutoFocus}
+        hidden={panelHidden}
         onClose={close}
       >
         <section className="not-found">
@@ -65,6 +70,7 @@ export default function OfficeWriting({ loaderData }: Route.ComponentProps) {
       variant="writing"
       labelledBy="article-title"
       autoFocus={panelAutoFocus}
+      hidden={panelHidden}
       onClose={close}
     >
       <article className="article">

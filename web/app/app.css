@@ -2198,12 +2198,13 @@ ul.article-list {
   pointer-events: none;
 }
 
+/* 深色加载层位于面板层（20）之上、右上角菜单（25）之下，确保淡出完成前任何面板都不会先于场景盖在加载画面上。 */
 .story-loading-layer {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 2;
+  z-index: 22;
   display: grid;
   place-items: center;
   background:
@@ -2219,12 +2220,17 @@ ul.article-list {
     ),
     var(--bg);
   opacity: 1;
+  visibility: visible;
   transition: opacity 380ms ease;
 }
 
 .story-loading-layer--hidden {
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
+  transition:
+    opacity 380ms ease,
+    visibility 0s linear 380ms;
 }
 
 .story-loading-indicator {
@@ -2301,9 +2307,25 @@ ul.article-list {
   border: 0;
 }
 
+/* 场景旁面板层：与 3D 舞台层、静态降级层共用固定视口盒与 380ms opacity 淡入节奏，
+   层级（20）低于加载层（22），避免直接打开面板路由时面板先于场景或盖在淡出中的加载层之上。 */
+.story-panel-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 380ms ease;
+}
+
+.story-panel-layer--loading {
+  opacity: 0;
+}
+
 /* 场景旁面板：对话在右侧，文章更宽，项目窗口居中；窄屏都是底部抽屉。 */
 .story-panel {
   z-index: 20;
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
   background: var(--surface-strong);
@@ -2359,16 +2381,16 @@ ul.article-list {
   backdrop-filter: none;
 }
 
-/* 3D 首帧进入 live 前保持显示器嵌入面板不可见，避免首帧同步尺寸后早于 3D 背景浮现在加载层之上。 */
-.story-shell--loading .story-panel--monitor {
-  visibility: hidden;
-  pointer-events: none;
-}
-
 .story-shell .story-panel--monitor[data-cropped-x="true"] {
   border-left: 0;
   border-right: 0;
   border-radius: 0;
+}
+
+/* 加载遮罩消退前保持所有面板隐藏且不可命中，避免面板早于 3D 场景露出。 */
+.story-panel-layer--loading .story-panel {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .story-shell .story-panel--monitor.story-panel--closing {
@@ -3160,6 +3182,7 @@ ul.article-list {
   .story-loading-layer,
   .story-fallback-layer,
   .story-stage-layer,
+  .story-panel-layer,
   .story-panel--monitor,
   .finder-info-chevron,
   .story-world-tag,

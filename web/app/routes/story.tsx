@@ -17,6 +17,7 @@ import {
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { SiteChrome } from '#/components/layout/site-chrome.tsx';
 import { StoryHud, StoryToast } from '#/components/story-hud/story-hud.tsx';
+import { resolveStoryPanelLayerClass } from '#/components/story-hud/story-panel.tsx';
 import {
   type StaticLink,
   StoryStatic,
@@ -321,11 +322,14 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
   );
 
   const shellClass = `story-shell story-shell--${layerPhase} story-shell--${stage}`;
+  const panelLayerClass = resolveStoryPanelLayerClass(layerPhase);
 
   return (
     <SiteChrome currentPath={pathname} variant="world">
       <div className={shellClass}>
-        <Outlet context={outlet} />
+        <div className={panelLayerClass}>
+          <Outlet context={outlet} />
+        </div>
         <StoryExperience
           stage={stage}
           businesses={businesses}
