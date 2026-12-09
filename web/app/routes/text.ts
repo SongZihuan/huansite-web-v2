@@ -1,5 +1,4 @@
 export const text = {
-  homeHeading: '深夜工位',
   officeHeading: '办公室',
 
   letterTitle: '委托信',

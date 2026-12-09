@@ -190,9 +190,11 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
 （`twitter:card=summary_large_image` 等）。1200×630 静态 PNG 分享图位于
 `web/public/og/`（站点默认图与每篇长文专属图，由 `web/scripts/generate-og.ts`
 生成）。与官网重复的 3D 页（`/office/projects`、`/office/writing/:slug`、
-`/office/floor`）的 `canonical` 分别指向官网对应页或 `/office`。结构化数据：
-首页 `WebSite` + `Organization` + `Person`（保留 `alternateName` 法定名）、
-长文页 `Article`、项目页 `ItemList`。404 页带 `noindex`，不进入 sitemap。
+`/office/floor`）的 `canonical` 分别指向官网对应页或 `/office`。结构化数据：首页
+`WebSite` + `Organization` + `Person`（保留 `alternateName` 法定名）、关于页
+`ProfilePage`（`mainEntity` 复用首页 `Person`）、文章列表页
+`ItemList`（指向各文章规范地址）、文章页 `Article`、项目页 `ItemList`。404 页带
+`noindex`，不进入 sitemap。
 
 `web/public/robots.txt` 允许抓取，并指向 `https://song-zh.com/sitemap.xml`。
 构建结束时写入 `web/build/client/sitemap.xml`（包含官网页、全部长文与
@@ -281,8 +283,8 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   `.data` 文件提供），不把原始 JSON 打进客户端首屏 JS 包。
 - `app/app.css`：全站样式。
 - `scripts/build/`：把预渲染的 `404/index.html` 挪成 `404.html`，删掉
-  `__spa-fallback.html`，写 `_headers` 和 sitemap；抓取 GitHub 数据与降级
-  （`github-data.ts`，只导出函数）。
+  `__spa-fallback.html`，把可执行内联脚本外置到 `/assets`，写 `_headers` 和
+  sitemap；抓取 GitHub 数据与降级（`github-data.ts`，只导出函数）。
 - `scripts/fetch-data.ts`：构建前由 `node` 直接执行的数据入口。
 
 `fetch` 只出现在 `web/app/lib/api.ts`。只有对话面板发请求：`lib/chat.ts` 经由
@@ -300,11 +302,18 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
 `_headers` 由 `web/scripts/build/headers.ts` 生成。页面 `Cache-Control` 是
 `no-cache`。带内容哈希的 `/assets` 文件是一年 `immutable`。每个页面另有一行
 `Strict-Transport-Security: max-age=86400`（不含 `includeSubDomains`，不含
-`preload`），不并进 CSP 行。CSP 的脚本只允许本站；若预渲染 HTML
-里有可执行内联脚本，附上其 sha256（跳过非可执行的 `application/ld+json`
-数据块）。样式允许 `'unsafe-inline'`，图片允许 `'self' data: blob:`（兼容 three
-的贴图加载），`connect-src` 仅允许 `'self'`。不放行 Turnstile、wasm
-或其他第三方源。
+`preload`），不并进 CSP 行。构建结束、写入 `_headers` 之前，
+`inline-scripts.ts` 扫描预渲染 HTML（含 404），把可执行内联脚本原样写成
+`/assets/inline-<内容哈希>.js`（相同内容只写一份），再把标签换成 `script src`，
+原有属性保留，经典脚本不加 `async` 或 `defer`。`type=module` 上的 `async`
+要去掉：React 会跳过带 `src` 且 `async` 的脚本，水合对不上后面的
+`<!--$-->`。去掉之后模块脚本按默认 defer 执行，前面的经典阻塞脚本先跑完。
+`application/ld+json` 等非执行
+数据块仍内联。这些文件名带内容哈希，吃到 `/assets` 的一年 `immutable` 规则。CSP
+不再附 sha256。`script-src` 是 `'self'` 与
+`https://static.cloudflareinsights.com`，`connect-src` 是 `'self'` 与
+`https://cloudflareinsights.com`。样式允许 `'unsafe-inline'`，图片允许
+`'self' data: blob:`（兼容 three 的贴图加载）。不放行 Turnstile 或 wasm。
 
 ## 后端架构（`api/`）
 

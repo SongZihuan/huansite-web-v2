@@ -4,6 +4,7 @@ import { pageMeta } from '#/lib/meta.ts';
 import { postPath } from '#/lib/post-model.ts';
 import { sortedPostSummaries } from '#/lib/posts.ts';
 import { staticPageByPath } from '#/lib/site-meta.ts';
+import { writingStructuredData } from '#/lib/structured-data.ts';
 import config from '#config';
 import type { Route } from './+types/site-writing';
 import { siteText } from './site-text.ts';
@@ -11,17 +12,22 @@ import { siteText } from './site-text.ts';
 const page = staticPageByPath('/writing');
 
 export function loader() {
-  return { posts: sortedPostSummaries };
+  return {
+    posts: sortedPostSummaries,
+    structuredData: writingStructuredData(sortedPostSummaries),
+  };
 }
 
-export const meta = () =>
-  pageMeta({
+export function meta({ loaderData }: Route.MetaArgs) {
+  return pageMeta({
     title: page?.title ?? `${siteText.writingHeading} - ${config.site.name}`,
     description: page?.description ?? '',
     path: '/writing',
     image: page?.ogImage,
     imageAlt: page?.ogImageAlt,
+    structuredData: loaderData?.structuredData,
   });
+}
 
 export default function SiteWriting({ loaderData }: Route.ComponentProps) {
   const { posts } = loaderData;

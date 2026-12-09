@@ -14,7 +14,7 @@ export const meta = () =>
     imageAlt: page?.ogImageAlt,
   });
 
-/** 深夜工位开场（/office）。场景、委托信和钻屏都在布局路由里，这里只给出页面标题。 */
+/** /office 开场。场景、委托信和钻屏都在布局路由里，这里只给出页面标题。 */
 export default function OfficeDesk() {
-  return <h1 className="story-caption">{text.homeHeading}</h1>;
+  return <h1 className="story-caption">{text.officeHeading}</h1>;
 }
