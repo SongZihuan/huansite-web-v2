@@ -38,5 +38,8 @@ export function LetterBody(props: { body: string }) {
   );
 }
 
-/** 信纸内容宽度：桌面弹窗最宽 32rem 减去两侧内边距，窄屏随视口收缩。 */
-const LETTER_IMAGE_SIZES = '(max-width: 36rem) calc(100vw - 4.5rem), 29rem';
+/**
+ * 信纸内容宽度：弹窗里最宽 29rem，静态入口里信纸最宽 52rem 减去两侧内边距约 49rem。
+ * 两处共用一个 sizes，按较大的静态入口取值，避免 1x 屏把 464w 图放大而发虚。
+ */
+const LETTER_IMAGE_SIZES = '(max-width: 56rem) calc(100vw - 4.5rem), 49rem';
