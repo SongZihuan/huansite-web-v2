@@ -2222,7 +2222,8 @@ ul.article-list {
 
 @media (max-width: 960px) {
   .story-shell--live .story-panel--projects .finder-body {
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(10rem, 1fr) auto;
+    overflow-y: auto;
   }
 
   .story-shell--live .story-panel--projects .finder-info {
@@ -2266,7 +2267,12 @@ ul.article-list {
   overflow: visible;
 }
 
-.story-shell--live .story-panel--chat .story-panel-body,
+.story-shell--live .story-panel--chat .story-panel-body {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
 .story-shell--live .story-panel--projects .story-panel-body {
   display: flex;
   flex-direction: column;
@@ -2275,7 +2281,7 @@ ul.article-list {
 
 .story-panel .chat {
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: min-content;
 }
 
 .story-panel--chat .chat {
@@ -2287,12 +2293,6 @@ ul.article-list {
     40rem,
     calc(100svh - var(--header-h) - var(--footer-h) - 6rem)
   );
-}
-
-.chat--started .chat-log {
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 .story-panel .chat--started .chat-composer {
