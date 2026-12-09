@@ -64,11 +64,14 @@ async function auditLetterDialog(
   const skipBtn = await page.$('.story-intro-actions button');
   if (skipBtn) {
     await skipBtn.click();
-    await page.waitForSelector('.story-desk-bar', { timeout: 5_000 });
+    await page.waitForSelector('.story-desk-sr-actions', { timeout: 5_000 });
   }
-  const letterBtn = await page.$('.story-desk-bar .story-btn--amber');
-  if (!letterBtn) return ['/office [letter] 未找到打开委托信按钮'];
-  await letterBtn.click();
+  const letterBtn = await page.$(
+    '.story-desk-sr-actions button[data-desk-action="letter"]',
+  );
+  if (!letterBtn) return ['/office [letter] 未找到阅读委托信无障碍按钮'];
+  await letterBtn.focus();
+  await page.keyboard.press('Enter');
   await page.waitForSelector('dialog.story-dialog--paper[open]', {
     timeout: 5_000,
   });
