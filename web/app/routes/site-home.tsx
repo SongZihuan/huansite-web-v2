@@ -1,8 +1,14 @@
 import { Link } from 'react-router';
+import { RetroContributionHeatmap } from '#/components/site/contribution-heatmap.tsx';
 import { RetroHeroBanner } from '#/components/site/hero-banner.tsx';
 import { backgroundProfile } from '#/lib/background.ts';
-import { catalog, catalogCategories } from '#/lib/catalog.ts';
+import { businesses } from '#/lib/businesses.ts';
+import { catalog, catalogCategories, githubData } from '#/lib/catalog.ts';
 import { categoryAnchorId, projectAnchorId } from '#/lib/catalog-utils.ts';
+import {
+  buildContributionHeatmap,
+  HOME_HEAT_WEEKS,
+} from '#/lib/contributions.ts';
 import { pageMeta } from '#/lib/meta.ts';
 import { postPath } from '#/lib/post-model.ts';
 import { sortedPostSummaries } from '#/lib/posts.ts';
@@ -14,13 +20,32 @@ import { siteText } from './site-text.ts';
 
 const page = staticPageByPath('/');
 const githubOwner = config.site.github.split('/').pop() ?? 'SongZihuan';
-const xHandle = xFollowers
-  ? `@${xFollowers.handle}`
-  : `@${config.site.x.split('/').pop() ?? 'songzihuan0630'}`;
+
+function formatHeatmapAriaLabel(
+  rangeLabel: string,
+  windowTotal: number,
+): string {
+  const totalText = `${siteText.recentHeatmapTotalPrefix}${windowTotal}${siteText.recentHeatmapTotalSuffix}`;
+  if (!rangeLabel) {
+    return `${siteText.recentHeatmapLabel}${siteText.recentHeatmapComma}${totalText}`;
+  }
+  const rangeText = rangeLabel.replace(' — ', ` ${siteText.recentHeatmapTo} `);
+  return `${siteText.recentHeatmapLabel}${siteText.recentHeatmapComma}${rangeText}${siteText.recentHeatmapComma}${totalText}`;
+}
 
 export function loader() {
+  const contributions = githubData.contributions;
   return {
     location: backgroundProfile.location,
+    xHandle: xFollowers
+      ? `@${xFollowers.handle}`
+      : `@${config.site.x.split('/').pop() ?? 'songzihuan0630'}`,
+    businesses: businesses.map((item) => ({
+      id: item.id,
+      name: item.name,
+      tagline: item.tagline,
+      url: item.url,
+    })),
     posts: sortedPostSummaries,
     featuredProjects: catalog.slice(0, 12).map((item) => ({
       id: item.id,
@@ -34,6 +59,11 @@ export function loader() {
         category: cat.category,
         count: cat.count,
       })),
+    recent: {
+      followers: xFollowers?.followers ?? null,
+      contributionTotal: contributions?.total ?? null,
+      heatmap: buildContributionHeatmap(contributions, HOME_HEAT_WEEKS),
+    },
   };
 }
 
@@ -48,7 +78,15 @@ export const meta = () =>
 
 export default function SiteHome({ loaderData }: Route.ComponentProps) {
   const { name, person, email, github, x } = config.site;
-  const { location, posts, featuredProjects, topCategories } = loaderData;
+  const {
+    location,
+    xHandle,
+    businesses: homeBusinesses,
+    posts,
+    featuredProjects,
+    topCategories,
+    recent,
+  } = loaderData;
 
   return (
     <div className="retro-cols">
@@ -88,6 +126,33 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
             </tbody>
           </table>
         </section>
+
+        {homeBusinesses.length > 0 ? (
+          <section className="retro-news" aria-labelledby="biz-h">
+            <h2 id="biz-h">{siteText.businessHeading}</h2>
+            <ul>
+              {homeBusinesses.map((item) => (
+                <li key={item.id}>
+                  <div className="retro-news-head">
+                    <a
+                      className="retro-news-t"
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {item.name}
+                      <span aria-hidden="true"> ↗</span>
+                      <span className="retro-sr-only">
+                        {siteText.externalNewWindow}
+                      </span>
+                    </a>
+                  </div>
+                  <span className="retro-news-d">{item.tagline}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <section className="retro-news" aria-labelledby="news-h">
           <h2 id="news-h">{siteText.latestWritingHeading}</h2>
@@ -203,6 +268,37 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
             <dd>{siteText.contactWechatValue}</dd>
           </dl>
           <p>{siteText.contactNote}</p>
+        </section>
+
+        <section className="retro-box" aria-labelledby="recent-h">
+          <h2 id="recent-h">{siteText.recentHeading}</h2>
+          <div className="retro-recent">
+            <dl className="retro-stats">
+              <div className="retro-stat">
+                <dt className="retro-stat-label">{siteText.recentFollowers}</dt>
+                <dd className="retro-stat-value">
+                  {recent.followers ?? siteText.recentEmpty}
+                </dd>
+              </div>
+              <div className="retro-stat">
+                <dt className="retro-stat-label">
+                  {siteText.recentContributions}
+                </dt>
+                <dd className="retro-stat-value">
+                  {recent.contributionTotal ?? siteText.recentEmpty}
+                </dd>
+              </div>
+            </dl>
+            {recent.heatmap ? (
+              <RetroContributionHeatmap
+                heatmap={recent.heatmap}
+                ariaLabel={formatHeatmapAriaLabel(
+                  recent.heatmap.rangeLabel,
+                  recent.heatmap.windowTotal,
+                )}
+              />
+            ) : null}
+          </div>
         </section>
       </aside>
     </div>

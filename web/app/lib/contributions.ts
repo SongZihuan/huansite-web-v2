@@ -3,7 +3,7 @@
  * 目标输出：热力图按周排列的数据（周日到周六，缺的天为 null）、最近若干周切片、月度范围标签和 0 到 4 的色阶。
  * 任务边界：只做日期分组与分级计算，不涉及界面和文案。日期按 UTC 解析。
  */
-import type { ContributionDay } from './github-data.ts';
+import type { ContributionDay, Contributions } from './github-data.ts';
 
 export type HeatSlot = {
   readonly key: string;
@@ -17,8 +17,23 @@ export type ContributionWeek = {
 
 export type HeatLevel = 0 | 1 | 2 | 3 | 4;
 
+export type HeatmapCell = {
+  readonly key: string;
+  readonly level: HeatLevel | null;
+};
+
+export type ContributionHeatmap = {
+  readonly weeks: number;
+  readonly cells: readonly HeatmapCell[];
+  readonly rangeLabel: string;
+  readonly windowTotal: number;
+};
+
 /** 首页副屏与静态封面热力图展示的周数（约半年）。 */
 export const RECENT_HEAT_WEEKS = 26;
+
+/** 官网首页右栏热力图展示的周数（约 3 个月，在 220px 宽内每格约 12px 清晰可辨）。 */
+export const HOME_HEAT_WEEKS = 13;
 
 function weekday(date: string): number {
   return new Date(`${date}T00:00:00Z`).getUTCDay();
@@ -91,4 +106,38 @@ export function weekRangeLabel(weeks: readonly ContributionWeek[]): string {
   const startMonth = first.slice(0, 7).replace('-', '/');
   const endMonth = last.slice(0, 7).replace('-', '/');
   return startMonth === endMonth ? startMonth : `${startMonth} — ${endMonth}`;
+}
+
+/** 生成精简热力图数据供静态预渲染下发：按列展开的格子色阶、日期范围和窗口内总贡献数。 */
+export function buildContributionHeatmap(
+  contributions: Contributions | null,
+  maxWeeks: number,
+): ContributionHeatmap | null {
+  if (!contributions || contributions.days.length === 0 || maxWeeks <= 0) {
+    return null;
+  }
+  const weeks = recentContributionWeeks(contributions.days, maxWeeks);
+  if (weeks.length === 0) return null;
+  const max = maxCountInWeeks(weeks);
+  const cells: HeatmapCell[] = [];
+  let windowTotal = 0;
+  for (const week of weeks) {
+    for (const slot of week.slots) {
+      if (!slot.day) {
+        cells.push({ key: slot.key, level: null });
+      } else {
+        windowTotal += slot.day.count;
+        cells.push({
+          key: slot.key,
+          level: heatLevel(slot.day.count, max),
+        });
+      }
+    }
+  }
+  return {
+    weeks: weeks.length,
+    cells,
+    rangeLabel: weekRangeLabel(weeks),
+    windowTotal,
+  };
 }
