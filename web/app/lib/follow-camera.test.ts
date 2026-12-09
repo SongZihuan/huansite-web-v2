@@ -7,7 +7,6 @@ import {
   clampFollowSegment,
   computeFollowFov,
   computeInputWorldHeading,
-  computeOrbitCameraChangeMagnitude,
   computeOrbitHandoffLimits,
   createFollowCameraState,
   dampAngle,
@@ -23,8 +22,8 @@ import {
   FOLLOW_TALL_FOV,
   FOLLOW_WIDE_FOV,
   followStateToCameraPose,
+  isOrbitUserDrag,
   normalizeAngle,
-  ORBIT_USER_CHANGE_EPSILON,
   type OrbitLimits,
   ratchetOrbitLimitsInPlace,
   resetFollowCameraBehind,
@@ -36,6 +35,7 @@ import {
   shouldStartOrbitPresetTransition,
   stepFollowCamera,
 } from './follow-camera.ts';
+import { CLICK_MAX_DISTANCE_PX } from './pointer-gesture.ts';
 import {
   type CameraPose,
   computeBusinessFocusPose,
@@ -739,74 +739,114 @@ describe('第三人称跟随相机纯函数', () => {
     );
   });
 
-  test('镜头过渡期间纯点击（相机未变化）不取消过渡也不标记 userOrbited', () => {
+  test('isOrbitUserDrag：点击抖动 3px 不算用户拖动', () => {
+    assert.equal(
+      isOrbitUserDrag({
+        startX: 500,
+        startY: 400,
+        currentX: 503,
+        currentY: 400,
+        wheel: false,
+        pinch: false,
+      }),
+      false,
+    );
+  });
+
+  test('isOrbitUserDrag：位移恰好等于 CLICK_MAX_DISTANCE_PX（6px）仍不算用户拖动', () => {
+    assert.equal(
+      isOrbitUserDrag({
+        startX: 500,
+        startY: 400,
+        currentX: 500 + CLICK_MAX_DISTANCE_PX,
+        currentY: 400,
+      }),
+      false,
+    );
+  });
+
+  test('isOrbitUserDrag：拖动 10px 算用户拖动', () => {
+    assert.equal(
+      isOrbitUserDrag({
+        startX: 500,
+        startY: 400,
+        currentX: 510,
+        currentY: 400,
+        wheel: false,
+        pinch: false,
+      }),
+      true,
+    );
+  });
+
+  test('isOrbitUserDrag：滚轮缩放算用户拖动', () => {
+    assert.equal(isOrbitUserDrag({ wheel: true }), true);
+  });
+
+  test('isOrbitUserDrag：双指捏合算用户拖动', () => {
+    assert.equal(isOrbitUserDrag({ pinch: true }), true);
+  });
+
+  test('isOrbitUserDrag：无指针/滚轮/捏合输入（如过渡或阻尼惯性）不算用户拖动', () => {
+    assert.equal(isOrbitUserDrag({}), false);
+  });
+
+  test('过渡期间带 3px 抖动的点击不取消过渡也不标记 userOrbited', () => {
+    const userDragged = isOrbitUserDrag({
+      startX: 600,
+      startY: 450,
+      currentX: 603,
+      currentY: 450,
+    });
     assert.deepEqual(
       resolveOrbitInteractionChange({
-        interacting: true,
-        programmaticSync: false,
-        cameraChanged: false,
+        userDragged,
         transitioning: true,
       }),
       { cancelTransition: false, markUserOrbited: false },
     );
   });
 
-  test('镜头过渡期间程序同步 OrbitControls 引发的 change 不取消过渡也不标记 userOrbited', () => {
+  test('过渡期间用户拖动 10px 取消过渡并标记 userOrbited', () => {
+    const userDragged = isOrbitUserDrag({
+      startX: 600,
+      startY: 450,
+      currentX: 610,
+      currentY: 450,
+    });
     assert.deepEqual(
       resolveOrbitInteractionChange({
-        interacting: true,
-        programmaticSync: true,
-        cameraChanged: true,
-        transitioning: true,
-      }),
-      { cancelTransition: false, markUserOrbited: false },
-    );
-  });
-
-  test('镜头过渡期间用户实际拖动或缩放相机时取消过渡并标记 userOrbited', () => {
-    assert.deepEqual(
-      resolveOrbitInteractionChange({
-        interacting: true,
-        programmaticSync: false,
-        cameraChanged: true,
+        userDragged,
         transitioning: true,
       }),
       { cancelTransition: true, markUserOrbited: true },
     );
   });
 
-  test('非过渡状态下用户拖动相机仅标记 userOrbited，不要求取消过渡', () => {
+  test('过渡期间滚轮缩放取消过渡并标记 userOrbited', () => {
+    const userDragged = isOrbitUserDrag({ wheel: true });
     assert.deepEqual(
       resolveOrbitInteractionChange({
-        interacting: true,
-        programmaticSync: false,
-        cameraChanged: true,
+        userDragged,
+        transitioning: true,
+      }),
+      { cancelTransition: true, markUserOrbited: true },
+    );
+  });
+
+  test('非过渡状态下用户拖动 10px 仅标记 userOrbited，不要求取消过渡', () => {
+    const userDragged = isOrbitUserDrag({
+      startX: 600,
+      startY: 450,
+      currentX: 610,
+      currentY: 450,
+    });
+    assert.deepEqual(
+      resolveOrbitInteractionChange({
+        userDragged,
         transitioning: false,
       }),
       { cancelTransition: false, markUserOrbited: true },
     );
-  });
-
-  test('computeOrbitCameraChangeMagnitude 区分无变化/微小抖动与真实旋转或缩放', () => {
-    const pos: readonly [number, number, number] = [0, 8, 10];
-    const target: readonly [number, number, number] = [0, 1, 0];
-    assert.equal(
-      computeOrbitCameraChangeMagnitude(pos, target, pos, target),
-      0,
-    );
-    const tinyJitter = computeOrbitCameraChangeMagnitude(
-      pos,
-      target,
-      [0.0005, 8, 10],
-      target,
-    );
-    assert.equal(tinyJitter < ORBIT_USER_CHANGE_EPSILON, true);
-    const realRotate = computeOrbitCameraChangeMagnitude(
-      pos,
-      target,
-      [0.35, 8, 9.95],
-      target,
-    );
-    assert.equal(realRotate >= ORBIT_USER_CHANGE_EPSILON, true);
   });
 });

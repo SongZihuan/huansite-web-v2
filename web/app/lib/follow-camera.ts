@@ -4,6 +4,7 @@
  *   以及沿视线 2D 边界夹取拉近距离的纯函数（支持 useFrame 每帧零分配原地步进）。
  * 任务边界：纯几何与状态逻辑，不依赖 React、DOM 或 Three.js。
  */
+import { CLICK_MAX_DISTANCE_PX } from './pointer-gesture.ts';
 import {
   type Aabb2D,
   type CameraPose,
@@ -639,47 +640,47 @@ export function shouldStartOrbitPresetTransition(
   return !input.userOrbited;
 }
 
-/** 判定用户真实拖动或缩放轨道相机的最小归一化变化阈值（约 0.001 rad / 0.1% 缩放）。 */
-export const ORBIT_USER_CHANGE_EPSILON = 1e-3;
+export type OrbitUserDragInput = {
+  /** 指针按下时的客户端 X 坐标（滚轮或捏合事件可省略）。 */
+  readonly startX?: number;
+  /** 指针按下时的客户端 Y 坐标（滚轮或捏合事件可省略）。 */
+  readonly startY?: number;
+  /** 指针当前的客户端 X 坐标（滚轮或捏合事件可省略）。 */
+  readonly currentX?: number;
+  /** 指针当前的客户端 Y 坐标（滚轮或捏合事件可省略）。 */
+  readonly currentY?: number;
+  /** 是否发生了滚轮缩放输入。 */
+  readonly wheel?: boolean;
+  /** 是否发生了双指捏合或多指触控。 */
+  readonly pinch?: boolean;
+};
 
 /**
- * 计算两次轨道相机快照之间的归一化变化量（相对镜头到注视点距离的比例），
- * 用于区分真实的手动旋转/缩放与无位移点击或微小数值抖动。
+ * 仅依据用户输入本身判断俯视全景下是否发生了真实的用户轨道拖动或缩放：
+ * - 滚轮缩放或双指捏合直接判定为用户拖动；
+ * - 单指针相对按下起点的直线位移严格超过 CLICK_MAX_DISTANCE_PX（6px）时判定为用户拖动；
+ * - 单纯点击、阈值内抖动（≤ 6px）以及由过渡或阻尼惯性引起的相机移动不算用户拖动。
  */
-export function computeOrbitCameraChangeMagnitude(
-  prevPos: readonly [number, number, number],
-  prevTarget: readonly [number, number, number],
-  nextPos: readonly [number, number, number],
-  nextTarget: readonly [number, number, number],
-): number {
-  const refDist = Math.max(
-    1e-3,
-    Math.hypot(
-      prevPos[0] - prevTarget[0],
-      prevPos[1] - prevTarget[1],
-      prevPos[2] - prevTarget[2],
-    ),
+export function isOrbitUserDrag(input: OrbitUserDragInput): boolean {
+  if (input.wheel || input.pinch) return true;
+  if (
+    input.startX === undefined ||
+    input.startY === undefined ||
+    input.currentX === undefined ||
+    input.currentY === undefined
+  ) {
+    return false;
+  }
+  const dist = Math.hypot(
+    input.currentX - input.startX,
+    input.currentY - input.startY,
   );
-  const posDelta = Math.hypot(
-    nextPos[0] - prevPos[0],
-    nextPos[1] - prevPos[1],
-    nextPos[2] - prevPos[2],
-  );
-  const targetDelta = Math.hypot(
-    nextTarget[0] - prevTarget[0],
-    nextTarget[1] - prevTarget[1],
-    nextTarget[2] - prevTarget[2],
-  );
-  return (posDelta + targetDelta) / refDist;
+  return dist > CLICK_MAX_DISTANCE_PX;
 }
 
 export type OrbitInteractionDecisionInput = {
-  /** 用户当前是否处于 OrbitControls 交互中（start 到 end 之间）。 */
-  readonly interacting: boolean;
-  /** 本次事件是否由程序同步 OrbitControls（如过渡帧 handoff）触发。 */
-  readonly programmaticSync: boolean;
-  /** 相机位置或注视目标是否发生了可感知的用户变化。 */
-  readonly cameraChanged: boolean;
+  /** 依据用户输入判定是否发生了真实拖动、滚轮缩放或双指捏合。 */
+  readonly userDragged: boolean;
   /** 当前是否正处于预设或聚焦的自动镜头过渡中。 */
   readonly transitioning: boolean;
 };
@@ -692,17 +693,14 @@ export type OrbitInteractionDecision = {
 };
 
 /**
- * 判断俯视全景下一次轨道交互事件是否应打断镜头过渡并标记用户已手动取景：
- * - 非交互期、程序同步期，或未发生可感知相机变化（纯点击空地或点击 3D 物体）时，
- *   既不取消过渡，也不置位 userOrbited；
- * - 仅当用户在交互中确实拖动或缩放了相机时，才置位 userOrbited，并在过渡中取消过渡。
+ * 判断俯视全景下一次用户输入是否应打断镜头过渡并标记用户已手动取景：
+ * - 单纯点击、点击抖动（≤ 6px）或阻尼惯性不取消过渡，也不置位 userOrbited；
+ * - 仅当用户输入判定为真实拖动、滚轮缩放或双指捏合时，才置位 userOrbited，并在过渡中取消过渡。
  */
 export function resolveOrbitInteractionChange(
   input: OrbitInteractionDecisionInput,
 ): OrbitInteractionDecision {
-  const userMovedCamera =
-    input.interacting && !input.programmaticSync && input.cameraChanged;
-  if (!userMovedCamera) {
+  if (!input.userDragged) {
     return { cancelTransition: false, markUserOrbited: false };
   }
   return {

@@ -23,7 +23,6 @@ import { WALL_INTERACT_TARGETS, type WallId } from '#/lib/cutaway-walls.ts';
 import {
   computeFollowFov,
   computeInputWorldHeading,
-  computeOrbitCameraChangeMagnitude,
   computeOrbitHandoffLimitsInPlace,
   createFollowCameraState,
   dampAngle,
@@ -33,8 +32,9 @@ import {
   FOLLOW_INITIAL_FACING_YAW,
   type FollowCameraState,
   followStateToCameraPose,
-  ORBIT_USER_CHANGE_EPSILON,
+  isOrbitUserDrag,
   type OrbitLimits,
+  type OrbitUserDragInput,
   ratchetOrbitLimitsInPlace,
   resetFollowCameraBehind,
   resolveOrbitInteractionChange,
@@ -624,37 +624,138 @@ function applyOrbitLimits(
   controls.maxPolarAngle = limits.maxPolarAngle;
 }
 
-type OrbitSyncRefs = {
-  readonly syncingRef: MutableRefObject<boolean>;
-  readonly snapshotPosRef: MutableRefObject<THREE.Vector3>;
-  readonly snapshotTargetRef: MutableRefObject<THREE.Vector3>;
+type OrbitPointerOrigin = {
+  readonly startX: number;
+  readonly startY: number;
 };
 
-function recordOrbitCameraDelta(
-  camera: THREE.Camera,
-  target: THREE.Vector3,
-  orbitSync: OrbitSyncRefs,
-  interacting: boolean,
-  changeAccumRef: MutableRefObject<number>,
+function isOrbitPointerButton(e: PointerEvent): boolean {
+  return e.pointerType !== 'mouse' || e.button === 0 || e.button === 1;
+}
+
+function applyOrbitUserInput(
+  input: OrbitUserDragInput,
+  transitionTargetRef: MutableRefObject<CameraPose | null>,
+  userOrbitedRef: MutableRefObject<boolean>,
 ): void {
-  if (!orbitSync.syncingRef.current && interacting) {
-    changeAccumRef.current += computeOrbitCameraChangeMagnitude(
-      [
-        orbitSync.snapshotPosRef.current.x,
-        orbitSync.snapshotPosRef.current.y,
-        orbitSync.snapshotPosRef.current.z,
-      ],
-      [
-        orbitSync.snapshotTargetRef.current.x,
-        orbitSync.snapshotTargetRef.current.y,
-        orbitSync.snapshotTargetRef.current.z,
-      ],
-      [camera.position.x, camera.position.y, camera.position.z],
-      [target.x, target.y, target.z],
-    );
+  const decision = resolveOrbitInteractionChange({
+    userDragged: isOrbitUserDrag(input),
+    transitioning: transitionTargetRef.current !== null,
+  });
+  if (decision.cancelTransition) {
+    transitionTargetRef.current = null;
   }
-  orbitSync.snapshotPosRef.current.copy(camera.position);
-  orbitSync.snapshotTargetRef.current.copy(target);
+  if (decision.markUserOrbited) {
+    userOrbitedRef.current = true;
+  }
+}
+
+function checkOrbitPointerMove(
+  activePointers: Map<number, OrbitPointerOrigin>,
+  e: PointerEvent,
+  transitionTargetRef: MutableRefObject<CameraPose | null>,
+  userOrbitedRef: MutableRefObject<boolean>,
+): void {
+  const origin = activePointers.get(e.pointerId);
+  if (!origin) return;
+  applyOrbitUserInput(
+    {
+      startX: origin.startX,
+      startY: origin.startY,
+      currentX: e.clientX,
+      currentY: e.clientY,
+      pinch: activePointers.size > 1,
+    },
+    transitionTargetRef,
+    userOrbitedRef,
+  );
+}
+
+/**
+ * 俯视全景模式下仅依据用户输入判定是否真实拖动或缩放轨道镜头：
+ * 按下记录起点，仅在指针相对按下点移动超过 CLICK_MAX_DISTANCE_PX，或发生滚轮缩放、多指捏合时，
+ * 取消当前过渡并置位 userOrbitedRef；单纯点击（含阈值内抖动）与上一轮阻尼惯性均不打断过渡。
+ */
+function useOrbitUserDrag(
+  enabled: boolean,
+  transitionTargetRef: MutableRefObject<CameraPose | null>,
+  userOrbitedRef: MutableRefObject<boolean>,
+): MutableRefObject<Map<number, OrbitPointerOrigin>> {
+  const domElement = useThree((state) => state.gl.domElement);
+  const activePointersRef = useRef(new Map<number, OrbitPointerOrigin>());
+
+  useEffect(() => {
+    const activePointers = activePointersRef.current;
+    if (!enabled) {
+      activePointers.clear();
+      return;
+    }
+
+    const onDown = (e: PointerEvent) => {
+      if (!isOrbitPointerButton(e)) return;
+      activePointers.set(e.pointerId, { startX: e.clientX, startY: e.clientY });
+      if (activePointers.size > 1) {
+        applyOrbitUserInput(
+          { pinch: true },
+          transitionTargetRef,
+          userOrbitedRef,
+        );
+      }
+    };
+
+    const onMove = (e: PointerEvent) =>
+      checkOrbitPointerMove(
+        activePointers,
+        e,
+        transitionTargetRef,
+        userOrbitedRef,
+      );
+
+    const onUp = (e: PointerEvent) => {
+      checkOrbitPointerMove(
+        activePointers,
+        e,
+        transitionTargetRef,
+        userOrbitedRef,
+      );
+      activePointers.delete(e.pointerId);
+    };
+
+    const onCancel = (e: PointerEvent) => {
+      activePointers.delete(e.pointerId);
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (e.deltaY === 0) return;
+      applyOrbitUserInput({ wheel: true }, transitionTargetRef, userOrbitedRef);
+    };
+
+    const onBlur = () => {
+      activePointers.clear();
+    };
+
+    domElement.addEventListener('pointerdown', onDown, true);
+    domElement.addEventListener('wheel', onWheel, {
+      passive: true,
+      capture: true,
+    });
+    window.addEventListener('pointermove', onMove, true);
+    window.addEventListener('pointerup', onUp, true);
+    window.addEventListener('pointercancel', onCancel, true);
+    window.addEventListener('blur', onBlur);
+
+    return () => {
+      domElement.removeEventListener('pointerdown', onDown, true);
+      domElement.removeEventListener('wheel', onWheel, true);
+      window.removeEventListener('pointermove', onMove, true);
+      window.removeEventListener('pointerup', onUp, true);
+      window.removeEventListener('pointercancel', onCancel, true);
+      window.removeEventListener('blur', onBlur);
+      activePointers.clear();
+    };
+  }, [enabled, domElement, transitionTargetRef, userOrbitedRef]);
+
+  return activePointersRef;
 }
 
 /**
@@ -665,7 +766,6 @@ function syncOrbitControlsHandoff(
   controls: OrbitControlsHandle | null,
   camera: THREE.Camera,
   lookRef: THREE.Vector3,
-  orbitSync: OrbitSyncRefs,
 ): void {
   if (!controls) return;
   controls.target.copy(lookRef);
@@ -683,16 +783,12 @@ function syncOrbitControlsHandoff(
   ORBIT_SAVED_CAM_POS.copy(camera.position);
   const prevDamping = controls.enableDamping;
   controls.enableDamping = false;
-  orbitSync.syncingRef.current = true;
   try {
     controls.update();
     camera.position.copy(ORBIT_SAVED_CAM_POS);
     camera.lookAt(lookRef);
-    orbitSync.snapshotPosRef.current.copy(camera.position);
-    orbitSync.snapshotTargetRef.current.copy(lookRef);
   } finally {
     controls.enableDamping = prevDamping;
-    orbitSync.syncingRef.current = false;
   }
 }
 
@@ -757,9 +853,8 @@ function syncTransitionOrbitControls(
   controls: OrbitControlsHandle | null,
   camera: THREE.Camera,
   lookRef: THREE.Vector3,
-  orbitSync: OrbitSyncRefs,
 ): void {
-  syncOrbitControlsHandoff(controls, camera, lookRef, orbitSync);
+  syncOrbitControlsHandoff(controls, camera, lookRef);
 }
 
 function stepOfficeCameraFrame(params: {
@@ -768,7 +863,6 @@ function stepOfficeCameraFrame(params: {
   lookRef: THREE.Vector3;
   controls: OrbitControlsHandle | null;
   transitionTargetRef: MutableRefObject<CameraPose | null>;
-  orbitSync: OrbitSyncRefs;
   fixedStagePose: () => CameraPose;
   dt: number;
   instant: boolean;
@@ -809,12 +903,7 @@ function stepOfficeCameraFrame(params: {
     onDemand: params.onDemand,
     invalidate: params.invalidate,
   });
-  syncTransitionOrbitControls(
-    params.controls,
-    params.camera,
-    params.lookRef,
-    params.orbitSync,
-  );
+  syncTransitionOrbitControls(params.controls, params.camera, params.lookRef);
   if (settled) params.transitionTargetRef.current = null;
 }
 
@@ -1120,19 +1209,6 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
   const lookRef = useRef(new THREE.Vector3(0, 0.9, -0.35));
   const controlsRef = useRef<OrbitControlsHandle | null>(null);
   const transitionTargetRef = useRef<CameraPose | null>(null);
-  const orbitInteractingRef = useRef(false);
-  const orbitChangeAccumRef = useRef(0);
-  const syncingOrbitRef = useRef(false);
-  const orbitSnapshotPosRef = useRef(new THREE.Vector3());
-  const orbitSnapshotTargetRef = useRef(new THREE.Vector3());
-  const orbitSyncRefs = useMemo<OrbitSyncRefs>(
-    () => ({
-      syncingRef: syncingOrbitRef,
-      snapshotPosRef: orbitSnapshotPosRef,
-      snapshotTargetRef: orbitSnapshotTargetRef,
-    }),
-    [],
-  );
   const userOrbitedRef = useRef(false);
   const prevStageRef = useRef<StoryStage>(props.stage);
   const prevControlModeRef = useRef<StoryControlMode>(props.controlMode);
@@ -1180,22 +1256,21 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
   const instantCamera = props.lightweight || Boolean(props.reducedMotion);
 
   const followDrag = useFollowCameraDrag(freeWalkEnabled, invalidate);
+  const orbitPointersRef = useOrbitUserDrag(
+    orbitEnabled,
+    transitionTargetRef,
+    userOrbitedRef,
+  );
 
   // OrbitControls 启用瞬间（如 free -> fixed）同步目标与交接限幅，早于 OrbitControls 内部 priority=-1 useFrame 执行。
   useLayoutEffect(() => {
     if (!orbitEnabled) {
-      orbitInteractingRef.current = false;
-      orbitChangeAccumRef.current = 0;
+      orbitPointersRef.current.clear();
       userOrbitedRef.current = false;
       return;
     }
-    syncOrbitControlsHandoff(
-      controlsRef.current,
-      camera,
-      lookRef.current,
-      orbitSyncRefs,
-    );
-  }, [orbitEnabled, camera, orbitSyncRefs]);
+    syncOrbitControlsHandoff(controlsRef.current, camera, lookRef.current);
+  }, [orbitEnabled, camera, orbitPointersRef]);
 
   // 首次挂载直接落到对应 stage 机位；
   // 后续 stage / 模式 / 预设 / 聚焦变化时启动平滑机位过渡：
@@ -1257,12 +1332,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
       mountedRef.current = true;
       userOrbitedRef.current = false;
       applyCameraPoseImmediate(camera, lookRef.current, targetPose);
-      syncOrbitControlsHandoff(
-        controlsRef.current,
-        camera,
-        lookRef.current,
-        orbitSyncRefs,
-      );
+      syncOrbitControlsHandoff(controlsRef.current, camera, lookRef.current);
       transitionTargetRef.current = null;
       invalidate();
       return;
@@ -1283,18 +1353,12 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     }
 
     if (viewDiff.anyChanged) {
-      orbitInteractingRef.current = false;
-      orbitChangeAccumRef.current = 0;
+      orbitPointersRef.current.clear();
       userOrbitedRef.current = false;
     }
 
     if (orbitEnabled) {
-      syncOrbitControlsHandoff(
-        controlsRef.current,
-        camera,
-        lookRef.current,
-        orbitSyncRefs,
-      );
+      syncOrbitControlsHandoff(controlsRef.current, camera, lookRef.current);
     }
     transitionTargetRef.current = targetPose;
     invalidate();
@@ -1309,50 +1373,15 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     freeWalkEnabled,
     orbitEnabled,
     camera,
-    orbitSyncRefs,
+    orbitPointersRef,
     invalidate,
   ]);
-
-  const handleOrbitStart = useCallback(() => {
-    orbitInteractingRef.current = true;
-    orbitChangeAccumRef.current = 0;
-    orbitSnapshotPosRef.current.copy(camera.position);
-    const controls = controlsRef.current;
-    orbitSnapshotTargetRef.current.copy(
-      controls ? controls.target : lookRef.current,
-    );
-  }, [camera]);
 
   const handleOrbitChange = useCallback(() => {
     const controls = controlsRef.current;
     if (controls) {
       lookRef.current.copy(controls.target);
     }
-    const nextTarget = controls ? controls.target : lookRef.current;
-    recordOrbitCameraDelta(
-      camera,
-      nextTarget,
-      orbitSyncRefs,
-      orbitInteractingRef.current,
-      orbitChangeAccumRef,
-    );
-    const decision = resolveOrbitInteractionChange({
-      interacting: orbitInteractingRef.current,
-      programmaticSync: syncingOrbitRef.current,
-      cameraChanged: orbitChangeAccumRef.current >= ORBIT_USER_CHANGE_EPSILON,
-      transitioning: transitionTargetRef.current !== null,
-    });
-    if (decision.cancelTransition) {
-      transitionTargetRef.current = null;
-    }
-    if (decision.markUserOrbited) {
-      userOrbitedRef.current = true;
-    }
-  }, [camera, orbitSyncRefs]);
-
-  const handleOrbitEnd = useCallback(() => {
-    orbitInteractingRef.current = false;
-    orbitChangeAccumRef.current = 0;
   }, []);
 
   // 离开 office 或切到 fixed 时清空自动寻路目标与近距提示。
@@ -1513,7 +1542,6 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         lookRef: lookRef.current,
         controls,
         transitionTargetRef,
-        orbitSync: orbitSyncRefs,
         fixedStagePose: () =>
           resolveTargetCameraPose({
             stage: props.stage,
@@ -1572,9 +1600,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         minAzimuthAngle={Number.NEGATIVE_INFINITY}
         maxAzimuthAngle={Number.POSITIVE_INFINITY}
         touches={ORBIT_TOUCHES}
-        onStart={handleOrbitStart}
         onChange={handleOrbitChange}
-        onEnd={handleOrbitEnd}
       />
       <OfficeWorldContent
         desks={props.desks}
