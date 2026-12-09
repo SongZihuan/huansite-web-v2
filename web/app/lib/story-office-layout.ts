@@ -91,13 +91,37 @@ export type OfficeWalkerState = {
   speed: number;
 };
 
-/** 室内可走区域边界（留出墙体厚度）。 */
+/** 室内可走区域边界（留出墙体厚度与开放边缘安全距，防止人物与自动寻路走出底板掉落）。 */
 export const OFFICE_WALK_BOUNDS: Aabb2D = {
   minX: -7.5,
   maxX: 7.4,
   minZ: -4.4,
   maxZ: 5.2,
 };
+
+/** 360° 轨道视角限制：允许水平自由绕看，俯仰不转到底板下方，距离不穿墙也不远到看不清。 */
+export const ORBIT_MIN_POLAR = Math.PI * 0.15;
+export const ORBIT_MAX_POLAR = Math.PI * 0.46;
+export const ORBIT_MIN_DISTANCE = 5.5;
+export const ORBIT_MAX_DISTANCE = 28;
+export const ORBIT_TARGET_BOUNDS: Aabb2D = {
+  minX: -5.8,
+  maxX: 5.8,
+  minZ: -3.8,
+  maxZ: 4.0,
+};
+
+/** 限制轨道注视点落在剖面地板范围内，避免跟随走动把镜头带出模型外。 */
+export function clampOrbitTarget(
+  x: number,
+  z: number,
+  bounds: Aabb2D = ORBIT_TARGET_BOUNDS,
+): { readonly x: number; readonly z: number } {
+  return {
+    x: Math.max(bounds.minX, Math.min(bounds.maxX, x)),
+    z: Math.max(bounds.minZ, Math.min(bounds.maxZ, z)),
+  };
+}
 
 export const PLAYER_RADIUS = 0.48;
 export const OFFICE_SPAWN_X = 0.55;
@@ -464,16 +488,16 @@ export const OFFICE_CAMERA_PRESETS: Readonly<
   Record<CameraPresetId, PresetFraming>
 > = {
   overview: {
+    // 斜俯剖面模型默认机位：同时看到后侧落地窗墙、左侧青绿墙与右前开放面外的夜景城市。
     wide: {
-      position: [-0.85, 3.25, 6.25],
-      lookAt: [0.1, 1.05, -1.25],
-      fov: 43,
+      position: [11.4, 8.8, 11.8],
+      lookAt: [0.0, 0.9, -0.35],
+      fov: 42,
     },
-    // 从右前方咖啡角上空斜看回工位区，前台在近处，两个工位在远处。
     tall: {
-      position: [7.8, 4.4, 1.0],
-      lookAt: [2.95, 1.45, -0.86],
-      fov: 68,
+      position: [12.6, 10.6, 13.0],
+      lookAt: [0.2, 0.85, -0.4],
+      fov: 64,
     },
   },
   desks: {
@@ -489,7 +513,7 @@ export const OFFICE_CAMERA_PRESETS: Readonly<
     },
   },
   reception: {
-    // 机位后拉、注视点抬高左移：前台、电脑、咖啡机与悬挂招牌都落在页头下方。
+    // 机位后拉、注视点抬高左移：前台、电脑、咖啡机与悬挂招牌完整入画。
     wide: {
       position: [0.6, 2.5, 5.3],
       lookAt: [3.95, 1.55, -0.9],
@@ -508,10 +532,10 @@ export const FRAMING_TALL_ASPECT = 0.62;
 /** 纵横比不低于此值时完全使用宽屏机位。 */
 export const FRAMING_WIDE_ASPECT = 1.2;
 
-/** 宽屏与竖屏下被页头、底部控件遮住的画面比例。 */
-const WIDE_INSETS: FrameInsets = { top: 0.08, bottom: 0.13, side: 0.02 };
-const TALL_INSETS: FrameInsets = { top: 0.09, bottom: 0.2, side: 0.03 };
-const FIT_LIMITS = { maxFov: 80, maxDolly: 1.3 } as const;
+/** 宽屏与竖屏下为角落图标与机位条留出的安全边距比例。 */
+const WIDE_INSETS: FrameInsets = { top: 0.06, bottom: 0.1, side: 0.02 };
+const TALL_INSETS: FrameInsets = { top: 0.08, bottom: 0.14, side: 0.03 };
+const FIT_LIMITS = { maxFov: 80, maxDolly: 1.35 } as const;
 
 /** 按纵横比在宽屏与竖屏之间取画面可用区域。 */
 export function frameInsetsFor(aspect: number): FrameInsets {
@@ -759,26 +783,36 @@ export const FOLLOW_MIN_HALF_TAN_H = 0.5;
 const FOLLOW_MAX_FOV = 92;
 
 /**
- * 自由视角跟随相机：画面越窄，机位越高、俯角越大，并放宽视场角保住横向视野。
- * 竖屏时不再往后拉，免得镜头退出地板边缘、画面底部露出空白。
+ * 自由模式默认剖面斜俯机位：同时呈现两面室内墙、家具布局与开放面外的夜景城市；
+ * 窄屏自动拉远并放宽视场角，确保完整模型与核心区域都在视野内。
  */
 export function computeFreeFollowPose(
   walker: OfficeWalkerState,
   aspect: number,
 ): CameraPose {
   const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1.6;
-  const narrow = Math.max(0, Math.min(1, (1.2 - safeAspect) / (1.2 - 0.5)));
-  const dist = 3.25 - narrow * 0.25;
-  const height = 2.42 + narrow * 1.88;
-  const lead = 1.35 + narrow * 0.65;
+  const base = blendPose(
+    OFFICE_CAMERA_PRESETS.overview.wide,
+    OFFICE_CAMERA_PRESETS.overview.tall,
+    safeAspect,
+    FRAMING_TALL_ASPECT,
+    FRAMING_WIDE_ASPECT,
+  );
+  const dx = (walker.x - OFFICE_SPAWN_X) * 0.55;
+  const dz = (walker.z - OFFICE_SPAWN_Z) * 0.55;
+  const target = clampOrbitTarget(base.lookAt[0] + dx, base.lookAt[2] + dz);
+  const shiftX = target.x - base.lookAt[0];
+  const shiftZ = target.z - base.lookAt[2];
   const minTanV = FOLLOW_MIN_HALF_TAN_H / safeAspect;
   const minFov = (2 * Math.atan(minTanV) * 180) / Math.PI;
-  const fov = Math.min(FOLLOW_MAX_FOV, Math.max(44, minFov));
-  const sin = Math.sin(walker.yaw);
-  const cos = Math.cos(walker.yaw);
+  const fov = Math.min(FOLLOW_MAX_FOV, Math.max(base.fov, minFov));
   return {
-    position: [walker.x + sin * dist, height, walker.z + cos * dist],
-    lookAt: [walker.x - sin * lead, 1.08, walker.z - cos * lead],
+    position: [
+      base.position[0] + shiftX,
+      base.position[1],
+      base.position[2] + shiftZ,
+    ],
+    lookAt: [target.x, base.lookAt[1], target.z],
     fov,
   };
 }

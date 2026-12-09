@@ -46,6 +46,7 @@ import {
   createLetterEnvelopeTexture,
   createLiveScreenOverlayTexture,
 } from './office-textures.ts';
+import { usePointerClickCheck } from './pointer-guard.tsx';
 import { OfficeWorldContent } from './story-office-scene.tsx';
 
 export type DeskSubPhase = 'intro' | 'ready' | 'portal';
@@ -113,8 +114,9 @@ function CommissionLetterProp(props: {
     document.body.style.cursor = '';
   };
 
+  const isPointerClick = usePointerClickCheck();
   const handlePointerUp = (e: ThreeEvent<PointerEvent>) => {
-    if (!props.interactive || e.delta > 6 || e.button !== 0) return;
+    if (!props.interactive || !isPointerClick(e)) return;
     e.stopPropagation();
     document.body.style.cursor = '';
     props.onOpenLetter();
@@ -296,8 +298,9 @@ function DeskStudioProps(props: {
     document.body.style.cursor = '';
   };
 
-  const handleDown = (e: ThreeEvent<PointerEvent>) => {
-    if (!props.interactive || e.button !== 0) return;
+  const isPointerClick = usePointerClickCheck();
+  const handlePointerUp = (e: ThreeEvent<PointerEvent>) => {
+    if (!props.interactive || !isPointerClick(e)) return;
     e.stopPropagation();
     document.body.style.cursor = '';
     props.onEnterOffice();
@@ -400,7 +403,7 @@ function DeskStudioProps(props: {
           position={[0, 0, 0.027]}
           onPointerOver={handleOver}
           onPointerOut={handleOut}
-          onPointerDown={handleDown}
+          onPointerUp={handlePointerUp}
         >
           <planeGeometry args={[1.26, 0.72]} />
           <meshBasicMaterial ref={screenMatRef} map={props.liveFeedTexture} />
@@ -474,6 +477,7 @@ export type StoryDeskSceneProps = {
   readonly subPhase: DeskSubPhase;
   readonly tier: PerformanceTier;
   readonly lightweight: boolean;
+  readonly reducedMotion?: boolean;
   readonly isTouch: boolean;
   readonly telemetry: StudioTelemetry;
   readonly desks: readonly OfficeDeskSlot[];
@@ -703,7 +707,8 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
     const f = framingRef.current;
     const onDemand = props.tier === 'demand';
 
-    if (props.subPhase === 'intro' && !props.lightweight) {
+    const instant = props.lightweight || Boolean(props.reducedMotion);
+    if (props.subPhase === 'intro' && !instant) {
       const level = stepIntroCamera({
         clock: introClockRef.current,
         camera,
@@ -717,7 +722,7 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
       applyDeskLights(level);
       return;
     }
-    if (props.subPhase === 'portal' && !props.lightweight) {
+    if (props.subPhase === 'portal' && !instant) {
       stepPortalCamera({
         clock: portalClockRef.current,
         camera,
@@ -740,7 +745,7 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
         f,
         pointerX: state.pointer.x,
         pointerY: state.pointer.y,
-        staticCam: onDemand || props.lightweight,
+        staticCam: onDemand || instant,
         dt,
       });
     }

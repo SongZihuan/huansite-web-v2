@@ -1683,6 +1683,11 @@ ul.article-list {
   touch-action: none;
 }
 
+.story-canvas-layer canvas {
+  display: block;
+  touch-action: none;
+}
+
 .story-kicker {
   margin: 0;
   font-family: var(--mono);
@@ -1914,19 +1919,21 @@ ul.article-list {
 
 .story-joystick {
   position: absolute;
-  left: 1.2rem;
-  bottom: 4.2rem;
+  left: calc(1.25rem + env(safe-area-inset-left, 0px));
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
   z-index: 9;
   display: none;
   align-items: center;
   justify-content: center;
-  width: 108px;
-  height: 108px;
+  width: 136px;
+  height: 136px;
   border-radius: 50%;
   background: var(--surface);
   border: 1px solid var(--line);
   touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
+  backdrop-filter: blur(8px);
 }
 
 .story-joystick--active {
@@ -1935,15 +1942,15 @@ ul.article-list {
 
 .story-joystick-ring {
   position: absolute;
-  inset: 14px;
+  inset: 16px;
   border-radius: 50%;
   border: 1px dashed var(--line);
   pointer-events: none;
 }
 
 .story-joystick-knob {
-  width: 38px;
-  height: 38px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   background: var(--cyan-deep);
   border: 1px solid var(--cyan-soft);
@@ -1953,9 +1960,9 @@ ul.article-list {
 
 .story-joystick-tag {
   position: absolute;
-  bottom: 7px;
+  bottom: 10px;
   font-family: var(--mono);
-  font-size: 0.62rem;
+  font-size: 0.68rem;
   letter-spacing: 0.14em;
   color: var(--text-soft);
   pointer-events: none;
@@ -1965,11 +1972,23 @@ ul.article-list {
   .story-joystick {
     display: flex;
   }
+}
 
-  .story-controls-hint {
-    max-width: calc(100% - 2rem);
-    overflow: hidden;
-    text-overflow: ellipsis;
+@media (pointer: coarse) and (min-width: 700px) {
+  .story-joystick {
+    left: calc(1.75rem + env(safe-area-inset-left, 0px));
+    bottom: calc(1.75rem + env(safe-area-inset-bottom, 0px));
+    width: 160px;
+    height: 160px;
+  }
+
+  .story-joystick-ring {
+    inset: 18px;
+  }
+
+  .story-joystick-knob {
+    width: 64px;
+    height: 64px;
   }
 }
 

@@ -32,6 +32,7 @@ import {
   createSkyPanoramaTexture,
   createWhiteboardTexture,
 } from './office-textures.ts';
+import { usePointerClickCheck } from './pointer-guard.tsx';
 
 const COLORS = {
   teal: '#12b5a6',
@@ -186,6 +187,7 @@ function usePointerHandlers(
   onInteract?: (target: StoryInteractTarget) => void,
 ) {
   const [hovered, setHovered] = useState(false);
+  const isPointerClick = usePointerClickCheck();
   useEffect(
     () => () => {
       document.body.style.cursor = '';
@@ -208,7 +210,7 @@ function usePointerHandlers(
         document.body.style.cursor = '';
       },
       onPointerUp: (e: ThreeEvent<PointerEvent>) => {
-        if (e.delta > 6 || e.button !== 0) return;
+        if (!isPointerClick(e)) return;
         e.stopPropagation();
         onInteract(target);
       },
@@ -246,8 +248,9 @@ export function OfficeShell(props: {
     [],
   );
 
+  const isPointerClick = usePointerClickCheck();
   const handleFloorPointerUp = (e: ThreeEvent<PointerEvent>) => {
-    if (!props.onFloorClick || e.delta > 6 || e.button !== 0) return;
+    if (!props.onFloorClick || !isPointerClick(e)) return;
     props.onFloorClick(e.point.x, e.point.z);
   };
 
