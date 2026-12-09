@@ -35,11 +35,14 @@ Worker：
    互联网/软件公司官网风格，
    白底深蓝顶栏，负责 SEO、无障碍、社交分享与快速浏览内容，不加载 three.js /
    R3F。
-2. **3D 办公室（`/office` 前缀，按需懒加载）**：单页连续 3D 体验，从深夜工位钻进
-   开放式办公室，在前台和接待员小码对话、在旁边的电脑上翻项目。切换场景只改地址
-   （history），不刷新页面，3D 画布也不重新挂载。右上角固定「官网」链接返回
-   `/`，
-   左上角站名链接回到 `/office`。
+2. **3D 办公室（`/office`
+   前缀，按需懒加载）**：全屏沉浸（`100svh`，无站点顶栏与底栏）的
+   单页连续 3D
+   体验，从深夜工位钻进悬浮剖面模型办公室（两面墙、两面开放、带厚底板与 360°
+   夜空城市环境），在前台和接待员小码对话、在旁边的电脑上翻项目。切换场景只改地址
+   （history），不刷新页面，3D
+   画布也不重新挂载。右上角悬浮圆形图标组提供「已发现」徽章、
+   固定镜头开关与导航菜单（含办公室、对话、项目、官网与 GitHub/X/邮箱）。
 
 官网与 3D 的外链统一来自 `web/config.json`：
 
@@ -123,23 +126,31 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   `getDiscoverableIds(businesses)`（委托信、每项业务、前台、
   项目电脑、咖啡机、四个彩蛋），发现记录存 `localStorage`，进入 `/chat`、
   `/projects` 也算发现。解析与合并在 `lib/story-progress.ts`。
-- 操控：自由模式下 WASD 或方向键走动、拖拽转视角、点地面自动走过去，靠近可交互物
-  出现「按 E 互动」提示（`pointer: coarse`
-  时写「轻点互动」，不提按键），触屏有左下
-  摇杆。固定镜头模式用三个机位按钮加点选。低档设备与软件渲染默认固定镜头；右上角的
-  「固定镜头」开关覆盖默认值，选择存 `localStorage`。
+- 操控：支持鼠标/触控板拖动与 iPad/手机单指拖动 360°
+  自由绕看剖面模型（俯仰限制在 `0.15π–0.46π`
+  不转到底板下方，双指/滚轮缩放在安全距离内）；拖动与点击由
+  `lib/pointer-gesture.ts`
+  统一按位移（6px）和时长（300ms）判定，避免拖动后误触寻路或互动。
+  自由模式下 WASD / 方向键 / 触屏大号摇杆（手机 136px、平板
+  160px）相对当前视角走动，
+  点地面自动走过去并夹取在开放地板边界内；可互动物体旁有微亮呼吸光点，靠近或悬停时在物体旁
+  出现可聚焦的简短标签按钮（几秒后淡出，仍支持按 E
+  或键盘聚焦触发），首次进入展示一次手势提示。
+  低档设备与软件渲染默认固定镜头预设；右上角圆形图标开关覆盖默认值，选择存
+  `localStorage`。
 
-每个子路由只渲染自己的 `h1`：`/` 与 `/office` 是左上角的场景标题，`/chat`、
-`/projects`、`/writing/:slug` 的标题在面板里。
+每个子路由只渲染自己的 `h1`：`/office` 与 `/office/floor` 的 `h1` 在 3D
+激活时视觉隐藏（保留读屏与静态入口大纲），
+`/office/chat`、`/office/projects`、`/office/writing/:slug` 的标题在面板里。
 
 #### 深夜工位
 
 `story-desk-scene` 复用 `studio-scene` 的桌面硬件。左侧副屏是遥测屏：X 粉丝数与
 近一年 GitHub 贡献热力图（`lib/contributions.ts` 按周分组、按平方根分 0 到 4
-档），
+档；窄屏竖屏下自动切到放大字号的紧凑单段排版 `studio-scene/screen-layout.ts`），
 数据由布局路由从 `#github-data` 与 `#social` 读出后传入，缺数据时显示「暂无」。
 主屏是办公室的实时离屏画面，点主屏、Enter
-或空格钻屏。桌子右边的委托信点开后显示子桓的手写原稿图片（`public/letter/`，含手写「委托信」标题），
+或空格钻屏；开场只在右下角留一个键盘可达的小「跳过」按钮。桌子右边的委托信带微亮提示光点，点开后显示子桓的手写原稿图片（`public/letter/`，含手写「委托信」标题），
 `routes/text.ts` 里的原文仍以视觉隐藏的文字保留，供读屏和爬虫读取；
 静态入口里的委托信同样如此。工位机位按视口纵横比计算（`lib/studio-framing.ts`），
 竖屏手机拉远并放大视场角，主副屏和信都完整入画。
@@ -171,7 +182,8 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
 ### 3D 性能与无 GPU
 
 - Canvas 经 `React.lazy` 加载（`story-scene/story-canvas.tsx`），three 不进页面
-  首包。CanvasTexture 最大 1024 像素，不加载外部模型、贴图或 HDR。
+  首包。360° 环绕夜空贴图最大 2048×512（低档 1024×512），其余 CanvasTexture 最大
+  1024 像素，不加载外部模型、贴图或 HDR。
 - 档位（`scene-performance.ts`）：硬件渲染从 `full` 起步；低档设备（少于 4 核、
   内存不超过 4 GB 或小屏触屏）从 `reduced` 起步：dpr
   1、无阴影、无环境反射；运行中
@@ -241,19 +253,22 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   渲染面板；每个子路由写自己的 `meta`。`chat-session.ts` 是对话会话
   hook，`story-context.ts` 是布局交给子路由的 outlet
   context。叙事文案（委托信、咖啡机、彩蛋、静态入口）在 `text.ts`。
-- `app/components/layout/`：页头、页脚、整页框架。
+- `app/components/layout/`：非 `/office` 场景页头、页脚与整页框架（`world`
+  变体全屏沉浸，不渲染顶栏与底栏）。
 - `app/components/story-scene/`：单页 3D 体验。`index.ts` 只导出受控壳层
   `StoryExperience` 与可发现物清单，不 import three；懒加载的 `story-canvas.tsx`
-  是唯一的 R3F Canvas，里面是深夜工位（`story-desk-scene.tsx`）、办公室
-  （`story-office-scene.tsx`、`office-props.tsx`）、人偶（`mannequin.tsx`）和
-  Canvas2D 贴图（`office-textures.ts`）。壳层负责键盘、摇杆、E
-  提示、固定机位条和
-  开场与钻屏的 HTML 覆盖层。文案在同目录 `text.ts`。
+  是唯一的 R3F
+  Canvas，内含指针拖动守卫（`pointer-guard.tsx`）、深夜工位（`story-desk-scene.tsx`）、
+  悬浮剖面办公室（`story-office-scene.tsx`、`office-props.tsx`）、人偶（`mannequin.tsx`）和
+  Canvas2D
+  贴图（`office-textures.ts`）。壳层负责键盘、大号摇杆、贴近物体的互动标签、首次手势提示、
+  固定机位条以及极简开场与钻屏覆盖层。文案在同目录 `text.ts`。
 - `app/components/studio-scene/`：深夜工位的桌面硬件道具（键盘、鼠标、声卡、咖啡杯、
-  台灯、声学格栅、夜景）和贴图生成函数（按 props 绘制贡献热力图与粉丝数的副屏、
+  台灯、声学格栅、夜景）、副屏窄屏可读性排版（`screen-layout.ts`）和贴图生成函数（按
+  props 绘制贡献热力图与粉丝数的副屏、
   胡桃木桌面）。只被懒加载的 Canvas 引用。
 - `app/components/story-hud/`：3D 之上的 2D 浮层：模态浮层壳、委托信正文、业务
-  简介卡与外链、咖啡机彩蛋、场景旁面板壳、「已发现」计数与固定镜头开关、彩蛋轻提示、
+  简介卡与外链、咖啡机彩蛋、场景旁面板壳、右上角圆形图标组（已发现徽章、固定镜头开关与键盘可达导航菜单）、彩蛋轻提示、
   静态入口。框架文案在 `text.ts`，其余由调用方传入。
 - `app/components/finder/`：项目电脑上的访达窗口（标题栏、工具栏、全部与标签侧栏、
   可独立滚动的图标或列表、简介面板）与项目元信息行。状态由路由持有；预渲染和无
@@ -276,8 +291,8 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   运行时与
   低档设备判断（`scene-runtime.ts`）、性能档位（`scene-performance.ts`）、开场
   计时与工位机位（`studio-framing.ts`）、办公室机位取景投影（`office-framing.ts`）、办公室布局与交互几何
-  （`story-office-layout.ts`、`story-discoverables.ts`）、天色（`story-time.ts`、`story-time-phase.ts`）、地址与场景映射
-  （`story-route.ts`）、已发现与操控偏好的解析（`story-progress.ts`）、`apiFetch`。需要读取
+  （`story-office-layout.ts`、`story-discoverables.ts`）、指针拖动与点击判定（`pointer-gesture.ts`）、天色（`story-time.ts`、`story-time-phase.ts`）、地址与场景映射
+  （`story-route.ts`）、已发现、操控偏好与首次手势提示记录解析（`story-progress.ts`）、`apiFetch`。需要读取
   JSON 数据子集的预渲染路由通过构建期 `loader` 下发数据（随预渲染 HTML 与
   `.data` 文件提供），不把原始 JSON 打进客户端首屏 JS 包。
 - `app/app.css`：全站样式。

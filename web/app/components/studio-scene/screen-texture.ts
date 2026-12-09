@@ -15,6 +15,10 @@ import {
 } from '#/lib/contributions.ts';
 import type { Contributions } from '#/lib/github-data.ts';
 import type { XFollowers } from '#/lib/social.ts';
+import {
+  type SideScreenLayoutSpec,
+  sideScreenLayout,
+} from './screen-layout.ts';
 import { text } from './text.ts';
 
 export type StudioTelemetry = {
@@ -22,9 +26,13 @@ export type StudioTelemetry = {
   readonly xFollowers: XFollowers | null;
 };
 
+export type SideScreenOptions = {
+  /** 窄屏/手机端启用放大字号与精简单段布局，提升 390×844 可读性。 */
+  readonly compact?: boolean;
+};
+
 const SIDE_W = 480;
 const SIDE_H = 760;
-const HEATMAP_BAND_COLS = 13;
 
 const HEAT_COLORS: Readonly<Record<HeatLevel, string>> = {
   0: '#111d31',
@@ -55,7 +63,10 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
-function drawSideScreenBackdrop(ctx: CanvasRenderingContext2D): void {
+function drawSideScreenBackdrop(
+  ctx: CanvasRenderingContext2D,
+  layout: SideScreenLayoutSpec,
+): void {
   const bg = ctx.createLinearGradient(0, 0, 0, SIDE_H);
   bg.addColorStop(0, '#060b15');
   bg.addColorStop(1, '#0a1324');
@@ -77,25 +88,32 @@ function drawSideScreenBackdrop(ctx: CanvasRenderingContext2D): void {
   ctx.fillRect(0, 0, SIDE_W, SIDE_H);
 
   ctx.fillStyle = '#0c172a';
-  ctx.fillRect(0, 0, SIDE_W, 44);
+  ctx.fillRect(0, 0, SIDE_W, layout.headerHeight);
   ctx.fillStyle = '#1e3a5f';
-  ctx.fillRect(0, 43, SIDE_W, 1);
+  ctx.fillRect(0, layout.headerHeight - 1, SIDE_W, 1);
 
+  const midY = layout.headerHeight * 0.5;
   ctx.beginPath();
-  ctx.arc(26, 22, 4.5, 0, Math.PI * 2);
+  ctx.arc(26, midY, layout.compact ? 6 : 4.5, 0, Math.PI * 2);
   ctx.fillStyle = '#38bdf8';
   ctx.fill();
 
-  ctx.font = `600 15px ${FONT_MONO}`;
+  ctx.font = `700 ${layout.titleSize}px ${FONT_MONO}`;
   ctx.fillStyle = '#38bdf8';
   ctx.textAlign = 'left';
-  ctx.fillText(text.telemetryTitle, 40, 27);
+  ctx.fillText(
+    text.telemetryTitle,
+    42,
+    midY + Math.round(layout.titleSize * 0.35),
+  );
 
-  ctx.font = `500 13px ${FONT_MONO}`;
-  ctx.fillStyle = '#64748b';
-  ctx.textAlign = 'right';
-  ctx.fillText(text.telemetryBadge, SIDE_W - 22, 27);
-  ctx.textAlign = 'left';
+  if (layout.showHeaderBadge) {
+    ctx.font = `500 13px ${FONT_MONO}`;
+    ctx.fillStyle = '#64748b';
+    ctx.textAlign = 'right';
+    ctx.fillText(text.telemetryBadge, SIDE_W - 22, midY + 5);
+    ctx.textAlign = 'left';
+  }
 }
 
 function drawSideCardFrame(
@@ -117,49 +135,78 @@ function drawSideCardFrame(
   ctx.fillRect(x, y + 1, 4, h - 2);
 }
 
+function drawFollowersValue(
+  ctx: CanvasRenderingContext2D,
+  followers: XFollowers,
+  layout: SideScreenLayoutSpec,
+  top: number,
+  labelY: number,
+): void {
+  ctx.fillStyle = '#7dd3fc';
+  ctx.fillText(`@${followers.handle}`, 438, labelY);
+
+  ctx.textAlign = 'left';
+  ctx.save();
+  ctx.shadowColor = 'rgba(56, 189, 248, 0.38)';
+  ctx.shadowBlur = 14;
+  ctx.font = `700 ${layout.followersCountSize}px ${FONT_MONO}`;
+  ctx.fillStyle = '#f8fafc';
+  const countY = top + (layout.compact ? 122 : 100);
+  ctx.fillText(followers.followers.toLocaleString('en-US'), 42, countY);
+  ctx.restore();
+
+  ctx.font = `600 ${layout.dateSize}px ${FONT_MONO}`;
+  ctx.fillStyle = layout.compact ? '#cbd5e1' : '#94a3b8';
+  ctx.textAlign = layout.compact ? 'left' : 'right';
+  const dateX = layout.compact ? 42 : 438;
+  const dateY = top + (layout.compact ? 172 : 98);
+  ctx.fillText(`${text.xAsOfPrefix}${followers.asOf}`, dateX, dateY);
+}
+
+function drawFollowersEmpty(
+  ctx: CanvasRenderingContext2D,
+  layout: SideScreenLayoutSpec,
+  top: number,
+  labelY: number,
+): void {
+  ctx.fillStyle = '#475569';
+  ctx.fillText('--', 438, labelY);
+
+  ctx.textAlign = 'left';
+  ctx.font = `700 ${layout.compact ? 60 : 48}px ${FONT_MONO}`;
+  ctx.fillStyle = '#475569';
+  ctx.fillText('--', 42, top + (layout.compact ? 118 : 96));
+
+  ctx.font = `600 ${layout.dateSize}px ${FONT_SANS}`;
+  ctx.fillStyle = '#cbd5e1';
+  ctx.textAlign = layout.compact ? 'left' : 'right';
+  ctx.fillText(
+    text.xEmpty,
+    layout.compact ? 42 : 438,
+    top + (layout.compact ? 170 : 92),
+  );
+}
+
 function drawFollowersCard(
   ctx: CanvasRenderingContext2D,
   followers: XFollowers | null,
+  layout: SideScreenLayoutSpec,
 ): void {
-  drawSideCardFrame(ctx, 22, 56, 436, 122, '#38bdf8');
+  const top = layout.followersCardY;
+  drawSideCardFrame(ctx, 22, top, 436, layout.followersCardH, '#38bdf8');
 
-  ctx.font = `600 18px ${FONT_SANS}`;
+  const labelY = top + (layout.compact ? 36 : 29);
+  ctx.font = `700 ${layout.cardLabelSize}px ${FONT_SANS}`;
   ctx.fillStyle = '#cbd5e1';
   ctx.textAlign = 'left';
-  ctx.fillText(text.xLabel, 42, 85);
+  ctx.fillText(text.xLabel, 42, labelY);
 
-  ctx.font = `600 15px ${FONT_MONO}`;
+  ctx.font = `700 ${layout.handleSize}px ${FONT_MONO}`;
   ctx.textAlign = 'right';
   if (followers) {
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillText(`@${followers.handle}`, 438, 85);
-
-    ctx.textAlign = 'left';
-    ctx.save();
-    ctx.shadowColor = 'rgba(56, 189, 248, 0.38)';
-    ctx.shadowBlur = 14;
-    ctx.font = `700 64px ${FONT_MONO}`;
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillText(followers.followers.toLocaleString('en-US'), 42, 156);
-    ctx.restore();
-
-    ctx.font = `500 14px ${FONT_MONO}`;
-    ctx.fillStyle = '#94a3b8';
-    ctx.textAlign = 'right';
-    ctx.fillText(`${text.xAsOfPrefix}${followers.asOf}`, 438, 154);
+    drawFollowersValue(ctx, followers, layout, top, labelY);
   } else {
-    ctx.fillStyle = '#475569';
-    ctx.fillText('--', 438, 85);
-
-    ctx.textAlign = 'left';
-    ctx.font = `700 48px ${FONT_MONO}`;
-    ctx.fillStyle = '#475569';
-    ctx.fillText('--', 42, 152);
-
-    ctx.font = `500 16px ${FONT_SANS}`;
-    ctx.fillStyle = '#94a3b8';
-    ctx.textAlign = 'right';
-    ctx.fillText(text.xEmpty, 438, 148);
+    drawFollowersEmpty(ctx, layout, top, labelY);
   }
   ctx.textAlign = 'left';
 }
@@ -237,17 +284,21 @@ function drawWeekdayAxis(
   gridX: number,
   gridY: number,
   pitch: number,
+  layout: SideScreenLayoutSpec,
 ): void {
   const weekdayMarkers: readonly [number, string][] = [
     [0, text.weekdaySun],
     [3, text.weekdayWed],
     [6, text.weekdaySat],
   ];
-  ctx.font = `500 13px ${FONT_SANS}`;
-  ctx.fillStyle = '#64748b';
+  ctx.font = `700 ${layout.weekdaySize}px ${FONT_SANS}`;
+  ctx.fillStyle = layout.compact ? '#e2e8f0' : '#94a3b8';
   ctx.textAlign = 'right';
+  const baselineOffset = Math.round(
+    (layout.cellSize + layout.weekdaySize) * 0.44,
+  );
   for (const [row, label] of weekdayMarkers) {
-    ctx.fillText(label, gridX - 12, gridY + row * pitch + 15);
+    ctx.fillText(label, gridX - 12, gridY + row * pitch + baselineOffset);
   }
   ctx.textAlign = 'left';
 }
@@ -257,20 +308,21 @@ function drawHeatmapBand(
   weeks: readonly ContributionWeek[],
   peak: number,
   topY: number,
+  layout: SideScreenLayoutSpec,
 ): void {
-  const cell = 22;
-  const pitch = cell + 5;
-  const gridX = 88;
+  const cell = layout.cellSize;
+  const pitch = cell + layout.cellGap;
+  const gridX = layout.gridX;
 
   const range = weekRangeLabel(weeks);
   if (range) {
-    ctx.font = `500 13px ${FONT_MONO}`;
-    ctx.fillStyle = '#94a3b8';
+    ctx.font = `700 ${layout.rangeSize}px ${FONT_MONO}`;
+    ctx.fillStyle = layout.compact ? '#e2e8f0' : '#cbd5e1';
     ctx.fillText(range, gridX, topY);
   }
 
-  const gridY = topY + 10;
-  drawWeekdayAxis(ctx, gridX, gridY, pitch);
+  const gridY = topY + (layout.compact ? 18 : 10);
+  drawWeekdayAxis(ctx, gridX, gridY, pitch, layout);
 
   weeks.forEach((week, col) => {
     const x = gridX + col * pitch;
@@ -287,14 +339,17 @@ function drawHeatmapBand(
   });
 }
 
-function drawEmptyHeatmapState(ctx: CanvasRenderingContext2D): void {
-  const cell = 22;
-  const pitch = cell + 5;
-  const gridX = 88;
-  const bandTops = [318, 536];
+function drawEmptyHeatmapState(
+  ctx: CanvasRenderingContext2D,
+  layout: SideScreenLayoutSpec,
+): void {
+  const cell = layout.cellSize;
+  const pitch = cell + layout.cellGap;
+  const gridX = layout.gridX;
+  const bandTops = layout.compact ? [464] : [318, 536];
 
   for (const gridY of bandTops) {
-    for (let col = 0; col < HEATMAP_BAND_COLS; col++) {
+    for (let col = 0; col < layout.heatmapCols; col++) {
       const x = gridX + col * pitch;
       for (let row = 0; row < 7; row++) {
         const y = gridY + row * pitch;
@@ -305,89 +360,128 @@ function drawEmptyHeatmapState(ctx: CanvasRenderingContext2D): void {
     }
   }
 
-  drawRoundedRect(ctx, 114, 484, 252, 60, 4);
+  const badgeY = layout.compact ? 544 : 484;
+  drawRoundedRect(ctx, 104, badgeY, 272, 64, 4);
   ctx.fillStyle = 'rgba(7, 12, 23, 0.92)';
   ctx.fill();
   ctx.strokeStyle = '#1e3a5f';
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  ctx.font = `600 18px ${FONT_SANS}`;
-  ctx.fillStyle = '#cbd5e1';
+  ctx.font = `700 ${layout.compact ? 24 : 18}px ${FONT_SANS}`;
+  ctx.fillStyle = '#e2e8f0';
   ctx.textAlign = 'center';
-  ctx.fillText(text.githubEmpty, SIDE_W * 0.5, 520);
+  ctx.fillText(text.githubEmpty, SIDE_W * 0.5, badgeY + 40);
   ctx.textAlign = 'left';
+}
+
+function drawContributionsSummary(
+  ctx: CanvasRenderingContext2D,
+  contributions: Contributions | null,
+  hasWeeks: boolean,
+  layout: SideScreenLayoutSpec,
+  totalY: number,
+): void {
+  if (!contributions || !hasWeeks) {
+    ctx.font = `700 ${layout.compact ? 50 : 38}px ${FONT_MONO}`;
+    ctx.fillStyle = '#475569';
+    ctx.fillText('--', 42, totalY);
+    return;
+  }
+  const totalText = contributions.total.toLocaleString('en-US');
+  ctx.font = `700 ${layout.contribTotalSize}px ${FONT_MONO}`;
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillText(totalText, 42, totalY);
+  const totalW = ctx.measureText(totalText).width;
+
+  ctx.font = `600 ${layout.contribUnitSize}px ${FONT_SANS}`;
+  ctx.fillStyle = layout.compact ? '#cbd5e1' : '#94a3b8';
+  ctx.fillText(text.githubTotalUnit, 42 + totalW + 10, totalY - 2);
+
+  if (layout.showLegend) {
+    drawHeatLegend(ctx, 438, totalY - 6);
+  }
+}
+
+function drawContributionsHeatmap(
+  ctx: CanvasRenderingContext2D,
+  weeks: readonly ContributionWeek[],
+  layout: SideScreenLayoutSpec,
+  dividerY: number,
+): void {
+  if (weeks.length === 0) {
+    drawEmptyHeatmapState(ctx, layout);
+    return;
+  }
+  const peak = maxCountInWeeks(weeks);
+  if (layout.heatmapBands === 1 || weeks.length <= layout.heatmapCols) {
+    const bandTop = layout.compact ? dividerY + 42 : 312;
+    drawHeatmapBand(ctx, weeks, peak, bandTop, layout);
+    return;
+  }
+  const split = Math.ceil(weeks.length / 2);
+  drawHeatmapBand(ctx, weeks.slice(0, split), peak, 308, layout);
+  drawHeatmapBand(ctx, weeks.slice(split), peak, 526, layout);
 }
 
 function drawContributionsCard(
   ctx: CanvasRenderingContext2D,
   contributions: Contributions | null,
+  layout: SideScreenLayoutSpec,
 ): void {
-  drawSideCardFrame(ctx, 22, 192, 436, 552, '#0ea5e9');
+  const top = layout.contribCardY;
+  drawSideCardFrame(ctx, 22, top, 436, layout.contribCardH, '#0ea5e9');
 
-  ctx.font = `600 18px ${FONT_SANS}`;
+  const labelY = top + (layout.compact ? 38 : 30);
+  ctx.font = `700 ${layout.cardLabelSize}px ${FONT_SANS}`;
   ctx.fillStyle = '#cbd5e1';
   ctx.textAlign = 'left';
-  ctx.fillText(text.githubLabel, 42, 222);
+  ctx.fillText(text.githubLabel, 42, labelY);
 
-  ctx.font = `500 14px ${FONT_SANS}`;
-  ctx.fillStyle = '#94a3b8';
-  ctx.textAlign = 'right';
-  ctx.fillText(text.githubWindow, 438, 222);
-  ctx.textAlign = 'left';
+  if (layout.showWindowLabel) {
+    ctx.font = `500 14px ${FONT_SANS}`;
+    ctx.fillStyle = '#94a3b8';
+    ctx.textAlign = 'right';
+    ctx.fillText(text.githubWindow, 438, labelY);
+    ctx.textAlign = 'left';
+  }
 
+  const totalWeeks =
+    layout.heatmapBands === 1 ? layout.heatmapCols : RECENT_HEAT_WEEKS;
   const weeks =
     contributions && contributions.days.length > 0
-      ? recentContributionWeeks(contributions.days, RECENT_HEAT_WEEKS)
+      ? recentContributionWeeks(contributions.days, totalWeeks)
       : [];
 
-  if (contributions && weeks.length > 0) {
-    const totalText = contributions.total.toLocaleString('en-US');
-    ctx.font = `700 42px ${FONT_MONO}`;
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillText(totalText, 42, 272);
-    const totalW = ctx.measureText(totalText).width;
+  const totalY = top + (layout.compact ? 104 : 80);
+  drawContributionsSummary(
+    ctx,
+    contributions,
+    weeks.length > 0,
+    layout,
+    totalY,
+  );
 
-    ctx.font = `500 15px ${FONT_SANS}`;
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText(text.githubTotalUnit, 42 + totalW + 8, 270);
-
-    drawHeatLegend(ctx, 438, 266);
-  } else {
-    ctx.font = `700 38px ${FONT_MONO}`;
-    ctx.fillStyle = '#475569';
-    ctx.fillText('--', 42, 272);
-  }
-
+  const dividerY = top + (layout.compact ? 124 : 94);
   ctx.fillStyle = '#16263d';
-  ctx.fillRect(42, 286, 396, 1);
+  ctx.fillRect(42, dividerY, 396, 1);
 
-  if (weeks.length === 0) {
-    drawEmptyHeatmapState(ctx);
-    return;
-  }
-
-  const peak = maxCountInWeeks(weeks);
-  if (weeks.length <= HEATMAP_BAND_COLS) {
-    drawHeatmapBand(ctx, weeks, peak, 312);
-    return;
-  }
-  const split = Math.ceil(weeks.length / 2);
-  drawHeatmapBand(ctx, weeks.slice(0, split), peak, 308);
-  drawHeatmapBand(ctx, weeks.slice(split), peak, 526);
+  drawContributionsHeatmap(ctx, weeks, layout, dividerY);
 }
 
 export function createSideScreenTexture(
   telemetry: StudioTelemetry,
+  options?: SideScreenOptions,
 ): THREE.CanvasTexture {
+  const layout = sideScreenLayout(Boolean(options?.compact));
   const canvas = document.createElement('canvas');
   canvas.width = SIDE_W;
   canvas.height = SIDE_H;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    drawSideScreenBackdrop(ctx);
-    drawFollowersCard(ctx, telemetry.xFollowers);
-    drawContributionsCard(ctx, telemetry.contributions);
+    drawSideScreenBackdrop(ctx, layout);
+    drawFollowersCard(ctx, telemetry.xFollowers, layout);
+    drawContributionsCard(ctx, telemetry.contributions, layout);
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.018)';
     for (let y = 0; y < SIDE_H; y += 4) {

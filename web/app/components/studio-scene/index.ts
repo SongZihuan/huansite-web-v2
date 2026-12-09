@@ -16,7 +16,13 @@ export {
   WirelessMouse,
 } from './desk-hardware.tsx';
 export {
+  isCompactSideScreen,
+  type SideScreenLayoutSpec,
+  sideScreenLayout,
+} from './screen-layout.ts';
+export {
   createDeskWoodTexture,
   createSideScreenTexture,
+  type SideScreenOptions,
   type StudioTelemetry,
 } from './screen-texture.ts';
