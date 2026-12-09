@@ -31,6 +31,7 @@ import {
   type StoryStage,
 } from '#/components/story-scene/index.ts';
 import { businesses } from '#/lib/businesses.ts';
+import type { RouteSurfaceHandle } from '#/lib/document-surface.ts';
 import { officePostPath, type PostSummary } from '#/lib/post-model.ts';
 import { postSummaries } from '#/lib/posts.ts';
 import {
@@ -57,6 +58,8 @@ import { text } from './text.ts';
 const LazyStoryDialogs = lazy(() => import('./story-dialogs.tsx'));
 
 const discoverableIds: readonly string[] = getDiscoverableIds(businesses);
+
+export const handle: RouteSurfaceHandle = { surface: 'office' };
 
 export function loader() {
   return { postSummaries };
