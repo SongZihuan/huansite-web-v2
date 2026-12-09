@@ -2,8 +2,8 @@
  * 3D 单页体验的布局路由：/office、/office/floor、/office/chat、/office/projects、
  * /office/writing/:slug 共用这一层。
  * 3D 场景（StoryExperience）只在这里挂载一次，切换地址时不重新挂载；场景阶段由地址决定，
- * 浏览器前进后退即可同步场景。委托信、业务简介卡、咖啡机、彩蛋提示、「已发现」计数和
- * 固定镜头开关也在这一层；对话、项目和文章面板由子路由渲染。
+ * 浏览器前进后退即可同步场景。委托信、业务简介卡、咖啡机、彩蛋提示和镜头切换开关也在这一层；
+ * 对话、项目和文章面板由子路由渲染。
  */
 import {
   lazy,
@@ -113,25 +113,23 @@ function writeStorage(key: string, value: string | null): void {
   }
 }
 
-/** 已发现的可交互物，存 localStorage。水合前为 null，不渲染计数。 */
-function useDiscovered() {
-  const [found, setFound] = useState<readonly string[] | null>(null);
+/** 后台记录已发现的可交互物到 localStorage（界面不展示计数徽章）。 */
+function useDiscovered(): (id: string) => void {
+  const foundRef = useRef<readonly string[]>([]);
   useEffect(() => {
-    setFound(
-      parseDiscovered(readStorage(DISCOVERED_STORAGE_KEY), discoverableIds),
+    foundRef.current = parseDiscovered(
+      readStorage(DISCOVERED_STORAGE_KEY),
+      discoverableIds,
     );
   }, []);
-  const discover = useCallback((id: string) => {
-    setFound((current) => {
-      const base = current ?? [];
-      const next = addDiscovered(base, id, discoverableIds);
-      if (next !== base) {
-        writeStorage(DISCOVERED_STORAGE_KEY, serializeDiscovered(next));
-      }
-      return next;
-    });
+  return useCallback((id: string) => {
+    const base = foundRef.current;
+    const next = addDiscovered(base, id, discoverableIds);
+    if (next !== base) {
+      foundRef.current = next;
+      writeStorage(DISCOVERED_STORAGE_KEY, serializeDiscovered(next));
+    }
   }, []);
-  return { found, discover };
 }
 
 /** 访客手动选的操控模式；null 表示按设备档位自动决定。 */
@@ -241,7 +239,7 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
   const [isStatic, setStatic] = useState(true);
   const [dialog, setDialog] = useState<DialogTarget | null>(null);
   const toast = useToast();
-  const { found, discover } = useDiscovered();
+  const discover = useDiscovered();
   const mode = useControlModePreference();
   const [resolvedMode, setResolvedMode] = useState<StoryControlMode>('free');
 
@@ -311,14 +309,6 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
         />
         <StoryHud
           currentPath={pathname}
-          found={found ? found.length : null}
-          total={discoverableIds.length}
-          showProgress={
-            !isStatic &&
-            found !== null &&
-            stage !== 'chat' &&
-            stage !== 'projects'
-          }
           fixedCamera={resolvedMode === 'fixed'}
           showModeToggle={!isStatic && stage === 'office'}
           onToggleMode={() =>

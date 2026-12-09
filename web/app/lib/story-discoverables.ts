@@ -53,7 +53,7 @@ export const STATIC_DISCOVERABLE_IDS: readonly StaticDiscoverableId[] = [
   'easter:trophy-shelf',
 ] as const;
 
-/** 返回完整可发现物 ID 列表，供 2D 层的「已发现 N/M」计数使用。 */
+/** 返回完整可发现物 ID 列表，供后台 localStorage 记录使用。 */
 export function getDiscoverableIds(
   businesses: readonly Business[],
 ): readonly StoryInteractTarget[] {
