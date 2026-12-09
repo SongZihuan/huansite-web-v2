@@ -1,10 +1,9 @@
 /** 官网页面（/、/about、/projects、/writing、/writing/:slug、404）的界面文案。 */
 export const siteText = {
   homeSrHeading: '代码小桓：独立开发、开源项目与文章',
-  heroTag: '小桓休假中',
-  heroHeading: '小桓休假了，前台小码在等你',
-  heroSummary: '项目、文章和两款产品都放在里面，推门进去自己逛。',
-  heroCta: '推门进去',
+  // 首页办公室入口的手写原稿文字（含故意写的「肠粉！炒面！！」和「办工室」），视觉隐藏。
+  heroHeading:
+    '肠粉！炒面！！ 点进来坐坐，别逗我求你!!! 办工室可就交给你了，我要做勇敢的人去享受人生～ 小桓',
   heroSrSuffix: '（进入办公室）',
 
   introHeading: '简介',

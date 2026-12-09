@@ -1,24 +1,34 @@
-/** 首页办公室横幅（A 方案）：深色卡片与倾斜透视办公室实景，整块链接直达 /office。 */
+/**
+ * 首页办公室横幅：深色卡片与倾斜透视办公室实景，整块是一个链接，直达 /office。
+ * 标题处显示子桓的手写原稿图片（黑字转暖白、蓝字保持蓝色、透明底），原文仍以真实文字
+ * 放在视觉隐藏的 h2 里，供读屏和爬虫读取，同时作为链接的可访问名称。
+ */
 export function RetroHeroBanner(props: {
-  tag: string;
   heading: string;
-  summary: string;
-  ctaLabel: string;
   srSuffix: string;
   href: string;
 }) {
   return (
     <div className="retro-hero-wrap">
       <a className="retro-hero-card" href={props.href}>
-        <span className="retro-hero-tag">
-          <span className="retro-hero-dot" aria-hidden="true" />
-          {props.tag}
-        </span>
-        <h2>{props.heading}</h2>
-        <span className="retro-hero-sub">{props.summary}</span>
-        <span className="retro-hero-go">
-          {props.ctaLabel} <span aria-hidden="true">→</span>
-        </span>
+        <h2 className="retro-sr-only">{props.heading}</h2>
+        <picture>
+          <source
+            type="image/avif"
+            srcSet="/banner/home-handwriting-640.avif 640w, /banner/home-handwriting-1280.avif 1280w"
+            sizes={HANDWRITING_SIZES}
+          />
+          <img
+            className="retro-hero-handwriting"
+            src="/banner/home-handwriting-1280.png"
+            srcSet="/banner/home-handwriting-640.png 640w, /banner/home-handwriting-1280.png 1280w"
+            sizes={HANDWRITING_SIZES}
+            alt=""
+            width={1280}
+            height={594}
+            decoding="async"
+          />
+        </picture>
         <span className="retro-hero-stage" aria-hidden="true">
           <span className="retro-hero-frame">
             <picture>
@@ -45,3 +55,9 @@ export function RetroHeroBanner(props: {
     </div>
   );
 }
+
+/**
+ * 手写图的显示宽度：桌面三栏时中间卡片内容宽约 580px；≤860px 单栏，窄屏内外边距逐级收窄。
+ */
+const HANDWRITING_SIZES =
+  '(max-width: 560px) calc(100vw - 56px), (max-width: 760px) calc(100vw - 64px), (max-width: 860px) calc(100vw - 88px), 580px';
