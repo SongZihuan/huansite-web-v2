@@ -43,6 +43,7 @@ import {
   type PhaseClock,
   PORTAL_DURATION_S,
 } from '#/lib/studio-framing.ts';
+import type { DeskFocusTarget } from './desk-sr-actions.ts';
 import { InteractBeacon } from './office-props.tsx';
 import {
   createLetterEnvelopeTexture,
@@ -76,13 +77,15 @@ function applyPose(
   setFov(camera, fov);
 }
 
-/** 桌面右侧可交互「委托信」信封道具（悬停上浮并微亮暖金边）。 */
+/** 桌面右侧可交互「委托信」信封道具（悬停或键盘聚焦时上浮并微亮暖金边）。 */
 function CommissionLetterProp(props: {
   interactive: boolean;
+  focused: boolean;
   animate: boolean;
   onOpenLetter: () => void;
 }) {
   const [hovered, setHovered] = useState(false);
+  const highlighted = hovered || props.focused;
   const groupRef = useRef<THREE.Group>(null);
   const letterTex = useMemo(() => createLetterEnvelopeTexture(), []);
 
@@ -96,7 +99,7 @@ function CommissionLetterProp(props: {
 
   useFrame((_, delta) => {
     if (!groupRef.current) return;
-    const targetY = hovered ? 0.032 : 0.014;
+    const targetY = highlighted ? 0.032 : 0.014;
     groupRef.current.position.y = THREE.MathUtils.damp(
       groupRef.current.position.y,
       targetY,
@@ -140,7 +143,7 @@ function CommissionLetterProp(props: {
         <meshStandardMaterial
           color="#f59e0b"
           emissive="#fbbf24"
-          emissiveIntensity={hovered ? 1.25 : 0.12}
+          emissiveIntensity={highlighted ? 1.25 : 0.12}
           roughness={0.4}
         />
       </mesh>
@@ -154,8 +157,8 @@ function CommissionLetterProp(props: {
         <planeGeometry args={[0.268, 0.18]} />
         <meshStandardMaterial
           map={letterTex}
-          emissive={hovered ? '#ffdf9e' : '#000000'}
-          emissiveIntensity={hovered ? 0.22 : 0}
+          emissive={highlighted ? '#ffdf9e' : '#000000'}
+          emissiveIntensity={highlighted ? 0.22 : 0}
           roughness={0.62}
         />
       </mesh>
@@ -270,7 +273,8 @@ function DeskStudioProps(props: {
   telemetry: StudioTelemetry;
   liveFeedTexture: THREE.Texture;
   overlayTexture: THREE.CanvasTexture;
-  screenHovered: boolean;
+  screenHighlighted: boolean;
+  letterFocused: boolean;
   glowRef: GlowRef;
   interactive: boolean;
   onScreenHover: (hovered: boolean) => void;
@@ -410,8 +414,8 @@ function DeskStudioProps(props: {
           <boxGeometry args={[1.31, 0.76, 0.006]} />
           <meshStandardMaterial
             color="#0b1018"
-            emissive={props.screenHovered ? '#38bdf8' : '#12406a'}
-            emissiveIntensity={props.screenHovered ? 1.0 : 0.3}
+            emissive={props.screenHighlighted ? '#38bdf8' : '#12406a'}
+            emissiveIntensity={props.screenHighlighted ? 1.0 : 0.3}
             roughness={0.35}
           />
         </mesh>
@@ -483,6 +487,7 @@ function DeskStudioProps(props: {
       />
       <CommissionLetterProp
         interactive={props.interactive}
+        focused={props.letterFocused}
         animate={props.animate}
         onOpenLetter={props.onOpenLetter}
       />
@@ -497,6 +502,7 @@ export type StoryDeskSceneProps = {
   readonly lightweight: boolean;
   readonly reducedMotion?: boolean;
   readonly isTouch: boolean;
+  readonly keyboardFocusTarget?: DeskFocusTarget;
   readonly telemetry: StudioTelemetry;
   readonly desks: readonly OfficeDeskSlot[];
   readonly lighting: OfficeLightingSpec;
@@ -644,6 +650,9 @@ function finishReducedMotionPhase(params: {
 
 export function StoryDeskScene(props: StoryDeskSceneProps) {
   const [screenHovered, setScreenHovered] = useState(false);
+  const screenHighlighted =
+    screenHovered || props.keyboardFocusTarget === 'screen';
+  const letterFocused = props.keyboardFocusTarget === 'letter';
   const invalidate = useThree((state) => state.invalidate);
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
@@ -737,11 +746,17 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
     invalidate,
   ]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 键盘焦点目标变化时在按需档位立即重绘焦点高亮
+  useEffect(() => {
+    invalidate();
+  }, [props.keyboardFocusTarget, invalidate]);
+
   const applyDeskLights = (level: number) => {
     glowRef.current = level;
     if (lampRef.current) lampRef.current.intensity = 4.5 * level;
     if (screenLightRef.current) {
-      screenLightRef.current.intensity = (screenHovered ? 2.6 : 1.9) * level;
+      screenLightRef.current.intensity =
+        (screenHighlighted ? 2.6 : 1.9) * level;
     }
   };
 
@@ -868,7 +883,8 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
         telemetry={props.telemetry}
         liveFeedTexture={liveFeedTexture}
         overlayTexture={overlayTexture}
-        screenHovered={screenHovered}
+        screenHighlighted={screenHighlighted}
+        letterFocused={letterFocused}
         glowRef={glowRef}
         interactive={props.subPhase === 'ready'}
         onScreenHover={setScreenHovered}

@@ -11,10 +11,11 @@ export const text = {
   deskLiveBadge: 'LIVE  OFFICE CAM',
   deskEnterPrompt: '点击屏幕进入办公室',
   deskEnterPromptTouch: '轻点屏幕进入办公室',
+  deskEnterAction: '进入办公室',
+  deskLetterAction: '阅读委托信',
   deskPortalLabel: '正在钻进办公室',
   deskLetterTitle: '休假委托信',
   deskLetterFrom: '小桓',
-  deskLetterHint: '点击阅读委托信',
 
   officeSignBrand: '代码小桓',
   officeSignSub: 'TECH STUDIO',

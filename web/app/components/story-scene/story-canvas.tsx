@@ -38,6 +38,7 @@ import {
 } from '#/lib/story-office-layout.ts';
 import { computeOfficeLighting } from '#/lib/story-time.ts';
 import githubRaw from '#github-data' with { type: 'json' };
+import type { DeskFocusTarget } from './desk-sr-actions.ts';
 import { PointerGestureGuard } from './pointer-guard.tsx';
 import { type DeskSubPhase, StoryDeskScene } from './story-desk-scene.tsx';
 import { StoryOfficeScene } from './story-office-scene.tsx';
@@ -98,6 +99,7 @@ export type StoryCanvasProps = {
   readonly quality: StoryQualityPreference;
   readonly stage: StoryStage;
   readonly deskSubPhase: DeskSubPhase;
+  readonly deskFocusTarget?: DeskFocusTarget;
   readonly businesses: readonly Business[];
   readonly localHours: number;
   readonly telemetry?: Partial<StudioTelemetry>;
@@ -205,6 +207,7 @@ export default function StoryCanvas(props: StoryCanvasProps) {
             lightweight={props.majorCaveat}
             reducedMotion={Boolean(props.reducedMotion)}
             isTouch={props.isTouch}
+            keyboardFocusTarget={props.deskFocusTarget}
             telemetry={telemetry}
             desks={desks}
             lighting={lighting}

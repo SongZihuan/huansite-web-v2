@@ -48,6 +48,7 @@ import {
   classifyTimeOfDay,
   currentLocalHours,
 } from '#/lib/story-time-phase.ts';
+import { type DeskFocusTarget, DeskSrActions } from './desk-sr-actions.ts';
 import type { DeskSubPhase } from './story-desk-scene.tsx';
 import { StoryExperienceLayers } from './story-experience-layers.ts';
 import { StoryJoystick } from './story-joystick.tsx';
@@ -394,10 +395,10 @@ function useFirstVisitGestureHint(
 function DeskHudOverlay(props: {
   subPhase: DeskSubPhase;
   lightweight: boolean;
-  isTouch: boolean;
   onSkipIntro: () => void;
   onStartPortal: () => void;
   onOpenLetter: () => void;
+  onDeskFocusChange: (target: DeskFocusTarget) => void;
 }) {
   if (props.subPhase === 'intro') {
     return (
@@ -431,22 +432,11 @@ function DeskHudOverlay(props: {
     );
   }
   return (
-    <div className="story-desk-bar">
-      <button
-        type="button"
-        className="story-btn story-btn--primary"
-        onClick={props.onStartPortal}
-      >
-        {props.isTouch ? text.deskEnterPromptTouch : text.deskEnterPrompt}
-      </button>
-      <button
-        type="button"
-        className="story-btn story-btn--amber"
-        onClick={props.onOpenLetter}
-      >
-        {text.deskLetterHint}
-      </button>
-    </div>
+    <DeskSrActions
+      onStartPortal={props.onStartPortal}
+      onOpenLetter={props.onOpenLetter}
+      onFocusChange={props.onDeskFocusChange}
+    />
   );
 }
 
@@ -685,6 +675,7 @@ export function StoryExperience(props: StoryExperienceProps) {
   const [deskSubPhase, setDeskSubPhase] = useState<DeskSubPhase>(() =>
     stage === 'desk' ? 'intro' : 'ready',
   );
+  const [deskFocusTarget, setDeskFocusTarget] = useState<DeskFocusTarget>(null);
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('overview');
   const [nearby, setNearby] = useState<NearbyInteractable | null>(null);
   const [hoveredTarget, setHoveredTarget] = useState<NearbyInteractable | null>(
@@ -731,13 +722,18 @@ export function StoryExperience(props: StoryExperienceProps) {
 
   const wakeCanvas = useCallback(() => setWakeSignal((n) => n + 1), []);
 
-  // stage 切回 desk 时不再重复播放开场动画；离开 desk 时退出 portal 状态。
+  // stage 切回 desk 时不再重复播放开场动画；离开 desk 或非 ready 态时清理焦点高亮。
   useEffect(() => {
     if (stage !== 'desk') {
       setDeskSubPhase('ready');
+      setDeskFocusTarget(null);
     }
     wakeCanvas();
   }, [stage, wakeCanvas]);
+
+  useEffect(() => {
+    if (deskSubPhase !== 'ready') setDeskFocusTarget(null);
+  }, [deskSubPhase]);
 
   // 软件渲染钻屏使用 520ms 短过渡后发出进入办公室请求。
   useEffect(() => {
@@ -841,6 +837,7 @@ export function StoryExperience(props: StoryExperienceProps) {
                 quality={quality}
                 stage={stage}
                 deskSubPhase={deskSubPhase}
+                deskFocusTarget={deskFocusTarget}
                 businesses={businesses}
                 localHours={localHours}
                 telemetry={telemetry}
@@ -870,10 +867,10 @@ export function StoryExperience(props: StoryExperienceProps) {
           <DeskHudOverlay
             subPhase={deskSubPhase}
             lightweight={majorCaveat}
-            isTouch={isTouch}
             onSkipIntro={handleSkipIntro}
             onStartPortal={handleStartPortal}
             onOpenLetter={() => handleInteractTrigger('letter')}
+            onDeskFocusChange={setDeskFocusTarget}
           />
         ) : null}
 
