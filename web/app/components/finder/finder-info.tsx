@@ -64,7 +64,7 @@ export function FinderInfo(props: { item: CatalogItem | null }) {
         rel="noopener noreferrer"
       >
         <span>
-          {item.kind === 'business' ? text.openBusiness : text.openRepo}
+          {item.kind === 'business' ? text.openBusiness : text.viewOnGitHub}
         </span>
         <span aria-hidden="true">↗</span>
       </a>

@@ -1,21 +1,18 @@
-/** 精选文章入口。标题由调用方传入，每项是链接加一句摘要。 */
+/** 精选文章入口。只显示标题，条目外观与建议问题一致。 */
 export function PostGuide(props: {
   title: string;
-  items: readonly { href: string; title: string; summary: string }[];
+  items: readonly { href: string; title: string }[];
 }) {
+  if (props.items.length === 0) return null;
   return (
-    <section className="post-guide" aria-labelledby="post-guide-title">
-      <h2 id="post-guide-title" className="post-guide-title">
-        {props.title}
-      </h2>
-      <ul className="post-guide-list">
-        {props.items.map((item) => (
-          <li key={item.href} className="post-guide-card">
-            <a href={item.href}>{item.title}</a>
-            <p>{item.summary}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ul className="chat-suggestions" aria-label={props.title}>
+      {props.items.map((item) => (
+        <li key={item.href}>
+          <a className="chat-suggestion" href={item.href}>
+            {item.title}
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }

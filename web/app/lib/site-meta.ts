@@ -114,7 +114,7 @@ export const staticPages: readonly StaticPageMeta[] = [
   {
     path: '/office/projects',
     title: `项目电脑 - ${siteName}`,
-    description: `办公室前台旁的项目电脑。${person}的开源项目排在一个访达窗口里，可按分组和语言筛选。`,
+    description: `办公室前台旁的项目电脑。${person}的开源项目排在一个访达窗口里，可按标签筛选。`,
     canonicalPath: '/projects',
     inSitemap: false,
     ogType: 'website',

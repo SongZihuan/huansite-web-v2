@@ -1,13 +1,11 @@
 export const text = {
-  groupsLabel: '分组',
-  languagesLabel: '语言',
+  languagesLabel: '标签',
   all: '全部',
   business: '业务',
   openSource: '开源项目',
   viewLabel: '显示方式',
   viewIcons: '图标',
   viewList: '列表',
-  itemsSuffix: ' 项',
   infoLabel: '简介',
   columnName: '名称',
   columnLanguage: '语言',
@@ -18,6 +16,7 @@ export const text = {
   committedLabel: '最近提交',
   openBusiness: '访问站点',
   openRepo: '在 GitHub 查看',
+  viewOnGitHub: '查看',
   openShort: '打开',
   empty: '这里还没有项目。',
 } as const;

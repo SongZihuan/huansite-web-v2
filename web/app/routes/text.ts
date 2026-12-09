@@ -5,8 +5,8 @@ export const text = {
   letter:
     '我的朋友：\n\n嘿伙计，我要出去享受几天假期了，这个数字空间先交给你了。\n\n这一切都很简单，不用拘束，随便逛，看到有意思的就点开看看。回来请你喝咖啡。\n\n你的朋友\n小桓',
 
-  businessKicker: '数字员工',
   businessVisit: '访问站点',
+  businessGo: '前往',
 
   coffeeKicker: '咖啡角',
   coffeeTitle: '咖啡机',
@@ -40,12 +40,7 @@ export const text = {
 
   chatHeading: '问问前台小码',
   chatPlaceholder: '问点关于小桓的事',
-  chatSuggestions: [
-    '介绍一下小桓',
-    '小桓在做哪些业务？',
-    '有哪些开源项目？',
-    '投资路径模拟器能做什么？',
-  ],
+  chatSuggestions: ['介绍一下小桓', '小桓在做哪些业务？', '有哪些开源项目？'],
   chatPostsTitle: '推荐文章',
   chatNoScript: '对话需要开启 JavaScript。可以先读下面的文章。',
   chatUnavailable: 'AI 暂时不可用',

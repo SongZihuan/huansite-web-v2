@@ -44,21 +44,18 @@ export function FinderSidebar(props: {
 }) {
   return (
     <div className="finder-sidebar">
-      <fieldset className="finder-side-group">
-        <legend className="finder-side-label">{text.groupsLabel}</legend>
-        <ul className="finder-side-list">
-          {props.groups.map((group) => (
-            <li key={group.filter}>
-              <SidebarButton
-                label={group.label}
-                count={group.count}
-                pressed={props.filter === group.filter}
-                onClick={() => props.onFilter(group.filter)}
-              />
-            </li>
-          ))}
-        </ul>
-      </fieldset>
+      <ul className="finder-side-list">
+        {props.groups.map((group) => (
+          <li key={group.filter}>
+            <SidebarButton
+              label={group.label}
+              count={group.count}
+              pressed={props.filter === group.filter}
+              onClick={() => props.onFilter(group.filter)}
+            />
+          </li>
+        ))}
+      </ul>
       {props.languages.length > 0 ? (
         <fieldset className="finder-side-group">
           <legend className="finder-side-label">{text.languagesLabel}</legend>

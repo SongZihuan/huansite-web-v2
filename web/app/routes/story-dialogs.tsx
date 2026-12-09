@@ -53,16 +53,14 @@ export default function StoryDialogs(props: {
   return (
     <StoryDialog
       id="story-business"
-      kicker={text.businessKicker}
       title={business.name}
       onClose={props.onClose}
     >
       <BusinessCard
         name={business.name}
-        role={business.role}
         description={business.description}
         url={business.url}
-        linkLabel={text.businessVisit}
+        linkLabel={text.businessGo}
       />
     </StoryDialog>
   );
