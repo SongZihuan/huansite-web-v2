@@ -21,6 +21,7 @@ import {
   createDeskWoodTexture,
   createSideScreenTexture,
   type GlowRef,
+  isCompactSideScreen,
   MechanicalKeyboard,
   NightCityBackdrop,
   type StudioTelemetry,
@@ -265,6 +266,7 @@ function useLiveOfficeFeed(params: {
 function DeskStudioProps(props: {
   tier: PerformanceTier;
   animate: boolean;
+  compactSideScreen: boolean;
   telemetry: StudioTelemetry;
   liveFeedTexture: THREE.Texture;
   overlayTexture: THREE.CanvasTexture;
@@ -278,8 +280,11 @@ function DeskStudioProps(props: {
   const invalidate = useThree((state) => state.invalidate);
   const deskTexture = useMemo(() => createDeskWoodTexture(), []);
   const sideScreenTexture = useMemo(
-    () => createSideScreenTexture(props.telemetry),
-    [props.telemetry],
+    () =>
+      createSideScreenTexture(props.telemetry, {
+        compact: props.compactSideScreen,
+      }),
+    [props.telemetry, props.compactSideScreen],
   );
   const screenMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const overlayMatRef = useRef<THREE.MeshBasicMaterial>(null);
@@ -624,6 +629,7 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
     () => computeStudioFraming(size.width, size.height),
     [size.width, size.height],
   );
+  const compactSideScreen = isCompactSideScreen(size.width, size.height);
   const framingRef = useRef(framing);
   framingRef.current = framing;
 
@@ -825,6 +831,7 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
         animate={
           props.tier !== 'demand' && !props.lightweight && !props.reducedMotion
         }
+        compactSideScreen={compactSideScreen}
         telemetry={props.telemetry}
         liveFeedTexture={liveFeedTexture}
         overlayTexture={overlayTexture}
