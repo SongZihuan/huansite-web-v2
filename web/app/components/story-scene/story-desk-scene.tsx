@@ -42,6 +42,7 @@ import {
   type PhaseClock,
   PORTAL_DURATION_S,
 } from '#/lib/studio-framing.ts';
+import { InteractBeacon } from './office-props.tsx';
 import {
   createLetterEnvelopeTexture,
   createLiveScreenOverlayTexture,
@@ -77,6 +78,7 @@ function applyPose(
 /** 桌面右侧可交互「委托信」信封道具（悬停上浮并微亮暖金边）。 */
 function CommissionLetterProp(props: {
   interactive: boolean;
+  animate: boolean;
   onOpenLetter: () => void;
 }) {
   const [hovered, setHovered] = useState(false);
@@ -161,6 +163,15 @@ function CommissionLetterProp(props: {
         <boxGeometry args={[0.255, 0.004, 0.165]} />
         <meshStandardMaterial color="#fffdf7" roughness={0.75} />
       </mesh>
+      {props.interactive ? (
+        <InteractBeacon
+          position={[0, 0.11, 0]}
+          color="#fbbf24"
+          radius={0.018}
+          phase={0.7}
+          animate={props.animate}
+        />
+      ) : null}
     </group>
   );
 }
@@ -253,6 +264,7 @@ function useLiveOfficeFeed(params: {
 
 function DeskStudioProps(props: {
   tier: PerformanceTier;
+  animate: boolean;
   telemetry: StudioTelemetry;
   liveFeedTexture: THREE.Texture;
   overlayTexture: THREE.CanvasTexture;
@@ -466,6 +478,7 @@ function DeskStudioProps(props: {
       />
       <CommissionLetterProp
         interactive={props.interactive}
+        animate={props.animate}
         onOpenLetter={props.onOpenLetter}
       />
       <ArchitectDeskLamp glowRef={props.glowRef} />
@@ -809,6 +822,9 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
 
       <DeskStudioProps
         tier={props.tier}
+        animate={
+          props.tier !== 'demand' && !props.lightweight && !props.reducedMotion
+        }
         telemetry={props.telemetry}
         liveFeedTexture={liveFeedTexture}
         overlayTexture={overlayTexture}

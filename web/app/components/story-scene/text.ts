@@ -4,14 +4,9 @@
  * 任务边界：只存放静态只读文案常量，不包含逻辑。
  */
 export const text = {
-  sceneLabel: '深夜数字工位与开放式三维办公室沉浸体验',
-  introKicker: 'CEO 休假交接',
-  introSkip: '跳过开场',
-  introHint: '点击画面或按任意键跳过',
-  introHintTouch: '轻点画面跳过',
-  introEnterLite: '进入工位',
-  introHintLite: '点击画面或按任意键进入',
-  introHintLiteTouch: '轻点画面进入',
+  sceneLabel: '深夜数字工位与悬浮剖面三维办公室沉浸体验',
+  introSkip: '跳过',
+  introSkipAria: '跳过开场动画',
 
   deskLiveBadge: 'LIVE  OFFICE CAM',
   deskEnterPrompt: '点击屏幕进入办公室',
@@ -50,13 +45,14 @@ export const text = {
     'easter:trophy-shelf': '工作室陈列架',
   },
 
-  promptKeyPrefix: '按 E 互动',
-  promptTouchPrefix: '轻点互动',
+  interactActionPrefix: '互动',
 
-  controlsDesktop: 'WASD 或方向键走动   鼠标拖拽转视角   点击或靠近按 E 互动',
-  controlsTouch: '拖动摇杆走动   轻点地面自动前往   点击物品互动',
-  controlsFixedDesktop: '固定机位模式   点击工位、前台、电脑或彩蛋互动',
-  controlsFixedTouch: '固定机位模式   轻点工位、前台、电脑或彩蛋互动',
+  gestureRotate: '拖动旋转视角',
+  gestureWalkDesktop: '点击地面走动',
+  gestureWalkTouch: '轻点地面走动',
+  gestureInteractDesktop: '点击物品互动',
+  gestureInteractTouch: '轻点物品互动',
+
   joystickLabel: '办公室移动摇杆',
   joystickTag: '移动',
 

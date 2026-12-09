@@ -185,6 +185,7 @@ function SurroundingCityRing(props: { lighting: OfficeLightingSpec }) {
 function usePointerHandlers(
   target: StoryInteractTarget | null,
   onInteract?: (target: StoryInteractTarget) => void,
+  onHoverTarget?: (target: StoryInteractTarget | null) => void,
 ) {
   const [hovered, setHovered] = useState(false);
   const isPointerClick = usePointerClickCheck();
@@ -203,10 +204,12 @@ function usePointerHandlers(
       onPointerOver: (e: ThreeEvent<PointerEvent>) => {
         e.stopPropagation();
         setHovered(true);
+        onHoverTarget?.(target);
         document.body.style.cursor = 'pointer';
       },
       onPointerOut: () => {
         setHovered(false);
+        onHoverTarget?.(null);
         document.body.style.cursor = '';
       },
       onPointerUp: (e: ThreeEvent<PointerEvent>) => {
@@ -216,6 +219,64 @@ function usePointerHandlers(
       },
     },
   };
+}
+
+/** 3D 场景内可互动物体旁的轻量发光提示光点（支持轻微呼吸动画，减少动态时静止）。 */
+export function InteractBeacon(props: {
+  position: readonly [number, number, number];
+  color: string;
+  radius?: number;
+  phase?: number;
+  animate: boolean;
+  target?: StoryInteractTarget;
+  onInteract?: (target: StoryInteractTarget) => void;
+  onHoverTarget?: (target: StoryInteractTarget | null) => void;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+  const haloRef = useRef<THREE.Mesh>(null);
+  const { handlers } = usePointerHandlers(
+    props.target ?? null,
+    props.onInteract,
+    props.onHoverTarget,
+  );
+  const baseR = props.radius ?? 0.068;
+  const phase = props.phase ?? 0;
+
+  useFrame((state) => {
+    if (!props.animate) return;
+    const wave = Math.sin(state.clock.elapsedTime * 2.4 + phase);
+    if (groupRef.current) {
+      groupRef.current.position.y = props.position[1] + wave * 0.032;
+    }
+    if (haloRef.current) {
+      haloRef.current.scale.setScalar(1 + wave * 0.24);
+      const mat = haloRef.current.material as THREE.MeshBasicMaterial;
+      mat.opacity = 0.22 + (wave + 1) * 0.1;
+    }
+  });
+
+  return (
+    <group
+      ref={groupRef}
+      position={[props.position[0], props.position[1], props.position[2]]}
+      {...handlers}
+    >
+      <mesh>
+        <sphereGeometry args={[baseR, 12, 10]} />
+        <meshBasicMaterial color={props.color} toneMapped={false} />
+      </mesh>
+      <mesh ref={haloRef}>
+        <sphereGeometry args={[baseR * 1.9, 12, 10]} />
+        <meshBasicMaterial
+          color={props.color}
+          transparent
+          opacity={0.28}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+    </group>
+  );
 }
 
 /** 悬浮剖面建筑外壳：厚底板、悬浮柔影、橡木地板与地毯色块、两面墙（全景落地窗 + 左青绿主题墙）、360° 夜空城市环境与公司灯牌。 */
@@ -589,10 +650,12 @@ export function OfficePlant(props: {
   potColor?: string;
   interactTarget?: StoryInteractTarget;
   onInteract?: (target: StoryInteractTarget) => void;
+  onHoverTarget?: (target: StoryInteractTarget | null) => void;
 }) {
   const { hovered, handlers } = usePointerHandlers(
     props.interactTarget ?? null,
     props.onInteract,
+    props.onHoverTarget,
   );
   return (
     <group
@@ -669,11 +732,16 @@ export function BusinessDeskUnit(props: {
   slot: OfficeDeskSlot;
   focused: boolean;
   onInteract?: (target: StoryInteractTarget) => void;
+  onHoverTarget?: (target: StoryInteractTarget | null) => void;
 }) {
   const target: StoryInteractTarget | null = props.slot.business
     ? `business:${props.slot.business.id}`
     : null;
-  const { hovered, handlers } = usePointerHandlers(target, props.onInteract);
+  const { hovered, handlers } = usePointerHandlers(
+    target,
+    props.onInteract,
+    props.onHoverTarget,
+  );
   const screenTex = useMemo(
     () =>
       props.slot.business
@@ -803,9 +871,18 @@ export function BusinessDeskUnit(props: {
 /** 珊瑚色弧形前台 + 前台旁项目电脑。 */
 export function ReceptionArea(props: {
   onInteract?: (target: StoryInteractTarget) => void;
+  onHoverTarget?: (target: StoryInteractTarget | null) => void;
 }) {
-  const frontHandlers = usePointerHandlers('frontdesk', props.onInteract);
-  const compHandlers = usePointerHandlers('computer', props.onInteract);
+  const frontHandlers = usePointerHandlers(
+    'frontdesk',
+    props.onInteract,
+    props.onHoverTarget,
+  );
+  const compHandlers = usePointerHandlers(
+    'computer',
+    props.onInteract,
+    props.onHoverTarget,
+  );
   const projectsTex = useMemo(() => createProjectsScreenTexture(), []);
 
   const counterGeo = useMemo(() => {
@@ -924,8 +1001,13 @@ export function ReceptionArea(props: {
 export function CoffeeBarUnit(props: {
   animate: boolean;
   onInteract?: (target: StoryInteractTarget) => void;
+  onHoverTarget?: (target: StoryInteractTarget | null) => void;
 }) {
-  const { hovered, handlers } = usePointerHandlers('coffee', props.onInteract);
+  const { hovered, handlers } = usePointerHandlers(
+    'coffee',
+    props.onInteract,
+    props.onHoverTarget,
+  );
   const steamRef = useRef<THREE.Mesh>(null);
 
   useFrame((state) => {
@@ -1025,6 +1107,7 @@ const SHELF_ROWS = [
 export function OfficeEasterEggs(props: {
   contributions: Contributions | null;
   onInteract?: (target: StoryInteractTarget) => void;
+  onHoverTarget?: (target: StoryInteractTarget | null) => void;
 }) {
   const wallTex = useMemo(
     () => createGithubWallTexture(props.contributions),
@@ -1034,14 +1117,17 @@ export function OfficeEasterEggs(props: {
   const wallHandlers = usePointerHandlers(
     'easter:github-wall',
     props.onInteract,
+    props.onHoverTarget,
   );
   const boardHandlers = usePointerHandlers(
     'easter:whiteboard',
     props.onInteract,
+    props.onHoverTarget,
   );
   const shelfHandlers = usePointerHandlers(
     'easter:trophy-shelf',
     props.onInteract,
+    props.onHoverTarget,
   );
 
   useEffect(() => () => wallTex.dispose(), [wallTex]);
@@ -1081,6 +1167,7 @@ export function OfficeEasterEggs(props: {
           potColor={COLORS.sun}
           interactTarget="easter:window-plant"
           onInteract={props.onInteract}
+          onHoverTarget={props.onHoverTarget}
         />
         <mesh
           position={[

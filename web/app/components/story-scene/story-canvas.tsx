@@ -108,11 +108,13 @@ export type StoryCanvasProps = {
   readonly reducedMotion?: boolean;
   readonly wakeSignal: number;
   readonly walkInputRef: MutableRefObject<WalkInput>;
+  readonly worldTagAnchorRef?: MutableRefObject<HTMLElement | null>;
   readonly onIntroComplete: () => void;
   readonly onEnterOffice: () => void;
   readonly onPortalComplete: () => void;
   readonly onInteractTrigger: (target: StoryInteractTarget) => void;
   readonly onNearbyChange: (item: OfficeInteractablePoint | null) => void;
+  readonly onHoverTargetChange?: (item: OfficeInteractablePoint | null) => void;
   readonly onTierChange?: (tier: PerformanceTier) => void;
   readonly onFirstFrame?: () => void;
   readonly onContextLost: () => void;
@@ -225,8 +227,10 @@ export default function StoryCanvas(props: StoryCanvasProps) {
             focus={props.focus}
             isTouch={props.isTouch}
             walkInputRef={props.walkInputRef}
+            worldTagAnchorRef={props.worldTagAnchorRef}
             onInteractTrigger={props.onInteractTrigger}
             onNearbyChange={props.onNearbyChange}
+            onHoverTargetChange={props.onHoverTargetChange}
           />
         )}
 

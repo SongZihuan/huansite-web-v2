@@ -41,6 +41,10 @@ import type {
 } from '#/lib/story-discoverables.ts';
 import type { OfficeInteractablePoint } from '#/lib/story-office-layout.ts';
 import {
+  GESTURE_HINT_STORAGE_KEY,
+  hasSeenGestureHint,
+} from '#/lib/story-progress.ts';
+import {
   classifyTimeOfDay,
   currentLocalHours,
 } from '#/lib/story-time-phase.ts';
@@ -255,11 +259,136 @@ function useStoryKeyboard(p: KeyboardBridgeParams): void {
   }, [p.enabled]);
 }
 
-function resolveIntroHint(lightweight: boolean, isTouch: boolean): string {
-  if (lightweight) {
-    return isTouch ? text.introHintLiteTouch : text.introHintLite;
+function useReducedMotionFlag(): boolean {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const sync = () => setReduced(query?.matches ?? prefersReducedMotion());
+    sync();
+    query?.addEventListener?.('change', sync);
+    return () => query?.removeEventListener?.('change', sync);
+  }, []);
+  return reduced;
+}
+
+function readGestureSeen(): boolean {
+  try {
+    return hasSeenGestureHint(
+      window.localStorage.getItem(GESTURE_HINT_STORAGE_KEY),
+    );
+  } catch {
+    return false;
   }
-  return isTouch ? text.introHintTouch : text.introHint;
+}
+
+function markGestureSeen(): void {
+  try {
+    window.localStorage.setItem(GESTURE_HINT_STORAGE_KEY, '1');
+  } catch {
+    // 隐私模式无法写入时忽略。
+  }
+}
+
+function resolveEffectiveControlMode(
+  controlMode: StoryControlMode | undefined,
+  quality: StoryQualityPreference,
+  majorCaveat: boolean,
+  lowEnd: boolean,
+): StoryControlMode {
+  if (controlMode) return controlMode;
+  return quality === 'low' || majorCaveat || lowEnd ? 'fixed' : 'free';
+}
+
+function useWalkInputBridge(onWake: () => void) {
+  const walkInputRef = useRef<WalkInput>({ moveX: 0, moveZ: 0 });
+  const keyInputRef = useRef<WalkInput>({ moveX: 0, moveZ: 0 });
+  const joyInputRef = useRef<WalkInput>({ moveX: 0, moveZ: 0 });
+  const pressedKeysRef = useRef<Set<string>>(new Set());
+
+  const syncWalkInput = useCallback(() => {
+    const j = joyInputRef.current;
+    walkInputRef.current =
+      Math.hypot(j.moveX, j.moveZ) > 0.05 ? j : keyInputRef.current;
+    onWake();
+  }, [onWake]);
+
+  const syncKeys = useCallback(() => {
+    keyInputRef.current = computeKeyWalkInput(pressedKeysRef.current);
+    syncWalkInput();
+  }, [syncWalkInput]);
+
+  const handleJoystickChange = useCallback(
+    (moveX: number, moveZ: number) => {
+      joyInputRef.current = { moveX, moveZ };
+      syncWalkInput();
+    },
+    [syncWalkInput],
+  );
+
+  return { walkInputRef, pressedKeysRef, syncKeys, handleJoystickChange };
+}
+
+function useFallbackSettled(sceneLive: boolean): boolean {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!sceneLive) {
+      setSettled(false);
+      return;
+    }
+    if (prefersReducedMotion()) {
+      setSettled(true);
+      return;
+    }
+    const id = window.setTimeout(() => setSettled(true), 420);
+    return () => window.clearTimeout(id);
+  }, [sceneLive]);
+  return settled;
+}
+
+function useWorldTagFade(
+  activeTagId: StoryInteractTarget | null,
+  pinned: boolean,
+): boolean {
+  const [faded, setFaded] = useState(false);
+  useEffect(() => {
+    setFaded(false);
+    if (!activeTagId || pinned) return;
+    const id = window.setTimeout(() => setFaded(true), 3500);
+    return () => window.clearTimeout(id);
+  }, [activeTagId, pinned]);
+  return faded && !pinned;
+}
+
+function useFirstVisitGestureHint(
+  active: boolean,
+  reducedMotion: boolean,
+): 'hidden' | 'visible' | 'fading' {
+  const [phase, setPhase] = useState<'hidden' | 'visible' | 'fading'>('hidden');
+  const triggeredRef = useRef(false);
+
+  useEffect(() => {
+    if (!active || triggeredRef.current) return;
+    triggeredRef.current = true;
+    if (readGestureSeen()) return;
+    markGestureSeen();
+    setPhase('visible');
+  }, [active]);
+
+  useEffect(() => {
+    if (phase !== 'visible') return;
+    if (reducedMotion) {
+      const hideId = window.setTimeout(() => setPhase('hidden'), 3500);
+      return () => window.clearTimeout(hideId);
+    }
+    const fadeId = window.setTimeout(() => setPhase('fading'), 3400);
+    const hideId = window.setTimeout(() => setPhase('hidden'), 3950);
+    return () => {
+      window.clearTimeout(fadeId);
+      window.clearTimeout(hideId);
+    };
+  }, [phase, reducedMotion]);
+
+  return phase;
 }
 
 function DeskHudOverlay(props: {
@@ -273,18 +402,15 @@ function DeskHudOverlay(props: {
   if (props.subPhase === 'intro') {
     return (
       <div className="story-intro-overlay">
-        <p className="story-kicker">{text.introKicker}</p>
         <div className="story-intro-actions">
           <button
             type="button"
-            className="story-btn story-btn--ghost"
+            className="story-intro-skip"
+            aria-label={text.introSkipAria}
             onClick={props.onSkipIntro}
           >
-            {props.lightweight ? text.introEnterLite : text.introSkip}
+            {text.introSkip}
           </button>
-          <span className="story-hint-inline">
-            {resolveIntroHint(props.lightweight, props.isTouch)}
-          </span>
         </div>
       </div>
     );
@@ -324,35 +450,96 @@ function DeskHudOverlay(props: {
   );
 }
 
-function resolveControlsHint(
-  controlMode: StoryControlMode,
-  isTouch: boolean,
-): string {
-  if (controlMode === 'fixed') {
-    return isTouch ? text.controlsFixedTouch : text.controlsFixedDesktop;
-  }
-  return isTouch ? text.controlsTouch : text.controlsDesktop;
+function GestureHintOverlay(props: {
+  phase: 'hidden' | 'visible' | 'fading';
+  controlMode: StoryControlMode;
+  isTouch: boolean;
+}) {
+  if (props.phase === 'hidden') return null;
+  const secondHint =
+    props.controlMode === 'free'
+      ? props.isTouch
+        ? text.gestureWalkTouch
+        : text.gestureWalkDesktop
+      : props.isTouch
+        ? text.gestureInteractTouch
+        : text.gestureInteractDesktop;
+
+  return (
+    <div
+      className={
+        props.phase === 'fading'
+          ? 'story-gesture-hint story-gesture-hint--fading'
+          : 'story-gesture-hint'
+      }
+      role="status"
+      aria-live="polite"
+    >
+      <span className="story-gesture-item">
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          className="story-gesture-ico"
+        >
+          <path
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M4.5 12a7.5 7.5 0 0 1 13.4-4.6M19.5 4.5v3.5h-3.5M19.5 12a7.5 7.5 0 0 1-13.4 4.6M4.5 19.5V16H8"
+          />
+        </svg>
+        <span>{text.gestureRotate}</span>
+      </span>
+      <span className="story-gesture-item">
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          className="story-gesture-ico"
+        >
+          <path
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M12 4.5v3M7.2 7.2l2.1 2.1M16.8 7.2l-2.1 2.1M12 11a2.5 2.5 0 0 1 2.5 2.5V19h-5v-5.5A2.5 2.5 0 0 1 12 11Z"
+          />
+        </svg>
+        <span>{secondHint}</span>
+      </span>
+    </div>
+  );
 }
 
-function InteractPromptButton(props: {
-  nearby: NearbyInteractable;
-  isTouch: boolean;
+function WorldTagButton(props: {
+  target: NearbyInteractable;
+  anchorRef: MutableRefObject<HTMLElement | null>;
+  faded: boolean;
+  onPinChange: (pinned: boolean) => void;
   onInteract: (target: StoryInteractTarget) => void;
 }) {
   return (
     <button
+      ref={(el) => {
+        props.anchorRef.current = el;
+      }}
       type="button"
-      className="story-interact-prompt"
-      aria-live="polite"
-      onClick={() => props.onInteract(props.nearby.id)}
+      className={
+        props.faded
+          ? 'story-world-tag story-world-tag--faded'
+          : 'story-world-tag'
+      }
+      aria-label={`${text.interactActionPrefix} ${props.target.label}`}
+      onFocus={() => props.onPinChange(true)}
+      onBlur={() => props.onPinChange(false)}
+      onMouseEnter={() => props.onPinChange(true)}
+      onMouseLeave={() => props.onPinChange(false)}
+      onClick={() => props.onInteract(props.target.id)}
     >
-      <span className="story-interact-key" aria-hidden="true">
-        {props.isTouch ? '●' : 'E'}
-      </span>
-      <span className="story-interact-text">
-        {props.isTouch ? text.promptTouchPrefix : text.promptKeyPrefix}{' '}
-        <strong>{props.nearby.label}</strong>
-      </span>
+      <span className="story-world-tag-dot" aria-hidden="true" />
+      <span>{props.target.label}</span>
     </button>
   );
 }
@@ -360,9 +547,14 @@ function InteractPromptButton(props: {
 function OfficeHudOverlay(props: {
   controlMode: StoryControlMode;
   cameraPreset: CameraPresetId;
+  activeTag: NearbyInteractable | null;
   nearby: NearbyInteractable | null;
+  worldTagRef: MutableRefObject<HTMLElement | null>;
+  tagFaded: boolean;
+  gesturePhase: 'hidden' | 'visible' | 'fading';
   hideBuiltInPrompt: boolean;
   isTouch: boolean;
+  onTagPinChange: (pinned: boolean) => void;
   onPresetChange: (preset: CameraPresetId) => void;
   onInteract: (target: StoryInteractTarget) => void;
   onJoystickChange: (mx: number, mz: number) => void;
@@ -394,17 +586,27 @@ function OfficeHudOverlay(props: {
         </fieldset>
       )}
 
-      {!props.hideBuiltInPrompt && props.nearby ? (
-        <InteractPromptButton
-          nearby={props.nearby}
-          isTouch={props.isTouch}
+      <span className="sr-only" aria-live="polite">
+        {props.nearby
+          ? `${text.interactActionPrefix} ${props.nearby.label}`
+          : ''}
+      </span>
+
+      {!props.hideBuiltInPrompt && props.activeTag ? (
+        <WorldTagButton
+          target={props.activeTag}
+          anchorRef={props.worldTagRef}
+          faded={props.tagFaded}
+          onPinChange={props.onTagPinChange}
           onInteract={props.onInteract}
         />
       ) : null}
 
-      <div className="story-controls-hint" aria-hidden="true">
-        {resolveControlsHint(props.controlMode, props.isTouch)}
-      </div>
+      <GestureHintOverlay
+        phase={props.gesturePhase}
+        controlMode={props.controlMode}
+        isTouch={props.isTouch}
+      />
     </>
   );
 }
@@ -451,15 +653,14 @@ export function StoryExperience(props: StoryExperienceProps) {
   const { canRender, majorCaveat } = useSceneCapability();
   const active = useViewportActive(stageRef, false);
   const isTouch = useCoarsePointer();
+  const reducedMotion = useReducedMotionFlag();
 
   const [sceneFailed, setSceneFailed] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
-  const [fallbackSettled, setFallbackSettled] = useState(false);
 
   const handleSceneFailure = useCallback(() => {
     setSceneFailed(true);
     setSceneReady(false);
-    setFallbackSettled(false);
   }, []);
 
   const handleFirstFrame = useCallback(() => {
@@ -468,26 +669,13 @@ export function StoryExperience(props: StoryExperienceProps) {
 
   const sceneOn = canRender && !sceneFailed;
   const sceneLive = sceneOn && sceneReady;
+  const fallbackSettled = useFallbackSettled(sceneLive);
 
   useEffect(() => {
     if (!sceneOn) {
       setSceneReady(false);
-      setFallbackSettled(false);
     }
   }, [sceneOn]);
-
-  useEffect(() => {
-    if (!sceneLive) {
-      setFallbackSettled(false);
-      return;
-    }
-    if (prefersReducedMotion()) {
-      setFallbackSettled(true);
-      return;
-    }
-    const id = window.setTimeout(() => setFallbackSettled(true), 420);
-    return () => window.clearTimeout(id);
-  }, [sceneLive]);
 
   useEffect(() => {
     onFallbackChange?.(!sceneLive);
@@ -498,13 +686,33 @@ export function StoryExperience(props: StoryExperienceProps) {
   );
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('overview');
   const [nearby, setNearby] = useState<NearbyInteractable | null>(null);
+  const [hoveredTarget, setHoveredTarget] = useState<NearbyInteractable | null>(
+    null,
+  );
+  const [tagPinned, setTagPinned] = useState(false);
+  const worldTagRef = useRef<HTMLElement | null>(null);
   const [wakeSignal, setWakeSignal] = useState(0);
   const [runtimeTier, setRuntimeTier] = useState<PerformanceTier>('full');
 
+  const activeTag = hoveredTarget ?? nearby;
+  const tagFaded = useWorldTagFade(activeTag?.id ?? null, tagPinned);
+
+  useEffect(() => {
+    if (stage !== 'office') setHoveredTarget(null);
+  }, [stage]);
+
+  const gesturePhase = useFirstVisitGestureHint(
+    sceneLive && stage === 'office',
+    reducedMotion,
+  );
+
   const lowEnd = useLowEndDevice();
-  const effectiveControlMode: StoryControlMode =
-    controlMode ??
-    (quality === 'low' || majorCaveat || lowEnd ? 'fixed' : 'free');
+  const effectiveControlMode = resolveEffectiveControlMode(
+    controlMode,
+    quality,
+    majorCaveat,
+    lowEnd,
+  );
 
   useEffect(() => {
     onControlModeChange?.(effectiveControlMode);
@@ -520,13 +728,15 @@ export function StoryExperience(props: StoryExperienceProps) {
     [contributions, xFollowers],
   );
 
+  const wakeCanvas = useCallback(() => setWakeSignal((n) => n + 1), []);
+
   // stage 切回 desk 时不再重复播放开场动画；离开 desk 时退出 portal 状态。
   useEffect(() => {
     if (stage !== 'desk') {
       setDeskSubPhase('ready');
     }
-    setWakeSignal((n) => n + 1);
-  }, [stage]);
+    wakeCanvas();
+  }, [stage, wakeCanvas]);
 
   // 软件渲染钻屏使用 520ms 短过渡后发出进入办公室请求。
   useEffect(() => {
@@ -537,30 +747,8 @@ export function StoryExperience(props: StoryExperienceProps) {
     return () => window.clearTimeout(id);
   }, [majorCaveat, stage, deskSubPhase, onStageRequest]);
 
-  const walkInputRef = useRef<WalkInput>({ moveX: 0, moveZ: 0 });
-  const keyInputRef = useRef<WalkInput>({ moveX: 0, moveZ: 0 });
-  const joyInputRef = useRef<WalkInput>({ moveX: 0, moveZ: 0 });
-  const pressedKeysRef = useRef<Set<string>>(new Set());
-
-  const syncWalkInput = useCallback(() => {
-    const j = joyInputRef.current;
-    walkInputRef.current =
-      Math.hypot(j.moveX, j.moveZ) > 0.05 ? j : keyInputRef.current;
-    setWakeSignal((n) => n + 1);
-  }, []);
-
-  const syncKeys = useCallback(() => {
-    keyInputRef.current = computeKeyWalkInput(pressedKeysRef.current);
-    syncWalkInput();
-  }, [syncWalkInput]);
-
-  const handleJoystickChange = useCallback(
-    (moveX: number, moveZ: number) => {
-      joyInputRef.current = { moveX, moveZ };
-      syncWalkInput();
-    },
-    [syncWalkInput],
-  );
+  const { walkInputRef, pressedKeysRef, syncKeys, handleJoystickChange } =
+    useWalkInputBridge(wakeCanvas);
 
   const handleSkipIntro = useCallback(() => {
     setDeskSubPhase((prev) => (prev === 'intro' ? 'ready' : prev));
@@ -590,6 +778,13 @@ export function StoryExperience(props: StoryExperienceProps) {
       onNearbyChange?.(next);
     },
     [onNearbyChange],
+  );
+
+  const handleHoverPoint = useCallback(
+    (point: OfficeInteractablePoint | null) => {
+      setHoveredTarget(toNearby(point));
+    },
+    [],
   );
 
   const handleEscape = useCallback(() => {
@@ -652,13 +847,16 @@ export function StoryExperience(props: StoryExperienceProps) {
                 cameraPreset={cameraPreset}
                 focus={focus}
                 isTouch={isTouch}
+                reducedMotion={reducedMotion}
                 wakeSignal={wakeSignal}
                 walkInputRef={walkInputRef}
+                worldTagAnchorRef={worldTagRef}
                 onIntroComplete={handleSkipIntro}
                 onEnterOffice={handleStartPortal}
                 onPortalComplete={handlePortalComplete}
                 onInteractTrigger={handleInteractTrigger}
                 onNearbyChange={handleNearbyPoint}
+                onHoverTargetChange={handleHoverPoint}
                 onTierChange={setRuntimeTier}
                 onFirstFrame={handleFirstFrame}
                 onContextLost={handleSceneFailure}
@@ -682,9 +880,14 @@ export function StoryExperience(props: StoryExperienceProps) {
           <OfficeHudOverlay
             controlMode={effectiveControlMode}
             cameraPreset={cameraPreset}
+            activeTag={activeTag}
             nearby={nearby}
+            worldTagRef={worldTagRef}
+            tagFaded={tagFaded}
+            gesturePhase={gesturePhase}
             hideBuiltInPrompt={hideBuiltInPrompt}
             isTouch={isTouch}
+            onTagPinChange={setTagPinned}
             onPresetChange={(p) => {
               setCameraPreset(p);
               setWakeSignal((n) => n + 1);

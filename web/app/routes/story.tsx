@@ -309,17 +309,22 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
           onFallbackChange={setStatic}
           fallback={fallback}
         />
-        {!isStatic && found ? (
-          <StoryHud
-            found={found.length}
-            total={discoverableIds.length}
-            fixedCamera={resolvedMode === 'fixed'}
-            showModeToggle={stage === 'office'}
-            onToggleMode={() =>
-              mode.choose(resolvedMode === 'fixed' ? 'free' : 'fixed')
-            }
-          />
-        ) : null}
+        <StoryHud
+          currentPath={pathname}
+          found={found ? found.length : null}
+          total={discoverableIds.length}
+          showProgress={
+            !isStatic &&
+            found !== null &&
+            stage !== 'chat' &&
+            stage !== 'projects'
+          }
+          fixedCamera={resolvedMode === 'fixed'}
+          showModeToggle={!isStatic && stage === 'office'}
+          onToggleMode={() =>
+            mode.choose(resolvedMode === 'fixed' ? 'free' : 'fixed')
+          }
+        />
         <StoryToast message={toast.message} />
         {dialog ? (
           <Suspense fallback={null}>
