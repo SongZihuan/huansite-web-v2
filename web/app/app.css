@@ -2359,6 +2359,12 @@ ul.article-list {
   backdrop-filter: none;
 }
 
+/* 3D 首帧进入 live 前保持显示器嵌入面板不可见，避免首帧同步尺寸后早于 3D 背景浮现在加载层之上。 */
+.story-shell--loading .story-panel--monitor {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .story-shell .story-panel--monitor[data-cropped-x="true"] {
   border-left: 0;
   border-right: 0;

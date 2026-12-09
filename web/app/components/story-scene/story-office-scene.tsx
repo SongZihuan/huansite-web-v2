@@ -936,6 +936,7 @@ const MONITOR_PROJ_SCRATCH = [
 type MonitorDomCache = {
   node: HTMLElement | null;
   signature: string;
+  interactive: boolean | null;
 };
 
 function projectMonitorCorners(camera: THREE.Camera): void {
@@ -962,16 +963,27 @@ function applyMonitorStyleToDom(
   node: HTMLElement,
   style: ReturnType<typeof computeMonitorOverlayStyle>,
   cache: MonitorDomCache,
+  onInteractiveChange?: (interactive: boolean) => void,
 ): void {
+  const interactive = style.visible && style.interactive;
   const opacityStr = style.opacity.toFixed(3);
-  const pointerStr = style.interactive ? 'auto' : 'none';
+  const pointerStr = interactive ? 'auto' : 'none';
   const croppedStr = style.croppedX ? 'true' : 'false';
   const readyStr = style.visible ? 'true' : 'false';
   const signature = `${style.left}|${style.top}|${style.width}|${style.height}|${opacityStr}|${style.transform}|${pointerStr}|${croppedStr}|${readyStr}`;
-  if (cache.node === node && cache.signature === signature) return;
+  const interactiveChanged =
+    cache.node !== node || cache.interactive !== interactive;
+  if (cache.node === node && cache.signature === signature) {
+    if (interactiveChanged) {
+      cache.interactive = interactive;
+      onInteractiveChange?.(interactive);
+    }
+    return;
+  }
 
   cache.node = node;
   cache.signature = signature;
+  cache.interactive = interactive;
   node.style.left = `${style.left}px`;
   node.style.top = `${style.top}px`;
   node.style.width = `${style.width}px`;
@@ -981,6 +993,9 @@ function applyMonitorStyleToDom(
   node.style.pointerEvents = pointerStr;
   node.dataset.monitorReady = readyStr;
   node.dataset.croppedX = croppedStr;
+  if (interactiveChanged) {
+    onInteractiveChange?.(interactive);
+  }
 }
 
 function syncProjectsMonitorDom(params: {
@@ -994,11 +1009,16 @@ function syncProjectsMonitorDom(params: {
   viewportHeight: number;
   instant: boolean;
   cache: MonitorDomCache;
+  onInteractiveChange?: (interactive: boolean) => void;
 }): void {
   const { node, cache } = params;
   if (!params.active || !node) {
+    if (cache.interactive) {
+      params.onInteractiveChange?.(false);
+    }
     cache.node = null;
     cache.signature = '';
+    cache.interactive = null;
     return;
   }
 
@@ -1033,7 +1053,7 @@ function syncProjectsMonitorDom(params: {
     revealProgress,
     settled,
   });
-  applyMonitorStyleToDom(node, style, cache);
+  applyMonitorStyleToDom(node, style, cache, params.onInteractiveChange);
 }
 
 function projectWorldTagToDom(
@@ -1076,6 +1096,7 @@ export type StoryOfficeSceneProps = {
   readonly walkInputRef: MutableRefObject<WalkInput>;
   readonly worldTagAnchorRef?: MutableRefObject<HTMLElement | null>;
   readonly projectsScreenRef?: MutableRefObject<HTMLElement | null>;
+  readonly onProjectsMonitorInteractiveChange?: (interactive: boolean) => void;
   readonly onInteractTrigger: (target: StoryInteractTarget) => void;
   readonly onNearbyChange: (item: OfficeInteractablePoint | null) => void;
   readonly onHoverTargetChange?: (item: OfficeInteractablePoint | null) => void;
@@ -1348,6 +1369,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
   const monitorDomCacheRef = useRef<MonitorDomCache>({
     node: null,
     signature: '',
+    interactive: null,
   });
 
   const [greetingId, setGreetingId] = useState<StoryInteractTarget | null>(
@@ -1623,6 +1645,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
       viewportHeight: size.height,
       instant: instantCamera,
       cache: monitorDomCacheRef.current,
+      onInteractiveChange: props.onProjectsMonitorInteractiveChange,
     });
   };
 

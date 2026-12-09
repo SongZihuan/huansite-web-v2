@@ -1,7 +1,8 @@
 /**
  * 依赖输入：项目电脑 3D 显示器几何规格、视口宽高与纵横比、当前相机位姿及屏幕四角投影坐标。
  * 目标输出：项目电脑屏幕世界坐标四角、正对屏幕的自适应推近机位（含窄屏竖屏近距取景）、
- *   屏幕在视口中的整数像素矩形（含超宽裁切判定）、镜头推近淡入进度与零重排 DOM 样式参数。
+ *   屏幕在视口中的整数像素矩形（含超宽裁切判定）、镜头推近淡入进度、零重排 DOM 样式参数，
+ *   以及嵌入态项目面板的隐藏判定（inert / aria-hidden）。
  * 任务边界：纯几何与数值计算，不依赖 React、DOM 或 Three.js。
  */
 import {
@@ -61,6 +62,26 @@ export type MonitorOverlayStyle = {
   readonly croppedX: boolean;
   readonly transform: string;
 };
+
+export type MonitorPanelPhase = 'loading' | 'live' | 'fallback';
+
+export type MonitorPanelHiddenInput = {
+  readonly phase: MonitorPanelPhase;
+  readonly monitorInteractive: boolean;
+  readonly closing: boolean;
+};
+
+/**
+ * 判断项目电脑面板当前是否处于不可见/不可交互态，供外层同步 inert 与 aria-hidden：
+ * - fallback 静态降级态回退为常规可见面板，始终可聚焦可读屏；
+ * - loading、关闭淡出中、或 3D 屏幕投影尚未达到可见可交互状态时隐藏焦点与读屏。
+ */
+export function isMonitorPanelHidden(input: MonitorPanelHiddenInput): boolean {
+  if (input.phase === 'fallback') return false;
+  if (input.closing) return true;
+  if (input.phase !== 'live') return true;
+  return !input.monitorInteractive;
+}
 
 /** 前台旁项目电脑的 3D 显示器与屏幕平面共享规格（场景网格与机位/投影计算共用）。 */
 export const PROJECTS_MONITOR_SPEC: MonitorScreenSpec = {

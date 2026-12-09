@@ -498,6 +498,7 @@ export type StoryExperienceProps = {
   readonly onInstantCameraChange?: (instant: boolean) => void;
   readonly projectsScreenRef?: MutableRefObject<HTMLElement | null>;
   readonly projectsScreenSignal?: number;
+  readonly onProjectsMonitorInteractiveChange?: (interactive: boolean) => void;
 };
 
 export function StoryExperience(props: StoryExperienceProps) {
@@ -521,6 +522,7 @@ export function StoryExperience(props: StoryExperienceProps) {
     onInstantCameraChange,
     projectsScreenRef,
     projectsScreenSignal = 0,
+    onProjectsMonitorInteractiveChange,
   } = props;
 
   const [stageNode, setStageNode] = useState<HTMLElement | null>(null);
@@ -744,6 +746,9 @@ export function StoryExperience(props: StoryExperienceProps) {
                 walkInputRef={walkInputRef}
                 worldTagAnchorRef={worldTagRef}
                 projectsScreenRef={projectsScreenRef}
+                onProjectsMonitorInteractiveChange={
+                  onProjectsMonitorInteractiveChange
+                }
                 onIntroComplete={handleSkipIntro}
                 onEnterOffice={handleStartPortal}
                 onPortalComplete={handlePortalComplete}

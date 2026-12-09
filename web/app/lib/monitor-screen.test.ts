@@ -6,6 +6,7 @@ import {
   computeMonitorRevealProgress,
   computeMonitorScreenGeometry,
   computeProjectsCameraPose,
+  isMonitorPanelHidden,
   PROJECTS_MONITOR_FOV,
   PROJECTS_MONITOR_SPEC,
   projectMonitorScreenRect,
@@ -196,5 +197,73 @@ describe('项目电脑屏幕几何、取景机位与视口矩形映射', () => {
     assert.equal(midStyle.opacity, 0.45);
     assert.equal(midStyle.interactive, false);
     assert.equal(midStyle.transform.includes('scale(0.65'), true);
+  });
+});
+
+describe('isMonitorPanelHidden 项目电脑面板隐藏判定', () => {
+  test('loading 阶段未就绪时返回 true', () => {
+    assert.equal(
+      isMonitorPanelHidden({
+        phase: 'loading',
+        monitorInteractive: false,
+        closing: false,
+      }),
+      true,
+    );
+  });
+
+  test('loading 阶段即使首帧已算出屏幕投影也保持返回 true，直到切入 live', () => {
+    assert.equal(
+      isMonitorPanelHidden({
+        phase: 'loading',
+        monitorInteractive: true,
+        closing: false,
+      }),
+      true,
+    );
+  });
+
+  test('live 阶段镜头推近尚未达到可交互态时返回 true', () => {
+    assert.equal(
+      isMonitorPanelHidden({
+        phase: 'live',
+        monitorInteractive: false,
+        closing: false,
+      }),
+      true,
+    );
+  });
+
+  test('live 阶段屏幕投影达到可交互态后立即返回 false', () => {
+    assert.equal(
+      isMonitorPanelHidden({
+        phase: 'live',
+        monitorInteractive: true,
+        closing: false,
+      }),
+      false,
+    );
+  });
+
+  test('live 阶段关闭淡出期间返回 true', () => {
+    assert.equal(
+      isMonitorPanelHidden({
+        phase: 'live',
+        monitorInteractive: true,
+        closing: true,
+      }),
+      true,
+    );
+  });
+
+  test('fallback 静态降级阶段即使无 3D 投影也返回 false', () => {
+    assert.equal(
+      isMonitorPanelHidden({
+        phase: 'fallback',
+        monitorInteractive: false,
+        closing: false,
+      }),
+      false,
+    );
   });
 });

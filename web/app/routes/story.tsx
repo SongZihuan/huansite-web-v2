@@ -232,11 +232,17 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
   const [layerPhase, setLayerPhase] = useState<StoryLayerPhase>('loading');
   const isStatic = layerPhase === 'fallback';
   const [instantCamera, setInstantCamera] = useState(false);
+  const [projectsMonitorInteractive, setProjectsMonitorInteractive] =
+    useState(false);
   const projectsScreenRef = useRef<HTMLElement | null>(null);
   const [projectsScreenSignal, setProjectsScreenSignal] = useState(0);
   const registerProjectsScreen = useCallback((node: HTMLElement | null) => {
     projectsScreenRef.current = node;
-    if (node) setProjectsScreenSignal((n) => n + 1);
+    if (!node) {
+      setProjectsMonitorInteractive(false);
+      return;
+    }
+    setProjectsScreenSignal((n) => n + 1);
   }, []);
   const projectsCloseRef = useRef<(() => void) | null>(null);
   const registerProjectsClose = useCallback((close: (() => void) | null) => {
@@ -249,7 +255,9 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
     go,
     panelAutoFocus,
     postSummaries: loaderData.postSummaries,
+    layerPhase,
     isStatic,
+    projectsMonitorInteractive,
     instantCamera,
     registerProjectsScreen,
     registerProjectsClose,
@@ -330,6 +338,7 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
           onInstantCameraChange={setInstantCamera}
           projectsScreenRef={projectsScreenRef}
           projectsScreenSignal={projectsScreenSignal}
+          onProjectsMonitorInteractiveChange={setProjectsMonitorInteractive}
           fallback={fallback}
         />
         <StoryHud
