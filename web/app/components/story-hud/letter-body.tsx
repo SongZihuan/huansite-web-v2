@@ -2,7 +2,7 @@
  * 委托信正文：显示子桓的手写原稿图片（含手写「委托信」标题），原文仍以真实文字保留在
  * 视觉隐藏的段落里，供读屏和爬虫读取。空行分段，段内换行保留，原文由调用方传入，不做改写。
  */
-export function LetterBody(props: { body: string }) {
+export function LetterBody(props: { body: string; lazy?: boolean }) {
   return (
     <div className="story-letter story-letter--handwritten">
       <picture>
@@ -19,6 +19,7 @@ export function LetterBody(props: { body: string }) {
           alt=""
           width={928}
           height={775}
+          loading={props.lazy ? 'lazy' : undefined}
           decoding="async"
         />
       </picture>

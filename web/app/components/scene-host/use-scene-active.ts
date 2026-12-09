@@ -10,12 +10,14 @@ import {
 } from '#/lib/scene-runtime.ts';
 
 export type SceneCapability = {
+  readonly checked: boolean;
   readonly canRender: boolean;
   readonly majorCaveat: boolean;
 };
 
 export function useSceneCapability(): SceneCapability {
   const [state, setState] = useState<SceneCapability>({
+    checked: false,
     canRender: false,
     majorCaveat: false,
   });
@@ -24,11 +26,15 @@ export function useSceneCapability(): SceneCapability {
     const query = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const evaluate = () => {
       if (prefersReducedMotion()) {
-        setState({ canRender: false, majorCaveat: false });
+        setState({ checked: true, canRender: false, majorCaveat: false });
         return;
       }
       const gl = detectWebGLCapability();
-      setState({ canRender: gl.supported, majorCaveat: gl.majorCaveat });
+      setState({
+        checked: true,
+        canRender: gl.supported,
+        majorCaveat: gl.majorCaveat,
+      });
     };
     evaluate();
     query?.addEventListener?.('change', evaluate);

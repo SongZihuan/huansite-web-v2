@@ -50,7 +50,11 @@ import {
 } from '#/lib/story-time-phase.ts';
 import { type DeskFocusTarget, DeskSrActions } from './desk-sr-actions.ts';
 import type { DeskSubPhase } from './story-desk-scene.tsx';
-import { StoryExperienceLayers } from './story-experience-layers.ts';
+import {
+  resolveStoryLayerPhase,
+  StoryExperienceLayers,
+  type StoryLayerPhase,
+} from './story-experience-layers.ts';
 import { StoryJoystick } from './story-joystick.tsx';
 import {
   computeKeyWalkInput,
@@ -216,23 +220,6 @@ function useWalkInputBridge(onWake: () => void) {
   );
 
   return { walkInputRef, pressedKeysRef, syncKeys, handleJoystickChange };
-}
-
-function useFallbackSettled(sceneLive: boolean): boolean {
-  const [settled, setSettled] = useState(false);
-  useEffect(() => {
-    if (!sceneLive) {
-      setSettled(false);
-      return;
-    }
-    if (prefersReducedMotion()) {
-      setSettled(true);
-      return;
-    }
-    const id = window.setTimeout(() => setSettled(true), 420);
-    return () => window.clearTimeout(id);
-  }, [sceneLive]);
-  return settled;
 }
 
 function useWorldTagFade(
@@ -505,6 +492,7 @@ export type StoryExperienceProps = {
   readonly hideBuiltInPrompt?: boolean;
   readonly timeOverrideHours?: number;
   readonly fallback: ReactNode;
+  readonly onPhaseChange?: (phase: StoryLayerPhase) => void;
   readonly onFallbackChange?: (isFallback: boolean) => void;
   readonly onControlModeChange?: (mode: StoryControlMode) => void;
   readonly onInstantCameraChange?: (instant: boolean) => void;
@@ -527,6 +515,7 @@ export function StoryExperience(props: StoryExperienceProps) {
     hideBuiltInPrompt = false,
     timeOverrideHours,
     fallback,
+    onPhaseChange,
     onFallbackChange,
     onControlModeChange,
     onInstantCameraChange,
@@ -536,7 +525,7 @@ export function StoryExperience(props: StoryExperienceProps) {
 
   const [stageNode, setStageNode] = useState<HTMLElement | null>(null);
   const stageRef = useMemo(() => ({ current: stageNode }), [stageNode]);
-  const { canRender, majorCaveat } = useSceneCapability();
+  const { checked, canRender, majorCaveat } = useSceneCapability();
   const active = useViewportActive(stageRef, false);
   const isTouch = useCoarsePointer();
   const reducedMotion = useReducedMotionFlag();
@@ -553,9 +542,14 @@ export function StoryExperience(props: StoryExperienceProps) {
     setSceneReady(true);
   }, []);
 
-  const sceneOn = canRender && !sceneFailed;
-  const sceneLive = sceneOn && sceneReady;
-  const fallbackSettled = useFallbackSettled(sceneLive);
+  const sceneOn = checked && canRender && !sceneFailed;
+  const phase = resolveStoryLayerPhase({
+    checked,
+    canRender,
+    sceneFailed,
+    sceneReady,
+  });
+  const sceneLive = phase === 'live';
 
   useEffect(() => {
     if (!sceneOn) {
@@ -564,8 +558,9 @@ export function StoryExperience(props: StoryExperienceProps) {
   }, [sceneOn]);
 
   useEffect(() => {
-    onFallbackChange?.(!sceneLive);
-  }, [sceneLive, onFallbackChange]);
+    onPhaseChange?.(phase);
+    onFallbackChange?.(phase === 'fallback');
+  }, [phase, onPhaseChange, onFallbackChange]);
 
   const [deskSubPhase, setDeskSubPhase] = useState<DeskSubPhase>(() =>
     stage === 'desk' ? 'intro' : 'ready',
@@ -704,9 +699,9 @@ export function StoryExperience(props: StoryExperienceProps) {
 
   return (
     <StoryExperienceLayers
-      sceneOn={sceneOn}
-      sceneReady={sceneReady}
-      fallbackSettled={fallbackSettled}
+      phase={phase}
+      mountStage={sceneOn}
+      loadingLabel={text.loadingLabel}
       fallback={fallback}
     >
       <section
