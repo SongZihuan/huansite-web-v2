@@ -128,7 +128,10 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   `/projects` 也算发现。解析与合并在 `lib/story-progress.ts`。
 - 操控：支持鼠标/触控板拖动与 iPad/手机单指拖动 360°
   自由绕看剖面模型（俯仰限制在 `0.15π–0.46π`
-  不转到底板下方，双指/滚轮缩放在安全距离内）；拖动与点击由
+  不转到底板下方，双指/滚轮缩放在安全距离内）；相机绕到落地窗墙或左青绿墙外侧时，由
+  `lib/cutaway-walls.ts` 带滞回判定自动淡出隐藏该墙上部及墙面附属道具（仅保留
+  0.20
+  单位高的贴地矮墙基），同步禁用射线命中避免误点，回到室内侧恢复。拖动与点击由
   `lib/pointer-gesture.ts`
   统一按位移（6px）和时长（300ms）判定，避免拖动后误触寻路或互动。
   自由模式下 WASD / 方向键 / 触屏大号摇杆（手机 136px、平板
@@ -136,7 +139,8 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   点地面自动走过去并夹取在开放地板边界内；可互动物体旁有微亮呼吸光点，靠近或悬停时在物体旁
   出现可聚焦的简短标签按钮（几秒后淡出，仍支持按 E
   或键盘聚焦触发），首次进入展示一次手势提示。
-  低档设备与软件渲染默认固定镜头预设；右上角圆形图标开关覆盖默认值，选择存
+  低档设备与软件渲染默认固定镜头预设（贴底居中 34px
+  高小号半透明胶囊切换三组机位）；右上角圆形图标开关覆盖默认值，选择存
   `localStorage`。
 
 每个子路由只渲染自己的 `h1`：`/office` 与 `/office/floor` 的 `h1` 在 3D
@@ -290,7 +294,7 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   纯函数（`chat.ts`、`chat-format.ts`）、对话事件流解析（`chat-stream.ts`）、meta、3D
   运行时与
   低档设备判断（`scene-runtime.ts`）、性能档位（`scene-performance.ts`）、开场
-  计时与工位机位（`studio-framing.ts`）、办公室机位取景投影（`office-framing.ts`）、办公室布局与交互几何
+  计时与工位机位（`studio-framing.ts`）、办公室机位取景投影（`office-framing.ts`）、剖面墙体自动隐藏与滞回判定（`cutaway-walls.ts`）、办公室布局与交互几何
   （`story-office-layout.ts`、`story-discoverables.ts`）、指针拖动与点击判定（`pointer-gesture.ts`）、天色（`story-time.ts`、`story-time-phase.ts`）、地址与场景映射
   （`story-route.ts`）、已发现、操控偏好与首次手势提示记录解析（`story-progress.ts`）、`apiFetch`。需要读取
   JSON 数据子集的预渲染路由通过构建期 `loader` 下发数据（随预渲染 HTML 与
