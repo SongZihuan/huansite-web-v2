@@ -27,6 +27,16 @@ export const FOLLOW_MIN_CAM_Y = 1.85;
 export const FOLLOW_AUTO_ALIGN_DELAY_S = 1.0;
 /** 触发自动回正到行进方向背后的最低步行速度（米/秒）。 */
 export const FOLLOW_AUTO_ALIGN_MIN_SPEED = 0.25;
+/**
+ * 触发偏航自动回正所需的最低前进输入分量（归一化 -moveZ / |move|）。
+ * 0.5 对应正前方 ±60° 扇区：纯 W 与前斜向（如 W+D）允许回正，
+ * 纯横移（A/D，分量 0）与后退（S/S+A/S+D，分量 ≤ 0）完全不触发自动回正。
+ */
+export const FOLLOW_AUTO_ALIGN_MIN_FORWARD = 0.5;
+/** 移动输入死区阈值（与 stepOfficeWalker 保持一致）。 */
+export const FOLLOW_WALK_INPUT_EPS = 0.05;
+/** 判定输入方向发生离散切换（如 W+D 松开 D 变 W）的增量阈值。 */
+export const FOLLOW_WALK_INPUT_CHANGE_EPS = 0.35;
 
 /** 偏航自动回正阻尼系数（缓慢柔和，不与操控抢镜头）。 */
 export const FOLLOW_YAW_LAMBDA = 2.0;
@@ -88,6 +98,14 @@ export type FollowCameraStepInput = {
   readonly dragging?: boolean;
   readonly instant?: boolean;
   readonly bounds?: Aabb2D;
+  /** 是否允许偏航自动回正（缺省时若提供了移动输入则按前进分量判定，否则默认 true）。 */
+  readonly allowAutoAlign?: boolean;
+  /** 相机相对横向移动输入（右为正）。 */
+  readonly moveX?: number;
+  /** 相机相对前后移动输入（前 W 为负，后 S 为正）。 */
+  readonly moveZ?: number;
+  /** 是否处于点击地面自动寻路状态。 */
+  readonly hasWalkTarget?: boolean;
 };
 
 /** 将任意弧度规约到 (-π, π]。 */
@@ -119,6 +137,72 @@ export function dampAngle(
 /** 根据人物朝向（+sin, +cos）算出正背后的相机偏航角。 */
 export function behindYawForFacing(facingYaw: number): number {
   return normalizeAngle(facingYaw + Math.PI);
+}
+
+/**
+ * 判定当前移动输入是否应允许相机偏航自动对齐到人物背后：
+ * - 点击地面自动寻路（世界坐标目标，无键盘/摇杆输入）：允许回正；
+ * - 键盘/摇杆定向输入：仅当前进分量（-moveZ / |move|）不低于阈值时允许回正，
+ *   后退与横移一律禁止自动回正，避免相机与输入互相反馈持续转圈；
+ * - 松开按键后的惯性滑行（无输入且无寻路目标）：禁止回正，避免松手瞬间镜头晃动。
+ */
+export function shouldAutoAlignFollowYaw(
+  moveX: number,
+  moveZ: number,
+  hasWalkTarget = false,
+): boolean {
+  const len = Math.hypot(moveX, moveZ);
+  if (len <= FOLLOW_WALK_INPUT_EPS) return hasWalkTarget;
+  return -moveZ / len >= FOLLOW_AUTO_ALIGN_MIN_FORWARD;
+}
+
+/**
+ * 计算将键盘/摇杆相对输入投射到世界坐标时所用的稳定参考偏航：
+ * - 无输入、手动拖转相机或非前进输入时，直接跟随当前相机偏航；
+ * - 持续按住前向输入（W / 前斜向）且自动回正生效时，锁定输入起始偏航，
+ *   防止自动回正把偏航变化反向喂回移动方向导致转圈；
+ * - 输入方向发生明显切换（如松开 D 从 W+D 切到 W）时立即刷新为当前相机偏航。
+ */
+export function resolveWalkReferenceYaw(
+  currentRefYaw: number,
+  cameraYaw: number,
+  moveX: number,
+  moveZ: number,
+  prevMoveX: number,
+  prevMoveZ: number,
+  manualCameraControl: boolean,
+  autoAlignActive: boolean,
+): number {
+  const len = Math.hypot(moveX, moveZ);
+  if (len <= FOLLOW_WALK_INPUT_EPS || manualCameraControl || !autoAlignActive) {
+    return cameraYaw;
+  }
+  const prevLen = Math.hypot(prevMoveX, prevMoveZ);
+  if (prevLen <= FOLLOW_WALK_INPUT_EPS) {
+    return cameraYaw;
+  }
+  if (
+    Math.hypot(moveX - prevMoveX, moveZ - prevMoveZ) >
+    FOLLOW_WALK_INPUT_CHANGE_EPS
+  ) {
+    return cameraYaw;
+  }
+  return currentRefYaw;
+}
+
+/** 根据参考偏航计算键盘/摇杆输入对应的世界行进朝向角（无有效输入时返回 null）。 */
+export function computeInputWorldHeading(
+  moveX: number,
+  moveZ: number,
+  referenceYaw: number,
+): number | null {
+  const len = Math.hypot(moveX, moveZ);
+  if (len <= FOLLOW_WALK_INPUT_EPS) return null;
+  const cos = Math.cos(referenceYaw);
+  const sin = Math.sin(referenceYaw);
+  const mx = moveX * cos + moveZ * sin;
+  const mz = -moveX * sin + moveZ * cos;
+  return normalizeAngle(Math.atan2(mx, mz));
 }
 
 /** 将俯仰角夹取在第三人称允许的区间内。 */
@@ -232,6 +316,7 @@ function updateFollowOrientation(
   manualDeltaYaw: number,
   manualDeltaPitch: number,
   dragging: boolean,
+  allowAutoAlign: boolean,
 ): boolean {
   const hasManual = dragging || manualDeltaYaw !== 0 || manualDeltaPitch !== 0;
   if (hasManual) {
@@ -250,11 +335,12 @@ function updateFollowOrientation(
   }
 
   if (
+    allowAutoAlign &&
     state.autoAlignCooldownS <= 0 &&
     playerSpeed > FOLLOW_AUTO_ALIGN_MIN_SPEED
   ) {
     const targetYaw = behindYawForFacing(playerFacingYaw);
-    // 偏航自动回正始终使用阻尼插值，避免侧走时单帧 90° 跳变导致操控方向翻转。
+    // 偏航自动回正仅在前进为主或自动寻路时以阻尼插值生效，避免非前进走动持续转圈。
     state.yaw = dampAngle(state.yaw, targetYaw, FOLLOW_YAW_LAMBDA, safeDt);
   }
   return false;
@@ -335,6 +421,7 @@ export function stepFollowCameraInPlace(
   dragging = false,
   instant = false,
   bounds: Aabb2D = FOLLOW_CAMERA_BOUNDS,
+  allowAutoAlign = true,
 ): boolean {
   const safeDt = Math.min(Math.max(dt, 0), 0.05);
   const snap = !state.initialized || instant;
@@ -346,6 +433,7 @@ export function stepFollowCameraInPlace(
     manualDeltaYaw,
     manualDeltaPitch,
     dragging,
+    allowAutoAlign,
   );
   updateFollowLookTarget(state, playerX, playerZ, safeDt, snap);
   const targetDist = updateFollowPosition(state, safeDt, snap, bounds);
@@ -356,6 +444,22 @@ export function stepFollowCameraInPlace(
     Math.abs(state.lookX - playerX) + Math.abs(state.lookZ - playerZ);
   const distDiff = Math.abs(state.distance - targetDist);
   return lookDiff <= 0.004 && distDiff <= 0.004;
+}
+
+function resolveInputAutoAlign(input: FollowCameraStepInput): boolean {
+  if (input.allowAutoAlign !== undefined) return input.allowAutoAlign;
+  if (
+    input.moveX !== undefined ||
+    input.moveZ !== undefined ||
+    input.hasWalkTarget !== undefined
+  ) {
+    return shouldAutoAlignFollowYaw(
+      input.moveX ?? 0,
+      input.moveZ ?? 0,
+      input.hasWalkTarget ?? false,
+    );
+  }
+  return true;
 }
 
 /** 便于单测与非每帧场景调用的对象入参封装。 */
@@ -375,6 +479,7 @@ export function stepFollowCamera(
     input.dragging ?? false,
     input.instant ?? false,
     input.bounds ?? FOLLOW_CAMERA_BOUNDS,
+    resolveInputAutoAlign(input),
   );
   return { settled };
 }

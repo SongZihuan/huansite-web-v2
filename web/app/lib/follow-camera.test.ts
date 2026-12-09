@@ -5,6 +5,7 @@ import {
   clampFollowPitch,
   clampFollowSegment,
   computeFollowFov,
+  computeInputWorldHeading,
   createFollowCameraState,
   dampAngle,
   FOLLOW_AUTO_ALIGN_DELAY_S,
@@ -21,10 +22,17 @@ import {
   followStateToCameraPose,
   normalizeAngle,
   resetFollowCameraBehind,
+  resolveWalkReferenceYaw,
   shortestAngleDelta,
+  shouldAutoAlignFollowYaw,
   stepFollowCamera,
 } from './follow-camera.ts';
-import { OFFICE_SPAWN_X, OFFICE_SPAWN_Z } from './story-office-layout.ts';
+import {
+  createInitialWalker,
+  OFFICE_SPAWN_X,
+  OFFICE_SPAWN_Z,
+  stepOfficeWalker,
+} from './story-office-layout.ts';
 
 describe('第三人称跟随相机纯函数', () => {
   test('出生点初始跟随位姿位于小人正后偏上，距离与高度落入建议区间', () => {
@@ -207,5 +215,259 @@ describe('第三人称跟随相机纯函数', () => {
     assert.equal(pose.fov, FOLLOW_WIDE_FOV);
     assert.equal(normalizeAngle(Math.PI * 3), Math.PI);
     assert.equal(FOLLOW_DEFAULT_PITCH >= FOLLOW_MIN_PITCH, true);
+  });
+
+  test('按住后退（S）持续走动并松手停下时，相机偏航完全不转动', () => {
+    assert.equal(shouldAutoAlignFollowYaw(0, 1, false), false);
+    assert.equal(shouldAutoAlignFollowYaw(0.7, 0.7, false), false);
+
+    const walker = createInitialWalker();
+    walker.x = 0;
+    walker.z = -1;
+    const state = createFollowCameraState(walker.x, walker.z, Math.PI);
+    const startYaw = state.yaw;
+    let moveRefYaw = state.yaw;
+    let prevX = 0;
+    let prevZ = 0;
+    let facing = Math.PI;
+
+    // 模拟连续按住 S 走动 4.5 秒（150 帧 × 0.03s）
+    for (let i = 0; i < 150; i++) {
+      const moveX = 0;
+      const moveZ = 1;
+      const allow = shouldAutoAlignFollowYaw(moveX, moveZ, false);
+      moveRefYaw = resolveWalkReferenceYaw(
+        moveRefYaw,
+        state.yaw,
+        moveX,
+        moveZ,
+        prevX,
+        prevZ,
+        false,
+        allow,
+      );
+      prevX = moveX;
+      prevZ = moveZ;
+      walker.yaw = moveRefYaw;
+      stepOfficeWalker(walker, { moveX, moveZ }, null, 0.03, []);
+      const heading = computeInputWorldHeading(moveX, moveZ, moveRefYaw);
+      if (heading !== null) facing = dampAngle(facing, heading, 12, 0.03);
+      stepFollowCamera(state, {
+        playerX: walker.x,
+        playerZ: walker.z,
+        playerFacingYaw: heading ?? facing,
+        playerSpeed: walker.speed,
+        dt: 0.03,
+        moveX,
+        moveZ,
+        hasWalkTarget: false,
+      });
+    }
+    assert.equal(
+      Math.abs(shortestAngleDelta(state.yaw, startYaw)) < 1e-6,
+      true,
+    );
+    assert.equal(walker.z > 1, true);
+
+    // 松开 S 惯性停下期间，相机偏航仍不回正晃动
+    for (let i = 0; i < 40; i++) {
+      stepOfficeWalker(walker, { moveX: 0, moveZ: 0 }, null, 0.03, []);
+      stepFollowCamera(state, {
+        playerX: walker.x,
+        playerZ: walker.z,
+        playerFacingYaw: facing,
+        playerSpeed: walker.speed,
+        dt: 0.03,
+        moveX: 0,
+        moveZ: 0,
+        hasWalkTarget: false,
+      });
+    }
+    assert.equal(
+      Math.abs(shortestAngleDelta(state.yaw, startYaw)) < 1e-6,
+      true,
+    );
+  });
+
+  test('按住左右横移（A/D）持续走动时，相机偏航保持稳定不持续转圈', () => {
+    assert.equal(shouldAutoAlignFollowYaw(1, 0, false), false);
+    assert.equal(shouldAutoAlignFollowYaw(-1, 0, false), false);
+
+    for (const moveX of [1, -1]) {
+      const walker = createInitialWalker();
+      walker.x = 0;
+      walker.z = 0;
+      const state = createFollowCameraState(walker.x, walker.z, Math.PI);
+      const startYaw = state.yaw;
+      let moveRefYaw = state.yaw;
+      let prevX = 0;
+      let prevZ = 0;
+      let facing = Math.PI;
+
+      // 连续横移 4.5 秒（150 帧 × 0.03s）
+      for (let i = 0; i < 150; i++) {
+        const moveZ = 0;
+        const allow = shouldAutoAlignFollowYaw(moveX, moveZ, false);
+        moveRefYaw = resolveWalkReferenceYaw(
+          moveRefYaw,
+          state.yaw,
+          moveX,
+          moveZ,
+          prevX,
+          prevZ,
+          false,
+          allow,
+        );
+        prevX = moveX;
+        prevZ = moveZ;
+        walker.yaw = moveRefYaw;
+        stepOfficeWalker(walker, { moveX, moveZ }, null, 0.03, []);
+        const heading = computeInputWorldHeading(moveX, moveZ, moveRefYaw);
+        if (heading !== null) facing = dampAngle(facing, heading, 12, 0.03);
+        stepFollowCamera(state, {
+          playerX: walker.x,
+          playerZ: walker.z,
+          playerFacingYaw: heading ?? facing,
+          playerSpeed: walker.speed,
+          dt: 0.03,
+          moveX,
+          moveZ,
+          hasWalkTarget: false,
+        });
+      }
+      assert.equal(
+        Math.abs(shortestAngleDelta(state.yaw, startYaw)) < 1e-6,
+        true,
+      );
+      assert.equal(Math.sign(walker.x), moveX);
+    }
+  });
+
+  test('按住前进（W）与前斜向（W+D）时相机柔和回正到小人背后且不会无限转圈', () => {
+    assert.equal(shouldAutoAlignFollowYaw(0, -1, false), true);
+    assert.equal(shouldAutoAlignFollowYaw(1, -1, false), true);
+    assert.equal(shouldAutoAlignFollowYaw(0, 0, true), true);
+
+    // 1) 前斜向 W+D：参考偏航锁定在输入起始相机偏航，相机柔和转 45° 到背后后收敛不再转圈
+    const walker = createInitialWalker();
+    walker.x = -2;
+    walker.z = 2;
+    const state = createFollowCameraState(walker.x, walker.z, Math.PI);
+    let moveRefYaw = state.yaw;
+    let prevX = 0;
+    let prevZ = 0;
+    const expectedBehind = behindYawForFacing((3 * Math.PI) / 4);
+
+    for (let i = 0; i < 160; i++) {
+      const moveX = 1;
+      const moveZ = -1;
+      const allow = shouldAutoAlignFollowYaw(moveX, moveZ, false);
+      moveRefYaw = resolveWalkReferenceYaw(
+        moveRefYaw,
+        state.yaw,
+        moveX,
+        moveZ,
+        prevX,
+        prevZ,
+        false,
+        allow,
+      );
+      prevX = moveX;
+      prevZ = moveZ;
+      walker.yaw = moveRefYaw;
+      stepOfficeWalker(walker, { moveX, moveZ }, null, 0.03, []);
+      const heading = computeInputWorldHeading(moveX, moveZ, moveRefYaw);
+      stepFollowCamera(state, {
+        playerX: walker.x,
+        playerZ: walker.z,
+        playerFacingYaw: heading ?? Math.PI,
+        playerSpeed: walker.speed,
+        dt: 0.03,
+        moveX,
+        moveZ,
+        hasWalkTarget: false,
+      });
+    }
+    assert.equal(
+      Math.abs(shortestAngleDelta(state.yaw, expectedBehind)) < 0.05,
+      true,
+    );
+
+    // 2) 纯前进输入在相机偏离人物背后时柔和回正到背后
+    const stateFwd = createFollowCameraState(0, 0, Math.PI);
+    stateFwd.yaw = 0.85;
+    for (let i = 0; i < 90; i++) {
+      stepFollowCamera(stateFwd, {
+        playerX: 0,
+        playerZ: -i * 0.05,
+        playerFacingYaw: Math.PI,
+        playerSpeed: 3.5,
+        dt: 0.03,
+        moveX: 0,
+        moveZ: -1,
+      });
+    }
+    assert.equal(Math.abs(shortestAngleDelta(stateFwd.yaw, 0)) < 0.08, true);
+  });
+
+  test('手动拖动后延迟回正仅对前进或自动寻路生效，后退与横移在冷却结束后也不回正', () => {
+    const state = createFollowCameraState(0, 0, Math.PI);
+    stepFollowCamera(state, {
+      playerX: 0,
+      playerZ: 0,
+      playerFacingYaw: Math.PI,
+      playerSpeed: 3.0,
+      dt: 0.03,
+      manualDeltaYaw: 0.9,
+      dragging: true,
+      moveX: 0,
+      moveZ: -1,
+    });
+    const draggedYaw = state.yaw;
+
+    // 冷却期内（0.8s < 1s）即使前进也不回正
+    for (let i = 0; i < 20; i++) {
+      stepFollowCamera(state, {
+        playerX: 0,
+        playerZ: -i * 0.05,
+        playerFacingYaw: Math.PI,
+        playerSpeed: 3.0,
+        dt: 0.04,
+        dragging: false,
+        moveX: 0,
+        moveZ: -1,
+      });
+    }
+    assert.equal(Math.abs(state.yaw - draggedYaw) < 1e-6, true);
+
+    // 冷却结束后若改为后退或横移，仍保持手动偏航
+    for (let i = 0; i < 30; i++) {
+      stepFollowCamera(state, {
+        playerX: 0,
+        playerZ: i * 0.05,
+        playerFacingYaw: 0,
+        playerSpeed: 3.0,
+        dt: 0.04,
+        dragging: false,
+        moveX: 0,
+        moveZ: 1,
+      });
+    }
+    assert.equal(Math.abs(state.yaw - draggedYaw) < 1e-6, true);
+
+    // 切回前进（W）后立即开始柔和回正到人物背后
+    for (let i = 0; i < 25; i++) {
+      stepFollowCamera(state, {
+        playerX: 0,
+        playerZ: -i * 0.05,
+        playerFacingYaw: Math.PI,
+        playerSpeed: 3.0,
+        dt: 0.04,
+        dragging: false,
+        moveX: 0,
+        moveZ: -1,
+      });
+    }
+    assert.equal(Math.abs(state.yaw) < Math.abs(draggedYaw) - 0.15, true);
   });
 });
