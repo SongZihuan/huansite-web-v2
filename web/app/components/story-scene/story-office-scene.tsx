@@ -13,6 +13,7 @@ import {
   type MutableRefObject,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -22,6 +23,7 @@ import { WALL_INTERACT_TARGETS, type WallId } from '#/lib/cutaway-walls.ts';
 import {
   computeFollowFov,
   computeInputWorldHeading,
+  computeOrbitHandoffLimitsInPlace,
   createFollowCameraState,
   dampAngle,
   FOLLOW_CAMERA_BOUNDS,
@@ -30,6 +32,8 @@ import {
   FOLLOW_INITIAL_FACING_YAW,
   type FollowCameraState,
   followStateToCameraPose,
+  type OrbitLimits,
+  ratchetOrbitLimitsInPlace,
   resetFollowCameraBehind,
   resolveWalkReferenceYaw,
   shouldAutoAlignFollowYaw,
@@ -592,9 +596,89 @@ function useFollowCameraDrag(
   return { pendingYawRef, pendingPitchRef, draggingRef };
 }
 
+const ORBIT_BASE_LIMITS: Readonly<OrbitLimits> = {
+  minDistance: ORBIT_MIN_DISTANCE,
+  maxDistance: ORBIT_MAX_DISTANCE,
+  minPolarAngle: ORBIT_MIN_POLAR,
+  maxPolarAngle: ORBIT_MAX_POLAR,
+};
+const ORBIT_HANDOFF_LIMITS: OrbitLimits = {
+  minDistance: ORBIT_MIN_DISTANCE,
+  maxDistance: ORBIT_MAX_DISTANCE,
+  minPolarAngle: ORBIT_MIN_POLAR,
+  maxPolarAngle: ORBIT_MAX_POLAR,
+};
+const ORBIT_SAVED_CAM_POS = new THREE.Vector3();
+
+function applyOrbitLimits(
+  controls: OrbitControlsHandle,
+  limits: Readonly<OrbitLimits>,
+): void {
+  controls.minDistance = limits.minDistance;
+  controls.maxDistance = limits.maxDistance;
+  controls.minPolarAngle = limits.minPolarAngle;
+  controls.maxPolarAngle = limits.maxPolarAngle;
+}
+
+/**
+ * 将 OrbitControls 的 target 与限幅同步到当前相机位姿，并清零阻尼残留速度，
+ * 避免从第三人称（距离 3.8m）或面板推近切回俯视全景（minDistance 5.5m）时首帧跳变。
+ */
+function syncOrbitControlsHandoff(
+  controls: OrbitControlsHandle | null,
+  camera: THREE.Camera,
+  lookRef: THREE.Vector3,
+): void {
+  if (!controls) return;
+  controls.target.copy(lookRef);
+  computeOrbitHandoffLimitsInPlace(
+    camera.position.x,
+    camera.position.y,
+    camera.position.z,
+    lookRef.x,
+    lookRef.y,
+    lookRef.z,
+    ORBIT_BASE_LIMITS,
+    ORBIT_HANDOFF_LIMITS,
+  );
+  applyOrbitLimits(controls, ORBIT_HANDOFF_LIMITS);
+  ORBIT_SAVED_CAM_POS.copy(camera.position);
+  const prevDamping = controls.enableDamping;
+  controls.enableDamping = false;
+  controls.update();
+  camera.position.copy(ORBIT_SAVED_CAM_POS);
+  camera.lookAt(lookRef);
+  controls.enableDamping = prevDamping;
+}
+
+function ratchetOrbitControlsLimits(
+  controls: OrbitControlsHandle,
+  camera: THREE.Camera,
+  lookRef: THREE.Vector3,
+): void {
+  const dx = camera.position.x - lookRef.x;
+  const dy = camera.position.y - lookRef.y;
+  const dz = camera.position.z - lookRef.z;
+  const dist = Math.hypot(dx, dy, dz);
+  if (dist <= 1e-6) return;
+  const polar = Math.acos(Math.max(-1, Math.min(1, dy / dist)));
+  ORBIT_HANDOFF_LIMITS.minDistance = controls.minDistance;
+  ORBIT_HANDOFF_LIMITS.maxDistance = controls.maxDistance;
+  ORBIT_HANDOFF_LIMITS.minPolarAngle = controls.minPolarAngle;
+  ORBIT_HANDOFF_LIMITS.maxPolarAngle = controls.maxPolarAngle;
+  ratchetOrbitLimitsInPlace(
+    dist,
+    polar,
+    ORBIT_BASE_LIMITS,
+    ORBIT_HANDOFF_LIMITS,
+  );
+  applyOrbitLimits(controls, ORBIT_HANDOFF_LIMITS);
+}
+
 function applyFollowCameraToThree(
   camera: THREE.Camera,
   lookRef: THREE.Vector3,
+  controls: OrbitControlsHandle | null,
   state: FollowCameraState,
   targetFov: number,
   instant: boolean,
@@ -603,6 +687,8 @@ function applyFollowCameraToThree(
   camera.position.set(state.camX, state.camY, state.camZ);
   lookRef.set(state.lookX, state.lookY, state.lookZ);
   camera.lookAt(lookRef);
+  // 保持 OrbitControls 的 target 与第三人称注视点一致，切回俯视时不以旧 target 重算视角。
+  if (controls) controls.target.copy(lookRef);
   if (!(camera instanceof THREE.PerspectiveCamera)) return false;
   const diff = Math.abs(camera.fov - targetFov);
   if (diff <= 0.03) return false;
@@ -615,6 +701,32 @@ function applyFollowCameraToThree(
   }
   camera.updateProjectionMatrix();
   return Math.abs(camera.fov - targetFov) > 0.03;
+}
+
+function syncTransitionOrbitControls(
+  controls: OrbitControlsHandle | null,
+  camera: THREE.Camera,
+  lookRef: THREE.Vector3,
+  settled: boolean,
+): void {
+  if (!controls) return;
+  controls.target.copy(lookRef);
+  if (settled) {
+    applyOrbitLimits(controls, ORBIT_BASE_LIMITS);
+  } else {
+    computeOrbitHandoffLimitsInPlace(
+      camera.position.x,
+      camera.position.y,
+      camera.position.z,
+      lookRef.x,
+      lookRef.y,
+      lookRef.z,
+      ORBIT_BASE_LIMITS,
+      ORBIT_HANDOFF_LIMITS,
+    );
+    applyOrbitLimits(controls, ORBIT_HANDOFF_LIMITS);
+  }
+  controls.update();
 }
 
 function stepOfficeCameraFrame(params: {
@@ -644,7 +756,14 @@ function stepOfficeCameraFrame(params: {
   }
   const activeTransition = params.transitionTargetRef.current;
   if (!activeTransition) {
-    if (params.controls) params.lookRef.copy(params.controls.target);
+    if (params.controls) {
+      params.lookRef.copy(params.controls.target);
+      ratchetOrbitControlsLimits(
+        params.controls,
+        params.camera,
+        params.lookRef,
+      );
+    }
     return;
   }
   const settled = updateOfficeCamera({
@@ -656,10 +775,12 @@ function stepOfficeCameraFrame(params: {
     onDemand: params.onDemand,
     invalidate: params.invalidate,
   });
-  if (params.controls) {
-    params.controls.target.copy(params.lookRef);
-    params.controls.update();
-  }
+  syncTransitionOrbitControls(
+    params.controls,
+    params.camera,
+    params.lookRef,
+    settled,
+  );
   if (settled) params.transitionTargetRef.current = null;
 }
 
@@ -779,6 +900,32 @@ function updatePlayerFacingYaw(
   facingYawRef.current = dampAngle(facingYawRef.current, targetFacing, 12, dt);
 }
 
+function stepFollowTransition(params: {
+  camera: THREE.Camera;
+  lookRef: THREE.Vector3;
+  controls: OrbitControlsHandle | null;
+  transitionTargetRef: MutableRefObject<CameraPose | null>;
+  dt: number;
+  instant: boolean;
+  onDemand: boolean;
+  invalidate: () => void;
+}): boolean {
+  const targetPose = params.transitionTargetRef.current;
+  if (!targetPose) return false;
+  const settled = updateOfficeCamera({
+    camera: params.camera,
+    lookRef: params.lookRef,
+    targetPose,
+    dt: params.dt,
+    instant: params.instant,
+    onDemand: params.onDemand,
+    invalidate: params.invalidate,
+  });
+  if (params.controls) params.controls.target.copy(params.lookRef);
+  if (settled) params.transitionTargetRef.current = null;
+  return true;
+}
+
 function stepFollowCameraFrame(params: {
   walker: OfficeWalkerState;
   facingYawRef: MutableRefObject<number>;
@@ -788,6 +935,7 @@ function stepFollowCameraFrame(params: {
   allowAutoAlign: boolean;
   camera: THREE.Camera;
   lookRef: THREE.Vector3;
+  controls: OrbitControlsHandle | null;
   transitionTargetRef: MutableRefObject<CameraPose | null>;
   aspect: number;
   dt: number;
@@ -813,19 +961,7 @@ function stepFollowCameraFrame(params: {
     walker.speed > 0.08 || dragging || manualYaw !== 0 || manualPitch !== 0;
   if (userInteracting) params.transitionTargetRef.current = null;
 
-  if (params.transitionTargetRef.current) {
-    const settled = updateOfficeCamera({
-      camera: params.camera,
-      lookRef: params.lookRef,
-      targetPose: params.transitionTargetRef.current,
-      dt: params.dt,
-      instant: params.instant,
-      onDemand: params.onDemand,
-      invalidate: params.invalidate,
-    });
-    if (settled) params.transitionTargetRef.current = null;
-    return;
-  }
+  if (stepFollowTransition(params)) return;
 
   const alignHeading = params.inputHeading ?? params.facingYawRef.current;
   const followSettled = stepFollowCameraInPlace(
@@ -845,6 +981,7 @@ function stepFollowCameraFrame(params: {
   const fovMoving = applyFollowCameraToThree(
     params.camera,
     params.lookRef,
+    params.controls,
     params.followState,
     computeFollowFov(params.aspect),
     params.instant,
@@ -853,6 +990,35 @@ function stepFollowCameraFrame(params: {
   if (params.onDemand && (!followSettled || fovMoving)) {
     params.invalidate();
   }
+}
+
+function isEnteringFollowMode(
+  mounted: boolean,
+  stage: StoryStage,
+  mode: StoryControlMode,
+  prevStage: StoryStage,
+  prevMode: StoryControlMode,
+): boolean {
+  if (stage !== 'office' || mode !== 'free') return false;
+  return !mounted || prevStage !== 'office' || prevMode !== 'free';
+}
+
+function hasCameraViewChanged(
+  stage: StoryStage,
+  mode: StoryControlMode,
+  preset: CameraPresetId,
+  focus: StoryInteractTarget | null,
+  prevStage: StoryStage,
+  prevMode: StoryControlMode,
+  prevPreset: CameraPresetId,
+  prevFocus: StoryInteractTarget | null,
+): boolean {
+  return (
+    prevStage !== stage ||
+    prevMode !== mode ||
+    prevPreset !== preset ||
+    prevFocus !== focus
+  );
 }
 
 export function StoryOfficeScene(props: StoryOfficeSceneProps) {
@@ -936,12 +1102,11 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
 
   const followDrag = useFollowCameraDrag(freeWalkEnabled, invalidate);
 
-  const syncOrbitTarget = useCallback((target: THREE.Vector3) => {
-    const controls = controlsRef.current;
-    if (!controls) return;
-    controls.target.copy(target);
-    controls.update();
-  }, []);
+  // OrbitControls 启用瞬间（如 free -> fixed）同步目标与交接限幅，早于 OrbitControls 内部 priority=-1 useFrame 执行。
+  useLayoutEffect(() => {
+    if (!orbitEnabled) return;
+    syncOrbitControlsHandoff(controlsRef.current, camera, lookRef.current);
+  }, [orbitEnabled, camera]);
 
   // 首次挂载直接落到对应 stage 机位；
   // 后续 stage / 模式 / 预设 / 聚焦变化时启动平滑机位过渡：
@@ -953,11 +1118,15 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     const prevPreset = prevPresetRef.current;
     const prevFocus = prevFocusRef.current;
 
-    const enteringFollow =
-      props.stage === 'office' &&
-      props.controlMode === 'free' &&
-      (!mountedRef.current || prevStage !== 'office' || prevMode !== 'free');
-    if (enteringFollow) {
+    if (
+      isEnteringFollowMode(
+        mountedRef.current,
+        props.stage,
+        props.controlMode,
+        prevStage,
+        prevMode,
+      )
+    ) {
       resetFollowCameraBehind(
         followStateRef.current,
         walkerRef.current.x,
@@ -980,40 +1149,39 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
       viewportWidth: size.width,
     });
 
-    if (!mountedRef.current) {
-      mountedRef.current = true;
-      prevStageRef.current = props.stage;
-      prevControlModeRef.current = props.controlMode;
-      prevPresetRef.current = props.cameraPreset;
-      prevFocusRef.current = props.focus;
-      applyCameraPoseImmediate(camera, lookRef.current, targetPose);
-      syncOrbitTarget(lookRef.current);
-      transitionTargetRef.current = null;
-      invalidate();
-      return;
-    }
-
-    const stateChanged =
-      prevStage !== props.stage ||
-      prevMode !== props.controlMode ||
-      prevPreset !== props.cameraPreset ||
-      prevFocus !== props.focus;
-
+    const stateChanged = hasCameraViewChanged(
+      props.stage,
+      props.controlMode,
+      props.cameraPreset,
+      props.focus,
+      prevStage,
+      prevMode,
+      prevPreset,
+      prevFocus,
+    );
     prevStageRef.current = props.stage;
     prevControlModeRef.current = props.controlMode;
     prevPresetRef.current = props.cameraPreset;
     prevFocusRef.current = props.focus;
 
-    // 自由第三人称模式下仅视口缩放/数据变动无需启动整段过渡，由每帧跟随直接平滑适配。
-    if (
-      props.stage === 'office' &&
-      props.controlMode === 'free' &&
-      !stateChanged
-    ) {
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      applyCameraPoseImmediate(camera, lookRef.current, targetPose);
+      syncOrbitControlsHandoff(controlsRef.current, camera, lookRef.current);
+      transitionTargetRef.current = null;
       invalidate();
       return;
     }
 
+    // 自由第三人称模式下仅视口缩放/数据变动无需启动整段过渡，由每帧跟随直接平滑适配。
+    if (freeWalkEnabled && !stateChanged) {
+      invalidate();
+      return;
+    }
+
+    if (orbitEnabled) {
+      syncOrbitControlsHandoff(controlsRef.current, camera, lookRef.current);
+    }
     transitionTargetRef.current = targetPose;
     invalidate();
   }, [
@@ -1024,8 +1192,9 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     props.desks,
     aspect,
     size.width,
+    freeWalkEnabled,
+    orbitEnabled,
     camera,
-    syncOrbitTarget,
     invalidate,
   ]);
 
@@ -1183,6 +1352,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         allowAutoAlign,
         camera,
         lookRef: lookRef.current,
+        controls,
         transitionTargetRef,
         aspect,
         dt,
