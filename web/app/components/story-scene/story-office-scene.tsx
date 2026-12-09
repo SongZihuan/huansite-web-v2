@@ -37,6 +37,7 @@ import {
   resetFollowCameraBehind,
   resolveWalkReferenceYaw,
   shouldAutoAlignFollowYaw,
+  shouldStartOrbitPresetTransition,
   stepFollowCameraInPlace,
 } from '#/lib/follow-camera.ts';
 import type { Contributions } from '#/lib/github-data.ts';
@@ -985,7 +986,15 @@ function isEnteringFollowMode(
   return !mounted || prevStage !== 'office' || prevMode !== 'free';
 }
 
-function hasCameraViewChanged(
+type CameraViewDiff = {
+  readonly stageChanged: boolean;
+  readonly controlModeChanged: boolean;
+  readonly presetChanged: boolean;
+  readonly focusChanged: boolean;
+  readonly anyChanged: boolean;
+};
+
+function diffCameraViewState(
   stage: StoryStage,
   mode: StoryControlMode,
   preset: CameraPresetId,
@@ -994,13 +1003,36 @@ function hasCameraViewChanged(
   prevMode: StoryControlMode,
   prevPreset: CameraPresetId,
   prevFocus: StoryInteractTarget | null,
+): CameraViewDiff {
+  const stageChanged = prevStage !== stage;
+  const controlModeChanged = prevMode !== mode;
+  const presetChanged = prevPreset !== preset;
+  const focusChanged = prevFocus !== focus;
+  return {
+    stageChanged,
+    controlModeChanged,
+    presetChanged,
+    focusChanged,
+    anyChanged:
+      stageChanged || controlModeChanged || presetChanged || focusChanged,
+  };
+}
+
+function shouldSkipCameraTransition(
+  freeWalkEnabled: boolean,
+  orbitEnabled: boolean,
+  userOrbited: boolean,
+  viewDiff: CameraViewDiff,
 ): boolean {
-  return (
-    prevStage !== stage ||
-    prevMode !== mode ||
-    prevPreset !== preset ||
-    prevFocus !== focus
-  );
+  if (freeWalkEnabled && !viewDiff.anyChanged) return true;
+  if (!orbitEnabled) return false;
+  return !shouldStartOrbitPresetTransition({
+    userOrbited,
+    stageChanged: viewDiff.stageChanged,
+    controlModeChanged: viewDiff.controlModeChanged,
+    presetChanged: viewDiff.presetChanged,
+    focusChanged: viewDiff.focusChanged,
+  });
 }
 
 export function StoryOfficeScene(props: StoryOfficeSceneProps) {
@@ -1037,6 +1069,8 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
   const lookRef = useRef(new THREE.Vector3(0, 0.9, -0.35));
   const controlsRef = useRef<OrbitControlsHandle | null>(null);
   const transitionTargetRef = useRef<CameraPose | null>(null);
+  const orbitInteractingRef = useRef(false);
+  const userOrbitedRef = useRef(false);
   const prevStageRef = useRef<StoryStage>(props.stage);
   const prevControlModeRef = useRef<StoryControlMode>(props.controlMode);
   const prevPresetRef = useRef<CameraPresetId>(props.cameraPreset);
@@ -1086,14 +1120,18 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
 
   // OrbitControls 启用瞬间（如 free -> fixed）同步目标与交接限幅，早于 OrbitControls 内部 priority=-1 useFrame 执行。
   useLayoutEffect(() => {
-    if (!orbitEnabled) return;
+    if (!orbitEnabled) {
+      orbitInteractingRef.current = false;
+      userOrbitedRef.current = false;
+      return;
+    }
     syncOrbitControlsHandoff(controlsRef.current, camera, lookRef.current);
   }, [orbitEnabled, camera]);
 
   // 首次挂载直接落到对应 stage 机位；
   // 后续 stage / 模式 / 预设 / 聚焦变化时启动平滑机位过渡：
   // - 退出对话或项目面板回到自由模式大厅时，重新回到小人背后的第三人称默认视角；
-  // - 俯视全景下用户拖动时立即交出控制权。
+  // - 俯视全景下用户拖动或缩放后，仅视口尺寸变化不重置已手动转好的 360° 视角。
   useEffect(() => {
     const prevStage = prevStageRef.current;
     const prevMode = prevControlModeRef.current;
@@ -1131,7 +1169,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
       viewportWidth: size.width,
     });
 
-    const stateChanged = hasCameraViewChanged(
+    const viewDiff = diffCameraViewState(
       props.stage,
       props.controlMode,
       props.cameraPreset,
@@ -1148,6 +1186,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
 
     if (!mountedRef.current) {
       mountedRef.current = true;
+      userOrbitedRef.current = false;
       applyCameraPoseImmediate(camera, lookRef.current, targetPose);
       syncOrbitControlsHandoff(controlsRef.current, camera, lookRef.current);
       transitionTargetRef.current = null;
@@ -1155,10 +1194,23 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
       return;
     }
 
-    // 自由第三人称模式下仅视口缩放/数据变动无需启动整段过渡，由每帧跟随直接平滑适配。
-    if (freeWalkEnabled && !stateChanged) {
+    // 自由第三人称模式下仅视口缩放/数据变动无需过渡；
+    // 俯视全景下用户已手动旋转或缩放过视角时，仅视口尺寸变化不重置视角。
+    if (
+      shouldSkipCameraTransition(
+        freeWalkEnabled,
+        orbitEnabled,
+        userOrbitedRef.current,
+        viewDiff,
+      )
+    ) {
       invalidate();
       return;
+    }
+
+    if (viewDiff.anyChanged) {
+      orbitInteractingRef.current = false;
+      userOrbitedRef.current = false;
     }
 
     if (orbitEnabled) {
@@ -1181,7 +1233,11 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
   ]);
 
   const handleOrbitStart = useCallback(() => {
-    transitionTargetRef.current = null;
+    orbitInteractingRef.current = true;
+    if (transitionTargetRef.current !== null) {
+      transitionTargetRef.current = null;
+      userOrbitedRef.current = true;
+    }
   }, []);
 
   const handleOrbitChange = useCallback(() => {
@@ -1189,6 +1245,13 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     if (controls) {
       lookRef.current.copy(controls.target);
     }
+    if (orbitInteractingRef.current) {
+      userOrbitedRef.current = true;
+    }
+  }, []);
+
+  const handleOrbitEnd = useCallback(() => {
+    orbitInteractingRef.current = false;
   }, []);
 
   // 离开 office 或切到 fixed 时清空自动寻路目标与近距提示。
@@ -1409,6 +1472,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         touches={ORBIT_TOUCHES}
         onStart={handleOrbitStart}
         onChange={handleOrbitChange}
+        onEnd={handleOrbitEnd}
       />
       <OfficeWorldContent
         desks={props.desks}

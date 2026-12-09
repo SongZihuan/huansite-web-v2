@@ -30,6 +30,7 @@ import {
   resolveWalkReferenceYaw,
   shortestAngleDelta,
   shouldAutoAlignFollowYaw,
+  shouldStartOrbitPresetTransition,
   stepFollowCamera,
 } from './follow-camera.ts';
 import {
@@ -663,6 +664,75 @@ describe('第三人称跟随相机纯函数', () => {
         baseLimits,
       ),
       baseLimits,
+    );
+  });
+
+  test('俯视全景下已手动旋转过视角时，仅视口尺寸变化不触发回到预设的过渡', () => {
+    assert.equal(
+      shouldStartOrbitPresetTransition({
+        userOrbited: true,
+        stageChanged: false,
+        controlModeChanged: false,
+        presetChanged: false,
+        focusChanged: false,
+      }),
+      false,
+    );
+  });
+
+  test('俯视全景下未手动转过视角时，尺寸变化仍允许按新宽高比重新取景', () => {
+    assert.equal(
+      shouldStartOrbitPresetTransition({
+        userOrbited: false,
+        stageChanged: false,
+        controlModeChanged: false,
+        presetChanged: false,
+        focusChanged: false,
+      }),
+      true,
+    );
+  });
+
+  test('俯视全景下即使手动转过视角，切换预设、模式、阶段或聚焦目标时仍启动过渡', () => {
+    assert.equal(
+      shouldStartOrbitPresetTransition({
+        userOrbited: true,
+        stageChanged: false,
+        controlModeChanged: false,
+        presetChanged: true,
+        focusChanged: false,
+      }),
+      true,
+    );
+    assert.equal(
+      shouldStartOrbitPresetTransition({
+        userOrbited: true,
+        stageChanged: false,
+        controlModeChanged: true,
+        presetChanged: false,
+        focusChanged: false,
+      }),
+      true,
+    );
+    assert.equal(
+      shouldStartOrbitPresetTransition({
+        userOrbited: true,
+        stageChanged: true,
+        controlModeChanged: false,
+        presetChanged: false,
+        focusChanged: false,
+      }),
+      true,
+    );
+    assert.equal(
+      shouldStartOrbitPresetTransition({
+        userOrbited: true,
+        stageChanged: false,
+        controlModeChanged: false,
+        presetChanged: false,
+        focusChanged: true,
+      }),
+      true,
     );
   });
 });

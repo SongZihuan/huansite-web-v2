@@ -607,3 +607,34 @@ export function ratchetOrbitLimitsInPlace(
     );
   }
 }
+
+export type OrbitPresetTransitionDecisionInput = {
+  /** 用户在当前预设/聚焦下是否已手动旋转或缩放过轨道视角。 */
+  readonly userOrbited: boolean;
+  /** stage（如 office / chat / projects）是否变化。 */
+  readonly stageChanged: boolean;
+  /** 操控模式（free / fixed）是否变化。 */
+  readonly controlModeChanged: boolean;
+  /** 预设机位（overview / desks / reception）是否变化。 */
+  readonly presetChanged: boolean;
+  /** 业务聚焦目标（focus）是否变化。 */
+  readonly focusChanged: boolean;
+};
+
+/**
+ * 判断俯视全景（orbit/fixed）模式下是否应启动「回到预设/聚焦」的镜头过渡：
+ * - stage / 模式 / 预设 / 聚焦任一变化时必须启动过渡；
+ * - 仅视口尺寸或数据变化时，若用户已经手动转过或缩放过视角则不重置，
+ *   仅在用户尚未手动调整、仍停留在预设位姿时按新宽高比重新取景。
+ */
+export function shouldStartOrbitPresetTransition(
+  input: OrbitPresetTransitionDecisionInput,
+): boolean {
+  const viewChanged =
+    input.stageChanged ||
+    input.controlModeChanged ||
+    input.presetChanged ||
+    input.focusChanged;
+  if (viewChanged) return true;
+  return !input.userOrbited;
+}
