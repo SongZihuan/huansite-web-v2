@@ -22,7 +22,7 @@ describe('system prompt', () => {
     }
   });
 
-  test('包含每篇长文的 /writing/<slug> 路径', () => {
+  test('包含每篇文章的 /writing/<slug> 路径', () => {
     for (const post of posts.posts) {
       assert.equal(prompt.includes(`/writing/${post.slug}`), true, post.slug);
     }
@@ -59,6 +59,12 @@ describe('system prompt', () => {
       ),
       true,
     );
+  });
+
+  test('站内文章称作「文章」，提示词不含「长文」', () => {
+    assert.equal(prompt.includes('或文章的 /writing/<slug>'), true);
+    assert.equal(prompt.includes('\n文章：\n'), true);
+    assert.equal(prompt.includes('长文'), false);
   });
 
   test('除法定名外不再用「子桓」称呼', () => {

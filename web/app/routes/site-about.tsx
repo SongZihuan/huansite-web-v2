@@ -4,6 +4,7 @@ import { backgroundProfile } from '#/lib/background.ts';
 import { pageMeta } from '#/lib/meta.ts';
 import { staticPageByPath } from '#/lib/site-meta.ts';
 import { xFollowers } from '#/lib/social.ts';
+import { aboutStructuredData } from '#/lib/structured-data.ts';
 import config from '#config';
 import type { Route } from './+types/site-about';
 import { siteText } from './site-text.ts';
@@ -27,17 +28,20 @@ export function loader() {
     displayedValues: backgroundProfile.values.filter((item) =>
       FEATURED_VALUES.has(item.title),
     ),
+    structuredData: aboutStructuredData(),
   };
 }
 
-export const meta = () =>
-  pageMeta({
+export function meta({ loaderData }: Route.MetaArgs) {
+  return pageMeta({
     title: page?.title ?? `${siteText.aboutHeading} - ${config.site.name}`,
     description: page?.description ?? '',
     path: '/about',
     image: page?.ogImage,
     imageAlt: page?.ogImageAlt,
+    structuredData: loaderData?.structuredData,
   });
+}
 
 export default function SiteAbout({ loaderData }: Route.ComponentProps) {
   const { email, github, x } = config.site;

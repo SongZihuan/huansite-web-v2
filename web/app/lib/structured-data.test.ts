@@ -2,11 +2,15 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import config from '#config' with { type: 'json' };
 import { catalog } from './catalog.ts';
-import { posts } from './posts.ts';
+import { postPath } from './post-model.ts';
+import { posts, sortedPostSummaries } from './posts.ts';
+import { canonical } from './site-meta.ts';
 import {
+  aboutStructuredData,
   articleStructuredData,
   projectsStructuredData,
   siteStructuredData,
+  writingStructuredData,
 } from './structured-data.ts';
 
 const [website, organization, person] = siteStructuredData()['@graph'];
@@ -90,5 +94,24 @@ describe('结构化数据', () => {
     const ld = projectsStructuredData(catalog);
     assert.equal(ld['@type'], 'ItemList');
     assert.equal(ld.numberOfItems, catalog.length);
+  });
+
+  test('关于页 ProfilePage 的 mainEntity 与首页 Person 相同', () => {
+    assert.deepEqual(aboutStructuredData().mainEntity, person);
+  });
+
+  test('关于页 ProfilePage 的 url 是关于页规范地址', () => {
+    assert.equal(aboutStructuredData().url, canonical('/about'));
+  });
+
+  test('文章列表 ItemList 按顺序指向各文章规范地址', () => {
+    const ld = writingStructuredData(sortedPostSummaries);
+    const urls = (ld.itemListElement as readonly { url: string }[]).map(
+      (item) => item.url,
+    );
+    assert.deepEqual(
+      urls,
+      sortedPostSummaries.map((post) => canonical(postPath(post))),
+    );
   });
 });

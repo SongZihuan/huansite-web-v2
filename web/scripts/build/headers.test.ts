@@ -3,12 +3,19 @@ import { describe, test } from 'node:test';
 import { headersFile, securityHeaders } from './headers.ts';
 
 describe('安全头', () => {
-  test('CSP 的脚本只允许本站，样式允许内联，图片允许同源、data 与 blob', () => {
+  test('CSP 允许本站脚本与 Cloudflare Web Analytics，样式允许内联，图片允许同源、data 与 blob', () => {
     const csp = securityHeaders()['Content-Security-Policy'] ?? '';
-    assert.equal(csp.includes("script-src 'self'"), true);
+    assert.equal(
+      csp.includes("script-src 'self' https://static.cloudflareinsights.com"),
+      true,
+    );
     assert.equal(csp.includes("style-src 'self' 'unsafe-inline'"), true);
     assert.equal(csp.includes("img-src 'self' data: blob:"), true);
-    assert.equal(csp.includes("connect-src 'self'"), true);
+    assert.equal(
+      csp.includes("connect-src 'self' https://cloudflareinsights.com"),
+      true,
+    );
+    assert.equal(csp.includes('sha256-'), false);
     assert.equal(csp.includes('wasm-unsafe-eval'), false);
     assert.equal(csp.includes('challenges.cloudflare.com'), false);
   });
@@ -26,7 +33,6 @@ describe('安全头', () => {
 
   test('HSTS 写在 /* 页面规则里，并且单独占一行', () => {
     const file = headersFile({
-      scriptHashes: [`sha256-${'a'.repeat(43)}`],
       assetPaths: ['/assets/app-abcdefgh.js'],
     });
     const assetAt = file.indexOf('\n/assets/');
@@ -49,5 +55,14 @@ describe('安全头', () => {
       .split('\n')
       .find((item) => item.includes('Strict-Transport-Security'));
     assert.equal((line ?? '').length < 2000, true);
+  });
+
+  test('CSP 行不含 sha256，长度远小于 2000', () => {
+    const line =
+      headersFile()
+        .split('\n')
+        .find((item) => item.includes('Content-Security-Policy')) ?? '';
+    assert.equal(line.includes('sha256-'), false);
+    assert.equal(line.length < 1000, true);
   });
 });

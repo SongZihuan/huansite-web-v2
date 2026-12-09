@@ -1,6 +1,5 @@
 import { existsSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { inlineScriptHashes } from './inline-scripts.ts';
 
 export function contentHashedAsset(path: string): boolean {
   const name = path.slice(path.lastIndexOf('/') + 1);
@@ -27,19 +26,13 @@ function walk(abs: string, urlPath: string): string[] {
   return paths.sort();
 }
 
-export function securityHeaders(
-  scriptHashes: string[] = [],
-): Record<string, string> {
-  const scripts = [
-    "script-src 'self'",
-    ...scriptHashes.map((hash) => `'${hash}'`),
-  ];
+export function securityHeaders(): Record<string, string> {
   const csp = [
     "default-src 'self'",
-    scripts.join(' '),
+    "script-src 'self' https://static.cloudflareinsights.com",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
-    "connect-src 'self'",
+    "connect-src 'self' https://cloudflareinsights.com",
     "font-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
@@ -51,7 +44,7 @@ export function securityHeaders(
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-    // 单独一行。CSP 行已接近 Cloudflare _headers 单行 2000 字符上限。
+    // 单独一行，不并进 CSP。
     'Strict-Transport-Security': 'max-age=86400',
   };
 }
@@ -59,10 +52,9 @@ export function securityHeaders(
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 
 export function headersFile(options?: {
-  scriptHashes?: string[];
   assetPaths?: readonly string[];
 }): string {
-  const headers = securityHeaders(options?.scriptHashes ?? []);
+  const headers = securityHeaders();
   const assets = [...(options?.assetPaths ?? [])]
     .filter(contentHashedAsset)
     .sort()
@@ -81,11 +73,9 @@ export function headersFile(options?: {
   ].join('\n');
 }
 
-export function writeHeaders(dir: string): string[] {
-  const scriptHashes = inlineScriptHashes(dir);
+export function writeHeaders(dir: string): void {
   writeFileSync(
     join(dir, '_headers'),
-    headersFile({ scriptHashes, assetPaths: listAssetPaths(dir) }),
+    headersFile({ assetPaths: listAssetPaths(dir) }),
   );
-  return scriptHashes;
 }
