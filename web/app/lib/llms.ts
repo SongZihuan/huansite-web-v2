@@ -23,6 +23,7 @@ export function llmsTxt(): string {
     `- [关于](${canonical('/about')}): 介绍负责人${person}、业务与能力、个人经历、技术信仰、关于小码及联系方式。`,
     `- [项目](${canonical('/projects')}): 公开开源项目列表，含中文简介、分类、语言、默认分支最后提交日期与 GitHub 链接。`,
     `- [文章](${canonical('/writing')}): 技术与独立开发文章目录。`,
+    `- [隐私政策](${canonical('/privacy')}): 说明本站访问统计工具（Cloudflare Web Analytics 与 Google Analytics 4）、数据范围、用途、退出方式与联系邮箱。`,
     `- [办公室](${canonical('/office')}): 可交互的线上数字空间入口，可参观业务工位、与前台小码对话、翻看项目电脑。`,
     `- [前台小码对话](${canonical('/office/chat')}): 在办公室前台与接待员小码在线交流，了解${person}、业务和开源项目。`,
     '',

@@ -3,19 +3,30 @@ import { describe, test } from 'node:test';
 import { headersFile, securityHeaders } from './headers.ts';
 
 describe('安全头', () => {
-  test('CSP 允许本站脚本与 Cloudflare Web Analytics，样式允许内联，图片允许同源、data 与 blob', () => {
+  test('CSP 允许本站脚本、Cloudflare Web Analytics 与 GA4 必需源，样式允许内联，图片允许同源、data 与 blob', () => {
     const csp = securityHeaders()['Content-Security-Policy'] ?? '';
     assert.equal(
-      csp.includes("script-src 'self' https://static.cloudflareinsights.com"),
+      csp.includes(
+        "script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com",
+      ),
       true,
     );
     assert.equal(csp.includes("style-src 'self' 'unsafe-inline'"), true);
-    assert.equal(csp.includes("img-src 'self' data: blob:"), true);
     assert.equal(
-      csp.includes("connect-src 'self' https://cloudflareinsights.com"),
+      csp.includes(
+        "img-src 'self' data: blob: https://*.google-analytics.com https://www.googletagmanager.com",
+      ),
+      true,
+    );
+    assert.equal(
+      csp.includes(
+        "connect-src 'self' https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
+      ),
       true,
     );
     assert.equal(csp.includes('sha256-'), false);
+    assert.equal(csp.includes('unsafe-eval'), false);
+    assert.equal(csp.includes('nonce-'), false);
     assert.equal(csp.includes('wasm-unsafe-eval'), false);
     assert.equal(csp.includes('challenges.cloudflare.com'), false);
   });

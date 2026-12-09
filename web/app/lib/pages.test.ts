@@ -27,6 +27,7 @@ describe('页面清单', () => {
       '/about',
       '/projects',
       '/writing',
+      '/privacy',
       '/writing/indie-developer-agent',
       '/writing/my-tech-stack',
       '/writing/k8s-declarative-programming',
@@ -66,6 +67,7 @@ describe('页面清单', () => {
     assert.equal(xml.includes('<loc>https://song-zh.com/about</loc>'), true);
     assert.equal(xml.includes('<loc>https://song-zh.com/projects</loc>'), true);
     assert.equal(xml.includes('<loc>https://song-zh.com/writing</loc>'), true);
+    assert.equal(xml.includes('<loc>https://song-zh.com/privacy</loc>'), true);
     assert.equal(
       xml.includes(
         '<loc>https://song-zh.com/writing/my-tech-stack</loc>\n    <lastmod>2026-11-30</lastmod>',
@@ -89,7 +91,7 @@ describe('页面清单', () => {
     assert.equal(xml.includes('/404'), false);
     assert.equal(xml.includes('/office/projects'), false);
     assert.equal(xml.includes('/office/writing/'), false);
-    assert.equal(sitemapPages().length, 9);
+    assert.equal(sitemapPages().length, 10);
   });
 
   test('官网主导航是首页、关于、项目、文章、办公室', () => {

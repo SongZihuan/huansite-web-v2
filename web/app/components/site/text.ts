@@ -6,6 +6,7 @@ export const text = {
   github: 'GitHub',
   x: 'X',
   email: '邮箱',
+  privacy: '隐私政策',
   footerCopyrightSymbol: '© ',
   colName: '名称',
   colSummary: '简介',

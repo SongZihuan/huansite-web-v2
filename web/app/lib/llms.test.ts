@@ -11,6 +11,7 @@ describe('llms.txt 生成', () => {
     assert.equal(content.includes('https://song-zh.com/about'), true);
     assert.equal(content.includes('https://song-zh.com/projects'), true);
     assert.equal(content.includes('https://song-zh.com/writing'), true);
+    assert.equal(content.includes('https://song-zh.com/privacy'), true);
     assert.equal(content.includes('https://song-zh.com/office'), true);
     for (const post of posts) {
       assert.equal(
