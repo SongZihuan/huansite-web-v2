@@ -1,6 +1,10 @@
 import { useEffect } from 'react';
-import { Links, Meta, Outlet, Scripts } from 'react-router';
+import { Links, Meta, Outlet, Scripts, useMatches } from 'react-router';
 import { scheduleGoogleAnalytics } from '#/lib/analytics.ts';
+import {
+  documentSurfaceMeta,
+  resolveDocumentSurface,
+} from '#/lib/document-surface.ts';
 import config from '#config';
 import './app.css';
 
@@ -18,16 +22,24 @@ export const links = () => [
 
 export default function Root() {
   useEffect(() => scheduleGoogleAnalytics(config.site.gaMeasurementId), []);
+  const matches = useMatches();
+  const { surface, colorScheme, themeColor } = documentSurfaceMeta(
+    resolveDocumentSurface(matches),
+  );
 
   return (
-    <html lang="zh-CN">
+    <html
+      lang="zh-CN"
+      data-surface={surface === 'office' ? 'office' : undefined}
+    >
       <head>
         <meta charSet="utf-8" />
         <meta
           name="viewport"
           content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
         />
-        <meta name="color-scheme" content="light dark" />
+        <meta name="color-scheme" content={colorScheme} />
+        {themeColor ? <meta name="theme-color" content={themeColor} /> : null}
         <Meta />
         <Links />
       </head>
