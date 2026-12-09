@@ -6,7 +6,10 @@ import {
   PostGuide,
   SuggestionList,
 } from '#/components/chat/index.ts';
-import { StoryPanel } from '#/components/story-hud/story-panel.tsx';
+import {
+  isStoryPanelHidden,
+  StoryPanel,
+} from '#/components/story-hud/story-panel.tsx';
 import {
   type ChatFailure,
   type ChatMessage,
@@ -73,7 +76,8 @@ function useFollowBottom(
 
 /** 3D 办公室前台接待员小码的对话面板。关闭回到办公室大厅。 */
 export default function OfficeChat() {
-  const { chat, go, panelAutoFocus, postSummaries } = useStoryContext();
+  const { chat, go, panelAutoFocus, postSummaries, layerPhase } =
+    useStoryContext();
   const [draft, setDraft] = useState('');
   const [ready, setReady] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -100,6 +104,7 @@ export default function OfficeChat() {
       variant="chat"
       labelledBy="chat-heading"
       autoFocus={panelAutoFocus}
+      hidden={isStoryPanelHidden(layerPhase)}
       bodyRef={scroller}
       onClose={() => go('/office/floor')}
     >

@@ -14,7 +14,12 @@ export {
 } from './story-corner-menu.ts';
 export { StoryDialog } from './story-dialog.tsx';
 export { StoryHud, StoryToast } from './story-hud.tsx';
-export { StoryPanel } from './story-panel.tsx';
+export {
+  isStoryPanelHidden,
+  resolveStoryPanelLayerClass,
+  StoryPanel,
+  type StoryPanelLayerPhase,
+} from './story-panel.tsx';
 export {
   type StaticBusiness,
   type StaticLink,
