@@ -20,6 +20,8 @@ export type StoryOutletContext = {
   readonly instantCamera: boolean;
   /** 注册项目电脑屏幕内的 Finder 容器节点，供 3D 场景直接写入屏幕投影矩形。 */
   readonly registerProjectsScreen: (node: HTMLElement | null) => void;
+  /** 注册项目面板的统一关闭回调（供窗口级 Escape 与关闭按钮共用同一淡出/直达路径）。 */
+  readonly registerProjectsClose: (close: (() => void) | null) => void;
 };
 
 export function useStoryContext(): StoryOutletContext {

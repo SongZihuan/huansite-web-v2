@@ -48,6 +48,7 @@ export default function OfficeProjects({ loaderData }: Route.ComponentProps) {
     isStatic,
     instantCamera,
     registerProjectsScreen,
+    registerProjectsClose,
   } = useStoryContext();
   const [filter, setFilter] = useState<CatalogFilter>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -93,11 +94,11 @@ export default function OfficeProjects({ loaderData }: Route.ComponentProps) {
   }, [closing]);
 
   const handleClose = useCallback(() => {
+    if (closeTimerRef.current !== null) return;
     if (isStatic || instantCamera) {
       go('/office/floor');
       return;
     }
-    if (closeTimerRef.current !== null) return;
     registerProjectsScreen(null);
     setClosing(true);
     closeTimerRef.current = window.setTimeout(() => {
@@ -105,6 +106,11 @@ export default function OfficeProjects({ loaderData }: Route.ComponentProps) {
       go('/office/floor');
     }, CLOSE_FADE_MS);
   }, [go, isStatic, instantCamera, registerProjectsScreen]);
+
+  useEffect(() => {
+    registerProjectsClose(handleClose);
+    return () => registerProjectsClose(null);
+  }, [registerProjectsClose, handleClose]);
 
   const monitorClass = isStatic
     ? undefined

@@ -52,51 +52,20 @@ import { type DeskFocusTarget, DeskSrActions } from './desk-sr-actions.ts';
 import type { DeskSubPhase } from './story-desk-scene.tsx';
 import { StoryExperienceLayers } from './story-experience-layers.ts';
 import { StoryJoystick } from './story-joystick.tsx';
+import {
+  computeKeyWalkInput,
+  dispatchStoryKeyDown,
+  type KeyboardBridgeParams,
+} from './story-keyboard.ts';
 import { text } from './text.ts';
 
 const LazyStoryCanvas = lazy(() => import('./story-canvas.tsx'));
-
-const WALK_KEYS = new Set([
-  'KeyW',
-  'KeyA',
-  'KeyS',
-  'KeyD',
-  'ArrowUp',
-  'ArrowDown',
-  'ArrowLeft',
-  'ArrowRight',
-]);
 
 const CAMERA_PRESET_IDS: readonly CameraPresetId[] = [
   'overview',
   'desks',
   'reception',
 ];
-
-function computeKeyWalkInput(keys: ReadonlySet<string>): WalkInput {
-  const right = keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0;
-  const left = keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0;
-  const back = keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0;
-  const fwd = keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0;
-  return { moveX: right - left, moveZ: back - fwd };
-}
-
-function isEditableElement(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  if (!el) return false;
-  const tag = el.tagName;
-  return (
-    tag === 'INPUT' ||
-    tag === 'TEXTAREA' ||
-    tag === 'SELECT' ||
-    el.isContentEditable
-  );
-}
-
-function isButtonOrLink(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  return el?.tagName === 'A' || el?.tagName === 'BUTTON';
-}
 
 function labelForInteractable(point: OfficeInteractablePoint): string {
   if (point.businessName) return point.businessName;
@@ -150,86 +119,6 @@ function useCoarsePointer(): boolean {
     return () => query?.removeEventListener?.('change', sync);
   }, []);
   return touch;
-}
-
-type KeyboardBridgeParams = {
-  readonly enabled: boolean;
-  readonly stage: StoryStage;
-  readonly deskSubPhase: DeskSubPhase;
-  readonly controlMode: StoryControlMode;
-  readonly focus: StoryInteractTarget | null;
-  readonly nearby: NearbyInteractable | null;
-  readonly pressedKeysRef: MutableRefObject<Set<string>>;
-  readonly onSyncKeys: () => void;
-  readonly onSkipIntro: () => void;
-  readonly onStartPortal: () => void;
-  readonly onInteractTrigger: (target: StoryInteractTarget) => void;
-  readonly onEscape: () => void;
-};
-
-function handleDeskKeyDown(
-  event: KeyboardEvent,
-  p: KeyboardBridgeParams,
-): void {
-  if (
-    p.deskSubPhase === 'intro' &&
-    event.key !== 'Tab' &&
-    event.key !== 'Shift'
-  ) {
-    // 焦点在链接或按钮上时照常激活它，只顺带跳过开场。
-    if (!isButtonOrLink(event.target)) event.preventDefault();
-    p.onSkipIntro();
-    return;
-  }
-  if (
-    p.deskSubPhase === 'ready' &&
-    !isButtonOrLink(event.target) &&
-    (event.key === 'Enter' || event.code === 'Space')
-  ) {
-    event.preventDefault();
-    p.onStartPortal();
-  }
-}
-
-function handleOfficeKeyDown(
-  event: KeyboardEvent,
-  p: KeyboardBridgeParams,
-): void {
-  if (event.key === 'Escape' && p.focus) {
-    event.preventDefault();
-    p.onEscape();
-    return;
-  }
-  if (p.controlMode !== 'free') return;
-  if (event.code === 'KeyE' && p.nearby) {
-    event.preventDefault();
-    p.onInteractTrigger(p.nearby.id);
-    return;
-  }
-  if (!WALK_KEYS.has(event.code)) return;
-  if (event.code.startsWith('Arrow')) event.preventDefault();
-  p.pressedKeysRef.current.add(event.code);
-  p.onSyncKeys();
-}
-
-function dispatchStoryKeyDown(
-  event: KeyboardEvent,
-  p: KeyboardBridgeParams,
-): void {
-  if (event.metaKey || event.ctrlKey || event.altKey) return;
-  if (isEditableElement(event.target)) return;
-  if (p.stage === 'desk') {
-    handleDeskKeyDown(event, p);
-    return;
-  }
-  if (p.stage === 'chat' || p.stage === 'projects') {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      p.onEscape();
-    }
-    return;
-  }
-  handleOfficeKeyDown(event, p);
 }
 
 function useStoryKeyboard(p: KeyboardBridgeParams): void {
