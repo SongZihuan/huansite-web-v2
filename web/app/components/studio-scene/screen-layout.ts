@@ -11,7 +11,6 @@ export type SideScreenLayoutSpec = {
   readonly compact: boolean;
   readonly headerHeight: number;
   readonly titleSize: number;
-  readonly showHeaderBadge: boolean;
   readonly followersCardY: number;
   readonly followersCardH: number;
   readonly cardLabelSize: number;
@@ -21,8 +20,6 @@ export type SideScreenLayoutSpec = {
   readonly contribCardY: number;
   readonly contribCardH: number;
   readonly contribTotalSize: number;
-  readonly contribUnitSize: number;
-  readonly showWindowLabel: boolean;
   readonly showLegend: boolean;
   readonly heatmapBands: 1 | 2;
   readonly heatmapCols: number;
@@ -56,18 +53,15 @@ export function sideScreenLayout(compact: boolean): SideScreenLayoutSpec {
       compact: true,
       headerHeight: 56,
       titleSize: 24,
-      showHeaderBadge: false,
       followersCardY: 68,
-      followersCardH: 196,
+      followersCardH: 152,
       cardLabelSize: 24,
       handleSize: 26,
       followersCountSize: 76,
       dateSize: 26,
-      contribCardY: 278,
-      contribCardH: 462,
+      contribCardY: 234,
+      contribCardH: 506,
       contribTotalSize: 56,
-      contribUnitSize: 23,
-      showWindowLabel: false,
       showLegend: false,
       heatmapBands: 1,
       heatmapCols: 11,
@@ -82,18 +76,15 @@ export function sideScreenLayout(compact: boolean): SideScreenLayoutSpec {
     compact: false,
     headerHeight: 44,
     titleSize: 15,
-    showHeaderBadge: true,
     followersCardY: 56,
-    followersCardH: 122,
+    followersCardH: 116,
     cardLabelSize: 18,
     handleSize: 16,
     followersCountSize: 64,
     dateSize: 15,
-    contribCardY: 192,
-    contribCardH: 552,
+    contribCardY: 186,
+    contribCardH: 558,
     contribTotalSize: 42,
-    contribUnitSize: 15,
-    showWindowLabel: true,
     showLegend: true,
     heatmapBands: 2,
     heatmapCols: 13,

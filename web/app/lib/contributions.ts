@@ -79,7 +79,7 @@ export function maxCountInWeeks(weeks: readonly ContributionWeek[]): number {
   return max;
 }
 
-/** 返回一组周数据起止日期对应的 YYYY-MM 范围标签；无有效日期时返回空串。 */
+/** 返回一组周数据起止日期对应的 YYYY/MM 范围标签；无有效日期时返回空串。 */
 export function weekRangeLabel(weeks: readonly ContributionWeek[]): string {
   const dates = weeks
     .flatMap((week) => week.slots)
@@ -88,7 +88,7 @@ export function weekRangeLabel(weeks: readonly ContributionWeek[]): string {
   const first = dates[0];
   const last = dates.at(-1);
   if (!first || !last) return '';
-  const startMonth = first.slice(0, 7);
-  const endMonth = last.slice(0, 7);
+  const startMonth = first.slice(0, 7).replace('-', '/');
+  const endMonth = last.slice(0, 7).replace('-', '/');
   return startMonth === endMonth ? startMonth : `${startMonth} — ${endMonth}`;
 }
