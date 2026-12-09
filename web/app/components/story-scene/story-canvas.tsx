@@ -112,6 +112,7 @@ export type StoryCanvasProps = {
   readonly walkInputRef: MutableRefObject<WalkInput>;
   readonly worldTagAnchorRef?: MutableRefObject<HTMLElement | null>;
   readonly projectsScreenRef?: MutableRefObject<HTMLElement | null>;
+  readonly onProjectsMonitorInteractiveChange?: (interactive: boolean) => void;
   readonly onIntroComplete: () => void;
   readonly onEnterOffice: () => void;
   readonly onPortalComplete: () => void;
@@ -233,6 +234,9 @@ export default function StoryCanvas(props: StoryCanvasProps) {
             walkInputRef={props.walkInputRef}
             worldTagAnchorRef={props.worldTagAnchorRef}
             projectsScreenRef={props.projectsScreenRef}
+            onProjectsMonitorInteractiveChange={
+              props.onProjectsMonitorInteractiveChange
+            }
             onInteractTrigger={props.onInteractTrigger}
             onNearbyChange={props.onNearbyChange}
             onHoverTargetChange={props.onHoverTargetChange}

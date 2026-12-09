@@ -13,6 +13,7 @@ import { StoryPanel } from '#/components/story-hud/story-panel.tsx';
 import { catalog } from '#/lib/catalog.ts';
 import type { CatalogFilter } from '#/lib/catalog-utils.ts';
 import { pageMeta } from '#/lib/meta.ts';
+import { isMonitorPanelHidden } from '#/lib/monitor-screen.ts';
 import { staticPageByPath } from '#/lib/site-meta.ts';
 import config from '#config';
 import type { Route } from './+types/office-projects';
@@ -54,7 +55,9 @@ export default function OfficeProjects({ loaderData }: Route.ComponentProps) {
   const {
     go,
     panelAutoFocus,
+    layerPhase,
     isStatic,
+    projectsMonitorInteractive,
     instantCamera,
     registerProjectsScreen,
     registerProjectsClose,
@@ -145,6 +148,11 @@ export default function OfficeProjects({ loaderData }: Route.ComponentProps) {
     : closing
       ? 'story-panel--monitor story-panel--closing'
       : 'story-panel--monitor';
+  const panelHidden = isMonitorPanelHidden({
+    phase: layerPhase,
+    monitorInteractive: projectsMonitorInteractive,
+    closing,
+  });
 
   return (
     <StoryPanel
@@ -153,6 +161,7 @@ export default function OfficeProjects({ loaderData }: Route.ComponentProps) {
       panelRef={panelNodeRef}
       labelledBy="finder-title"
       autoFocus={panelAutoFocus}
+      hidden={panelHidden}
       onClose={handleClose}
     >
       <FinderWindow
