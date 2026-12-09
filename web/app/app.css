@@ -3158,68 +3158,17 @@ ul.article-list {
   outline-offset: 3px;
 }
 
-.retro-hero-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: #7dd3fc;
-}
-
-.retro-hero-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #ff5a5a;
-  box-shadow: 0 0 10px #ff5a5a;
-}
-
-.retro-hero-card h2 {
-  all: unset;
+/* 首页办公室入口的手写原稿：替换原来的大标题、说明和「推门进去」按钮。 */
+.retro-hero-handwriting {
   display: block;
-  margin-top: 10px;
-  max-width: 14em;
-  font-family: var(--retro-modern);
-  font-size: 36px;
-  font-weight: 800;
-  line-height: 1.18;
-  letter-spacing: -0.01em;
-  color: #ffffff;
-  text-wrap: balance;
-}
-
-.retro-hero-sub {
-  display: block;
-  margin-top: 10px;
-  max-width: 28em;
-  font-size: 17px;
-  line-height: 1.6;
-  color: #dbe6ff;
-}
-
-.retro-hero-go {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 16px;
-  padding: 11px 22px;
-  border-radius: 999px;
-  background: var(--retro-orange);
-  color: #1a1200;
-  font-size: 18px;
-  font-weight: 800;
-}
-
-.retro-site .retro-hero-card:hover .retro-hero-go {
-  background: #ffb653;
+  width: 100%;
+  height: auto;
 }
 
 .retro-hero-stage {
   display: block;
   perspective: 900px;
-  margin: 40px 4px 8px;
+  margin: 28px 4px 8px;
 }
 
 .retro-hero-frame {
@@ -3250,10 +3199,6 @@ ul.article-list {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .retro-hero-dot {
-    animation: retro-hero-pulse 1.8s ease-in-out infinite;
-  }
-
   .retro-hero-frame {
     transition:
       transform 0.5s ease,
@@ -3265,12 +3210,6 @@ ul.article-list {
   .retro-site .retro-hero-card:focus-visible .retro-hero-frame {
     animation: none;
     transform: rotateX(4deg) rotateY(-2deg) scale(1.03);
-  }
-}
-
-@keyframes retro-hero-pulse {
-  50% {
-    opacity: 0.35;
   }
 }
 
@@ -3838,10 +3777,6 @@ table.retro-dl .retro-gh {
 @media (max-width: 760px) {
   .retro-site .retro-hero-card {
     padding: 22px 16px 24px;
-  }
-
-  .retro-hero-card h2 {
-    font-size: 30px;
   }
 
   .retro-hero-stage {

@@ -56,10 +56,7 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
         <h1 className="retro-sr-only">{siteText.homeSrHeading}</h1>
 
         <RetroHeroBanner
-          tag={siteText.heroTag}
           heading={siteText.heroHeading}
-          summary={siteText.heroSummary}
-          ctaLabel={siteText.heroCta}
           srSuffix={siteText.heroSrSuffix}
           href="/office"
         />
