@@ -10,49 +10,361 @@ export type AxePageRunner = (page: Page, label: string) => Promise<string[]>;
 
 type Point = readonly [number, number];
 
-const DESK_CLICK_POINTS: readonly Point[] = [
-  [720, 380],
-  [520, 420],
-  [640, 400],
-  [450, 450],
-];
+type GridSpec = {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+  readonly step: number;
+  readonly center: Point;
+};
 
-const COFFEE_CLICK_POINTS: readonly Point[] = [
-  [1060, 480],
-  [1100, 460],
-  [1000, 480],
-  [1140, 500],
-];
+type BrowserRect = {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+};
+
+type BrowserElementLike = {
+  readonly textContent: string | null;
+  readonly classList?: { contains: (name: string) => boolean };
+  readonly getBoundingClientRect?: () => BrowserRect;
+  readonly blur?: () => void;
+};
+
+type BrowserScope = {
+  readonly innerWidth?: number;
+  readonly innerHeight?: number;
+  readonly localStorage?: { clear: () => void };
+  readonly sessionStorage?: { clear: () => void };
+  readonly document?: {
+    readonly activeElement?: BrowserElementLike | null;
+    querySelector: (selector: string) => BrowserElementLike | null;
+    querySelectorAll: (selector: string) => readonly BrowserElementLike[];
+  };
+};
+
+type ScanResult = {
+  readonly opened: boolean;
+  readonly totalClicks: number;
+};
+
+const DESK_SCAN_GRID: GridSpec = {
+  minX: 380,
+  maxX: 900,
+  minY: 300,
+  maxY: 520,
+  step: 30,
+  center: [720, 380],
+};
+
+const COFFEE_SCAN_GRID: GridSpec = {
+  minX: 900,
+  maxX: 1240,
+  minY: 380,
+  maxY: 600,
+  step: 30,
+  center: [1090, 465],
+};
+
+const SETTLE_POLL_MS = 300;
+const SETTLE_UNCHANGED_MS = 1800;
+const SETTLE_MAX_MS = 2400;
+const RETRY_WAIT_MS = 1500;
+const CLICK_SETTLE_MS = 150;
+
+function buildScanPoints(spec: GridSpec): readonly Point[] {
+  const points: Point[] = [];
+  for (let x = spec.minX; x <= spec.maxX; x += spec.step) {
+    for (let y = spec.minY; y <= spec.maxY; y += spec.step) {
+      points.push([x, y]);
+    }
+  }
+  const [cx, cy] = spec.center;
+  points.sort((a, b) => {
+    const da = (a[0] - cx) ** 2 + (a[1] - cy) ** 2;
+    const db = (b[0] - cx) ** 2 + (b[1] - cy) ** 2;
+    return da - db || a[1] - b[1] || a[0] - b[0];
+  });
+  return points;
+}
+
+const DESK_CLICK_POINTS = buildScanPoints(DESK_SCAN_GRID);
+const COFFEE_CLICK_POINTS = buildScanPoints(COFFEE_SCAN_GRID);
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function waitForLiveOffice(page: Page, url: string): Promise<void> {
-  await page.goto(url, { waitUntil: 'networkidle0' });
-  await page.waitForSelector('.story-stage-layer--ready', { timeout: 15_000 });
-  await sleep(500);
+function framesEqual(a: Uint8Array | null, b: Uint8Array | null): boolean {
+  if (!a || !b) return false;
+  return Buffer.compare(a, b) === 0;
+}
+
+async function captureCanvasFrame(page: Page): Promise<Uint8Array | null> {
+  try {
+    const canvas = await page.$('canvas');
+    if (!canvas) return null;
+    return await canvas.screenshot();
+  } catch {
+    return null;
+  }
+}
+
+async function countOpenDialogs(page: Page): Promise<number> {
+  return page.$$eval('dialog[open]', (els) => els.length);
+}
+
+async function waitForDialogsClosed(page: Page): Promise<void> {
+  const deadline = Date.now() + 2_000;
+  let pressedEscape = false;
+  while (Date.now() < deadline) {
+    if ((await countOpenDialogs(page)) === 0) return;
+    if (!pressedEscape && deadline - Date.now() < 1_000) {
+      pressedEscape = true;
+      await page.keyboard.press('Escape');
+    }
+    await sleep(100);
+  }
 }
 
 async function closeStoryDialog(page: Page): Promise<void> {
   const closeBtn = await page.$('dialog.story-dialog[open] .story-close');
   if (closeBtn) {
     await closeBtn.click();
-    await sleep(150);
+  } else if ((await countOpenDialogs(page)) > 0) {
+    await page.keyboard.press('Escape');
+  } else {
+    return;
+  }
+  await waitForDialogsClosed(page);
+  await sleep(150);
+}
+
+async function clearOfficeState(page: Page): Promise<void> {
+  if (!page.url().startsWith('http')) return;
+  await closeStoryDialog(page);
+  await page.evaluate(() => {
+    const scope = globalThis as BrowserScope;
+    scope.document?.activeElement?.blur?.();
+    try {
+      scope.localStorage?.clear();
+      scope.sessionStorage?.clear();
+    } catch {
+      // 忽略无权访问存储的上下文。
+    }
+  });
+}
+
+async function waitForLiveOffice(page: Page, url: string): Promise<void> {
+  await clearOfficeState(page);
+  await page.goto(url, { waitUntil: 'networkidle0' });
+  await page.waitForSelector('.story-stage-layer--ready', { timeout: 15_000 });
+  await sleep(500);
+}
+
+async function waitForPresetActive(
+  page: Page,
+  presetIndex: number,
+): Promise<void> {
+  try {
+    await page.waitForFunction(
+      (idx: number) => {
+        const doc = (globalThis as BrowserScope).document;
+        const buttons = doc?.querySelectorAll('.story-preset-btn');
+        return Boolean(
+          buttons?.[idx]?.classList?.contains('story-preset-btn--active'),
+        );
+      },
+      { timeout: 3_000 },
+      presetIndex,
+    );
+  } catch {
+    // 诊断会在扫描失败时上报当前激活预设。
   }
 }
 
-async function click3dUntilSelector(
+async function waitForCanvasChange(
+  page: Page,
+  beforeFrame: Uint8Array | null,
+  deadline: number,
+): Promise<{ readonly changed: boolean; readonly frame: Uint8Array | null }> {
+  let frame = await captureCanvasFrame(page);
+  if (!beforeFrame) return { changed: true, frame };
+  while (Date.now() < deadline) {
+    if (frame && !framesEqual(beforeFrame, frame)) {
+      return { changed: true, frame };
+    }
+    await sleep(SETTLE_POLL_MS);
+    frame = await captureCanvasFrame(page);
+  }
+  return { changed: false, frame };
+}
+
+async function waitForCanvasStable(
+  page: Page,
+  initialFrame: Uint8Array | null,
+  deadline: number,
+): Promise<void> {
+  let prev = initialFrame;
+  let stableHits = 0;
+  while (Date.now() < deadline) {
+    await sleep(SETTLE_POLL_MS);
+    const curr = await captureCanvasFrame(page);
+    if (framesEqual(prev, curr)) {
+      stableHits += 1;
+      if (stableHits >= 2) return;
+    } else {
+      stableHits = 0;
+      prev = curr;
+    }
+  }
+}
+
+async function waitForCameraSettled(
+  page: Page,
+  beforeFrame: Uint8Array | null,
+): Promise<void> {
+  const start = Date.now();
+  await sleep(SETTLE_POLL_MS);
+  const { changed, frame } = await waitForCanvasChange(
+    page,
+    beforeFrame,
+    start + SETTLE_UNCHANGED_MS,
+  );
+  if (!changed) return;
+  await waitForCanvasStable(page, frame, start + SETTLE_MAX_MS);
+}
+
+async function selectCameraPreset(
+  page: Page,
+  presetIndex: number,
+): Promise<boolean> {
+  const presets = await page.$$('.story-preset-btn');
+  const target = presets[presetIndex];
+  if (!target) return false;
+  const before = await captureCanvasFrame(page);
+  await target.click();
+  await waitForPresetActive(page, presetIndex);
+  await waitForCameraSettled(page, before);
+  return true;
+}
+
+async function recoverUnexpectedOverlay(
+  page: Page,
+  presetIndex: number,
+): Promise<void> {
+  if ((await countOpenDialogs(page)) > 0) {
+    const before = await captureCanvasFrame(page);
+    await closeStoryDialog(page);
+    await page.mouse.move(8, 8);
+    await waitForCameraSettled(page, before);
+    return;
+  }
+  const panelClose = await page.$('.story-panel-close');
+  if (!panelClose) return;
+  await panelClose.click();
+  await page.waitForSelector('.story-preset-btn', { timeout: 5_000 });
+  await page.mouse.move(8, 8);
+  await selectCameraPreset(page, presetIndex);
+}
+
+async function scanPointsUntilDialog(
   page: Page,
   points: readonly Point[],
   selector: string,
-): Promise<boolean> {
+  presetIndex: number,
+): Promise<ScanResult> {
+  let totalClicks = 0;
   for (const [x, y] of points) {
     await page.mouse.click(x, y);
-    await sleep(300);
-    if (await page.$(selector)) return true;
+    totalClicks += 1;
+    await sleep(CLICK_SETTLE_MS);
+    if (await page.$(selector)) {
+      return { opened: true, totalClicks };
+    }
+    await recoverUnexpectedOverlay(page, presetIndex);
   }
-  return false;
+  return { opened: false, totalClicks };
+}
+
+async function openFloorDialogWithRetry(
+  page: Page,
+  presetIndex: number,
+  points: readonly Point[],
+  selector: string,
+): Promise<ScanResult> {
+  await selectCameraPreset(page, presetIndex);
+  const first = await scanPointsUntilDialog(
+    page,
+    points,
+    selector,
+    presetIndex,
+  );
+  if (first.opened) return first;
+
+  await recoverUnexpectedOverlay(page, presetIndex);
+  await sleep(RETRY_WAIT_MS);
+  const bouncePreset = presetIndex === 0 ? 1 : 0;
+  await selectCameraPreset(page, bouncePreset);
+  await selectCameraPreset(page, presetIndex);
+  const second = await scanPointsUntilDialog(
+    page,
+    points,
+    selector,
+    presetIndex,
+  );
+  return {
+    opened: second.opened,
+    totalClicks: first.totalClicks + second.totalClicks,
+  };
+}
+
+async function collectFloorDiagnostics(
+  page: Page,
+  totalClicks: number,
+): Promise<string> {
+  const viewport = page.viewport();
+  const openDialogs = await countOpenDialogs(page);
+  const dom = await page.evaluate(() => {
+    const scope = globalThis as BrowserScope;
+    const doc = scope.document;
+    const activePreset =
+      doc?.querySelector('.story-preset-btn--active')?.textContent?.trim() ??
+      null;
+    const rawRect = doc?.querySelector('canvas')?.getBoundingClientRect?.();
+    const canvasRect = rawRect
+      ? {
+          x: Math.round(rawRect.x),
+          y: Math.round(rawRect.y),
+          width: Math.round(rawRect.width),
+          height: Math.round(rawRect.height),
+        }
+      : null;
+    const stageReady = Boolean(doc?.querySelector('.story-stage-layer--ready'));
+    return {
+      innerWidth: scope.innerWidth ?? 0,
+      innerHeight: scope.innerHeight ?? 0,
+      activePreset,
+      canvasRect,
+      stageReady,
+    };
+  });
+  const vpText = viewport
+    ? `${viewport.width}x${viewport.height}`
+    : `${dom.innerWidth}x${dom.innerHeight}`;
+  const rectText = dom.canvasRect
+    ? `${dom.canvasRect.x},${dom.canvasRect.y},${dom.canvasRect.width}x${dom.canvasRect.height}`
+    : 'none';
+  return [
+    `viewport=${vpText}`,
+    `preset=${dom.activePreset ?? 'none'}`,
+    `clicks=${totalClicks}`,
+    `openDialogs=${openDialogs}`,
+    `canvasRect=${rectText}`,
+    `stageReady=${dom.stageReady}`,
+  ].join(', ');
 }
 
 async function auditLetterDialog(
@@ -89,12 +401,62 @@ async function ensureFixedCamera(page: Page): Promise<void> {
   await page.waitForSelector('.story-preset-btn', { timeout: 5_000 });
 }
 
+async function auditBusinessDialog(
+  page: Page,
+  origin: string,
+  runAxe: AxePageRunner,
+): Promise<string[]> {
+  const scan = await openFloorDialogWithRetry(
+    page,
+    1,
+    DESK_CLICK_POINTS,
+    'dialog.story-dialog[open] .story-business',
+  );
+  if (!scan.opened) {
+    const diag = await collectFloorDiagnostics(page, scan.totalClicks);
+    return [`/office/floor [dialog:business] 未能打开业务简介浮层（${diag}）`];
+  }
+  const violations = await runAxe(
+    page,
+    `${origin}/office/floor [dialog:business]`,
+  );
+  await closeStoryDialog(page);
+  return violations;
+}
+
+async function auditCoffeeDialog(
+  page: Page,
+  origin: string,
+  runAxe: AxePageRunner,
+): Promise<string[]> {
+  const scan = await openFloorDialogWithRetry(
+    page,
+    2,
+    COFFEE_CLICK_POINTS,
+    'dialog.story-dialog[open] .story-coffee',
+  );
+  if (!scan.opened) {
+    const diag = await collectFloorDiagnostics(page, scan.totalClicks);
+    return [`/office/floor [dialog:coffee] 未能打开咖啡机浮层（${diag}）`];
+  }
+  const failures = await runAxe(page, `${origin}/office/floor [dialog:coffee]`);
+  const pourBtn = await page.$('.story-coffee button');
+  if (pourBtn) {
+    await pourBtn.click();
+    await page.waitForSelector('.story-coffee-count', { timeout: 3_000 });
+    failures.push(
+      ...(await runAxe(page, `${origin}/office/floor [dialog:coffee-poured]`)),
+    );
+  }
+  await closeStoryDialog(page);
+  return failures;
+}
+
 async function auditFloorDialogs(
   page: Page,
   origin: string,
   runAxe: AxePageRunner,
 ): Promise<string[]> {
-  const failures: string[] = [];
   await waitForLiveOffice(page, `${origin}/office/floor`);
   await ensureFixedCamera(page);
 
@@ -103,49 +465,9 @@ async function auditFloorDialogs(
     return ['/office/floor 固定镜头机位按钮不足 3 个'];
   }
 
-  await presets[1]?.click();
-  await sleep(600);
-  const bizOpened = await click3dUntilSelector(
-    page,
-    DESK_CLICK_POINTS,
-    'dialog.story-dialog[open] .story-business',
-  );
-  if (!bizOpened) {
-    failures.push('/office/floor [dialog:business] 未能打开业务简介浮层');
-  } else {
-    failures.push(
-      ...(await runAxe(page, `${origin}/office/floor [dialog:business]`)),
-    );
-    await closeStoryDialog(page);
-  }
-
-  await presets[2]?.click();
-  await sleep(600);
-  const coffeeOpened = await click3dUntilSelector(
-    page,
-    COFFEE_CLICK_POINTS,
-    'dialog.story-dialog[open] .story-coffee',
-  );
-  if (!coffeeOpened) {
-    failures.push('/office/floor [dialog:coffee] 未能打开咖啡机浮层');
-  } else {
-    failures.push(
-      ...(await runAxe(page, `${origin}/office/floor [dialog:coffee]`)),
-    );
-    const pourBtn = await page.$('.story-coffee button');
-    if (pourBtn) {
-      await pourBtn.click();
-      await page.waitForSelector('.story-coffee-count', { timeout: 3_000 });
-      failures.push(
-        ...(await runAxe(
-          page,
-          `${origin}/office/floor [dialog:coffee-poured]`,
-        )),
-      );
-    }
-    await closeStoryDialog(page);
-  }
-
+  const failures: string[] = [];
+  failures.push(...(await auditBusinessDialog(page, origin, runAxe)));
+  failures.push(...(await auditCoffeeDialog(page, origin, runAxe)));
   return failures;
 }
 
