@@ -108,8 +108,18 @@ export function injectGoogleAnalytics(
   win.dataLayer = dataLayer;
   const gtag = createGtag(dataLayer);
   win.gtag = gtag;
+  // 不投放广告：拒绝广告类存储，避免 gtag 向 doubleclick、google.<国家> 发广告受众请求（会被 CSP 拦下并报错）。
+  gtag('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'granted',
+  });
   gtag('js', (env.now ?? (() => new Date()))());
-  gtag('config', measurementId);
+  gtag('config', measurementId, {
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+  });
 
   const script = doc.createElement('script');
   script.async = true;

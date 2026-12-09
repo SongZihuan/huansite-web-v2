@@ -32,7 +32,7 @@ export function securityHeaders(): Record<string, string> {
     "script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://*.google-analytics.com https://www.googletagmanager.com",
-    "connect-src 'self' https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
+    "connect-src 'self' https://cloudflareinsights.com https://analytics.google.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
     "font-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",

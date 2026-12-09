@@ -346,7 +346,7 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
 不再附 sha256。`script-src` 是 `'self'`、
 `https://static.cloudflareinsights.com` 与 `https://www.googletagmanager.com`，
 `connect-src` 是 `'self'`、`https://cloudflareinsights.com`、
-`https://*.google-analytics.com`、`https://*.analytics.google.com` 与
+`https://analytics.google.com`、`https://*.google-analytics.com`、`https://*.analytics.google.com` 与
 `https://www.googletagmanager.com`。样式允许 `'unsafe-inline'`，图片允许
 `'self' data: blob:`（兼容 three 的贴图加载）以及
 `https://*.google-analytics.com` 与 `https://www.googletagmanager.com`。不放行
