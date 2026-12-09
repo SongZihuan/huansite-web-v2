@@ -3588,7 +3588,6 @@ ul.article-list {
   gap: 8px;
   padding: 0;
   width: 100%;
-  max-width: 280px;
 }
 
 .retro-stat {
@@ -3617,7 +3616,6 @@ ul.article-list {
 .retro-heat {
   margin-top: 8px;
   width: 100%;
-  max-width: 280px;
 }
 
 .retro-heat-frame {

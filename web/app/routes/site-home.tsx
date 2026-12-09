@@ -23,9 +23,18 @@ const githubOwner = config.site.github.split('/').pop() ?? 'SongZihuan';
 
 function formatHeatmapAriaLabel(
   rangeLabel: string,
-  windowTotal: number,
+  total: number | null,
 ): string {
-  const totalText = `${siteText.recentHeatmapTotalPrefix}${windowTotal}${siteText.recentHeatmapTotalSuffix}`;
+  if (total === null) {
+    const rangeText = rangeLabel.replace(
+      ' — ',
+      ` ${siteText.recentHeatmapTo} `,
+    );
+    return rangeLabel
+      ? `${siteText.recentHeatmapLabel}${siteText.recentHeatmapComma}${rangeText}`
+      : siteText.recentHeatmapLabel;
+  }
+  const totalText = `${siteText.recentHeatmapTotalPrefix}${total}${siteText.recentHeatmapTotalSuffix}`;
   if (!rangeLabel) {
     return `${siteText.recentHeatmapLabel}${siteText.recentHeatmapComma}${totalText}`;
   }
@@ -294,7 +303,7 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
                 heatmap={recent.heatmap}
                 ariaLabel={formatHeatmapAriaLabel(
                   recent.heatmap.rangeLabel,
-                  recent.heatmap.windowTotal,
+                  recent.contributionTotal,
                 )}
               />
             ) : null}
