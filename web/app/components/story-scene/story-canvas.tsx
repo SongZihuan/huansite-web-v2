@@ -38,6 +38,7 @@ import {
 } from '#/lib/story-office-layout.ts';
 import { computeOfficeLighting } from '#/lib/story-time.ts';
 import githubRaw from '#github-data' with { type: 'json' };
+import { PointerGestureGuard } from './pointer-guard.tsx';
 import { type DeskSubPhase, StoryDeskScene } from './story-desk-scene.tsx';
 import { StoryOfficeScene } from './story-office-scene.tsx';
 
@@ -104,6 +105,7 @@ export type StoryCanvasProps = {
   readonly cameraPreset: CameraPresetId;
   readonly focus: StoryInteractTarget | null;
   readonly isTouch: boolean;
+  readonly reducedMotion?: boolean;
   readonly wakeSignal: number;
   readonly walkInputRef: MutableRefObject<WalkInput>;
   readonly onIntroComplete: () => void;
@@ -161,78 +163,83 @@ export default function StoryCanvas(props: StoryCanvasProps) {
       dpr={tierDpr(tier, props.majorCaveat)}
       frameloop={frameloop}
       camera={{ position: [0, 1.5, 4.5], fov: 42, near: 0.1, far: 140 }}
+      style={{ touchAction: 'none' }}
       gl={{
         antialias: tier === 'full',
         powerPreference: 'high-performance',
       }}
     >
-      {tier === 'full' ? (
-        <Environment resolution={128}>
-          <Lightformer
-            form="rect"
-            intensity={1.5}
-            color="#ffffff"
-            position={[0, 5, 4]}
-            scale={[10, 2.5, 1]}
-          />
-          <Lightformer
-            form="rect"
-            intensity={1.2}
-            color="#ffe5be"
-            position={[5, 3, -2]}
-            scale={[5, 3, 1]}
-          />
-          <Lightformer
-            form="ring"
-            intensity={0.85}
-            color="#7dd3fc"
-            position={[-5, 4, -4]}
-            scale={6}
-          />
-        </Environment>
-      ) : null}
+      <PointerGestureGuard>
+        {tier === 'full' ? (
+          <Environment resolution={128}>
+            <Lightformer
+              form="rect"
+              intensity={1.5}
+              color="#ffffff"
+              position={[0, 5, 4]}
+              scale={[10, 2.5, 1]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={1.2}
+              color="#ffe5be"
+              position={[5, 3, -2]}
+              scale={[5, 3, 1]}
+            />
+            <Lightformer
+              form="ring"
+              intensity={0.85}
+              color="#7dd3fc"
+              position={[-5, 4, -4]}
+              scale={6}
+            />
+          </Environment>
+        ) : null}
 
-      {props.stage === 'desk' ? (
-        <StoryDeskScene
-          subPhase={props.deskSubPhase}
-          tier={tier}
-          lightweight={props.majorCaveat}
-          isTouch={props.isTouch}
-          telemetry={telemetry}
-          desks={desks}
-          lighting={lighting}
-          onIntroComplete={props.onIntroComplete}
-          onEnterOffice={props.onEnterOffice}
-          onPortalComplete={props.onPortalComplete}
-          onOpenLetter={() => props.onInteractTrigger('letter')}
-        />
-      ) : (
-        <StoryOfficeScene
-          stage={props.stage}
-          desks={desks}
-          lighting={lighting}
-          contributions={telemetry.contributions}
-          tier={tier}
-          lightweight={props.majorCaveat}
-          controlMode={props.controlMode}
-          cameraPreset={props.cameraPreset}
-          focus={props.focus}
-          isTouch={props.isTouch}
-          walkInputRef={props.walkInputRef}
-          onInteractTrigger={props.onInteractTrigger}
-          onNearbyChange={props.onNearbyChange}
-        />
-      )}
+        {props.stage === 'desk' ? (
+          <StoryDeskScene
+            subPhase={props.deskSubPhase}
+            tier={tier}
+            lightweight={props.majorCaveat}
+            reducedMotion={Boolean(props.reducedMotion)}
+            isTouch={props.isTouch}
+            telemetry={telemetry}
+            desks={desks}
+            lighting={lighting}
+            onIntroComplete={props.onIntroComplete}
+            onEnterOffice={props.onEnterOffice}
+            onPortalComplete={props.onPortalComplete}
+            onOpenLetter={() => props.onInteractTrigger('letter')}
+          />
+        ) : (
+          <StoryOfficeScene
+            stage={props.stage}
+            desks={desks}
+            lighting={lighting}
+            contributions={telemetry.contributions}
+            tier={tier}
+            lightweight={props.majorCaveat}
+            reducedMotion={Boolean(props.reducedMotion)}
+            controlMode={props.controlMode}
+            cameraPreset={props.cameraPreset}
+            focus={props.focus}
+            isTouch={props.isTouch}
+            walkInputRef={props.walkInputRef}
+            onInteractTrigger={props.onInteractTrigger}
+            onNearbyChange={props.onNearbyChange}
+          />
+        )}
 
-      <ContextLossWatcher onLost={props.onContextLost} />
-      <FirstFrameWatcher onFirstFrame={props.onFirstFrame} />
-      <DemandBridge tier={tier} wakeSignal={props.wakeSignal} />
-      <AdaptiveFrameGuard
-        active={props.active}
-        tier={tier}
-        majorCaveat={props.majorCaveat}
-        onTierChange={setTier}
-      />
+        <ContextLossWatcher onLost={props.onContextLost} />
+        <FirstFrameWatcher onFirstFrame={props.onFirstFrame} />
+        <DemandBridge tier={tier} wakeSignal={props.wakeSignal} />
+        <AdaptiveFrameGuard
+          active={props.active}
+          tier={tier}
+          majorCaveat={props.majorCaveat}
+          onTierChange={setTier}
+        />
+      </PointerGestureGuard>
     </Canvas>
   );
 }

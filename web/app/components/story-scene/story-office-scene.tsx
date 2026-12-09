@@ -1,11 +1,14 @@
 /**
  * 依赖输入：当前阶段 stage、业务工位列表、天色光照、操控模式、移动输入 ref、交互触发与近距回调。
- * 目标输出：可交互的开放式科技办公室 3D 场景（自由走动 AABB 碰撞、拖拽微调视角、点地自动寻路、
- *   固定机位切换、员工挥手、前台推近+全息光环、电脑推进），并导出可复用的纯布景组件供主屏直播渲染。
+ * 目标输出：可交互的悬浮剖面模型科技办公室 3D 场景（360° 自由轨道视角、触控与桌面拖动旋转缩放、
+ *   自由走动 AABB 碰撞与开放边边界夹取、点地自动寻路、固定机位切换、员工挥手、前台推近+全息光环、电脑推进），
+ *   并导出可复用的纯布景组件供主屏直播渲染。
  * 任务边界：不管理 HTML 面板或页面路由，仅发 onInteract / onStageRequest / onNearbyChange 事件。
  */
+import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
+  type ComponentRef,
   type MutableRefObject,
   useCallback,
   useEffect,
@@ -22,6 +25,7 @@ import {
   type CameraPose,
   type CameraPresetId,
   CEO_POS,
+  clampOrbitTarget,
   computeBusinessFocusPose,
   computeChatCameraPose,
   computeFreeFollowPose,
@@ -31,6 +35,10 @@ import {
   type OfficeDeskSlot,
   type OfficeInteractablePoint,
   type OfficeWalkerState,
+  ORBIT_MAX_DISTANCE,
+  ORBIT_MAX_POLAR,
+  ORBIT_MIN_DISTANCE,
+  ORBIT_MIN_POLAR,
   PROJECTS_CAMERA_POSE,
   resolveOfficeCollision,
   type StoryControlMode,
@@ -98,13 +106,13 @@ function updateOfficeCamera(params: {
   lookRef: THREE.Vector3;
   targetPose: CameraPose;
   dt: number;
-  lightweight: boolean;
+  instant: boolean;
   onDemand: boolean;
   invalidate: () => void;
-}): void {
-  if (params.lightweight) {
+}): boolean {
+  if (params.instant) {
     applyCameraPoseImmediate(params.camera, params.lookRef, params.targetPose);
-    return;
+    return true;
   }
   const settled = dampCameraPose(
     params.camera,
@@ -117,6 +125,7 @@ function updateOfficeCamera(params: {
   if (params.onDemand && !settled) {
     params.invalidate();
   }
+  return settled;
 }
 
 /** 办公室同步光照（日光/月光、天空半球光、室内暖色补光）。 */
@@ -335,41 +344,111 @@ function resolveTargetCameraPose(params: {
   return computeFreeFollowPose(params.walker, params.aspect);
 }
 
-function useYawDrag(
-  enabled: boolean,
-  walkerRef: MutableRefObject<OfficeWalkerState>,
-  invalidate: () => void,
-): void {
-  const domElement = useThree((state) => state.gl.domElement);
-  useEffect(() => {
-    if (!enabled) return;
-    let dragging = false;
-    let lastX = 0;
-    const onDown = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse' || e.button !== 0) return;
-      dragging = true;
-      lastX = e.clientX;
-    };
-    const onMove = (e: PointerEvent) => {
-      if (!dragging) return;
-      const dx = e.clientX - lastX;
-      lastX = e.clientX;
-      const nextYaw = walkerRef.current.yaw - dx * 0.0045;
-      walkerRef.current.yaw = Math.max(-0.95, Math.min(0.95, nextYaw));
-      invalidate();
-    };
-    const onUp = () => {
-      dragging = false;
-    };
-    domElement.addEventListener('pointerdown', onDown);
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    return () => {
-      domElement.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-    };
-  }, [enabled, domElement, walkerRef, invalidate]);
+type OrbitControlsHandle = ComponentRef<typeof OrbitControls>;
+
+const ORBIT_TOUCHES = {
+  ONE: THREE.TOUCH.ROTATE,
+  TWO: THREE.TOUCH.DOLLY_PAN,
+} as const;
+
+function captureCurrentPose(
+  camera: THREE.Camera,
+  lookAt: THREE.Vector3,
+): CameraPose {
+  return {
+    position: [camera.position.x, camera.position.y, camera.position.z],
+    lookAt: [lookAt.x, lookAt.y, lookAt.z],
+    fov: camera instanceof THREE.PerspectiveCamera ? camera.fov : 42,
+  };
+}
+
+function resolveStageTransitionPose(params: {
+  prevStage: StoryStage;
+  stage: StoryStage;
+  controlMode: StoryControlMode;
+  targetPose: CameraPose;
+  savedOrbitPose: CameraPose | null;
+}): CameraPose {
+  const returningToFreeOffice =
+    params.stage === 'office' &&
+    params.prevStage !== 'office' &&
+    params.controlMode === 'free' &&
+    params.savedOrbitPose !== null;
+  return returningToFreeOffice && params.savedOrbitPose
+    ? params.savedOrbitPose
+    : params.targetPose;
+}
+
+function shiftOrbitWithWalkerStep(params: {
+  stepX: number;
+  stepZ: number;
+  camera: THREE.Camera;
+  lookRef: THREE.Vector3;
+  controls: OrbitControlsHandle | null;
+  transitionTargetRef: MutableRefObject<CameraPose | null>;
+}): void {
+  if (Math.hypot(params.stepX, params.stepZ) <= 1e-4) return;
+  params.transitionTargetRef.current = null;
+  const baseTarget = params.controls?.target ?? params.lookRef;
+  const clamped = clampOrbitTarget(
+    baseTarget.x + params.stepX * 0.72,
+    baseTarget.z + params.stepZ * 0.72,
+  );
+  const shiftX = clamped.x - baseTarget.x;
+  const shiftZ = clamped.z - baseTarget.z;
+  params.camera.position.x += shiftX;
+  params.camera.position.z += shiftZ;
+  params.lookRef.set(clamped.x, baseTarget.y, clamped.z);
+  if (params.controls) {
+    params.controls.target.copy(params.lookRef);
+    params.controls.update();
+  }
+}
+
+function stepOfficeCameraFrame(params: {
+  stage: StoryStage;
+  camera: THREE.Camera;
+  lookRef: THREE.Vector3;
+  controls: OrbitControlsHandle | null;
+  transitionTargetRef: MutableRefObject<CameraPose | null>;
+  fixedStagePose: () => CameraPose;
+  dt: number;
+  instant: boolean;
+  onDemand: boolean;
+  invalidate: () => void;
+}): void {
+  if (params.stage === 'chat' || params.stage === 'projects') {
+    updateOfficeCamera({
+      camera: params.camera,
+      lookRef: params.lookRef,
+      targetPose: params.fixedStagePose(),
+      dt: params.dt,
+      instant: params.instant,
+      onDemand: params.onDemand,
+      invalidate: params.invalidate,
+    });
+    if (params.controls) params.controls.target.copy(params.lookRef);
+    return;
+  }
+  const activeTransition = params.transitionTargetRef.current;
+  if (!activeTransition) {
+    if (params.controls) params.lookRef.copy(params.controls.target);
+    return;
+  }
+  const settled = updateOfficeCamera({
+    camera: params.camera,
+    lookRef: params.lookRef,
+    targetPose: activeTransition,
+    dt: params.dt,
+    instant: params.instant,
+    onDemand: params.onDemand,
+    invalidate: params.invalidate,
+  });
+  if (params.controls) {
+    params.controls.target.copy(params.lookRef);
+    params.controls.update();
+  }
+  if (settled) params.transitionTargetRef.current = null;
 }
 
 export type StoryOfficeSceneProps = {
@@ -379,6 +458,7 @@ export type StoryOfficeSceneProps = {
   readonly contributions: Contributions | null;
   readonly tier: PerformanceTier;
   readonly lightweight: boolean;
+  readonly reducedMotion?: boolean;
   readonly controlMode: StoryControlMode;
   readonly cameraPreset: CameraPresetId;
   readonly focus: StoryInteractTarget | null;
@@ -467,7 +547,11 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
   ]);
   const walkTargetRef = useRef<WalkTarget | null>(null);
   const [walkMarker, setWalkMarker] = useState<WalkTarget | null>(null);
-  const lookRef = useRef(new THREE.Vector3(0, 1.05, -1.2));
+  const lookRef = useRef(new THREE.Vector3(0, 0.9, -0.35));
+  const controlsRef = useRef<OrbitControlsHandle | null>(null);
+  const transitionTargetRef = useRef<CameraPose | null>(null);
+  const savedOrbitPoseRef = useRef<CameraPose | null>(null);
+  const prevStageRef = useRef<StoryStage>(props.stage);
   const mountedRef = useRef(false);
   const lastNearbyIdRef = useRef<StoryInteractTarget | null>(null);
 
@@ -479,14 +563,20 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
   const aspect = size.height > 0 ? size.width / size.height : 1.6;
   const freeWalkEnabled =
     props.stage === 'office' && props.controlMode === 'free';
+  const orbitEnabled = props.stage === 'office';
+  const instantCamera = props.lightweight || Boolean(props.reducedMotion);
 
-  useYawDrag(freeWalkEnabled, walkerRef, invalidate);
+  const syncOrbitTarget = useCallback((target: THREE.Vector3) => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    controls.target.copy(target);
+    controls.update();
+  }, []);
 
-  // 首次挂载直接落到对应 stage 机位（跳过开场或桌面过渡）。
+  // 首次挂载直接落到对应 stage 机位，并同步轨道控制器的注视点。
+  // 后续 stage / 模式 / 预设 / 聚焦变化时启动平滑机位过渡；用户拖动时立即交出控制权。
   useEffect(() => {
-    if (mountedRef.current) return;
-    mountedRef.current = true;
-    const pose = resolveTargetCameraPose({
+    const targetPose = resolveTargetCameraPose({
       stage: props.stage,
       controlMode: props.controlMode,
       preset: props.cameraPreset,
@@ -496,7 +586,32 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
       aspect,
       viewportWidth: size.width,
     });
-    applyCameraPoseImmediate(camera, lookRef.current, pose);
+
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      prevStageRef.current = props.stage;
+      applyCameraPoseImmediate(camera, lookRef.current, targetPose);
+      syncOrbitTarget(lookRef.current);
+      transitionTargetRef.current = null;
+      invalidate();
+      return;
+    }
+
+    const prevStage = prevStageRef.current;
+    prevStageRef.current = props.stage;
+
+    if (prevStage === 'office' && props.stage !== 'office') {
+      lookRef.current.copy(controlsRef.current?.target ?? lookRef.current);
+      savedOrbitPoseRef.current = captureCurrentPose(camera, lookRef.current);
+    }
+
+    transitionTargetRef.current = resolveStageTransitionPose({
+      prevStage,
+      stage: props.stage,
+      controlMode: props.controlMode,
+      targetPose,
+      savedOrbitPose: savedOrbitPoseRef.current,
+    });
     invalidate();
   }, [
     props.stage,
@@ -507,8 +622,20 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     aspect,
     size.width,
     camera,
+    syncOrbitTarget,
     invalidate,
   ]);
+
+  const handleOrbitStart = useCallback(() => {
+    transitionTargetRef.current = null;
+  }, []);
+
+  const handleOrbitChange = useCallback(() => {
+    const controls = controlsRef.current;
+    if (controls) {
+      lookRef.current.copy(controls.target);
+    }
+  }, []);
 
   // 离开 office 或切到 fixed 时清空自动寻路目标与近距提示。
   useEffect(() => {
@@ -593,12 +720,20 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     const onDemand = props.tier === 'demand' || props.lightweight;
+    const controls = controlsRef.current;
 
     if (greetingId && performance.now() > greetingUntilRef.current) {
       setGreetingId(null);
     }
 
     if (freeWalkEnabled) {
+      const targetVec = controls?.target ?? lookRef.current;
+      walkerRef.current.yaw = Math.atan2(
+        camera.position.x - targetVec.x,
+        camera.position.z - targetVec.z,
+      );
+      const prevX = walkerRef.current.x;
+      const prevZ = walkerRef.current.z;
       advanceFreeWalkFrame({
         walker: walkerRef.current,
         input: props.walkInputRef.current,
@@ -614,25 +749,35 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         onNearbyChange: props.onNearbyChange,
         invalidate,
       });
+      shiftOrbitWithWalkerStep({
+        stepX: walkerRef.current.x - prevX,
+        stepZ: walkerRef.current.z - prevZ,
+        camera,
+        lookRef: lookRef.current,
+        controls,
+        transitionTargetRef,
+      });
     }
 
-    const targetPose = resolveTargetCameraPose({
+    stepOfficeCameraFrame({
       stage: props.stage,
-      controlMode: props.controlMode,
-      preset: props.cameraPreset,
-      focus: props.focus,
-      desks: props.desks,
-      walker: walkerRef.current,
-      aspect,
-      viewportWidth: size.width,
-    });
-
-    updateOfficeCamera({
       camera,
       lookRef: lookRef.current,
-      targetPose,
+      controls,
+      transitionTargetRef,
+      fixedStagePose: () =>
+        resolveTargetCameraPose({
+          stage: props.stage,
+          controlMode: props.controlMode,
+          preset: props.cameraPreset,
+          focus: props.focus,
+          desks: props.desks,
+          walker: walkerRef.current,
+          aspect,
+          viewportWidth: size.width,
+        }),
       dt,
-      lightweight: props.lightweight,
+      instant: instantCamera,
       onDemand,
       invalidate,
     });
@@ -645,13 +790,36 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
 
   return (
     <group>
+      <OrbitControls
+        ref={controlsRef}
+        makeDefault
+        enabled={orbitEnabled}
+        enablePan={false}
+        enableRotate
+        enableZoom
+        enableDamping={!instantCamera}
+        dampingFactor={0.08}
+        rotateSpeed={0.72}
+        zoomSpeed={0.85}
+        minPolarAngle={ORBIT_MIN_POLAR}
+        maxPolarAngle={ORBIT_MAX_POLAR}
+        minDistance={ORBIT_MIN_DISTANCE}
+        maxDistance={ORBIT_MAX_DISTANCE}
+        minAzimuthAngle={Number.NEGATIVE_INFINITY}
+        maxAzimuthAngle={Number.POSITIVE_INFINITY}
+        touches={ORBIT_TOUCHES}
+        onStart={handleOrbitStart}
+        onChange={handleOrbitChange}
+      />
       <OfficeWorldContent
         desks={props.desks}
         lighting={props.lighting}
         contributions={props.contributions}
         enableShadows={props.tier === 'full'}
         compactSky={props.tier !== 'full' || props.lightweight}
-        animate={props.tier !== 'demand' && !props.lightweight}
+        animate={
+          props.tier !== 'demand' && !props.lightweight && !props.reducedMotion
+        }
         focusedTarget={props.focus}
         greetingId={greetingId}
         ceoHaloActive={ceoHaloActive}

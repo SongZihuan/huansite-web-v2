@@ -13,6 +13,7 @@ import {
   CHAT_DRAWER_MAX_WIDTH,
   CHAT_DRAWER_VISIBLE_BAND,
   COMPUTER_POS,
+  clampOrbitTarget,
   computeChatCameraPose,
   computeFreeFollowPose,
   computeOfficePresetPose,
@@ -23,6 +24,11 @@ import {
   isCameraPoseSettled,
   isChatDrawerLayout,
   OFFICE_WALK_BOUNDS,
+  ORBIT_MAX_DISTANCE,
+  ORBIT_MAX_POLAR,
+  ORBIT_MIN_DISTANCE,
+  ORBIT_MIN_POLAR,
+  ORBIT_TARGET_BOUNDS,
   PLAYER_RADIUS,
   presetFrameTargets,
   RECEPTION_POS,
@@ -297,6 +303,33 @@ describe('办公室布局、碰撞与交互判定', () => {
       });
     });
     assert.deepEqual(clipped, []);
+  });
+
+  test('轨道极角与缩放距离限制防止转到底板下方或穿墙', () => {
+    assert.equal(
+      ORBIT_MIN_POLAR > 0 &&
+        ORBIT_MAX_POLAR < Math.PI * 0.5 &&
+        ORBIT_MIN_DISTANCE > 0 &&
+        ORBIT_MAX_DISTANCE > ORBIT_MIN_DISTANCE,
+      true,
+    );
+  });
+
+  test('开放两侧边界夹取同时限制人物走动与轨道注视点不掉出底板', () => {
+    const slots = resolveOfficeDesks(businesses);
+    const obstacles = buildOfficeObstacles(slots);
+    const openEdge = resolveOfficeCollision(50, 50, PLAYER_RADIUS, obstacles);
+    assert.equal(
+      openEdge.x <= OFFICE_WALK_BOUNDS.maxX - PLAYER_RADIUS &&
+        openEdge.z <= OFFICE_WALK_BOUNDS.maxZ - PLAYER_RADIUS,
+      true,
+    );
+    const target = clampOrbitTarget(50, 50);
+    assert.equal(
+      target.x === ORBIT_TARGET_BOUNDS.maxX &&
+        target.z === ORBIT_TARGET_BOUNDS.maxZ,
+      true,
+    );
   });
 
   test('自由模式默认跟随镜头在手机竖屏出生点能完整看到前台人偶与电脑', () => {

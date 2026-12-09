@@ -8,6 +8,7 @@ import { type ThreeEvent, useFrame } from '@react-three/fiber';
 import { type MutableRefObject, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { createHologramScanTexture } from './office-textures.ts';
+import { usePointerClickCheck } from './pointer-guard.tsx';
 
 type IdleMode = 'typing' | 'coffee' | 'stretch';
 
@@ -412,8 +413,9 @@ export function MannequinFigure(props: MannequinFigureProps) {
     dampRot(rightArm.current.el, targets.rElX, 0, 0, lambda, dt);
   });
 
+  const isPointerClick = usePointerClickCheck();
   const handlePointerUp = (event: ThreeEvent<PointerEvent>) => {
-    if (!props.onClick || event.delta > 6 || event.button !== 0) return;
+    if (!props.onClick || !isPointerClick(event)) return;
     event.stopPropagation();
     props.onClick();
   };
