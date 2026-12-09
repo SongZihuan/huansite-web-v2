@@ -1,12 +1,28 @@
 /**
- * 依赖输入：天色光照参数、工位槽位数据、GitHub 贡献数据、悬停/高亮状态与交互回调。
- * 目标输出：悬浮剖面模型科技办公室的两面墙建筑外壳、厚底板与悬浮柔影、360° 环绕夜空与低多边形远景城市群、
- *   橡木地板与地毯色块、绿植群、业务工位（含空槽位即将开张牌）、珊瑚色前台与项目电脑、咖啡吧以及 4 处轻彩蛋道具。
+ * 依赖输入：天色光照参数、工位槽位数据、GitHub 贡献数据、剖面墙体自动隐藏开关、悬停/高亮状态与交互回调。
+ * 目标输出：悬浮剖面模型科技办公室的两面墙建筑外壳（带朝向相机自动淡出隐藏与矮墙基保留）、厚底板与悬浮柔影、
+ *   360° 环绕夜空与低多边形远景城市群、橡木地板与地毯色块、绿植群、业务工位（含空槽位即将开张牌）、
+ *   珊瑚色前台与项目电脑、咖啡吧以及 4 处轻彩蛋道具（墙面道具随墙体同步隐藏并禁用射线命中）。
  * 任务边界：纯程序化 Three.js 场景组件，不管理相机或页面路由。
  */
 import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type MutableRefObject,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import * as THREE from 'three';
+import {
+  OFFICE_WALL_PLANES,
+  shouldHideWallXYZ,
+  smoothstep01,
+  stepWallVisibility,
+  type WallId,
+  type WallPlaneSpec,
+} from '#/lib/cutaway-walls.ts';
 import type { Contributions } from '#/lib/github-data.ts';
 import {
   COFFEE_POS,
@@ -228,6 +244,7 @@ export function InteractBeacon(props: {
   radius?: number;
   phase?: number;
   animate: boolean;
+  opacityScaleRef?: MutableRefObject<number>;
   target?: StoryInteractTarget;
   onInteract?: (target: StoryInteractTarget) => void;
   onHoverTarget?: (target: StoryInteractTarget | null) => void;
@@ -251,7 +268,8 @@ export function InteractBeacon(props: {
     if (haloRef.current) {
       haloRef.current.scale.setScalar(1 + wave * 0.24);
       const mat = haloRef.current.material as THREE.MeshBasicMaterial;
-      mat.opacity = 0.22 + (wave + 1) * 0.1;
+      const scale = props.opacityScaleRef?.current ?? 1;
+      mat.opacity = (0.22 + (wave + 1) * 0.1) * scale;
     }
   });
 
@@ -279,10 +297,271 @@ export function InteractBeacon(props: {
   );
 }
 
-/** 悬浮剖面建筑外壳：厚底板、悬浮柔影、橡木地板与地毯色块、两面墙（全景落地窗 + 左青绿主题墙）、360° 夜空城市环境与公司灯牌。 */
+type MaterialBaseline = {
+  readonly opacity: number;
+  readonly transparent: boolean;
+  readonly depthWrite: boolean;
+};
+
+type MeshBaseline = {
+  readonly origRaycast: THREE.Mesh['raycast'];
+  readonly baseCastShadow: boolean;
+};
+
+type CachedMaterialEntry = {
+  readonly material: THREE.Material;
+  readonly baseline: MaterialBaseline;
+};
+
+type CachedMeshEntry = {
+  readonly mesh: THREE.Mesh;
+  readonly baseline: MeshBaseline;
+};
+
+const NOOP_RAYCAST: THREE.Mesh['raycast'] = () => {};
+const MATERIAL_BASELINES = new WeakMap<THREE.Material, MaterialBaseline>();
+const MESH_BASELINES = new WeakMap<THREE.Mesh, MeshBaseline>();
+
+function getMaterialBaseline(material: THREE.Material): MaterialBaseline {
+  const existing = MATERIAL_BASELINES.get(material);
+  if (existing) return existing;
+  const baseline: MaterialBaseline = {
+    opacity: material.opacity,
+    transparent: material.transparent,
+    depthWrite: material.depthWrite,
+  };
+  MATERIAL_BASELINES.set(material, baseline);
+  return baseline;
+}
+
+function getMeshBaseline(mesh: THREE.Mesh): MeshBaseline {
+  const existing = MESH_BASELINES.get(mesh);
+  if (existing) return existing;
+  const baseline: MeshBaseline = {
+    origRaycast: mesh.raycast,
+    baseCastShadow: mesh.castShadow,
+  };
+  MESH_BASELINES.set(mesh, baseline);
+  return baseline;
+}
+
+function collectCutawayEntries(root: THREE.Object3D): {
+  meshes: CachedMeshEntry[];
+  materials: CachedMaterialEntry[];
+} {
+  const meshes: CachedMeshEntry[] = [];
+  const materials: CachedMaterialEntry[] = [];
+  const seenMaterials = new Set<THREE.Material>();
+
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    meshes.push({ mesh: obj, baseline: getMeshBaseline(obj) });
+    const list = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const mat of list) {
+      if (!mat || seenMaterials.has(mat)) continue;
+      seenMaterials.add(mat);
+      materials.push({ material: mat, baseline: getMaterialBaseline(mat) });
+    }
+  });
+
+  return { meshes, materials };
+}
+
+function applyMeshCutaway(
+  entry: CachedMeshEntry,
+  disableRaycast: boolean,
+  fullyVisible: boolean,
+): void {
+  entry.mesh.raycast = disableRaycast
+    ? NOOP_RAYCAST
+    : entry.baseline.origRaycast;
+  entry.mesh.castShadow = fullyVisible ? entry.baseline.baseCastShadow : false;
+}
+
+function applyMaterialCutaway(
+  entry: CachedMaterialEntry,
+  eased: number,
+  fullyVisible: boolean,
+): void {
+  const mat = entry.material;
+  const base = entry.baseline;
+  if (fullyVisible) {
+    mat.opacity = base.opacity;
+    mat.depthWrite = base.depthWrite;
+    if (mat.transparent !== base.transparent) {
+      mat.transparent = base.transparent;
+      mat.needsUpdate = true;
+    }
+    return;
+  }
+  mat.opacity = base.opacity * eased;
+  mat.depthWrite = false;
+  if (!mat.transparent) {
+    mat.transparent = true;
+    mat.needsUpdate = true;
+  }
+}
+
+function applyWallCutawayState(
+  group: THREE.Group,
+  meshes: readonly CachedMeshEntry[],
+  materials: readonly CachedMaterialEntry[],
+  visibility: number,
+  hidden: boolean,
+): void {
+  const fullyHidden = visibility <= 0.005;
+  const fullyVisible = visibility >= 0.995;
+  const eased = smoothstep01(visibility);
+  const disableRaycast = hidden || visibility < 0.5;
+
+  group.visible = !fullyHidden;
+
+  for (let i = 0; i < meshes.length; i++) {
+    const entry = meshes[i];
+    if (entry) applyMeshCutaway(entry, disableRaycast, fullyVisible);
+  }
+
+  if (fullyHidden) return;
+
+  for (let i = 0; i < materials.length; i++) {
+    const entry = materials[i];
+    if (entry) applyMaterialCutaway(entry, eased, fullyVisible);
+  }
+}
+
+type CutawayRuntimeState = {
+  hidden: boolean;
+  visibility: number;
+  appliedVis: number;
+  appliedHidden: boolean;
+};
+
+function stepCutawayWallFrame(
+  group: THREE.Group,
+  camPos: THREE.Vector3,
+  wall: WallPlaneSpec,
+  enabled: boolean,
+  instant: boolean,
+  onDemand: boolean,
+  dt: number,
+  runtime: CutawayRuntimeState,
+  meshes: readonly CachedMeshEntry[],
+  materials: readonly CachedMaterialEntry[],
+  opacityScaleRef: MutableRefObject<number> | undefined,
+  onHiddenChange: ((wallId: WallId, hidden: boolean) => void) | undefined,
+  invalidate: () => void,
+): void {
+  const nextHidden = enabled
+    ? shouldHideWallXYZ(camPos.x, camPos.y, camPos.z, wall, runtime.hidden)
+    : false;
+
+  if (nextHidden !== runtime.hidden) {
+    runtime.hidden = nextHidden;
+    onHiddenChange?.(wall.id, nextHidden);
+  }
+
+  const nextVis = stepWallVisibility(
+    runtime.visibility,
+    nextHidden,
+    dt,
+    instant,
+  );
+  runtime.visibility = nextVis;
+
+  if (opacityScaleRef) {
+    opacityScaleRef.current = smoothstep01(nextVis);
+  }
+
+  if (nextVis !== runtime.appliedVis || nextHidden !== runtime.appliedHidden) {
+    applyWallCutawayState(group, meshes, materials, nextVis, nextHidden);
+    runtime.appliedVis = nextVis;
+    runtime.appliedHidden = nextHidden;
+  }
+
+  if (onDemand && nextVis !== (nextHidden ? 0 : 1)) {
+    invalidate();
+  }
+}
+
+/**
+ * 剖面模型墙体自动隐藏容器：
+ * 相机位于墙外侧时平滑淡出（约 250ms，减少动态时直接切换）并彻底隐藏、禁用射线命中；
+ * 每帧零对象分配、零 React 重渲染。
+ */
+function CutawayWall(props: {
+  wall: WallPlaneSpec;
+  enabled: boolean;
+  instant: boolean;
+  onDemand: boolean;
+  scanKey?: string | number | boolean;
+  opacityScaleRef?: MutableRefObject<number>;
+  onHiddenChange?: (wallId: WallId, hidden: boolean) => void;
+  children: ReactNode;
+}) {
+  const invalidate = useThree((state) => state.invalidate);
+  const groupRef = useRef<THREE.Group>(null);
+  const meshesRef = useRef<CachedMeshEntry[]>([]);
+  const materialsRef = useRef<CachedMaterialEntry[]>([]);
+  const runtimeRef = useRef<CutawayRuntimeState>({
+    hidden: false,
+    visibility: 1,
+    appliedVis: 1,
+    appliedHidden: false,
+  });
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scanKey 标识墙内子物体集合变化（例如光点显隐）时重新采集网格与材质
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!group) return;
+    const { meshes, materials } = collectCutawayEntries(group);
+    meshesRef.current = meshes;
+    materialsRef.current = materials;
+    const rt = runtimeRef.current;
+    applyWallCutawayState(group, meshes, materials, rt.visibility, rt.hidden);
+    rt.appliedVis = rt.visibility;
+    rt.appliedHidden = rt.hidden;
+    return () => {
+      for (let i = 0; i < meshes.length; i++) {
+        const entry = meshes[i];
+        if (entry) entry.mesh.raycast = entry.baseline.origRaycast;
+      }
+    };
+  }, [props.scanKey]);
+
+  useFrame((state, delta) => {
+    const group = groupRef.current;
+    if (!group) return;
+    stepCutawayWallFrame(
+      group,
+      state.camera.position,
+      props.wall,
+      props.enabled,
+      props.instant,
+      props.onDemand,
+      Math.min(delta, 0.05),
+      runtimeRef.current,
+      meshesRef.current,
+      materialsRef.current,
+      props.opacityScaleRef,
+      props.onHiddenChange,
+      invalidate,
+    );
+  });
+
+  return <group ref={groupRef}>{props.children}</group>;
+}
+
+/** 悬浮剖面建筑外壳：厚底板、悬浮柔影、橡木地板与地毯色块、两面墙（带自动隐藏与矮墙基）、360° 夜空城市环境与公司灯牌。 */
 export function OfficeShell(props: {
   lighting: OfficeLightingSpec;
   compactSky?: boolean;
+  cutawayEnabled?: boolean;
+  instantCutaway?: boolean;
+  onDemand?: boolean;
+  cutawayScanKey?: string | number | boolean;
+  leftWallOpacityRef?: MutableRefObject<number>;
+  leftWallChildren?: ReactNode;
+  onWallHiddenChange?: (wallId: WallId, hidden: boolean) => void;
   onFloorClick?: (x: number, z: number) => void;
 }) {
   const invalidate = useThree((state) => state.invalidate);
@@ -401,93 +680,125 @@ export function OfficeShell(props: {
         <meshStandardMaterial color={COLORS.teal} roughness={0.92} />
       </mesh>
 
-      {/* 后侧全景落地窗墙（保留带窗墙面，钢结构竖框与剖面顶边） */}
-      {mullions.map((x) => (
-        <mesh key={x} position={[x, 2.5, -5.5]} castShadow>
-          <boxGeometry args={[0.075, 5.0, 0.12]} />
+      {/* 两面墙贴地矮墙基（0.20 单位高，墙体淡出隐藏后始终保留以指示墙体位置） */}
+      <mesh position={[0, 0.1, -5.5]}>
+        <boxGeometry args={[17.36, 0.2, 0.18]} />
+        <meshStandardMaterial
+          color={COLORS.graphite}
+          roughness={0.38}
+          metalness={0.58}
+        />
+      </mesh>
+      <mesh position={[-8.55, 0.1, 0.2]} receiveShadow>
+        <boxGeometry args={[0.24, 0.2, 11.84]} />
+        <meshStandardMaterial color={COLORS.teal} roughness={0.72} />
+      </mesh>
+      <mesh position={[-8.685, 0.1, 0.2]}>
+        <boxGeometry args={[0.03, 0.2, 11.84]} />
+        <meshStandardMaterial color={COLORS.wallExterior} roughness={0.78} />
+      </mesh>
+      <mesh position={[-8.55, 0.1, 6.13]}>
+        <boxGeometry args={[0.28, 0.2, 0.06]} />
+        <meshStandardMaterial color={COLORS.cutawayCap} roughness={0.7} />
+      </mesh>
+
+      {/* 后侧全景落地窗墙上部与悬挂招牌（相机绕到窗墙外侧时自动淡出隐藏） */}
+      <CutawayWall
+        wall={OFFICE_WALL_PLANES.window}
+        enabled={Boolean(props.cutawayEnabled)}
+        instant={Boolean(props.instantCutaway)}
+        onDemand={Boolean(props.onDemand)}
+        onHiddenChange={props.onWallHiddenChange}
+      >
+        {mullions.map((x) => (
+          <mesh key={x} position={[x, 2.6, -5.5]} castShadow>
+            <boxGeometry args={[0.075, 4.8, 0.12]} />
+            <meshStandardMaterial
+              color={COLORS.graphite}
+              roughness={0.38}
+              metalness={0.58}
+            />
+          </mesh>
+        ))}
+        <mesh position={[0, 4.95, -5.5]}>
+          <boxGeometry args={[17.36, 0.14, 0.18]} />
           <meshStandardMaterial
             color={COLORS.graphite}
             roughness={0.38}
             metalness={0.58}
           />
         </mesh>
-      ))}
-      <mesh position={[0, 4.95, -5.5]}>
-        <boxGeometry args={[17.36, 0.14, 0.18]} />
-        <meshStandardMaterial
-          color={COLORS.graphite}
-          roughness={0.38}
-          metalness={0.58}
-        />
-      </mesh>
-      <mesh position={[0, 5.05, -5.5]}>
-        <boxGeometry args={[17.38, 0.08, 0.22]} />
-        <meshStandardMaterial color={COLORS.cutawayCap} roughness={0.7} />
-      </mesh>
-      <mesh position={[0, 0.08, -5.5]}>
-        <boxGeometry args={[17.36, 0.16, 0.18]} />
-        <meshStandardMaterial
-          color={COLORS.graphite}
-          roughness={0.38}
-          metalness={0.58}
-        />
-      </mesh>
-      {/* 落地窗右端剖面立柱 */}
-      <mesh position={[8.62, 2.5, -5.5]} castShadow>
-        <boxGeometry args={[0.12, 5.08, 0.2]} />
-        <meshStandardMaterial color={COLORS.cutawayCap} roughness={0.62} />
-      </mesh>
-      {/* 轻透玻璃反光面（双面可见，支持 360° 绕看） */}
-      <mesh position={[0, 2.5, -5.48]}>
-        <planeGeometry args={[16.9, 4.8]} />
-        <meshStandardMaterial
-          color="#d7ecff"
-          transparent
-          opacity={0.11}
-          roughness={0.08}
-          metalness={0.2}
-          depthWrite={false}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-
-      {/* 左侧青绿主题墙 + 白色建筑腰线 + 剖面外饰壳与顶边（右侧与前侧完全开放） */}
-      <mesh position={[-8.55, 2.5, 0.2]} receiveShadow>
-        <boxGeometry args={[0.24, 5.0, 11.84]} />
-        <meshStandardMaterial color={COLORS.teal} roughness={0.72} />
-      </mesh>
-      <mesh position={[-8.685, 2.5, 0.2]}>
-        <boxGeometry args={[0.03, 5.0, 11.84]} />
-        <meshStandardMaterial color={COLORS.wallExterior} roughness={0.78} />
-      </mesh>
-      <mesh position={[-8.55, 5.05, 0.2]}>
-        <boxGeometry args={[0.28, 0.08, 11.88]} />
-        <meshStandardMaterial color={COLORS.cutawayCap} roughness={0.7} />
-      </mesh>
-      <mesh position={[-8.55, 2.5, 6.13]}>
-        <boxGeometry args={[0.28, 5.06, 0.06]} />
-        <meshStandardMaterial color={COLORS.cutawayCap} roughness={0.7} />
-      </mesh>
-      <mesh position={[-8.41, 1.18, 0.2]}>
-        <boxGeometry args={[0.04, 0.14, 11.5]} />
-        <meshStandardMaterial color={COLORS.white} roughness={0.45} />
-      </mesh>
-
-      {/* 公司悬挂标识牌 代码小桓 */}
-      <group position={[2.8, 3.35, -5.22]}>
-        <mesh castShadow>
-          <boxGeometry args={[3.5, 1.02, 0.07]} />
+        <mesh position={[0, 5.05, -5.5]}>
+          <boxGeometry args={[17.38, 0.08, 0.22]} />
+          <meshStandardMaterial color={COLORS.cutawayCap} roughness={0.7} />
+        </mesh>
+        {/* 落地窗右端剖面立柱 */}
+        <mesh position={[8.62, 2.64, -5.5]} castShadow>
+          <boxGeometry args={[0.12, 4.88, 0.2]} />
+          <meshStandardMaterial color={COLORS.cutawayCap} roughness={0.62} />
+        </mesh>
+        {/* 轻透玻璃反光面（双面可见，支持 360° 绕看） */}
+        <mesh position={[0, 2.58, -5.48]}>
+          <planeGeometry args={[16.9, 4.72]} />
           <meshStandardMaterial
-            color={COLORS.graphite}
-            roughness={0.45}
-            metalness={0.25}
+            color="#d7ecff"
+            transparent
+            opacity={0.11}
+            roughness={0.08}
+            metalness={0.2}
+            depthWrite={false}
+            side={THREE.DoubleSide}
           />
         </mesh>
-        <mesh position={[0, 0, 0.042]}>
-          <planeGeometry args={[3.25, 0.88]} />
-          <meshBasicMaterial map={signTex} transparent toneMapped={false} />
+        {/* 公司悬挂标识牌 代码小桓 */}
+        <group position={[2.8, 3.35, -5.22]}>
+          <mesh castShadow>
+            <boxGeometry args={[3.5, 1.02, 0.07]} />
+            <meshStandardMaterial
+              color={COLORS.graphite}
+              roughness={0.45}
+              metalness={0.25}
+            />
+          </mesh>
+          <mesh position={[0, 0, 0.042]}>
+            <planeGeometry args={[3.25, 0.88]} />
+            <meshBasicMaterial map={signTex} transparent toneMapped={false} />
+          </mesh>
+        </group>
+      </CutawayWall>
+
+      {/* 左侧青绿主题墙上部 + 墙面附属道具（相机绕到绿墙外侧时同步淡出隐藏并禁用射线命中） */}
+      <CutawayWall
+        wall={OFFICE_WALL_PLANES.left}
+        enabled={Boolean(props.cutawayEnabled)}
+        instant={Boolean(props.instantCutaway)}
+        onDemand={Boolean(props.onDemand)}
+        scanKey={props.cutawayScanKey}
+        opacityScaleRef={props.leftWallOpacityRef}
+        onHiddenChange={props.onWallHiddenChange}
+      >
+        <mesh position={[-8.55, 2.6, 0.2]} receiveShadow>
+          <boxGeometry args={[0.24, 4.8, 11.84]} />
+          <meshStandardMaterial color={COLORS.teal} roughness={0.72} />
         </mesh>
-      </group>
+        <mesh position={[-8.685, 2.6, 0.2]}>
+          <boxGeometry args={[0.03, 4.8, 11.84]} />
+          <meshStandardMaterial color={COLORS.wallExterior} roughness={0.78} />
+        </mesh>
+        <mesh position={[-8.55, 5.05, 0.2]}>
+          <boxGeometry args={[0.28, 0.08, 11.88]} />
+          <meshStandardMaterial color={COLORS.cutawayCap} roughness={0.7} />
+        </mesh>
+        <mesh position={[-8.55, 2.64, 6.13]}>
+          <boxGeometry args={[0.28, 4.88, 0.06]} />
+          <meshStandardMaterial color={COLORS.cutawayCap} roughness={0.7} />
+        </mesh>
+        <mesh position={[-8.41, 1.18, 0.2]}>
+          <boxGeometry args={[0.04, 0.14, 11.5]} />
+          <meshStandardMaterial color={COLORS.white} roughness={0.45} />
+        </mesh>
+        {props.leftWallChildren}
+      </CutawayWall>
 
       {/* 居中圆桌协作区 */}
       <group position={[MEETING_TABLE_POS.x, 0, MEETING_TABLE_POS.z]}>
@@ -1103,8 +1414,8 @@ const SHELF_ROWS = [
   { y: 1.765, bookColor: COLORS.teal, gemColor: '#ffc233', glow: true },
 ] as const;
 
-/** 办公室内的四处轻彩蛋：GitHub 贡献墙、窗边绿植角、战术白板、工作室陈列架。 */
-export function OfficeEasterEggs(props: {
+/** 依附于左侧青绿墙的两处轻彩蛋：GitHub 贡献墙大屏与战术白板（随左墙同步淡出隐藏）。 */
+export function LeftWallEasterEggs(props: {
   contributions: Contributions | null;
   onInteract?: (target: StoryInteractTarget) => void;
   onHoverTarget?: (target: StoryInteractTarget | null) => void;
@@ -1121,11 +1432,6 @@ export function OfficeEasterEggs(props: {
   );
   const boardHandlers = usePointerHandlers(
     'easter:whiteboard',
-    props.onInteract,
-    props.onHoverTarget,
-  );
-  const shelfHandlers = usePointerHandlers(
-    'easter:trophy-shelf',
     props.onInteract,
     props.onHoverTarget,
   );
@@ -1154,35 +1460,6 @@ export function OfficeEasterEggs(props: {
         <mesh position={[0, 0, 0.048]}>
           <planeGeometry args={[2.95, 1.38]} />
           <meshBasicMaterial map={wallTex} toneMapped={false} />
-        </mesh>
-      </group>
-
-      {/* 2. 窗边绿植角（带黄铜浇水壶） */}
-      <group>
-        <OfficePlant
-          kind="monstera"
-          x={WINDOW_PLANT_POS.x}
-          z={WINDOW_PLANT_POS.z}
-          scale={1.32}
-          potColor={COLORS.sun}
-          interactTarget="easter:window-plant"
-          onInteract={props.onInteract}
-          onHoverTarget={props.onHoverTarget}
-        />
-        <mesh
-          position={[
-            WINDOW_PLANT_POS.x + 0.52,
-            0.14,
-            WINDOW_PLANT_POS.z + 0.34,
-          ]}
-          castShadow
-        >
-          <cylinderGeometry args={[0.1, 0.12, 0.24, 16]} />
-          <meshStandardMaterial
-            color="#d9a441"
-            roughness={0.28}
-            metalness={0.78}
-          />
         </mesh>
       </group>
 
@@ -1219,6 +1496,51 @@ export function OfficeEasterEggs(props: {
             color="#475569"
             roughness={0.35}
             metalness={0.7}
+          />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/** 室内地板侧的两处轻彩蛋：窗边绿植角、右侧开放式工作室陈列架。 */
+export function FloorEasterEggs(props: {
+  onInteract?: (target: StoryInteractTarget) => void;
+  onHoverTarget?: (target: StoryInteractTarget | null) => void;
+}) {
+  const shelfHandlers = usePointerHandlers(
+    'easter:trophy-shelf',
+    props.onInteract,
+    props.onHoverTarget,
+  );
+
+  return (
+    <group>
+      {/* 2. 窗边绿植角（带黄铜浇水壶） */}
+      <group>
+        <OfficePlant
+          kind="monstera"
+          x={WINDOW_PLANT_POS.x}
+          z={WINDOW_PLANT_POS.z}
+          scale={1.32}
+          potColor={COLORS.sun}
+          interactTarget="easter:window-plant"
+          onInteract={props.onInteract}
+          onHoverTarget={props.onHoverTarget}
+        />
+        <mesh
+          position={[
+            WINDOW_PLANT_POS.x + 0.52,
+            0.14,
+            WINDOW_PLANT_POS.z + 0.34,
+          ]}
+          castShadow
+        >
+          <cylinderGeometry args={[0.1, 0.12, 0.24, 16]} />
+          <meshStandardMaterial
+            color="#d9a441"
+            roughness={0.28}
+            metalness={0.78}
           />
         </mesh>
       </group>
