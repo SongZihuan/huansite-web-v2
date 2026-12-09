@@ -495,3 +495,103 @@ export function followStateToCameraPose(
     fov: computeFollowFov(aspect),
   };
 }
+
+export type OrbitLimits = {
+  minDistance: number;
+  maxDistance: number;
+  minPolarAngle: number;
+  maxPolarAngle: number;
+};
+
+/**
+ * 计算从任意相机位姿（例如第三人称近距跟随 3.8m 或对话推近）无缝交接给 OrbitControls 时的有效限幅：
+ * 临时包络当前距离与极角，避免 OrbitControls.update() 在切换首帧按默认 minDistance/极角把相机瞬间弹开；
+ * 原地写入 out，供 useFrame 每帧零分配调用。
+ */
+export function computeOrbitHandoffLimitsInPlace(
+  camX: number,
+  camY: number,
+  camZ: number,
+  targetX: number,
+  targetY: number,
+  targetZ: number,
+  base: Readonly<OrbitLimits>,
+  out: OrbitLimits,
+): OrbitLimits {
+  const dx = camX - targetX;
+  const dy = camY - targetY;
+  const dz = camZ - targetZ;
+  const dist = Math.hypot(dx, dy, dz);
+  const safeDist = Math.max(0.1, dist);
+  const polar =
+    dist > 1e-6
+      ? Math.acos(Math.max(-1, Math.min(1, dy / dist)))
+      : (base.minPolarAngle + base.maxPolarAngle) * 0.5;
+  out.minDistance = Math.min(base.minDistance, safeDist);
+  out.maxDistance = Math.max(base.maxDistance, safeDist);
+  out.minPolarAngle = Math.min(base.minPolarAngle, Math.max(0.02, polar));
+  out.maxPolarAngle = Math.max(
+    base.maxPolarAngle,
+    Math.min(Math.PI - 0.02, polar),
+  );
+  return out;
+}
+
+/** 便于单测调用的非原地封装。 */
+export function computeOrbitHandoffLimits(
+  camPos: readonly [number, number, number],
+  target: readonly [number, number, number],
+  base: Readonly<OrbitLimits>,
+): OrbitLimits {
+  return computeOrbitHandoffLimitsInPlace(
+    camPos[0],
+    camPos[1],
+    camPos[2],
+    target[0],
+    target[1],
+    target[2],
+    base,
+    {
+      minDistance: base.minDistance,
+      maxDistance: base.maxDistance,
+      minPolarAngle: base.minPolarAngle,
+      maxPolarAngle: base.maxPolarAngle,
+    },
+  );
+}
+
+/**
+ * 若过渡中途被用户拖拽打断导致限幅仍处于临时放宽状态，
+ * 随着用户缩放或转动进入常规轨道区间时单调收紧回默认限幅，不在当前位置产生跳变。
+ */
+export function ratchetOrbitLimitsInPlace(
+  currentDistance: number,
+  currentPolar: number,
+  base: Readonly<OrbitLimits>,
+  limits: OrbitLimits,
+): void {
+  if (limits.minDistance < base.minDistance) {
+    limits.minDistance = Math.min(
+      base.minDistance,
+      Math.max(limits.minDistance, currentDistance),
+    );
+  }
+  if (limits.maxDistance > base.maxDistance) {
+    limits.maxDistance = Math.max(
+      base.maxDistance,
+      Math.min(limits.maxDistance, currentDistance),
+    );
+  }
+  if (limits.minPolarAngle < base.minPolarAngle) {
+    limits.minPolarAngle = Math.min(
+      base.minPolarAngle,
+      Math.max(limits.minPolarAngle, currentPolar),
+    );
+  }
+  if (limits.maxPolarAngle > base.maxPolarAngle) {
+    limits.maxPolarAngle = Math.max(
+      base.maxPolarAngle,
+      Math.min(limits.maxPolarAngle, currentPolar),
+    );
+  }
+}

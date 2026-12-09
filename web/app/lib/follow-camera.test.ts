@@ -6,6 +6,7 @@ import {
   clampFollowSegment,
   computeFollowFov,
   computeInputWorldHeading,
+  computeOrbitHandoffLimits,
   createFollowCameraState,
   dampAngle,
   FOLLOW_AUTO_ALIGN_DELAY_S,
@@ -21,6 +22,8 @@ import {
   FOLLOW_WIDE_FOV,
   followStateToCameraPose,
   normalizeAngle,
+  type OrbitLimits,
+  ratchetOrbitLimitsInPlace,
   resetFollowCameraBehind,
   resolveWalkReferenceYaw,
   shortestAngleDelta,
@@ -29,8 +32,14 @@ import {
 } from './follow-camera.ts';
 import {
   createInitialWalker,
+  OFFICE_CAMERA_PRESETS,
   OFFICE_SPAWN_X,
   OFFICE_SPAWN_Z,
+  ORBIT_MAX_DISTANCE,
+  ORBIT_MAX_POLAR,
+  ORBIT_MIN_DISTANCE,
+  ORBIT_MIN_POLAR,
+  stepCameraPose,
   stepOfficeWalker,
 } from './story-office-layout.ts';
 
@@ -469,5 +478,92 @@ describe('第三人称跟随相机纯函数', () => {
       });
     }
     assert.equal(Math.abs(state.yaw) < Math.abs(draggedYaw) - 0.15, true);
+  });
+
+  test('第三人称切回俯视全景时 OrbitControls 交接限幅包络当前位姿，首帧不跳变且过渡后恢复默认限幅', () => {
+    const baseLimits: OrbitLimits = {
+      minDistance: ORBIT_MIN_DISTANCE,
+      maxDistance: ORBIT_MAX_DISTANCE,
+      minPolarAngle: ORBIT_MIN_POLAR,
+      maxPolarAngle: ORBIT_MAX_POLAR,
+    };
+    // 贴墙近距第三人称状态（距离 < 5.5m 且极角可能小于 0.15π）
+    const state = createFollowCameraState(-7.1, -3.9, Math.PI / 2);
+    const startPose = followStateToCameraPose(state, 1440 / 900);
+    const handoff = computeOrbitHandoffLimits(
+      startPose.position,
+      startPose.lookAt,
+      baseLimits,
+    );
+
+    // 模拟 OrbitControls.update() 对当前球坐标 (radius, polar) 的夹取：结果应与原位置完全一致
+    const dx = startPose.position[0] - startPose.lookAt[0];
+    const dy = startPose.position[1] - startPose.lookAt[1];
+    const dz = startPose.position[2] - startPose.lookAt[2];
+    const dist = Math.hypot(dx, dy, dz);
+    const polar = Math.acos(dy / dist);
+    const clampedDist = Math.max(
+      handoff.minDistance,
+      Math.min(handoff.maxDistance, dist),
+    );
+    const clampedPolar = Math.max(
+      handoff.minPolarAngle,
+      Math.min(handoff.maxPolarAngle, polar),
+    );
+    assert.equal(Math.abs(clampedDist - dist) < 1e-6, true);
+    assert.equal(Math.abs(clampedPolar - polar) < 1e-6, true);
+    assert.equal(handoff.minDistance < ORBIT_MIN_DISTANCE, true);
+
+    // 沿预设过渡到俯视全景：首步严格按阻尼比例从当前位置平滑起步，收敛后限幅自然恢复默认值
+    const overview = OFFICE_CAMERA_PRESETS.overview.wide;
+    let current = startPose;
+    const totalDist = Math.hypot(
+      overview.position[0] - startPose.position[0],
+      overview.position[1] - startPose.position[1],
+      overview.position[2] - startPose.position[2],
+    );
+    const dt = 0.016;
+    const firstStep = stepCameraPose(current, overview, 6.2, dt);
+    const firstJump = Math.hypot(
+      firstStep.pose.position[0] - startPose.position[0],
+      firstStep.pose.position[1] - startPose.position[1],
+      firstStep.pose.position[2] - startPose.position[2],
+    );
+    const expectedAlpha = 1 - Math.exp(-6.2 * dt);
+    assert.equal(Math.abs(firstJump - totalDist * expectedAlpha) < 1e-4, true);
+
+    for (let i = 0; i < 120; i++) {
+      current = stepCameraPose(current, overview, 6.2, 0.02).pose;
+    }
+    const endLimits = computeOrbitHandoffLimits(
+      current.position,
+      current.lookAt,
+      baseLimits,
+    );
+    assert.deepEqual(endLimits, baseLimits);
+  });
+
+  test('过渡中途被拖拽打断后，轨道限幅仅随拉远单调收紧回默认值而不反向跳变', () => {
+    const baseLimits: OrbitLimits = {
+      minDistance: ORBIT_MIN_DISTANCE,
+      maxDistance: ORBIT_MAX_DISTANCE,
+      minPolarAngle: ORBIT_MIN_POLAR,
+      maxPolarAngle: ORBIT_MAX_POLAR,
+    };
+    const active: OrbitLimits = {
+      minDistance: 3.8,
+      maxDistance: ORBIT_MAX_DISTANCE,
+      minPolarAngle: 0.35,
+      maxPolarAngle: ORBIT_MAX_POLAR,
+    };
+
+    // 拉远到 4.6m 时 minDistance 收紧到 4.6m，仍不大于当前距离
+    ratchetOrbitLimitsInPlace(4.6, 0.42, baseLimits, active);
+    assert.equal(active.minDistance, 4.6);
+    assert.equal(active.minPolarAngle, 0.42);
+
+    // 继续拉远超过默认最小距离与极角后，恢复为严格默认限幅
+    ratchetOrbitLimitsInPlace(7.0, 0.8, baseLimits, active);
+    assert.deepEqual(active, baseLimits);
   });
 });
