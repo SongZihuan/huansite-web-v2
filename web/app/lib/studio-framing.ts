@@ -60,8 +60,10 @@ export const STUDIO_MONITORS_LEFT = -1.24;
 export const STUDIO_MONITORS_RIGHT = 0.67;
 export const STUDIO_MONITORS_Z = -0.18;
 
-// 工作室机位与视场角自适应：桌面维持电影中景；窄屏竖屏按纵横比外拉并微偏左，
-// 确保左侧竖屏遥测显示器（x≈-1.24）与中央主屏（x≈+0.67）都完整落在安全构图内。
+// 工作室机位与视场角自适应：
+// - 宽屏（aspect >= 1.15，含 1440×900、1024×768）维持默认电影中景构图不变；
+// - 竖屏/窄屏（aspect < 1）微偏右前并抬高机位略俯视、放宽视场角并拉近距离，
+//   让桌面、中央主屏、左侧 SYSTEM TELEMETRY 副屏与委托信更大更居中，避免底部大片黑空。
 export function computeStudioFraming(
   width: number,
   height: number,
@@ -71,36 +73,42 @@ export function computeStudioFraming(
   const aspect = Math.max(0.35, safeW / safeH);
 
   const narrow = Math.max(0, Math.min(1, (1.15 - aspect) / (1.15 - 0.5)));
-  const studioFov = 40 + narrow * 20;
+  const portrait = Math.max(0, Math.min(1, (1.0 - aspect) / (1.0 - 0.46)));
+  const studioFov = 40 + narrow * 20 + portrait * 8;
   const halfTanH = Math.tan(((studioFov * Math.PI) / 180) * 0.5) * aspect;
 
-  const studioX = narrow > 0 ? -0.26 * narrow : 0;
-  // 主副屏在 z≈-0.18 处从 x=-1.24 到 x=+0.67。按机位自身的横向偏移算出两侧
-  // 都要容纳的半宽，任何纵横比都不裁掉副屏；窄屏再留一点边距。
+  const studioX = narrow > 0 ? -0.26 * narrow + 0.52 * portrait : 0;
+  const lookX = narrow > 0 ? -0.28 * narrow : 0;
+  // 主副屏在 z≈-0.18 处从 x=-1.24 到 x=+0.67。按注视中心算出两侧都要容纳的半宽，
+  // 竖屏借助轻微右前俯视缩减沿 Z 轴所需距离，使屏幕与委托信饱满且完整入画。
   const margin = 0.06 * narrow;
   const requiredHalfW = Math.max(
-    STUDIO_MONITORS_RIGHT + margin - studioX,
-    studioX - STUDIO_MONITORS_LEFT + margin,
+    STUDIO_MONITORS_RIGHT + margin - lookX,
+    lookX - STUDIO_MONITORS_LEFT + margin,
   );
-  const neededZ = STUDIO_MONITORS_Z + requiredHalfW / halfTanH;
+  const zScale = 1 - portrait * 0.06;
+  const neededZ = STUDIO_MONITORS_Z + (requiredHalfW / halfTanH) * zScale;
   const studioZ = Math.max(1.96, Math.min(4.6, neededZ));
   const extraZ = studioZ - 1.96;
 
-  const studioY = 0.82 + narrow * 0.34;
-  const lookX = narrow > 0 ? -0.28 * narrow : 0;
-  const lookY = 0.44 - narrow * 0.14;
+  const studioY = 0.82 + narrow * 0.34 + portrait * 0.36;
+  const lookY = 0.44 - narrow * 0.14 + portrait * 0.56;
 
   return {
     studioPos: [studioX, studioY, studioZ],
     studioLook: [lookX, lookY, -0.28],
     studioFov,
     introStartPos: [
-      -1.95 + narrow * 0.35,
-      1.15 + narrow * 0.25,
+      -1.95 + narrow * 0.35 + portrait * 0.55,
+      1.15 + narrow * 0.25 + portrait * 0.35,
       2.75 + extraZ * 0.85,
     ],
-    introStartLook: [0.08 - narrow * 0.28, 0.42 - narrow * 0.12, -0.32],
-    introStartFov: Math.min(62, studioFov + 2),
+    introStartLook: [
+      0.08 - narrow * 0.28,
+      0.42 - narrow * 0.12 + portrait * 0.52,
+      -0.32,
+    ],
+    introStartFov: Math.min(72, studioFov + 2),
     fogNear: 3.5 + extraZ,
     fogFar: 14 + extraZ,
   };
