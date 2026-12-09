@@ -189,7 +189,7 @@ function useLiveOfficeFeed(params: {
       OFFICE_LIVE_FEED_CAMERA.fov,
       1.26 / 0.72,
       0.1,
-      60,
+      140,
     );
     cam.position.set(...OFFICE_LIVE_FEED_CAMERA.position);
     cam.lookAt(...OFFICE_LIVE_FEED_CAMERA.lookAt);
@@ -756,6 +756,7 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
           lighting={props.lighting}
           contributions={props.telemetry.contributions}
           enableShadows={false}
+          compactSky
           animate={props.tier !== 'demand' && !props.lightweight}
           ceoHaloActive={false}
         />,

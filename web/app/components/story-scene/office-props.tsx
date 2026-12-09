@@ -1,7 +1,7 @@
 /**
  * 依赖输入：天色光照参数、工位槽位数据、GitHub 贡献数据、悬停/高亮状态与交互回调。
- * 目标输出：鲜艳开放式科技办公室的建筑外壳、橡木地板与地毯色块、绿植群、业务工位（含空槽位即将开张牌）、
- *   珊瑚色前台与项目电脑、咖啡吧以及 4 处轻彩蛋道具。
+ * 目标输出：悬浮剖面模型科技办公室的两面墙建筑外壳、厚底板与悬浮柔影、360° 环绕夜空与低多边形远景城市群、
+ *   橡木地板与地毯色块、绿植群、业务工位（含空槽位即将开张牌）、珊瑚色前台与项目电脑、咖啡吧以及 4 处轻彩蛋道具。
  * 任务边界：纯程序化 Three.js 场景组件，不管理相机或页面路由。
  */
 import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
@@ -25,10 +25,11 @@ import {
   createBusinessDeskScreenTexture,
   createComingSoonTexture,
   createCompanySignTexture,
+  createFloatingShadowTexture,
   createGithubWallTexture,
   createOakFloorTexture,
   createProjectsScreenTexture,
-  createSkyBackdropTexture,
+  createSkyPanoramaTexture,
   createWhiteboardTexture,
 } from './office-textures.ts';
 
@@ -40,10 +41,145 @@ const COLORS = {
   violet: '#7a5cff',
   white: '#f8fafc',
   graphite: '#2c3545',
+  cutawayCap: '#141b28',
+  slabSide: '#1e2738',
+  slabPlinth: '#121826',
+  slabRim: '#3c3228',
+  wallExterior: '#1b2434',
   leaf1: '#1f9d55',
   leaf2: '#38b24a',
   leaf3: '#147d48',
 } as const;
+
+type DistantTower = {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly w: number;
+  readonly h: number;
+  readonly d: number;
+  readonly rotY: number;
+  readonly topY: number;
+  readonly hasBeacon: boolean;
+};
+
+function seededTower(n: number): number {
+  const v = Math.sin(n * 91.7 + 19.3) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+const DISTANT_CITY_TOWERS: readonly DistantTower[] = Array.from(
+  { length: 34 },
+  (_, i) => {
+    const angle = (i / 34) * Math.PI * 2 + seededTower(i * 3 + 1) * 0.14;
+    const radius = 31 + seededTower(i * 5 + 2) * 11;
+    const w = 2.4 + seededTower(i * 7 + 3) * 3.4;
+    const d = 2.4 + seededTower(i * 11 + 4) * 3.2;
+    const baseY = -18;
+    const topY = -1.2 + seededTower(i * 13 + 5) * 9.8;
+    const h = topY - baseY;
+    return {
+      x: Math.cos(angle) * radius,
+      y: baseY + h * 0.5,
+      z: Math.sin(angle) * radius,
+      w,
+      h,
+      d,
+      rotY: -angle + seededTower(i * 17 + 6) * 0.4,
+      topY,
+      hasBeacon: seededTower(i * 19 + 7) > 0.32,
+    };
+  },
+);
+
+const TOWER_WINDOW_BANDS = DISTANT_CITY_TOWERS.flatMap((tower, i) => {
+  const bands: {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly w: number;
+    readonly h: number;
+    readonly d: number;
+    readonly rotY: number;
+  }[] = [];
+  if (!tower.hasBeacon) return bands;
+  const rows = 2 + (i % 3);
+  for (let r = 0; r < rows; r++) {
+    const y = tower.topY - 0.9 - r * 1.65;
+    if (y < -8) continue;
+    bands.push({
+      x: tower.x,
+      y,
+      z: tower.z,
+      w: tower.w * 1.015,
+      h: 0.24,
+      d: tower.d * 1.015,
+      rotY: tower.rotY,
+    });
+  }
+  return bands;
+});
+
+/** 远景 360° 低多边形城市塔楼剪影与亮窗光带（InstancedMesh 合并为 2 个 draw call）。 */
+function SurroundingCityRing(props: { lighting: OfficeLightingSpec }) {
+  const towersRef = useRef<THREE.InstancedMesh>(null);
+  const windowsRef = useRef<THREE.InstancedMesh>(null);
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    if (towersRef.current) {
+      DISTANT_CITY_TOWERS.forEach((tower, i) => {
+        dummy.position.set(tower.x, tower.y, tower.z);
+        dummy.rotation.set(0, tower.rotY, 0);
+        dummy.scale.set(tower.w, tower.h, tower.d);
+        dummy.updateMatrix();
+        towersRef.current?.setMatrixAt(i, dummy.matrix);
+      });
+      towersRef.current.instanceMatrix.needsUpdate = true;
+      towersRef.current.computeBoundingSphere();
+    }
+    if (windowsRef.current) {
+      TOWER_WINDOW_BANDS.forEach((band, i) => {
+        dummy.position.set(band.x, band.y, band.z);
+        dummy.rotation.set(0, band.rotY, 0);
+        dummy.scale.set(band.w, band.h, band.d);
+        dummy.updateMatrix();
+        windowsRef.current?.setMatrixAt(i, dummy.matrix);
+      });
+      windowsRef.current.instanceMatrix.needsUpdate = true;
+      windowsRef.current.computeBoundingSphere();
+    }
+  }, []);
+
+  const showWindows = props.lighting.windowGlow > 0.05;
+
+  return (
+    <group>
+      <instancedMesh
+        ref={towersRef}
+        args={[undefined, undefined, DISTANT_CITY_TOWERS.length]}
+      >
+        <boxGeometry args={[1, 1, 1]} />
+        <meshBasicMaterial color={props.lighting.skylineNear} fog />
+      </instancedMesh>
+      {showWindows ? (
+        <instancedMesh
+          ref={windowsRef}
+          args={[undefined, undefined, TOWER_WINDOW_BANDS.length]}
+        >
+          <boxGeometry args={[1, 1, 1]} />
+          <meshBasicMaterial
+            color="#ffe39c"
+            transparent
+            opacity={Math.min(0.85, props.lighting.windowGlow * 0.72)}
+            toneMapped={false}
+            fog={false}
+          />
+        </instancedMesh>
+      ) : null}
+    </group>
+  );
+}
 
 function usePointerHandlers(
   target: StoryInteractTarget | null,
@@ -80,9 +216,10 @@ function usePointerHandlers(
   };
 }
 
-/** 建筑外壳：橡木地板、地毯色块、全景落地窗与动态天色、双色主题墙与公司灯牌。 */
+/** 悬浮剖面建筑外壳：厚底板、悬浮柔影、橡木地板与地毯色块、两面墙（全景落地窗 + 左青绿主题墙）、360° 夜空城市环境与公司灯牌。 */
 export function OfficeShell(props: {
   lighting: OfficeLightingSpec;
+  compactSky?: boolean;
   onFloorClick?: (x: number, z: number) => void;
 }) {
   const invalidate = useThree((state) => state.invalidate);
@@ -91,15 +228,17 @@ export function OfficeShell(props: {
     () => createCompanySignTexture(invalidate),
     [invalidate],
   );
-  const skyKey = `${props.lighting.skyTop}|${props.lighting.skyMid}|${props.lighting.skyBottom}|${props.lighting.windowGlow.toFixed(1)}`;
+  const shadowTex = useMemo(() => createFloatingShadowTexture(), []);
+  const skyKey = `${props.lighting.skyTop}|${props.lighting.skyMid}|${props.lighting.skyBottom}|${props.lighting.windowGlow.toFixed(1)}|${props.compactSky ? '1' : '0'}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: skyKey 精确汇总重建贴图所需的视觉字段
   const skyTex = useMemo(
-    () => createSkyBackdropTexture(props.lighting),
+    () => createSkyPanoramaTexture(props.lighting, Boolean(props.compactSky)),
     [skyKey],
   );
 
   useEffect(() => () => oakTex.dispose(), [oakTex]);
   useEffect(() => () => signTex.dispose(), [signTex]);
+  useEffect(() => () => shadowTex.dispose(), [shadowTex]);
   useEffect(() => () => skyTex.dispose(), [skyTex]);
 
   const mullions = useMemo(
@@ -114,13 +253,61 @@ export function OfficeShell(props: {
 
   return (
     <group>
+      {/* 360° 环绕夜空与远景城市球面（不受光照与雾效影响） */}
+      <mesh position={[0, 1.5, 0]} rotation={[0, Math.PI * 0.5, 0]}>
+        <sphereGeometry args={[56, 32, 20]} />
+        <meshBasicMaterial
+          map={skyTex}
+          side={THREE.BackSide}
+          toneMapped={false}
+          fog={false}
+          depthWrite={false}
+        />
+      </mesh>
+      <SurroundingCityRing lighting={props.lighting} />
+
+      {/* 悬浮底板厚度（主底板 + 深色木质上沿边 + 底部内收底座） */}
+      <mesh position={[0, -0.22, 0.2]} receiveShadow>
+        <boxGeometry args={[17.36, 0.44, 11.84]} />
+        <meshStandardMaterial
+          color={COLORS.slabSide}
+          roughness={0.78}
+          metalness={0.14}
+        />
+      </mesh>
+      <mesh position={[0, -0.025, 0.2]}>
+        <boxGeometry args={[17.4, 0.05, 11.88]} />
+        <meshStandardMaterial color={COLORS.slabRim} roughness={0.62} />
+      </mesh>
+      <mesh position={[0, -0.5, 0.2]}>
+        <boxGeometry args={[16.68, 0.12, 11.16]} />
+        <meshStandardMaterial
+          color={COLORS.slabPlinth}
+          roughness={0.85}
+          metalness={0.18}
+        />
+      </mesh>
+      {/* 底板下方柔和悬浮假阴影 */}
+      <mesh position={[0, -1.35, 0.2]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[24.5, 18.0]} />
+        <meshBasicMaterial
+          map={shadowTex}
+          transparent
+          opacity={0.82}
+          depthWrite={false}
+          fog={false}
+          toneMapped={false}
+        />
+      </mesh>
+
       {/* 温暖橡木地板 */}
       <mesh
+        position={[0, 0, 0.2]}
         rotation={[-Math.PI / 2, 0, 0]}
         receiveShadow
         onPointerUp={handleFloorPointerUp}
       >
-        <planeGeometry args={[17.2, 12.6]} />
+        <planeGeometry args={[17.2, 11.7]} />
         <meshStandardMaterial map={oakTex} roughness={0.42} metalness={0.02} />
       </mesh>
 
@@ -150,13 +337,7 @@ export function OfficeShell(props: {
         <meshStandardMaterial color={COLORS.teal} roughness={0.92} />
       </mesh>
 
-      {/* 落地窗外动态天色与天际线 */}
-      <mesh position={[0, 3.1, -6.9]}>
-        <planeGeometry args={[28, 7.2]} />
-        <meshBasicMaterial map={skyTex} toneMapped={false} fog={false} />
-      </mesh>
-
-      {/* 落地窗钢结构竖框与上下横梁 */}
+      {/* 后侧全景落地窗墙（保留带窗墙面，钢结构竖框与剖面顶边） */}
       {mullions.map((x) => (
         <mesh key={x} position={[x, 2.5, -5.5]} castShadow>
           <boxGeometry args={[0.075, 5.0, 0.12]} />
@@ -168,51 +349,63 @@ export function OfficeShell(props: {
         </mesh>
       ))}
       <mesh position={[0, 4.95, -5.5]}>
-        <boxGeometry args={[17.0, 0.14, 0.16]} />
+        <boxGeometry args={[17.36, 0.14, 0.18]} />
         <meshStandardMaterial
           color={COLORS.graphite}
           roughness={0.38}
           metalness={0.58}
         />
+      </mesh>
+      <mesh position={[0, 5.05, -5.5]}>
+        <boxGeometry args={[17.38, 0.08, 0.22]} />
+        <meshStandardMaterial color={COLORS.cutawayCap} roughness={0.7} />
       </mesh>
       <mesh position={[0, 0.08, -5.5]}>
-        <boxGeometry args={[17.0, 0.16, 0.18]} />
+        <boxGeometry args={[17.36, 0.16, 0.18]} />
         <meshStandardMaterial
           color={COLORS.graphite}
           roughness={0.38}
           metalness={0.58}
         />
       </mesh>
-      {/* 轻透玻璃反光面 */}
+      {/* 落地窗右端剖面立柱 */}
+      <mesh position={[8.62, 2.5, -5.5]} castShadow>
+        <boxGeometry args={[0.12, 5.08, 0.2]} />
+        <meshStandardMaterial color={COLORS.cutawayCap} roughness={0.62} />
+      </mesh>
+      {/* 轻透玻璃反光面（双面可见，支持 360° 绕看） */}
       <mesh position={[0, 2.5, -5.48]}>
-        <planeGeometry args={[16.8, 4.8]} />
+        <planeGeometry args={[16.9, 4.8]} />
         <meshStandardMaterial
           color="#d7ecff"
           transparent
-          opacity={0.12}
+          opacity={0.11}
           roughness={0.08}
           metalness={0.2}
           depthWrite={false}
+          side={THREE.DoubleSide}
         />
       </mesh>
 
-      {/* 左侧青绿主题墙 + 白色建筑腰线 */}
-      <mesh position={[-8.55, 2.5, 0.4]} receiveShadow>
-        <boxGeometry args={[0.22, 5.0, 12.2]} />
+      {/* 左侧青绿主题墙 + 白色建筑腰线 + 剖面外饰壳与顶边（右侧与前侧完全开放） */}
+      <mesh position={[-8.55, 2.5, 0.2]} receiveShadow>
+        <boxGeometry args={[0.24, 5.0, 11.84]} />
         <meshStandardMaterial color={COLORS.teal} roughness={0.72} />
       </mesh>
-      <mesh position={[-8.42, 1.18, 0.4]}>
-        <boxGeometry args={[0.04, 0.14, 12.0]} />
-        <meshStandardMaterial color={COLORS.white} roughness={0.45} />
+      <mesh position={[-8.685, 2.5, 0.2]}>
+        <boxGeometry args={[0.03, 5.0, 11.84]} />
+        <meshStandardMaterial color={COLORS.wallExterior} roughness={0.78} />
       </mesh>
-
-      {/* 右侧暖黄主题墙 + 白色饰板 */}
-      <mesh position={[8.55, 2.5, 0.4]} receiveShadow>
-        <boxGeometry args={[0.22, 5.0, 12.2]} />
-        <meshStandardMaterial color={COLORS.sun} roughness={0.72} />
+      <mesh position={[-8.55, 5.05, 0.2]}>
+        <boxGeometry args={[0.28, 0.08, 11.88]} />
+        <meshStandardMaterial color={COLORS.cutawayCap} roughness={0.7} />
       </mesh>
-      <mesh position={[8.42, 3.8, 0.4]}>
-        <boxGeometry args={[0.04, 0.12, 12.0]} />
+      <mesh position={[-8.55, 2.5, 6.13]}>
+        <boxGeometry args={[0.28, 5.06, 0.06]} />
+        <meshStandardMaterial color={COLORS.cutawayCap} roughness={0.7} />
+      </mesh>
+      <mesh position={[-8.41, 1.18, 0.2]}>
+        <boxGeometry args={[0.04, 0.14, 11.5]} />
         <meshStandardMaterial color={COLORS.white} roughness={0.45} />
       </mesh>
 

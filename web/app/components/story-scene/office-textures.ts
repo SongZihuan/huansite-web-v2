@@ -1,8 +1,8 @@
 /**
  * 依赖输入：业务条目、天色光照参数、GitHub 贡献数据与同目录文案。
- * 目标输出：办公室场景与首页委托信所需的纯本地 CanvasTexture（橡木地板、动态天色窗景、公司灯牌、
- *   业务屏幕、即将开张桌牌、项目电脑屏、GitHub 墙屏、白板、委托信信封与全息扫描条纹）。
- * 任务边界：全部纹理尺寸不超过 1024px。公司灯牌头像只读本站 `/brand/logo-256.png`，不请求外站。调用方负责 dispose。
+ * 目标输出：办公室场景与首页委托信所需的纯本地 CanvasTexture（橡木地板、360° 无缝天色与城市天际线、
+ *   悬浮底板柔影、公司灯牌、业务屏幕、即将开张桌牌、项目电脑屏、GitHub 墙屏、白板、委托信信封与全息扫描条纹）。
+ * 任务边界：环绕天空贴图最大 2048×512（低档 1024×512），其余纹理不超过 1024px。公司灯牌头像只读本站 `/brand/logo-256.png`，不请求外站。调用方负责 dispose。
  */
 import * as THREE from 'three';
 import type { Business } from '#/lib/businesses.ts';
@@ -86,9 +86,10 @@ function drawSkyStars(
   opacity: number,
 ): void {
   if (opacity <= 0.02) return;
-  for (let i = 0; i < 64; i++) {
+  const count = Math.round((w / 1024) * 76);
+  for (let i = 0; i < count; i++) {
     const x = seeded(i * 3 + 1) * w;
-    const y = seeded(i * 5 + 2) * (h * 0.56);
+    const y = (0.04 + seeded(i * 5 + 2) * 0.4) * h;
     const r = 0.8 + seeded(i * 7 + 3) * 1.4;
     ctx.fillStyle = `rgba(235, 244, 255, ${(opacity * (0.45 + seeded(i) * 0.55)).toFixed(2)})`;
     ctx.beginPath();
@@ -97,10 +98,28 @@ function drawSkyStars(
   }
 }
 
+function drawWrappedRect(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  x: number,
+  y: number,
+  rw: number,
+  rh: number,
+): void {
+  ctx.fillRect(x, y, rw, rh);
+  if (x + rw > w) {
+    ctx.fillRect(x - w, y, rw, rh);
+  }
+  if (x < 0) {
+    ctx.fillRect(x + w, y, rw, rh);
+  }
+}
+
 function drawSkylineLayer(
   ctx: CanvasRenderingContext2D,
   w: number,
-  h: number,
+  horizonY: number,
+  baseExtend: number,
   color: string,
   count: number,
   heightMin: number,
@@ -110,21 +129,22 @@ function drawSkylineLayer(
 ): void {
   const step = w / count;
   for (let i = 0; i < count; i++) {
-    const bw = step * (0.68 + seeded(i + seedOffset) * 0.62);
+    const bw = step * (0.66 + seeded(i + seedOffset) * 0.6);
     const bh =
       heightMin + seeded(i * 2 + seedOffset + 7) * (heightMax - heightMin);
-    const bx = i * step - 8;
-    const by = h - bh;
+    const bx = i * step;
+    const by = horizonY - bh;
     ctx.fillStyle = color;
-    ctx.fillRect(bx, by, bw, bh);
+    drawWrappedRect(ctx, w, bx, by, bw, bh + baseExtend);
     if (windowGlow > 0.06) {
-      drawBuildingWindows(ctx, bx, by, bw, bh, i + seedOffset, windowGlow);
+      drawBuildingWindows(ctx, w, bx, by, bw, bh, i + seedOffset, windowGlow);
     }
   }
 }
 
 function drawBuildingWindows(
   ctx: CanvasRenderingContext2D,
+  canvasW: number,
   bx: number,
   by: number,
   bw: number,
@@ -133,56 +153,93 @@ function drawBuildingWindows(
   glow: number,
 ): void {
   const palette = ['#ffe39c', '#7dd3fc', '#ffb3a7', '#e2e8f0'];
-  const cols = Math.max(1, Math.floor((bw - 10) / 10));
-  const rows = Math.max(2, Math.floor((bh - 16) / 14));
+  const cols = Math.max(1, Math.floor((bw - 8) / 9));
+  const rows = Math.max(2, Math.floor((bh - 12) / 11));
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const k = seeded(seed * 31 + r * 13 + c * 7);
-      if (k < 0.58) continue;
+      if (k < 0.6) continue;
       const tone = palette[Math.floor(k * 10) % palette.length] ?? '#ffe39c';
       ctx.fillStyle = tone;
-      ctx.globalAlpha = glow * (0.45 + (k - 0.58) * 1.2);
-      ctx.fillRect(bx + 5 + c * 10, by + 8 + r * 14, 5, 7);
+      ctx.globalAlpha = glow * (0.45 + (k - 0.6) * 1.25);
+      drawWrappedRect(ctx, canvasW, bx + 4 + c * 9, by + 6 + r * 11, 4.5, 6);
     }
   }
   ctx.globalAlpha = 1;
 }
 
-/** 落地窗外动态天色与城市天际线贴图。 */
-export function createSkyBackdropTexture(
+/** 360° 左右无缝环绕天色与远景城市天际线贴图（供剖面模型外围球面使用）。 */
+export function createSkyPanoramaTexture(
   lighting: OfficeLightingSpec,
+  compact = false,
 ): THREE.CanvasTexture {
-  return makeCanvas(1024, 420, (ctx, w, h) => {
+  const texW = compact ? 1024 : 2048;
+  const texH = 512;
+  const tex = makeCanvas(texW, texH, (ctx, w, h) => {
     const grad = ctx.createLinearGradient(0, 0, 0, h);
     grad.addColorStop(0, lighting.skyTop);
-    grad.addColorStop(0.55, lighting.skyMid);
-    grad.addColorStop(1, lighting.skyBottom);
+    grad.addColorStop(0.28, lighting.skyMid);
+    grad.addColorStop(0.51, lighting.skyBottom);
+    grad.addColorStop(0.58, lighting.skylineFar);
+    grad.addColorStop(0.76, lighting.skylineNear);
+    grad.addColorStop(1, lighting.skyTop);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
     drawSkyStars(ctx, w, h, lighting.starOpacity);
+
+    const horizonY = h * 0.56;
     drawSkylineLayer(
       ctx,
       w,
-      h,
+      horizonY,
+      h * 0.14,
       lighting.skylineFar,
-      26,
-      80,
-      220,
+      compact ? 36 : 56,
+      h * 0.055,
+      h * 0.17,
       11,
-      lighting.windowGlow * 0.45,
+      lighting.windowGlow * 0.42,
     );
     drawSkylineLayer(
       ctx,
       w,
-      h,
+      horizonY + 8,
+      h * 0.18,
       lighting.skylineNear,
-      20,
-      55,
-      165,
+      compact ? 26 : 42,
+      h * 0.04,
+      h * 0.125,
       73,
-      lighting.windowGlow,
+      lighting.windowGlow * 0.9,
     );
+
+    // 地平线下方柔和暗角，让悬浮模型下方呈现深邃夜空/大气层。
+    const lowerGrad = ctx.createLinearGradient(0, horizonY + 12, 0, h);
+    lowerGrad.addColorStop(0, 'rgba(6, 12, 28, 0)');
+    lowerGrad.addColorStop(0.45, 'rgba(6, 12, 28, 0.35)');
+    lowerGrad.addColorStop(1, 'rgba(4, 8, 20, 0.72)');
+    ctx.fillStyle = lowerGrad;
+    ctx.fillRect(0, horizonY + 12, w, h - (horizonY + 12));
+  });
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
+/** 悬浮剖面底板下方的柔和径向渐变假阴影贴图。 */
+export function createFloatingShadowTexture(): THREE.CanvasTexture {
+  return makeCanvas(256, 256, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const grad = ctx.createRadialGradient(cx, cy, w * 0.06, cx, cy, w * 0.5);
+    grad.addColorStop(0, 'rgba(2, 6, 16, 0.62)');
+    grad.addColorStop(0.42, 'rgba(2, 6, 16, 0.38)');
+    grad.addColorStop(0.72, 'rgba(2, 6, 16, 0.12)');
+    grad.addColorStop(1, 'rgba(2, 6, 16, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
   });
 }
 

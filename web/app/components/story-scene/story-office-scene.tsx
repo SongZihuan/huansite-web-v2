@@ -128,7 +128,7 @@ export function OfficeLighting(props: {
   return (
     <>
       <color attach="background" args={[l.fogColor]} />
-      <fog attach="fog" args={[l.fogColor, 14, 34]} />
+      <fog attach="fog" args={[l.fogColor, 26, 62]} />
       <hemisphereLight args={[l.hemiSky, l.hemiGround, l.hemiIntensity]} />
       <directionalLight
         position={[l.sunPosition[0], l.sunPosition[1], l.sunPosition[2]]}
@@ -220,6 +220,7 @@ export function OfficeWorldContent(props: {
   lighting: OfficeLightingSpec;
   contributions: Contributions | null;
   enableShadows: boolean;
+  compactSky?: boolean;
   animate: boolean;
   focusedTarget?: StoryInteractTarget | null;
   greetingId?: StoryInteractTarget | null;
@@ -236,6 +237,7 @@ export function OfficeWorldContent(props: {
       />
       <OfficeShell
         lighting={props.lighting}
+        compactSky={props.compactSky}
         onFloorClick={props.onFloorClick}
       />
       <OfficeDecorPlants />
@@ -648,6 +650,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         lighting={props.lighting}
         contributions={props.contributions}
         enableShadows={props.tier === 'full'}
+        compactSky={props.tier !== 'full' || props.lightweight}
         animate={props.tier !== 'demand' && !props.lightweight}
         focusedTarget={props.focus}
         greetingId={greetingId}
