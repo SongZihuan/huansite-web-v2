@@ -1,6 +1,5 @@
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ChatAvatar,
   ChatComposer,
   ChatNotice,
   MessageList,
@@ -105,6 +104,11 @@ export default function OfficeChat() {
       onClose={() => go('/office/floor')}
     >
       <div className={started ? 'chat chat--started' : 'chat'}>
+        <div className="chat-intro">
+          <h1 id="chat-heading" className="chat-heading">
+            {text.chatHeading}
+          </h1>
+        </div>
         {started ? null : (
           <SuggestionList
             items={text.chatSuggestions}
@@ -115,12 +119,6 @@ export default function OfficeChat() {
             }}
           />
         )}
-        <div className="chat-intro">
-          {started ? <ChatAvatar busy={chat.busy} compact /> : null}
-          <h1 id="chat-heading" className="chat-heading">
-            {text.chatHeading}
-          </h1>
-        </div>
         {started ? (
           <MessageList messages={chat.messages} busy={chat.busy} />
         ) : null}
