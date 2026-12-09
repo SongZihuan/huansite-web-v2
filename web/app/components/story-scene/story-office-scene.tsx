@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import type { Contributions } from '#/lib/github-data.ts';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
 import {
+  buildOfficeBeacons,
   buildOfficeInteractables,
   buildOfficeObstacles,
   type CameraPose,
@@ -32,6 +33,7 @@ import {
   computeOfficePresetPose,
   createInitialWalker,
   findNearestInteractable,
+  interactableAnchor3D,
   type OfficeDeskSlot,
   type OfficeInteractablePoint,
   type OfficeWalkerState,
@@ -54,6 +56,7 @@ import { MannequinFigure } from './mannequin.tsx';
 import {
   BusinessDeskUnit,
   CoffeeBarUnit,
+  InteractBeacon,
   OfficeDecorPlants,
   OfficeEasterEggs,
   OfficeShell,
@@ -186,6 +189,7 @@ function DeskSlotWithMannequin(props: {
   animate: boolean;
   playerPosRef?: MutableRefObject<readonly [number, number]>;
   onInteract?: (target: StoryInteractTarget) => void;
+  onHoverTarget?: (target: StoryInteractTarget | null) => void;
 }) {
   const biz = props.slot.business;
   const bizTarget: StoryInteractTarget | null = biz
@@ -198,6 +202,10 @@ function DeskSlotWithMannequin(props: {
     bizTarget && props.onInteract
       ? () => props.onInteract?.(bizTarget)
       : undefined;
+  const handleMannequinHover =
+    bizTarget && props.onHoverTarget
+      ? (hovered: boolean) => props.onHoverTarget?.(hovered ? bizTarget : null)
+      : undefined;
 
   return (
     <group>
@@ -205,6 +213,7 @@ function DeskSlotWithMannequin(props: {
         slot={props.slot}
         focused={isFocused}
         onInteract={props.onInteract}
+        onHoverTarget={props.onHoverTarget}
       />
       {biz && bizTarget ? (
         <MannequinFigure
@@ -217,6 +226,7 @@ function DeskSlotWithMannequin(props: {
           animate={props.animate}
           playerPosRef={props.playerPosRef}
           onClick={handleMannequinClick}
+          onHoverChange={handleMannequinHover}
         />
       ) : null}
     </group>
@@ -231,13 +241,20 @@ export function OfficeWorldContent(props: {
   enableShadows: boolean;
   compactSky?: boolean;
   animate: boolean;
+  showBeacons?: boolean;
   focusedTarget?: StoryInteractTarget | null;
   greetingId?: StoryInteractTarget | null;
   ceoHaloActive?: boolean;
   playerPosRef?: MutableRefObject<readonly [number, number]>;
   onInteract?: (target: StoryInteractTarget) => void;
+  onHoverTarget?: (target: StoryInteractTarget | null) => void;
   onFloorClick?: (x: number, z: number) => void;
 }) {
+  const beacons = useMemo(
+    () => (props.showBeacons ? buildOfficeBeacons(props.desks) : []),
+    [props.showBeacons, props.desks],
+  );
+
   return (
     <group>
       <OfficeLighting
@@ -250,11 +267,19 @@ export function OfficeWorldContent(props: {
         onFloorClick={props.onFloorClick}
       />
       <OfficeDecorPlants />
-      <ReceptionArea onInteract={props.onInteract} />
-      <CoffeeBarUnit animate={props.animate} onInteract={props.onInteract} />
+      <ReceptionArea
+        onInteract={props.onInteract}
+        onHoverTarget={props.onHoverTarget}
+      />
+      <CoffeeBarUnit
+        animate={props.animate}
+        onInteract={props.onInteract}
+        onHoverTarget={props.onHoverTarget}
+      />
       <OfficeEasterEggs
         contributions={props.contributions}
         onInteract={props.onInteract}
+        onHoverTarget={props.onHoverTarget}
       />
 
       {/* 业务工位与 C 风格人偶 */}
@@ -267,6 +292,7 @@ export function OfficeWorldContent(props: {
           animate={props.animate}
           playerPosRef={props.playerPosRef}
           onInteract={props.onInteract}
+          onHoverTarget={props.onHoverTarget}
         />
       ))}
 
@@ -288,7 +314,26 @@ export function OfficeWorldContent(props: {
         onClick={
           props.onInteract ? () => props.onInteract?.('frontdesk') : undefined
         }
+        onHoverChange={
+          props.onHoverTarget
+            ? (hovered) => props.onHoverTarget?.(hovered ? 'frontdesk' : null)
+            : undefined
+        }
       />
+
+      {/* 场景内可互动物体的微亮呼吸提示光点 */}
+      {beacons.map((beacon, idx) => (
+        <InteractBeacon
+          key={beacon.id}
+          position={beacon.position}
+          color={beacon.color}
+          phase={idx * 0.9}
+          animate={props.animate}
+          target={beacon.id}
+          onInteract={props.onInteract}
+          onHoverTarget={props.onHoverTarget}
+        />
+      ))}
     </group>
   );
 }
@@ -451,6 +496,33 @@ function stepOfficeCameraFrame(params: {
   if (settled) params.transitionTargetRef.current = null;
 }
 
+const WORLD_TAG_PROJ = new THREE.Vector3();
+
+function projectWorldTagToDom(
+  active: boolean,
+  targetId: StoryInteractTarget | null,
+  desks: readonly OfficeDeskSlot[],
+  camera: THREE.Camera,
+  node: HTMLElement | null,
+): void {
+  if (!active || !node || !targetId) return;
+  const anchor = interactableAnchor3D(targetId, desks);
+  if (!anchor) return;
+  WORLD_TAG_PROJ.set(anchor[0], anchor[1], anchor[2]).project(camera);
+  if (WORLD_TAG_PROJ.z > 1) {
+    node.style.visibility = 'hidden';
+    return;
+  }
+  const xPct = Math.max(12, Math.min(88, (WORLD_TAG_PROJ.x * 0.5 + 0.5) * 100));
+  const yPct = Math.max(
+    14,
+    Math.min(82, (-WORLD_TAG_PROJ.y * 0.5 + 0.5) * 100),
+  );
+  node.style.visibility = 'visible';
+  node.style.left = `${xPct.toFixed(2)}%`;
+  node.style.top = `${yPct.toFixed(2)}%`;
+}
+
 export type StoryOfficeSceneProps = {
   readonly stage: StoryStage;
   readonly desks: readonly OfficeDeskSlot[];
@@ -464,8 +536,10 @@ export type StoryOfficeSceneProps = {
   readonly focus: StoryInteractTarget | null;
   readonly isTouch: boolean;
   readonly walkInputRef: MutableRefObject<WalkInput>;
+  readonly worldTagAnchorRef?: MutableRefObject<HTMLElement | null>;
   readonly onInteractTrigger: (target: StoryInteractTarget) => void;
   readonly onNearbyChange: (item: OfficeInteractablePoint | null) => void;
+  readonly onHoverTargetChange?: (item: OfficeInteractablePoint | null) => void;
 };
 
 function syncNearbyInteractable(
@@ -554,11 +628,25 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
   const prevStageRef = useRef<StoryStage>(props.stage);
   const mountedRef = useRef(false);
   const lastNearbyIdRef = useRef<StoryInteractTarget | null>(null);
+  const hoveredIdRef = useRef<StoryInteractTarget | null>(null);
 
   const [greetingId, setGreetingId] = useState<StoryInteractTarget | null>(
     null,
   );
   const greetingUntilRef = useRef(0);
+
+  const handleHoverTarget = useCallback(
+    (target: StoryInteractTarget | null) => {
+      if (hoveredIdRef.current === target) return;
+      hoveredIdRef.current = target;
+      const point = target
+        ? (interactables.find((item) => item.id === target) ?? null)
+        : null;
+      props.onHoverTargetChange?.(point);
+      invalidate();
+    },
+    [interactables, props.onHoverTargetChange, invalidate],
+  );
 
   const aspect = size.height > 0 ? size.width / size.height : 1.6;
   const freeWalkEnabled =
@@ -781,6 +869,14 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
       onDemand,
       invalidate,
     });
+
+    projectWorldTagToDom(
+      props.stage === 'office',
+      hoveredIdRef.current ?? lastNearbyIdRef.current,
+      props.desks,
+      camera,
+      props.worldTagAnchorRef?.current ?? null,
+    );
   });
 
   const ceoHaloActive =
@@ -817,6 +913,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         contributions={props.contributions}
         enableShadows={props.tier === 'full'}
         compactSky={props.tier !== 'full' || props.lightweight}
+        showBeacons={props.stage === 'office'}
         animate={
           props.tier !== 'demand' && !props.lightweight && !props.reducedMotion
         }
@@ -825,6 +922,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         ceoHaloActive={ceoHaloActive}
         playerPosRef={playerPosRef}
         onInteract={handleObjectClick}
+        onHoverTarget={props.stage === 'office' ? handleHoverTarget : undefined}
         onFloorClick={freeWalkEnabled ? handleFloorClick : undefined}
       />
       <WalkTargetMarker target={walkMarker} />

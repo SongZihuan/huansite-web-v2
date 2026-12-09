@@ -7,6 +7,7 @@ import type { StoryControlMode } from './story-office-layout.ts';
 
 export const DISCOVERED_STORAGE_KEY = 'huansite:story:discovered';
 export const CONTROL_MODE_STORAGE_KEY = 'huansite:story:control-mode';
+export const GESTURE_HINT_STORAGE_KEY = 'huansite:story:gesture-hint-seen';
 
 /** 只保留仍在清单里的 id，去重并保持清单顺序。 */
 export function parseDiscovered(
@@ -43,4 +44,9 @@ export function serializeDiscovered(ids: readonly string[]): string {
 /** 没有偏好或数据无效时返回 null，交给设备档位决定。 */
 export function parseControlMode(raw: string | null): StoryControlMode | null {
   return raw === 'free' || raw === 'fixed' ? raw : null;
+}
+
+/** 首次进入手势提示是否已经展示过。 */
+export function hasSeenGestureHint(raw: string | null): boolean {
+  return raw === '1';
 }

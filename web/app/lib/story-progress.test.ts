@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
   addDiscovered,
+  hasSeenGestureHint,
   parseControlMode,
   parseDiscovered,
   serializeDiscovered,
@@ -44,5 +45,13 @@ describe('操控模式偏好', () => {
     assert.equal(parseControlMode('fixed'), 'fixed');
     assert.equal(parseControlMode('walk'), null);
     assert.equal(parseControlMode(null), null);
+  });
+});
+
+describe('首次手势提示记录', () => {
+  test('仅存储值为 "1" 时视为已展示，其余视为未展示', () => {
+    assert.equal(hasSeenGestureHint('1'), true);
+    assert.equal(hasSeenGestureHint(null), false);
+    assert.equal(hasSeenGestureHint('0'), false);
   });
 });

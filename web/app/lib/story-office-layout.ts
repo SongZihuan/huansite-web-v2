@@ -388,6 +388,79 @@ export function findNearestInteractable(
   return best;
 }
 
+export type OfficeBeaconSpec = {
+  readonly id: StoryInteractTarget;
+  readonly position: Vec3Tuple;
+  readonly color: string;
+};
+
+const STATIC_BEACON_ANCHORS: Readonly<
+  Partial<Record<StoryInteractTarget, { position: Vec3Tuple; color: string }>>
+> = {
+  frontdesk: { position: [CEO_POS.x, 2.15, CEO_POS.z], color: '#ff6b5a' },
+  computer: {
+    position: [COMPUTER_POS.x, COMPUTER_POS.y + 0.88, COMPUTER_POS.z],
+    color: '#38bdf8',
+  },
+  coffee: {
+    position: [COFFEE_POS.x - 0.15, 1.72, COFFEE_POS.z + 0.15],
+    color: '#fbbf24',
+  },
+  'easter:github-wall': {
+    position: [GITHUB_WALL_POS.x + 0.28, 3.28, GITHUB_WALL_POS.z],
+    color: '#12b5a6',
+  },
+  'easter:window-plant': {
+    position: [WINDOW_PLANT_POS.x, 1.65, WINDOW_PLANT_POS.z],
+    color: '#34d399',
+  },
+  'easter:whiteboard': {
+    position: [WHITEBOARD_POS.x + 0.2, 2.25, WHITEBOARD_POS.z],
+    color: '#60a5fa',
+  },
+  'easter:trophy-shelf': {
+    position: [TROPHY_SHELF_POS.x - 0.25, 2.4, TROPHY_SHELF_POS.z],
+    color: '#ffc233',
+  },
+};
+
+/** 返回办公室内全部可交互物的 3D 提示光点与标签锚点坐标。 */
+export function buildOfficeBeacons(
+  desks: readonly OfficeDeskSlot[],
+): readonly OfficeBeaconSpec[] {
+  const list: OfficeBeaconSpec[] = [];
+  for (const slot of desks) {
+    if (!slot.business) continue;
+    list.push({
+      id: `business:${slot.business.id}`,
+      position: [slot.x, 1.92, slot.z],
+      color: slot.color,
+    });
+  }
+  for (const [id, spec] of Object.entries(STATIC_BEACON_ANCHORS)) {
+    if (!spec) continue;
+    list.push({
+      id: id as StoryInteractTarget,
+      position: spec.position,
+      color: spec.color,
+    });
+  }
+  return list;
+}
+
+/** 按目标 ID 查询对应 3D 锚点坐标（供场景内标签投影使用）。 */
+export function interactableAnchor3D(
+  target: StoryInteractTarget,
+  desks: readonly OfficeDeskSlot[],
+): Vec3Tuple | null {
+  if (target.startsWith('business:')) {
+    const bizId = target.slice('business:'.length);
+    const slot = desks.find((d) => d.business?.id === bizId);
+    return slot ? [slot.x, 1.92, slot.z] : null;
+  }
+  return STATIC_BEACON_ANCHORS[target]?.position ?? null;
+}
+
 export function createInitialWalker(): OfficeWalkerState {
   return {
     x: OFFICE_SPAWN_X,
