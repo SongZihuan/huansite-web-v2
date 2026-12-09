@@ -38,7 +38,7 @@ export const text = {
   staticProjects: '项目电脑',
   staticProjectsSummary: '小桓的开源项目。',
 
-  chatHeading: '问问前台小码',
+  chatHeading: 'Hi, 小码',
   chatPlaceholder: '问点关于小桓的事',
   chatSuggestions: ['介绍一下小桓', '小桓在做哪些业务？', '有哪些开源项目？'],
   chatPostsTitle: '推荐文章',
