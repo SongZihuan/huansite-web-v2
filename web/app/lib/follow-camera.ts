@@ -561,6 +561,18 @@ export function computeOrbitHandoffLimits(
 }
 
 /**
+ * 计算固定预设或近景聚焦位姿落定后 OrbitControls 应使用的有效限幅：
+ * 保证位姿自身的距离与极角落在有效区间内，避免近景预设/工位推近落定后被 controls.update() 弹回默认 minDistance 以外；
+ * 常规远景位姿则自然保持基础限幅。
+ */
+export function resolveOrbitLimitsForPose(
+  pose: CameraPose,
+  base: Readonly<OrbitLimits>,
+): OrbitLimits {
+  return computeOrbitHandoffLimits(pose.position, pose.lookAt, base);
+}
+
+/**
  * 若过渡中途被用户拖拽打断导致限幅仍处于临时放宽状态，
  * 随着用户缩放或转动进入常规轨道区间时单调收紧回默认限幅，不在当前位置产生跳变。
  */

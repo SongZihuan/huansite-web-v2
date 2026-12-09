@@ -703,30 +703,17 @@ function applyFollowCameraToThree(
   return Math.abs(camera.fov - targetFov) > 0.03;
 }
 
+/**
+ * 过渡每帧及落定瞬间统一按当前相机位姿包络轨道限幅并清零阻尼残留，
+ * 既让常规远景落定后自然回到 ORBIT_BASE_LIMITS，也防止近景预设或业务工位推近
+ * （距离小于 ORBIT_MIN_DISTANCE）在落定瞬间被 OrbitControls.update() 弹回。
+ */
 function syncTransitionOrbitControls(
   controls: OrbitControlsHandle | null,
   camera: THREE.Camera,
   lookRef: THREE.Vector3,
-  settled: boolean,
 ): void {
-  if (!controls) return;
-  controls.target.copy(lookRef);
-  if (settled) {
-    applyOrbitLimits(controls, ORBIT_BASE_LIMITS);
-  } else {
-    computeOrbitHandoffLimitsInPlace(
-      camera.position.x,
-      camera.position.y,
-      camera.position.z,
-      lookRef.x,
-      lookRef.y,
-      lookRef.z,
-      ORBIT_BASE_LIMITS,
-      ORBIT_HANDOFF_LIMITS,
-    );
-    applyOrbitLimits(controls, ORBIT_HANDOFF_LIMITS);
-  }
-  controls.update();
+  syncOrbitControlsHandoff(controls, camera, lookRef);
 }
 
 function stepOfficeCameraFrame(params: {
@@ -775,12 +762,7 @@ function stepOfficeCameraFrame(params: {
     onDemand: params.onDemand,
     invalidate: params.invalidate,
   });
-  syncTransitionOrbitControls(
-    params.controls,
-    params.camera,
-    params.lookRef,
-    settled,
-  );
+  syncTransitionOrbitControls(params.controls, params.camera, params.lookRef);
   if (settled) params.transitionTargetRef.current = null;
 }
 
