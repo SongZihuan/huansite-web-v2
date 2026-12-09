@@ -24,9 +24,9 @@ import {
   type WallPlaneSpec,
 } from '#/lib/cutaway-walls.ts';
 import type { Contributions } from '#/lib/github-data.ts';
+import { PROJECTS_MONITOR_SPEC } from '#/lib/monitor-screen.ts';
 import {
   COFFEE_POS,
-  COMPUTER_POS,
   GITHUB_WALL_POS,
   MEETING_TABLE_POS,
   type OfficeDeskSlot,
@@ -1187,6 +1187,7 @@ export function BusinessDeskUnit(props: {
 
 /** 珊瑚色弧形前台 + 前台旁项目电脑。 */
 export function ReceptionArea(props: {
+  projectsScreenActive?: boolean;
   onInteract?: (target: StoryInteractTarget) => void;
   onHoverTarget?: (target: StoryInteractTarget | null) => void;
 }) {
@@ -1196,7 +1197,7 @@ export function ReceptionArea(props: {
     props.onHoverTarget,
   );
   const compHandlers = usePointerHandlers(
-    'computer',
+    props.projectsScreenActive ? null : 'computer',
     props.onInteract,
     props.onHoverTarget,
   );
@@ -1273,10 +1274,14 @@ export function ReceptionArea(props: {
         </mesh>
       </group>
 
-      {/* 前台旁项目电脑（点击推近进入 Finder） */}
+      {/* 前台旁项目电脑（点击推近进入 Finder；激活时屏幕切换为暗底以承载 DOM 界面） */}
       <group
-        position={[COMPUTER_POS.x, COMPUTER_POS.y, COMPUTER_POS.z]}
-        rotation={[0, -0.18, 0]}
+        position={[
+          PROJECTS_MONITOR_SPEC.position[0],
+          PROJECTS_MONITOR_SPEC.position[1],
+          PROJECTS_MONITOR_SPEC.position[2],
+        ]}
+        rotation={[0, PROJECTS_MONITOR_SPEC.rotationY, 0]}
         {...compHandlers.handlers}
       >
         <mesh position={[0, 0.015, 0]} castShadow>
@@ -1295,8 +1300,21 @@ export function ReceptionArea(props: {
             metalness={0.78}
           />
         </mesh>
-        <mesh position={[0, 0.39, 0]} castShadow>
-          <boxGeometry args={[0.92, 0.58, 0.045]} />
+        <mesh
+          position={[
+            PROJECTS_MONITOR_SPEC.bezelLocalCenter[0],
+            PROJECTS_MONITOR_SPEC.bezelLocalCenter[1],
+            PROJECTS_MONITOR_SPEC.bezelLocalCenter[2],
+          ]}
+          castShadow
+        >
+          <boxGeometry
+            args={[
+              PROJECTS_MONITOR_SPEC.bezelWidth,
+              PROJECTS_MONITOR_SPEC.bezelHeight,
+              PROJECTS_MONITOR_SPEC.bezelDepth,
+            ]}
+          />
           <meshStandardMaterial
             color="#1b2230"
             emissive={compHandlers.hovered ? '#38bdf8' : '#000000'}
@@ -1305,9 +1323,41 @@ export function ReceptionArea(props: {
             metalness={0.62}
           />
         </mesh>
-        <mesh position={[0, 0.39, 0.026]}>
-          <planeGeometry args={[0.85, 0.52]} />
-          <meshBasicMaterial map={projectsTex} toneMapped={false} />
+        {/* 显示器右下角电源指示灯 */}
+        <mesh position={[0.39, 0.114, 0.024]}>
+          <sphereGeometry args={[0.007, 10, 10]} />
+          <meshBasicMaterial
+            color={props.projectsScreenActive ? '#38bdf8' : '#12b5a6'}
+            toneMapped={false}
+          />
+        </mesh>
+        <mesh
+          position={[
+            PROJECTS_MONITOR_SPEC.screenLocalCenter[0],
+            PROJECTS_MONITOR_SPEC.screenLocalCenter[1],
+            PROJECTS_MONITOR_SPEC.screenLocalCenter[2],
+          ]}
+        >
+          <planeGeometry
+            args={[
+              PROJECTS_MONITOR_SPEC.screenWidth,
+              PROJECTS_MONITOR_SPEC.screenHeight,
+            ]}
+          />
+          {props.projectsScreenActive ? (
+            <meshBasicMaterial
+              key="screen-active"
+              color="#0a1120"
+              toneMapped={false}
+            />
+          ) : (
+            <meshBasicMaterial
+              key="screen-preview"
+              color="#ffffff"
+              map={projectsTex}
+              toneMapped={false}
+            />
+          )}
         </mesh>
       </group>
     </group>

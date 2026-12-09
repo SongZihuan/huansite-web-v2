@@ -111,6 +111,7 @@ export type StoryCanvasProps = {
   readonly wakeSignal: number;
   readonly walkInputRef: MutableRefObject<WalkInput>;
   readonly worldTagAnchorRef?: MutableRefObject<HTMLElement | null>;
+  readonly projectsScreenRef?: MutableRefObject<HTMLElement | null>;
   readonly onIntroComplete: () => void;
   readonly onEnterOffice: () => void;
   readonly onPortalComplete: () => void;
@@ -231,6 +232,7 @@ export default function StoryCanvas(props: StoryCanvasProps) {
             isTouch={props.isTouch}
             walkInputRef={props.walkInputRef}
             worldTagAnchorRef={props.worldTagAnchorRef}
+            projectsScreenRef={props.projectsScreenRef}
             onInteractTrigger={props.onInteractTrigger}
             onNearbyChange={props.onNearbyChange}
             onHoverTargetChange={props.onHoverTargetChange}

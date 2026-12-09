@@ -618,6 +618,9 @@ export type StoryExperienceProps = {
   readonly fallback: ReactNode;
   readonly onFallbackChange?: (isFallback: boolean) => void;
   readonly onControlModeChange?: (mode: StoryControlMode) => void;
+  readonly onInstantCameraChange?: (instant: boolean) => void;
+  readonly projectsScreenRef?: MutableRefObject<HTMLElement | null>;
+  readonly projectsScreenSignal?: number;
 };
 
 export function StoryExperience(props: StoryExperienceProps) {
@@ -637,6 +640,9 @@ export function StoryExperience(props: StoryExperienceProps) {
     fallback,
     onFallbackChange,
     onControlModeChange,
+    onInstantCameraChange,
+    projectsScreenRef,
+    projectsScreenSignal = 0,
   } = props;
 
   const [stageNode, setStageNode] = useState<HTMLElement | null>(null);
@@ -709,6 +715,10 @@ export function StoryExperience(props: StoryExperienceProps) {
   useEffect(() => {
     onControlModeChange?.(effectiveControlMode);
   }, [effectiveControlMode, onControlModeChange]);
+
+  useEffect(() => {
+    onInstantCameraChange?.(majorCaveat || reducedMotion);
+  }, [majorCaveat, reducedMotion, onInstantCameraChange]);
 
   const localHours = useLocalHours(timeOverrideHours);
   const timePhase = useMemo(() => classifyTimeOfDay(localHours), [localHours]);
@@ -846,9 +856,10 @@ export function StoryExperience(props: StoryExperienceProps) {
                 focus={focus}
                 isTouch={isTouch}
                 reducedMotion={reducedMotion}
-                wakeSignal={wakeSignal}
+                wakeSignal={wakeSignal + projectsScreenSignal}
                 walkInputRef={walkInputRef}
                 worldTagAnchorRef={worldTagRef}
+                projectsScreenRef={projectsScreenRef}
                 onIntroComplete={handleSkipIntro}
                 onEnterOffice={handleStartPortal}
                 onPortalComplete={handlePortalComplete}

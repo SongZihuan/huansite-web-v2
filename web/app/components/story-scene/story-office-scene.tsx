@@ -44,6 +44,16 @@ import {
   stepFollowCameraInPlace,
 } from '#/lib/follow-camera.ts';
 import type { Contributions } from '#/lib/github-data.ts';
+import {
+  computeMonitorOverlayRect,
+  computeMonitorOverlayStyle,
+  computeMonitorRevealProgress,
+  computeMonitorScreenGeometry,
+  computeProjectsCameraPose,
+  type MonitorOverlayRect,
+  PROJECTS_MONITOR_SPEC,
+  projectMonitorScreenRect,
+} from '#/lib/monitor-screen.ts';
 import { CLICK_MAX_DISTANCE_PX } from '#/lib/pointer-gesture.ts';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
 import {
@@ -59,6 +69,7 @@ import {
   createInitialWalker,
   findNearestInteractable,
   interactableAnchor3D,
+  isCameraPoseSettled,
   type OfficeDeskSlot,
   type OfficeInteractablePoint,
   type OfficeWalkerState,
@@ -66,7 +77,6 @@ import {
   ORBIT_MAX_POLAR,
   ORBIT_MIN_DISTANCE,
   ORBIT_MIN_POLAR,
-  PROJECTS_CAMERA_POSE,
   resolveOfficeCollision,
   type StoryControlMode,
   type StoryInteractTarget,
@@ -278,6 +288,7 @@ export function OfficeWorldContent(props: {
   focusedTarget?: StoryInteractTarget | null;
   greetingId?: StoryInteractTarget | null;
   ceoHaloActive?: boolean;
+  projectsScreenActive?: boolean;
   playerPosRef?: MutableRefObject<readonly [number, number]>;
   onWallHiddenChange?: (wallId: WallId, hidden: boolean) => void;
   onInteract?: (target: StoryInteractTarget) => void;
@@ -339,6 +350,7 @@ export function OfficeWorldContent(props: {
       />
       <OfficeDecorPlants />
       <ReceptionArea
+        projectsScreenActive={props.projectsScreenActive}
         onInteract={props.onInteract}
         onHoverTarget={props.onHoverTarget}
       />
@@ -447,7 +459,9 @@ function resolveTargetCameraPose(params: {
   if (params.stage === 'chat') {
     return computeChatCameraPose(params.aspect, params.viewportWidth);
   }
-  if (params.stage === 'projects') return PROJECTS_CAMERA_POSE;
+  if (params.stage === 'projects') {
+    return computeProjectsCameraPose(params.aspect);
+  }
   if (params.controlMode === 'fixed') {
     if (params.focus?.startsWith('business:')) {
       const bizId = params.focus.slice('business:'.length);
@@ -908,6 +922,119 @@ function stepOfficeCameraFrame(params: {
 }
 
 const WORLD_TAG_PROJ = new THREE.Vector3();
+const MONITOR_GEOM = computeMonitorScreenGeometry(PROJECTS_MONITOR_SPEC);
+const MONITOR_PROJ_VEC = new THREE.Vector3();
+const MONITOR_CAM_FWD = new THREE.Vector3();
+const MONITOR_CORNER_DELTA = new THREE.Vector3();
+const MONITOR_PROJ_SCRATCH = [
+  { ndcX: 0, ndcY: 0, ndcZ: 0, inFront: true },
+  { ndcX: 0, ndcY: 0, ndcZ: 0, inFront: true },
+  { ndcX: 0, ndcY: 0, ndcZ: 0, inFront: true },
+  { ndcX: 0, ndcY: 0, ndcZ: 0, inFront: true },
+];
+
+type MonitorDomCache = {
+  node: HTMLElement | null;
+  signature: string;
+};
+
+function projectMonitorCorners(camera: THREE.Camera): void {
+  camera.updateMatrixWorld();
+  camera.getWorldDirection(MONITOR_CAM_FWD);
+  for (let i = 0; i < 4; i++) {
+    const corner = MONITOR_GEOM.corners[i];
+    const slot = MONITOR_PROJ_SCRATCH[i];
+    if (!corner || !slot) continue;
+    MONITOR_CORNER_DELTA.set(
+      corner[0] - camera.position.x,
+      corner[1] - camera.position.y,
+      corner[2] - camera.position.z,
+    );
+    slot.inFront = MONITOR_CORNER_DELTA.dot(MONITOR_CAM_FWD) > 0.05;
+    MONITOR_PROJ_VEC.set(corner[0], corner[1], corner[2]).project(camera);
+    slot.ndcX = MONITOR_PROJ_VEC.x;
+    slot.ndcY = MONITOR_PROJ_VEC.y;
+    slot.ndcZ = MONITOR_PROJ_VEC.z;
+  }
+}
+
+function applyMonitorStyleToDom(
+  node: HTMLElement,
+  style: ReturnType<typeof computeMonitorOverlayStyle>,
+  cache: MonitorDomCache,
+): void {
+  const opacityStr = style.opacity.toFixed(3);
+  const pointerStr = style.interactive ? 'auto' : 'none';
+  const croppedStr = style.croppedX ? 'true' : 'false';
+  const readyStr = style.visible ? 'true' : 'false';
+  const signature = `${style.left}|${style.top}|${style.width}|${style.height}|${opacityStr}|${style.transform}|${pointerStr}|${croppedStr}|${readyStr}`;
+  if (cache.node === node && cache.signature === signature) return;
+
+  cache.node = node;
+  cache.signature = signature;
+  node.style.left = `${style.left}px`;
+  node.style.top = `${style.top}px`;
+  node.style.width = `${style.width}px`;
+  node.style.height = `${style.height}px`;
+  node.style.opacity = opacityStr;
+  node.style.transform = style.transform;
+  node.style.pointerEvents = pointerStr;
+  node.dataset.monitorReady = readyStr;
+  node.dataset.croppedX = croppedStr;
+}
+
+function syncProjectsMonitorDom(params: {
+  active: boolean;
+  node: HTMLElement | null;
+  camera: THREE.Camera;
+  lookRef: THREE.Vector3;
+  targetPose: CameraPose;
+  targetRect: MonitorOverlayRect;
+  viewportWidth: number;
+  viewportHeight: number;
+  instant: boolean;
+  cache: MonitorDomCache;
+}): void {
+  const { node, cache } = params;
+  if (!params.active || !node) {
+    cache.node = null;
+    cache.signature = '';
+    return;
+  }
+
+  projectMonitorCorners(params.camera);
+  const currentRect = computeMonitorOverlayRect(
+    MONITOR_PROJ_SCRATCH,
+    params.viewportWidth,
+    params.viewportHeight,
+  );
+  const currentPose: CameraPose = {
+    position: [
+      params.camera.position.x,
+      params.camera.position.y,
+      params.camera.position.z,
+    ],
+    lookAt: [params.lookRef.x, params.lookRef.y, params.lookRef.z],
+    fov:
+      params.camera instanceof THREE.PerspectiveCamera
+        ? params.camera.fov
+        : params.targetPose.fov,
+  };
+  const settled =
+    params.instant || isCameraPoseSettled(currentPose, params.targetPose);
+  const revealProgress = computeMonitorRevealProgress(
+    currentPose,
+    params.targetPose,
+    params.instant,
+  );
+  const style = computeMonitorOverlayStyle({
+    currentRect,
+    targetRect: params.targetRect,
+    revealProgress,
+    settled,
+  });
+  applyMonitorStyleToDom(node, style, cache);
+}
 
 function projectWorldTagToDom(
   active: boolean,
@@ -948,6 +1075,7 @@ export type StoryOfficeSceneProps = {
   readonly isTouch: boolean;
   readonly walkInputRef: MutableRefObject<WalkInput>;
   readonly worldTagAnchorRef?: MutableRefObject<HTMLElement | null>;
+  readonly projectsScreenRef?: MutableRefObject<HTMLElement | null>;
   readonly onInteractTrigger: (target: StoryInteractTarget) => void;
   readonly onNearbyChange: (item: OfficeInteractablePoint | null) => void;
   readonly onHoverTargetChange?: (item: OfficeInteractablePoint | null) => void;
@@ -1217,6 +1345,10 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
   const mountedRef = useRef(false);
   const lastNearbyIdRef = useRef<StoryInteractTarget | null>(null);
   const hoveredIdRef = useRef<StoryInteractTarget | null>(null);
+  const monitorDomCacheRef = useRef<MonitorDomCache>({
+    node: null,
+    signature: '',
+  });
 
   const [greetingId, setGreetingId] = useState<StoryInteractTarget | null>(
     null,
@@ -1249,6 +1381,14 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
   );
 
   const aspect = size.height > 0 ? size.width / size.height : 1.6;
+  const projectsTargetPose = useMemo(
+    () => computeProjectsCameraPose(aspect),
+    [aspect],
+  );
+  const projectsTargetRect = useMemo(
+    () => projectMonitorScreenRect(projectsTargetPose, size.width, size.height),
+    [projectsTargetPose, size.width, size.height],
+  );
   const freeWalkEnabled =
     props.stage === 'office' && props.controlMode === 'free';
   const orbitEnabled =
@@ -1464,6 +1604,28 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
 
   const clearWalkMarker = useCallback(() => setWalkMarker(null), []);
 
+  const syncFrameOverlays = () => {
+    projectWorldTagToDom(
+      props.stage === 'office',
+      hoveredIdRef.current ?? lastNearbyIdRef.current,
+      props.desks,
+      camera,
+      props.worldTagAnchorRef?.current ?? null,
+    );
+    syncProjectsMonitorDom({
+      active: props.stage === 'projects',
+      node: props.projectsScreenRef?.current ?? null,
+      camera,
+      lookRef: lookRef.current,
+      targetPose: projectsTargetPose,
+      targetRect: projectsTargetRect,
+      viewportWidth: size.width,
+      viewportHeight: size.height,
+      instant: instantCamera,
+      cache: monitorDomCacheRef.current,
+    });
+  };
+
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     const onDemand = props.tier === 'demand' || props.lightweight;
@@ -1560,13 +1722,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
       });
     }
 
-    projectWorldTagToDom(
-      props.stage === 'office',
-      hoveredIdRef.current ?? lastNearbyIdRef.current,
-      props.desks,
-      camera,
-      props.worldTagAnchorRef?.current ?? null,
-    );
+    syncFrameOverlays();
   });
 
   const ceoHaloActive =
@@ -1616,6 +1772,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         focusedTarget={props.focus}
         greetingId={greetingId}
         ceoHaloActive={ceoHaloActive}
+        projectsScreenActive={props.stage === 'projects'}
         playerPosRef={playerPosRef}
         onWallHiddenChange={handleWallHiddenChange}
         onInteract={handleObjectClick}
