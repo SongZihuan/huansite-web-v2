@@ -155,6 +155,14 @@ function SurroundingCityRing(props: { lighting: OfficeLightingSpec }) {
       towersRef.current.instanceMatrix.needsUpdate = true;
       towersRef.current.computeBoundingSphere();
     }
+  }, []);
+
+  const showWindows = props.lighting.windowGlow > 0.05;
+
+  // 亮窗 InstancedMesh 只在 windowGlow 足够时挂载，挂载后要重新写入实例矩阵。
+  useEffect(() => {
+    if (!showWindows) return;
+    const dummy = new THREE.Object3D();
     if (windowsRef.current) {
       TOWER_WINDOW_BANDS.forEach((band, i) => {
         dummy.position.set(band.x, band.y, band.z);
@@ -166,9 +174,7 @@ function SurroundingCityRing(props: { lighting: OfficeLightingSpec }) {
       windowsRef.current.instanceMatrix.needsUpdate = true;
       windowsRef.current.computeBoundingSphere();
     }
-  }, []);
-
-  const showWindows = props.lighting.windowGlow > 0.05;
+  }, [showWindows]);
 
   return (
     <group>
