@@ -17,6 +17,7 @@ import {
   useState,
 } from 'react';
 import * as THREE from 'three';
+import { WALL_INTERACT_TARGETS, type WallId } from '#/lib/cutaway-walls.ts';
 import type { Contributions } from '#/lib/github-data.ts';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
 import {
@@ -56,9 +57,10 @@ import { MannequinFigure } from './mannequin.tsx';
 import {
   BusinessDeskUnit,
   CoffeeBarUnit,
+  FloorEasterEggs,
   InteractBeacon,
+  LeftWallEasterEggs,
   OfficeDecorPlants,
-  OfficeEasterEggs,
   OfficeShell,
   ReceptionArea,
 } from './office-props.tsx';
@@ -233,6 +235,10 @@ function DeskSlotWithMannequin(props: {
   );
 }
 
+const LEFT_WALL_TARGET_SET = new Set<StoryInteractTarget>(
+  WALL_INTERACT_TARGETS.left,
+);
+
 /** 纯办公室 3D 内容层：同时用于主舞台渲染与首页主屏实时 RenderTarget 直播。 */
 export function OfficeWorldContent(props: {
   desks: readonly OfficeDeskSlot[];
@@ -240,19 +246,32 @@ export function OfficeWorldContent(props: {
   contributions: Contributions | null;
   enableShadows: boolean;
   compactSky?: boolean;
+  enableWallCutaway?: boolean;
+  instantCutaway?: boolean;
+  onDemand?: boolean;
   animate: boolean;
   showBeacons?: boolean;
   focusedTarget?: StoryInteractTarget | null;
   greetingId?: StoryInteractTarget | null;
   ceoHaloActive?: boolean;
   playerPosRef?: MutableRefObject<readonly [number, number]>;
+  onWallHiddenChange?: (wallId: WallId, hidden: boolean) => void;
   onInteract?: (target: StoryInteractTarget) => void;
   onHoverTarget?: (target: StoryInteractTarget | null) => void;
   onFloorClick?: (x: number, z: number) => void;
 }) {
+  const leftWallOpacityRef = useRef(1);
   const beacons = useMemo(
     () => (props.showBeacons ? buildOfficeBeacons(props.desks) : []),
     [props.showBeacons, props.desks],
+  );
+  const leftWallBeacons = useMemo(
+    () => beacons.filter((b) => LEFT_WALL_TARGET_SET.has(b.id)),
+    [beacons],
+  );
+  const floorBeacons = useMemo(
+    () => beacons.filter((b) => !LEFT_WALL_TARGET_SET.has(b.id)),
+    [beacons],
   );
 
   return (
@@ -264,7 +283,35 @@ export function OfficeWorldContent(props: {
       <OfficeShell
         lighting={props.lighting}
         compactSky={props.compactSky}
+        cutawayEnabled={props.enableWallCutaway}
+        instantCutaway={props.instantCutaway}
+        onDemand={props.onDemand}
+        cutawayScanKey={props.showBeacons ? 'beacons-on' : 'beacons-off'}
+        leftWallOpacityRef={leftWallOpacityRef}
+        onWallHiddenChange={props.onWallHiddenChange}
         onFloorClick={props.onFloorClick}
+        leftWallChildren={
+          <>
+            <LeftWallEasterEggs
+              contributions={props.contributions}
+              onInteract={props.onInteract}
+              onHoverTarget={props.onHoverTarget}
+            />
+            {leftWallBeacons.map((beacon, idx) => (
+              <InteractBeacon
+                key={beacon.id}
+                position={beacon.position}
+                color={beacon.color}
+                phase={idx * 0.9}
+                animate={props.animate}
+                opacityScaleRef={leftWallOpacityRef}
+                target={beacon.id}
+                onInteract={props.onInteract}
+                onHoverTarget={props.onHoverTarget}
+              />
+            ))}
+          </>
+        }
       />
       <OfficeDecorPlants />
       <ReceptionArea
@@ -276,8 +323,7 @@ export function OfficeWorldContent(props: {
         onInteract={props.onInteract}
         onHoverTarget={props.onHoverTarget}
       />
-      <OfficeEasterEggs
-        contributions={props.contributions}
+      <FloorEasterEggs
         onInteract={props.onInteract}
         onHoverTarget={props.onHoverTarget}
       />
@@ -321,8 +367,8 @@ export function OfficeWorldContent(props: {
         }
       />
 
-      {/* 场景内可互动物体的微亮呼吸提示光点 */}
-      {beacons.map((beacon, idx) => (
+      {/* 场景内地板侧可互动物体的微亮呼吸提示光点 */}
+      {floorBeacons.map((beacon, idx) => (
         <InteractBeacon
           key={beacon.id}
           position={beacon.position}
@@ -648,6 +694,18 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     [interactables, props.onHoverTargetChange, invalidate],
   );
 
+  const handleWallHiddenChange = useCallback(
+    (wallId: WallId, hidden: boolean) => {
+      if (!hidden) return;
+      const wallTargets = WALL_INTERACT_TARGETS[wallId];
+      if (hoveredIdRef.current && wallTargets.includes(hoveredIdRef.current)) {
+        document.body.style.cursor = '';
+        handleHoverTarget(null);
+      }
+    },
+    [handleHoverTarget],
+  );
+
   const aspect = size.height > 0 ? size.width / size.height : 1.6;
   const freeWalkEnabled =
     props.stage === 'office' && props.controlMode === 'free';
@@ -913,6 +971,9 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         contributions={props.contributions}
         enableShadows={props.tier === 'full'}
         compactSky={props.tier !== 'full' || props.lightweight}
+        enableWallCutaway
+        instantCutaway={instantCamera}
+        onDemand={props.tier === 'demand' || props.lightweight}
         showBeacons={props.stage === 'office'}
         animate={
           props.tier !== 'demand' && !props.lightweight && !props.reducedMotion
@@ -921,6 +982,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         greetingId={greetingId}
         ceoHaloActive={ceoHaloActive}
         playerPosRef={playerPosRef}
+        onWallHiddenChange={handleWallHiddenChange}
         onInteract={handleObjectClick}
         onHoverTarget={props.stage === 'office' ? handleHoverTarget : undefined}
         onFloorClick={freeWalkEnabled ? handleFloorClick : undefined}
