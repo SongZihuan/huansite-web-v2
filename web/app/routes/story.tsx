@@ -309,7 +309,7 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
         />
         <StoryHud
           currentPath={pathname}
-          fixedCamera={resolvedMode === 'fixed'}
+          overviewCamera={resolvedMode === 'fixed'}
           showModeToggle={!isStatic && stage === 'office'}
           onToggleMode={() =>
             mode.choose(resolvedMode === 'fixed' ? 'free' : 'fixed')

@@ -34,11 +34,21 @@ export function CloseIcon(className?: string): ReactElement {
   return iconSvg(['M6 6l12 12', 'M18 6L6 18'], className, true);
 }
 
-export function CameraLockIcon(className?: string): ReactElement {
+/** 俯视全景视角图标（立体立方体俯视轮廓，点击切换到俯视全景）。 */
+export function OverviewCameraIcon(className?: string): ReactElement {
+  return iconSvg(
+    ['M12 3L4 7.5v9L12 21l8-4.5v-9L12 3Z', 'M4 7.5L12 12l8-4.5', 'M12 12v9'],
+    className,
+    true,
+  );
+}
+
+/** 第三人称跟随视角图标（人物剪影，点击切换回第三人称）。 */
+export function FollowCameraIcon(className?: string): ReactElement {
   return iconSvg(
     [
-      'M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.2-1.8h4.6L15.5 6h2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-8Z',
-      'M12 9.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+      'M12 6.5a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 0 0 0-5.5Z',
+      'M6.5 19a5.5 5.5 0 0 1 11 0',
     ],
     className,
     true,

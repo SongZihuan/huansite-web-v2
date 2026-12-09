@@ -1,7 +1,8 @@
 /**
  * 依赖输入：当前阶段 stage、业务工位列表、天色光照、操控模式、移动输入 ref、交互触发与近距回调。
- * 目标输出：可交互的悬浮剖面模型科技办公室 3D 场景（360° 自由轨道视角、触控与桌面拖动旋转缩放、
- *   自由走动 AABB 碰撞与开放边边界夹取、点地自动寻路、固定机位切换、员工挥手、前台推近+全息光环、电脑推进），
+ * 目标输出：可交互的悬浮剖面模型科技办公室 3D 场景（自由模式默认第三人称跟随视角与访客小人、
+ *   桌面鼠标与 iPad/手机单指拖动转镜头、俯视全景 360° 轨道视角与三组预设机位、
+ *   自由走动 AABB 碰撞与开放边边界夹取、点地自动寻路、员工挥手、前台推近+全息光环、电脑推进），
  *   并导出可复用的纯布景组件供主屏直播渲染。
  * 任务边界：不管理 HTML 面板或页面路由，仅发 onInteract / onStageRequest / onNearbyChange 事件。
  */
@@ -18,7 +19,20 @@ import {
 } from 'react';
 import * as THREE from 'three';
 import { WALL_INTERACT_TARGETS, type WallId } from '#/lib/cutaway-walls.ts';
+import {
+  computeFollowFov,
+  createFollowCameraState,
+  dampAngle,
+  FOLLOW_DRAG_PITCH_SENSITIVITY,
+  FOLLOW_DRAG_YAW_SENSITIVITY,
+  FOLLOW_INITIAL_FACING_YAW,
+  type FollowCameraState,
+  followStateToCameraPose,
+  resetFollowCameraBehind,
+  stepFollowCameraInPlace,
+} from '#/lib/follow-camera.ts';
 import type { Contributions } from '#/lib/github-data.ts';
+import { CLICK_MAX_DISTANCE_PX } from '#/lib/pointer-gesture.ts';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
 import {
   buildOfficeBeacons,
@@ -27,10 +41,8 @@ import {
   type CameraPose,
   type CameraPresetId,
   CEO_POS,
-  clampOrbitTarget,
   computeBusinessFocusPose,
   computeChatCameraPose,
-  computeFreeFollowPose,
   computeOfficePresetPose,
   createInitialWalker,
   findNearestInteractable,
@@ -53,7 +65,7 @@ import {
   type WalkTarget,
 } from '#/lib/story-office-layout.ts';
 import type { OfficeLightingSpec } from '#/lib/story-time.ts';
-import { MannequinFigure } from './mannequin.tsx';
+import { MannequinFigure, PlayerMannequin } from './mannequin.tsx';
 import {
   BusinessDeskUnit,
   CoffeeBarUnit,
@@ -416,7 +428,7 @@ function resolveTargetCameraPose(params: {
   preset: CameraPresetId;
   focus: StoryInteractTarget | null;
   desks: readonly OfficeDeskSlot[];
-  walker: OfficeWalkerState;
+  followState: FollowCameraState;
   aspect: number;
   viewportWidth: number;
 }): CameraPose {
@@ -432,7 +444,7 @@ function resolveTargetCameraPose(params: {
     }
     return computeOfficePresetPose(params.preset, params.aspect, params.desks);
   }
-  return computeFreeFollowPose(params.walker, params.aspect);
+  return followStateToCameraPose(params.followState, params.aspect);
 }
 
 type OrbitControlsHandle = ComponentRef<typeof OrbitControls>;
@@ -442,58 +454,163 @@ const ORBIT_TOUCHES = {
   TWO: THREE.TOUCH.DOLLY_PAN,
 } as const;
 
-function captureCurrentPose(
-  camera: THREE.Camera,
-  lookAt: THREE.Vector3,
-): CameraPose {
-  return {
-    position: [camera.position.x, camera.position.y, camera.position.z],
-    lookAt: [lookAt.x, lookAt.y, lookAt.z],
-    fov: camera instanceof THREE.PerspectiveCamera ? camera.fov : 42,
-  };
-}
+type FollowDragRefs = {
+  readonly pendingYawRef: MutableRefObject<number>;
+  readonly pendingPitchRef: MutableRefObject<number>;
+  readonly draggingRef: MutableRefObject<boolean>;
+};
 
-function resolveStageTransitionPose(params: {
-  prevStage: StoryStage;
-  stage: StoryStage;
-  controlMode: StoryControlMode;
-  targetPose: CameraPose;
-  savedOrbitPose: CameraPose | null;
-}): CameraPose {
-  const returningToFreeOffice =
-    params.stage === 'office' &&
-    params.prevStage !== 'office' &&
-    params.controlMode === 'free' &&
-    params.savedOrbitPose !== null;
-  return returningToFreeOffice && params.savedOrbitPose
-    ? params.savedOrbitPose
-    : params.targetPose;
-}
+type FollowDragSession = {
+  pointerId: number | null;
+  startX: number;
+  startY: number;
+  lastX: number;
+  lastY: number;
+  movedEnough: boolean;
+};
 
-function shiftOrbitWithWalkerStep(params: {
-  stepX: number;
-  stepZ: number;
-  camera: THREE.Camera;
-  lookRef: THREE.Vector3;
-  controls: OrbitControlsHandle | null;
-  transitionTargetRef: MutableRefObject<CameraPose | null>;
-}): void {
-  if (Math.hypot(params.stepX, params.stepZ) <= 1e-4) return;
-  params.transitionTargetRef.current = null;
-  const baseTarget = params.controls?.target ?? params.lookRef;
-  const clamped = clampOrbitTarget(
-    baseTarget.x + params.stepX * 0.72,
-    baseTarget.z + params.stepZ * 0.72,
-  );
-  const shiftX = clamped.x - baseTarget.x;
-  const shiftZ = clamped.z - baseTarget.z;
-  params.camera.position.x += shiftX;
-  params.camera.position.z += shiftZ;
-  params.lookRef.set(clamped.x, baseTarget.y, clamped.z);
-  if (params.controls) {
-    params.controls.target.copy(params.lookRef);
-    params.controls.update();
+function handleFollowDragMove(
+  e: PointerEvent,
+  session: FollowDragSession,
+  refs: FollowDragRefs,
+  invalidate: () => void,
+): void {
+  if (session.pointerId === null || e.pointerId !== session.pointerId) return;
+  if (!session.movedEnough) {
+    if (
+      Math.hypot(e.clientX - session.startX, e.clientY - session.startY) <=
+      CLICK_MAX_DISTANCE_PX
+    ) {
+      return;
+    }
+    session.movedEnough = true;
+    refs.draggingRef.current = true;
+    session.lastX = e.clientX;
+    session.lastY = e.clientY;
+    invalidate();
+    return;
   }
+  const dx = e.clientX - session.lastX;
+  const dy = e.clientY - session.lastY;
+  session.lastX = e.clientX;
+  session.lastY = e.clientY;
+  if (dx === 0 && dy === 0) return;
+  refs.pendingYawRef.current -= dx * FOLLOW_DRAG_YAW_SENSITIVITY;
+  refs.pendingPitchRef.current += dy * FOLLOW_DRAG_PITCH_SENSITIVITY;
+  invalidate();
+}
+
+/**
+ * 第三人称跟随模式下的指针拖动转镜头：支持桌面鼠标左键拖动与 iPad/手机单指拖动，
+ * 超过 CLICK_MAX_DISTANCE_PX 后开始旋转相机偏航与俯仰，多指触控时取消拖动，松手不误触点击。
+ */
+function useFollowCameraDrag(
+  enabled: boolean,
+  invalidate: () => void,
+): FollowDragRefs {
+  const domElement = useThree((state) => state.gl.domElement);
+  const pendingYawRef = useRef(0);
+  const pendingPitchRef = useRef(0);
+  const draggingRef = useRef(false);
+
+  useEffect(() => {
+    const refs: FollowDragRefs = {
+      pendingYawRef,
+      pendingPitchRef,
+      draggingRef,
+    };
+    if (!enabled) {
+      draggingRef.current = false;
+      pendingYawRef.current = 0;
+      pendingPitchRef.current = 0;
+      return;
+    }
+
+    const activePointers = new Set<number>();
+    const session: FollowDragSession = {
+      pointerId: null,
+      startX: 0,
+      startY: 0,
+      lastX: 0,
+      lastY: 0,
+      movedEnough: false,
+    };
+
+    const resetDrag = () => {
+      session.pointerId = null;
+      session.movedEnough = false;
+      if (draggingRef.current) {
+        draggingRef.current = false;
+        invalidate();
+      }
+    };
+
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      activePointers.add(e.pointerId);
+      if (activePointers.size > 1) {
+        resetDrag();
+        return;
+      }
+      session.pointerId = e.pointerId;
+      session.startX = e.clientX;
+      session.startY = e.clientY;
+      session.lastX = e.clientX;
+      session.lastY = e.clientY;
+      session.movedEnough = false;
+    };
+
+    const onMove = (e: PointerEvent) =>
+      handleFollowDragMove(e, session, refs, invalidate);
+
+    const onEnd = (e: PointerEvent) => {
+      activePointers.delete(e.pointerId);
+      if (e.pointerId === session.pointerId) resetDrag();
+    };
+
+    domElement.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+
+    return () => {
+      domElement.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      activePointers.clear();
+      draggingRef.current = false;
+      pendingYawRef.current = 0;
+      pendingPitchRef.current = 0;
+    };
+  }, [enabled, domElement, invalidate]);
+
+  return { pendingYawRef, pendingPitchRef, draggingRef };
+}
+
+function applyFollowCameraToThree(
+  camera: THREE.Camera,
+  lookRef: THREE.Vector3,
+  state: FollowCameraState,
+  targetFov: number,
+  instant: boolean,
+  dt: number,
+): boolean {
+  camera.position.set(state.camX, state.camY, state.camZ);
+  lookRef.set(state.lookX, state.lookY, state.lookZ);
+  camera.lookAt(lookRef);
+  if (!(camera instanceof THREE.PerspectiveCamera)) return false;
+  const diff = Math.abs(camera.fov - targetFov);
+  if (diff <= 0.03) return false;
+  if (instant) {
+    camera.fov = targetFov;
+  } else {
+    const alpha = 1 - Math.exp(-8 * Math.max(0, dt));
+    const nextFov = camera.fov + (targetFov - camera.fov) * alpha;
+    camera.fov = Math.abs(nextFov - targetFov) <= 0.05 ? targetFov : nextFov;
+  }
+  camera.updateProjectionMatrix();
+  return Math.abs(camera.fov - targetFov) > 0.03;
 }
 
 function stepOfficeCameraFrame(params: {
@@ -606,7 +723,7 @@ function advanceFreeWalkFrame(params: {
   walker: OfficeWalkerState;
   input: WalkInput;
   walkTargetRef: MutableRefObject<WalkTarget | null>;
-  playerPosRef: MutableRefObject<readonly [number, number]>;
+  playerPosRef: MutableRefObject<[number, number]>;
   lastNearbyIdRef: MutableRefObject<StoryInteractTarget | null>;
   obstacles: ReturnType<typeof buildOfficeObstacles>;
   interactables: readonly OfficeInteractablePoint[];
@@ -635,7 +752,8 @@ function advanceFreeWalkFrame(params: {
     params.onClearMarker();
     if (queued) params.onArriveInteract(queued);
   }
-  params.playerPosRef.current = [walker.x, walker.z];
+  params.playerPosRef.current[0] = walker.x;
+  params.playerPosRef.current[1] = walker.z;
   syncNearbyInteractable(
     walker,
     params.interactables,
@@ -644,6 +762,80 @@ function advanceFreeWalkFrame(params: {
   );
   const moving = walker.speed > 0.05 || Boolean(walkTargetRef.current);
   if (params.onDemand && moving) params.invalidate();
+}
+
+function stepFollowCameraFrame(params: {
+  walker: OfficeWalkerState;
+  facingYawRef: MutableRefObject<number>;
+  followState: FollowCameraState;
+  followDrag: FollowDragRefs;
+  camera: THREE.Camera;
+  lookRef: THREE.Vector3;
+  transitionTargetRef: MutableRefObject<CameraPose | null>;
+  aspect: number;
+  dt: number;
+  instant: boolean;
+  onDemand: boolean;
+  invalidate: () => void;
+}): void {
+  const { walker, followDrag } = params;
+  const manualYaw = followDrag.pendingYawRef.current;
+  const manualPitch = followDrag.pendingPitchRef.current;
+  followDrag.pendingYawRef.current = 0;
+  followDrag.pendingPitchRef.current = 0;
+  const dragging = followDrag.draggingRef.current;
+
+  if (walker.speed > 0.15) {
+    const targetFacing = Math.atan2(walker.vx, walker.vz);
+    params.facingYawRef.current = dampAngle(
+      params.facingYawRef.current,
+      targetFacing,
+      12,
+      params.dt,
+    );
+  }
+
+  const userInteracting =
+    walker.speed > 0.08 || dragging || manualYaw !== 0 || manualPitch !== 0;
+  if (userInteracting) params.transitionTargetRef.current = null;
+
+  if (params.transitionTargetRef.current) {
+    const settled = updateOfficeCamera({
+      camera: params.camera,
+      lookRef: params.lookRef,
+      targetPose: params.transitionTargetRef.current,
+      dt: params.dt,
+      instant: params.instant,
+      onDemand: params.onDemand,
+      invalidate: params.invalidate,
+    });
+    if (settled) params.transitionTargetRef.current = null;
+    return;
+  }
+
+  const followSettled = stepFollowCameraInPlace(
+    params.followState,
+    walker.x,
+    walker.z,
+    params.facingYawRef.current,
+    walker.speed,
+    params.dt,
+    manualYaw,
+    manualPitch,
+    dragging,
+    params.instant,
+  );
+  const fovMoving = applyFollowCameraToThree(
+    params.camera,
+    params.lookRef,
+    params.followState,
+    computeFollowFov(params.aspect),
+    params.instant,
+    params.dt,
+  );
+  if (params.onDemand && (!followSettled || fovMoving)) {
+    params.invalidate();
+  }
 }
 
 export function StoryOfficeScene(props: StoryOfficeSceneProps) {
@@ -661,7 +853,15 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
   );
 
   const walkerRef = useRef<OfficeWalkerState>(createInitialWalker());
-  const playerPosRef = useRef<readonly [number, number]>([
+  const facingYawRef = useRef<number>(FOLLOW_INITIAL_FACING_YAW);
+  const followStateRef = useRef<FollowCameraState>(
+    createFollowCameraState(
+      walkerRef.current.x,
+      walkerRef.current.z,
+      FOLLOW_INITIAL_FACING_YAW,
+    ),
+  );
+  const playerPosRef = useRef<[number, number]>([
     walkerRef.current.x,
     walkerRef.current.z,
   ]);
@@ -670,8 +870,10 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
   const lookRef = useRef(new THREE.Vector3(0, 0.9, -0.35));
   const controlsRef = useRef<OrbitControlsHandle | null>(null);
   const transitionTargetRef = useRef<CameraPose | null>(null);
-  const savedOrbitPoseRef = useRef<CameraPose | null>(null);
   const prevStageRef = useRef<StoryStage>(props.stage);
+  const prevControlModeRef = useRef<StoryControlMode>(props.controlMode);
+  const prevPresetRef = useRef<CameraPresetId>(props.cameraPreset);
+  const prevFocusRef = useRef<StoryInteractTarget | null>(props.focus);
   const mountedRef = useRef(false);
   const lastNearbyIdRef = useRef<StoryInteractTarget | null>(null);
   const hoveredIdRef = useRef<StoryInteractTarget | null>(null);
@@ -709,8 +911,11 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
   const aspect = size.height > 0 ? size.width / size.height : 1.6;
   const freeWalkEnabled =
     props.stage === 'office' && props.controlMode === 'free';
-  const orbitEnabled = props.stage === 'office';
+  const orbitEnabled =
+    props.stage === 'office' && props.controlMode === 'fixed';
   const instantCamera = props.lightweight || Boolean(props.reducedMotion);
+
+  const followDrag = useFollowCameraDrag(freeWalkEnabled, invalidate);
 
   const syncOrbitTarget = useCallback((target: THREE.Vector3) => {
     const controls = controlsRef.current;
@@ -719,16 +924,36 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     controls.update();
   }, []);
 
-  // 首次挂载直接落到对应 stage 机位，并同步轨道控制器的注视点。
-  // 后续 stage / 模式 / 预设 / 聚焦变化时启动平滑机位过渡；用户拖动时立即交出控制权。
+  // 首次挂载直接落到对应 stage 机位；
+  // 后续 stage / 模式 / 预设 / 聚焦变化时启动平滑机位过渡：
+  // - 退出对话或项目面板回到自由模式大厅时，重新回到小人背后的第三人称默认视角；
+  // - 俯视全景下用户拖动时立即交出控制权。
   useEffect(() => {
+    const prevStage = prevStageRef.current;
+    const prevMode = prevControlModeRef.current;
+    const prevPreset = prevPresetRef.current;
+    const prevFocus = prevFocusRef.current;
+
+    const enteringFollow =
+      props.stage === 'office' &&
+      props.controlMode === 'free' &&
+      (!mountedRef.current || prevStage !== 'office' || prevMode !== 'free');
+    if (enteringFollow) {
+      resetFollowCameraBehind(
+        followStateRef.current,
+        walkerRef.current.x,
+        walkerRef.current.z,
+        facingYawRef.current,
+      );
+    }
+
     const targetPose = resolveTargetCameraPose({
       stage: props.stage,
       controlMode: props.controlMode,
       preset: props.cameraPreset,
       focus: props.focus,
       desks: props.desks,
-      walker: walkerRef.current,
+      followState: followStateRef.current,
       aspect,
       viewportWidth: size.width,
     });
@@ -736,6 +961,9 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     if (!mountedRef.current) {
       mountedRef.current = true;
       prevStageRef.current = props.stage;
+      prevControlModeRef.current = props.controlMode;
+      prevPresetRef.current = props.cameraPreset;
+      prevFocusRef.current = props.focus;
       applyCameraPoseImmediate(camera, lookRef.current, targetPose);
       syncOrbitTarget(lookRef.current);
       transitionTargetRef.current = null;
@@ -743,21 +971,28 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
       return;
     }
 
-    const prevStage = prevStageRef.current;
-    prevStageRef.current = props.stage;
+    const stateChanged =
+      prevStage !== props.stage ||
+      prevMode !== props.controlMode ||
+      prevPreset !== props.cameraPreset ||
+      prevFocus !== props.focus;
 
-    if (prevStage === 'office' && props.stage !== 'office') {
-      lookRef.current.copy(controlsRef.current?.target ?? lookRef.current);
-      savedOrbitPoseRef.current = captureCurrentPose(camera, lookRef.current);
+    prevStageRef.current = props.stage;
+    prevControlModeRef.current = props.controlMode;
+    prevPresetRef.current = props.cameraPreset;
+    prevFocusRef.current = props.focus;
+
+    // 自由第三人称模式下仅视口缩放/数据变动无需启动整段过渡，由每帧跟随直接平滑适配。
+    if (
+      props.stage === 'office' &&
+      props.controlMode === 'free' &&
+      !stateChanged
+    ) {
+      invalidate();
+      return;
     }
 
-    transitionTargetRef.current = resolveStageTransitionPose({
-      prevStage,
-      stage: props.stage,
-      controlMode: props.controlMode,
-      targetPose,
-      savedOrbitPose: savedOrbitPoseRef.current,
-    });
+    transitionTargetRef.current = targetPose;
     invalidate();
   }, [
     props.stage,
@@ -873,13 +1108,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     }
 
     if (freeWalkEnabled) {
-      const targetVec = controls?.target ?? lookRef.current;
-      walkerRef.current.yaw = Math.atan2(
-        camera.position.x - targetVec.x,
-        camera.position.z - targetVec.z,
-      );
-      const prevX = walkerRef.current.x;
-      const prevZ = walkerRef.current.z;
+      walkerRef.current.yaw = followStateRef.current.yaw;
       advanceFreeWalkFrame({
         walker: walkerRef.current,
         input: props.walkInputRef.current,
@@ -895,38 +1124,44 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         onNearbyChange: props.onNearbyChange,
         invalidate,
       });
-      shiftOrbitWithWalkerStep({
-        stepX: walkerRef.current.x - prevX,
-        stepZ: walkerRef.current.z - prevZ,
+      stepFollowCameraFrame({
+        walker: walkerRef.current,
+        facingYawRef,
+        followState: followStateRef.current,
+        followDrag,
+        camera,
+        lookRef: lookRef.current,
+        transitionTargetRef,
+        aspect,
+        dt,
+        instant: instantCamera,
+        onDemand,
+        invalidate,
+      });
+    } else {
+      stepOfficeCameraFrame({
+        stage: props.stage,
         camera,
         lookRef: lookRef.current,
         controls,
         transitionTargetRef,
+        fixedStagePose: () =>
+          resolveTargetCameraPose({
+            stage: props.stage,
+            controlMode: props.controlMode,
+            preset: props.cameraPreset,
+            focus: props.focus,
+            desks: props.desks,
+            followState: followStateRef.current,
+            aspect,
+            viewportWidth: size.width,
+          }),
+        dt,
+        instant: instantCamera,
+        onDemand,
+        invalidate,
       });
     }
-
-    stepOfficeCameraFrame({
-      stage: props.stage,
-      camera,
-      lookRef: lookRef.current,
-      controls,
-      transitionTargetRef,
-      fixedStagePose: () =>
-        resolveTargetCameraPose({
-          stage: props.stage,
-          controlMode: props.controlMode,
-          preset: props.cameraPreset,
-          focus: props.focus,
-          desks: props.desks,
-          walker: walkerRef.current,
-          aspect,
-          viewportWidth: size.width,
-        }),
-      dt,
-      instant: instantCamera,
-      onDemand,
-      invalidate,
-    });
 
     projectWorldTagToDom(
       props.stage === 'office',
@@ -941,6 +1176,12 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     props.stage === 'chat' ||
     props.focus === 'frontdesk' ||
     greetingId === 'frontdesk';
+  const animateScene =
+    props.tier !== 'demand' && !props.lightweight && !props.reducedMotion;
+  const onDemandMode = props.tier === 'demand' || props.lightweight;
+  const compactSky = props.tier !== 'full' || props.lightweight;
+  const hoverHandler = props.stage === 'office' ? handleHoverTarget : undefined;
+  const floorHandler = freeWalkEnabled ? handleFloorClick : undefined;
 
   return (
     <group>
@@ -970,22 +1211,26 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         lighting={props.lighting}
         contributions={props.contributions}
         enableShadows={props.tier === 'full'}
-        compactSky={props.tier !== 'full' || props.lightweight}
+        compactSky={compactSky}
         enableWallCutaway
         instantCutaway={instantCamera}
-        onDemand={props.tier === 'demand' || props.lightweight}
+        onDemand={onDemandMode}
         showBeacons={props.stage === 'office'}
-        animate={
-          props.tier !== 'demand' && !props.lightweight && !props.reducedMotion
-        }
+        animate={animateScene}
         focusedTarget={props.focus}
         greetingId={greetingId}
         ceoHaloActive={ceoHaloActive}
         playerPosRef={playerPosRef}
         onWallHiddenChange={handleWallHiddenChange}
         onInteract={handleObjectClick}
-        onHoverTarget={props.stage === 'office' ? handleHoverTarget : undefined}
-        onFloorClick={freeWalkEnabled ? handleFloorClick : undefined}
+        onHoverTarget={hoverHandler}
+        onFloorClick={floorHandler}
+      />
+      <PlayerMannequin
+        walkerRef={walkerRef}
+        facingYawRef={facingYawRef}
+        animate={animateScene}
+        visible={freeWalkEnabled}
       />
       <WalkTargetMarker target={walkMarker} />
     </group>
