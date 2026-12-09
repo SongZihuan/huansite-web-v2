@@ -9,6 +9,7 @@ import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import {
   type MutableRefObject,
   type ReactNode,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -49,6 +50,14 @@ import {
   createWhiteboardTexture,
 } from './office-textures.ts';
 import { usePointerClickCheck } from './pointer-guard.tsx';
+import {
+  clearPointerHover,
+  enterPointerHover,
+  INITIAL_POINTER_HOVER_STATE,
+  type PointerHoverEffect,
+  type PointerHoverState,
+  reconcilePointerHover,
+} from './pointer-hover.ts';
 
 const COLORS = {
   teal: '#12b5a6',
@@ -204,20 +213,69 @@ function SurroundingCityRing(props: { lighting: OfficeLightingSpec }) {
   );
 }
 
+type HoverTargetCallback =
+  | ((target: StoryInteractTarget | null) => void)
+  | undefined;
+
+function emitHoverEffectSideEffects(
+  effect: PointerHoverEffect,
+  latestRef: MutableRefObject<HoverTargetCallback>,
+  activeRef: MutableRefObject<HoverTargetCallback>,
+): void {
+  if (effect.cursor !== null) {
+    document.body.style.cursor = effect.cursor;
+  }
+  const notification = effect.hoverTargetNotification;
+  if (notification === undefined) return;
+  const notify =
+    notification === null
+      ? (latestRef.current ?? activeRef.current)
+      : latestRef.current;
+  activeRef.current = notification === null ? undefined : latestRef.current;
+  notify?.(notification);
+}
+
 function usePointerHandlers(
   target: StoryInteractTarget | null,
   onInteract?: (target: StoryInteractTarget) => void,
   onHoverTarget?: (target: StoryInteractTarget | null) => void,
 ) {
   const [hovered, setHovered] = useState(false);
+  const hoverStateRef = useRef<PointerHoverState>(INITIAL_POINTER_HOVER_STATE);
+  const onHoverTargetRef = useRef<HoverTargetCallback>(onHoverTarget);
+  onHoverTargetRef.current = onHoverTarget;
+  const activeHoverNotifyRef = useRef<HoverTargetCallback>(undefined);
   const isPointerClick = usePointerClickCheck();
+  const interactive = Boolean(target && onInteract);
+
+  const applyHoverEffect = useCallback((effect: PointerHoverEffect) => {
+    hoverStateRef.current = effect.state;
+    if (effect.hoveredChanged) {
+      setHovered(effect.state.hovered);
+    }
+    emitHoverEffectSideEffects(effect, onHoverTargetRef, activeHoverNotifyRef);
+  }, []);
+
+  useEffect(() => {
+    applyHoverEffect(
+      reconcilePointerHover(hoverStateRef.current, interactive, target),
+    );
+  }, [interactive, target, applyHoverEffect]);
+
   useEffect(
     () => () => {
-      document.body.style.cursor = '';
+      const effect = clearPointerHover(hoverStateRef.current);
+      hoverStateRef.current = effect.state;
+      emitHoverEffectSideEffects(
+        effect,
+        onHoverTargetRef,
+        activeHoverNotifyRef,
+      );
     },
     [],
   );
-  if (!target || !onInteract) {
+
+  if (!interactive || !target || !onInteract) {
     return { hovered: false, handlers: {} };
   }
   return {
@@ -225,14 +283,10 @@ function usePointerHandlers(
     handlers: {
       onPointerOver: (e: ThreeEvent<PointerEvent>) => {
         e.stopPropagation();
-        setHovered(true);
-        onHoverTarget?.(target);
-        document.body.style.cursor = 'pointer';
+        applyHoverEffect(enterPointerHover(hoverStateRef.current, target));
       },
       onPointerOut: () => {
-        setHovered(false);
-        onHoverTarget?.(null);
-        document.body.style.cursor = '';
+        applyHoverEffect(clearPointerHover(hoverStateRef.current));
       },
       onPointerUp: (e: ThreeEvent<PointerEvent>) => {
         if (!isPointerClick(e)) return;
