@@ -1,5 +1,20 @@
-import { type ReactNode, type Ref, useEffect, useRef } from 'react';
+import {
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useEffect,
+  useRef,
+} from 'react';
 import { text } from './text.ts';
+
+function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
+  if (!ref) return;
+  if (typeof ref === 'function') {
+    ref(value);
+    return;
+  }
+  (ref as { current: T | null }).current = value;
+}
 
 /**
  * 场景旁的非模态面板（对话、项目、文章）。标题由内容自己渲染，用 labelledBy 关联。
@@ -11,10 +26,21 @@ export function StoryPanel(props: {
   variant: 'chat' | 'projects' | 'writing';
   onClose: () => void;
   autoFocus?: boolean;
+  className?: string;
+  panelRef?: Ref<HTMLElement>;
   bodyRef?: Ref<HTMLDivElement>;
   children: ReactNode;
 }) {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLElement | null>(null);
+  const { panelRef } = props;
+
+  const setSectionRef = useCallback(
+    (node: HTMLElement | null) => {
+      ref.current = node;
+      assignRef(panelRef, node);
+    },
+    [panelRef],
+  );
 
   useEffect(() => {
     if (props.autoFocus) {
@@ -22,10 +48,14 @@ export function StoryPanel(props: {
     }
   }, [props.autoFocus]);
 
+  const panelClass = props.className
+    ? `story-panel story-panel--${props.variant} ${props.className}`
+    : `story-panel story-panel--${props.variant}`;
+
   return (
     <section
-      ref={ref}
-      className={`story-panel story-panel--${props.variant}`}
+      ref={setSectionRef}
+      className={panelClass}
       aria-labelledby={props.labelledBy}
       tabIndex={-1}
       onKeyDown={(event) => {

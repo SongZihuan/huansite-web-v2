@@ -61,7 +61,7 @@ Worker：
 | `/office`               | 3D（`desk`）     | 电影开场、深夜工位、桌上的委托信，点主屏钻进办公室                              |
 | `/office/floor`         | 3D（`office`）   | 开放式办公室：每项业务一位数字员工、前台、项目电脑、彩蛋                        |
 | `/office/chat`          | 3D（`chat`）     | 镜头推近前台的接待员小码，旁边是对话面板                                        |
-| `/office/projects`      | 3D（`projects`） | 镜头推近项目电脑，访达窗口面板                                                  |
+| `/office/projects`      | 3D（`projects`） | 镜头正对推近项目电脑，访达窗口嵌入 3D 显示器屏幕内                              |
 | `/office/writing/:slug` | 3D（`chat`）     | 前台旁打开的长文阅读面板，关闭回到 `/office/chat`                               |
 | 其他路径                | 404              | 官网风格 `404.html`，HTTP 状态码 404                                            |
 
@@ -119,8 +119,14 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   固定镜头模式下镜头推近工位。
 - 对话会话（`routes/chat-session.ts`）放在布局里，经 outlet context 交给
   `/chat`，
-  打开长文再回来消息仍在。对话、项目、长文是场景旁的非模态面板（宽屏在右侧或居中，
-  窄屏是底部抽屉），Esc 或关闭按钮回到 `/office`（长文回到 `/chat`）。
+  打开长文再回来消息仍在。对话与长文是场景旁的非模态面板（宽屏在右侧，窄屏是底部抽屉）；项目页（`/office/projects`）在
+  3D
+  激活时镜头沿屏幕法线正对推近前台旁项目电脑（`lib/monitor-screen.ts`），实时将
+  3D 屏幕四角投影到视口矩形并以 ref
+  直接驱动访达外层容器对齐（推近过程按等比缩放淡入、落定后撤掉 CSS transform
+  保持 1:1 像素清晰，3D
+  屏幕自身切为暗底，窄屏竖屏拉近镜头并在水平方向对齐视口以复用访达窄屏布局；关闭时短暂淡出并退回大厅；静态降级与预渲染保持常规面板），Esc
+  或关闭按钮回到 `/office/floor`（长文回到 `/office/chat`）。
 - 后台发现记录：清单是
   `getDiscoverableIds(businesses)`（委托信、每项业务、前台、
   项目电脑、咖啡机、四个彩蛋），发现记录静默存
@@ -300,7 +306,7 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   纯函数（`chat.ts`、`chat-format.ts`）、对话事件流解析（`chat-stream.ts`）、meta、3D
   运行时与
   低档设备判断（`scene-runtime.ts`）、性能档位（`scene-performance.ts`）、开场
-  计时与工位机位（`studio-framing.ts`）、办公室机位取景投影（`office-framing.ts`）、第三人称跟随相机纯函数（`follow-camera.ts`）、剖面墙体自动隐藏与滞回判定（`cutaway-walls.ts`）、办公室布局与交互几何
+  计时与工位机位（`studio-framing.ts`）、办公室机位取景投影（`office-framing.ts`）、项目电脑屏幕投影与对齐（`monitor-screen.ts`）、第三人称跟随相机纯函数（`follow-camera.ts`）、剖面墙体自动隐藏与滞回判定（`cutaway-walls.ts`）、办公室布局与交互几何
   （`story-office-layout.ts`、`story-discoverables.ts`）、指针拖动与点击判定（`pointer-gesture.ts`）、天色（`story-time.ts`、`story-time-phase.ts`）、地址与场景映射
   （`story-route.ts`）、已发现、操控偏好与首次手势提示记录解析（`story-progress.ts`）、`apiFetch`。需要读取
   JSON 数据子集的预渲染路由通过构建期 `loader` 下发数据（随预渲染 HTML 与

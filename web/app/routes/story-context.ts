@@ -14,6 +14,12 @@ export type StoryOutletContext = {
   readonly panelAutoFocus: boolean;
   /** 由 story 布局 loader 在构建期下发的文章摘要，供对话面板推荐文章复用。 */
   readonly postSummaries: readonly PostSummary[];
+  /** 当前是否处于静态降级/预渲染态（未激活实时 3D 画布）。 */
+  readonly isStatic: boolean;
+  /** 镜头切换是否直达不做过渡动画（软件渲染或减少动态效果）。 */
+  readonly instantCamera: boolean;
+  /** 注册项目电脑屏幕内的 Finder 容器节点，供 3D 场景直接写入屏幕投影矩形。 */
+  readonly registerProjectsScreen: (node: HTMLElement | null) => void;
 };
 
 export function useStoryContext(): StoryOutletContext {

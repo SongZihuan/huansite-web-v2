@@ -228,15 +228,26 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
   );
   useInPlaceLinks(go, knownPostSlugs);
 
+  const [isStatic, setStatic] = useState(true);
+  const [instantCamera, setInstantCamera] = useState(false);
+  const projectsScreenRef = useRef<HTMLElement | null>(null);
+  const [projectsScreenSignal, setProjectsScreenSignal] = useState(0);
+  const registerProjectsScreen = useCallback((node: HTMLElement | null) => {
+    projectsScreenRef.current = node;
+    if (node) setProjectsScreenSignal((n) => n + 1);
+  }, []);
+
   const chat: ChatSession = useChatSession();
   const outlet: StoryOutletContext = {
     chat,
     go,
     panelAutoFocus,
     postSummaries: loaderData.postSummaries,
+    isStatic,
+    instantCamera,
+    registerProjectsScreen,
   };
 
-  const [isStatic, setStatic] = useState(true);
   const [dialog, setDialog] = useState<DialogTarget | null>(null);
   const toast = useToast();
   const discover = useDiscovered();
@@ -305,6 +316,9 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
           controlMode={mode.preference ?? undefined}
           onControlModeChange={setResolvedMode}
           onFallbackChange={setStatic}
+          onInstantCameraChange={setInstantCamera}
+          projectsScreenRef={projectsScreenRef}
+          projectsScreenSignal={projectsScreenSignal}
           fallback={fallback}
         />
         <StoryHud
