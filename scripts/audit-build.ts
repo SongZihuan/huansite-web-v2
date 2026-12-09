@@ -6,6 +6,7 @@ import {
   sitemapPages,
 } from '../web/app/lib/pages.ts';
 import { siteText } from '../web/app/routes/site-text.ts';
+import { text as storyText } from '../web/app/routes/text.ts';
 import config from '../web/config.json' with { type: 'json' };
 import { auditAxe, auditSeo } from './audit/browser.ts';
 import { crawlLinks } from './audit/crawl.ts';
@@ -84,6 +85,7 @@ async function checkExtras(origin: string): Promise<string[]> {
   const llms = await fetch(`${origin}/llms.txt`);
   const llmsText = await llms.text();
   const home = await (await fetch(`${origin}/`)).text();
+  const office = await (await fetch(`${origin}/office`)).text();
   const ogImages = [...new Set(pages.map((page) => page.ogImage))];
   const ogFailures: string[] = [];
   for (const imgPath of ogImages) {
@@ -102,6 +104,7 @@ async function checkExtras(origin: string): Promise<string[]> {
     ),
     ...footerProblems(home),
     ...ogFailures,
+    ...(await letterProblems(origin, office)),
   ];
 }
 
@@ -140,6 +143,35 @@ function footerProblems(html: string): string[] {
   return expected
     .filter((href) => !html.includes(href))
     .map((href) => `页脚缺少 ${href}`);
+}
+
+/** 预渲染的 /office 静态入口：手写原稿图片存在，委托信原文仍是可读取的文字。 */
+async function letterProblems(
+  origin: string,
+  officeHtml: string,
+): Promise<string[]> {
+  const failures: string[] = [];
+  const letterAssets = [
+    '/letter/handwritten-464.avif',
+    '/letter/handwritten-928.avif',
+    '/letter/handwritten-464.png',
+    '/letter/handwritten-928.png',
+  ];
+  for (const asset of letterAssets) {
+    const res = await fetch(`${origin}${asset}`);
+    if (res.status !== 200)
+      failures.push(`委托信手写图 ${asset} 状态 ${res.status}`);
+  }
+  if (!officeHtml.includes('/letter/handwritten-928.avif')) {
+    failures.push('/office 静态入口没有引用委托信手写图');
+  }
+  const plain = officeHtml.replace(/<[^>]+>/g, '');
+  for (const line of storyText.letter.split('\n')) {
+    if (line && !plain.includes(line)) {
+      failures.push(`/office 静态入口缺少委托信原文：${line}`);
+    }
+  }
+  return failures;
 }
 
 function missingProfiles(external: string[]): string[] {

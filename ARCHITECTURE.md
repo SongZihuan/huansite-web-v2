@@ -138,8 +138,10 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
 近一年 GitHub 贡献热力图（`lib/contributions.ts` 按周分组、按平方根分 0 到 4
 档），
 数据由布局路由从 `#github-data` 与 `#social` 读出后传入，缺数据时显示「暂无」。
-主屏是办公室的实时离屏画面，点主屏、Enter 或空格钻屏。桌子右边的委托信点开后显示
-`routes/text.ts` 里的原文。工位机位按视口纵横比计算（`lib/studio-framing.ts`），
+主屏是办公室的实时离屏画面，点主屏、Enter
+或空格钻屏。桌子右边的委托信点开后显示子桓的手写原稿图片（`public/letter/`，含手写「委托信」标题），
+`routes/text.ts` 里的原文仍以视觉隐藏的文字保留，供读屏和爬虫读取；
+静态入口里的委托信同样如此。工位机位按视口纵横比计算（`lib/studio-framing.ts`），
 竖屏手机拉远并放大视场角，主副屏和信都完整入画。
 
 #### 办公室与数字员工

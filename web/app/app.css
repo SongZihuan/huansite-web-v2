@@ -3975,3 +3975,33 @@ table.retro-dl .retro-gh {
     font-size: var(--fs-xs);
   }
 }
+
+/* 委托信手写原稿：图片展示手写全文（含手写「委托信」标题），打印标题只留给读屏。 */
+.story-letter-handwriting {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+dialog.story-dialog--paper:has(.story-letter--handwritten) .story-dialog-body,
+.story-static-letter:has(.story-letter--handwritten) {
+  position: relative;
+}
+
+dialog.story-dialog--paper:has(.story-letter--handwritten) .story-dialog-head {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 1;
+}
+
+dialog.story-dialog--paper:has(.story-letter--handwritten) .story-dialog-title,
+.story-static-letter:has(.story-letter--handwritten) > h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
