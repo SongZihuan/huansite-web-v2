@@ -3208,20 +3208,30 @@ ul.article-list {
 
   .retro-site .retro-hero-card:hover .retro-hero-frame,
   .retro-site .retro-hero-card:focus-visible .retro-hero-frame {
-    animation: none;
+    animation-play-state: paused;
     transform: rotateX(4deg) rotateY(-2deg) scale(1.03);
   }
 }
 
+/* 漂浮只用 translate，倾斜只用 transform。两者叠在同一个 transform 上时，
+   悬停换 transform 并 animation: none，Blink 不会触发过渡。 */
 @keyframes retro-hero-floaty {
+  0%,
+  100% {
+    translate: 0 0;
+  }
   50% {
-    transform: rotateX(16deg) rotateY(-8deg) rotateZ(0.8deg) translateY(-6px);
+    translate: 0 -6px;
   }
 }
 
 @keyframes retro-hero-floaty-sm {
+  0%,
+  100% {
+    translate: 0 0;
+  }
   50% {
-    transform: rotateX(6deg) rotateY(-6deg) translateY(-4px);
+    translate: 0 -4px;
   }
 }
 
