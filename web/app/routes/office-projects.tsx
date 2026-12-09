@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { type FinderView, FinderWindow } from '#/components/finder/index.ts';
 import { StoryPanel } from '#/components/story-hud/story-panel.tsx';
 import { catalog } from '#/lib/catalog.ts';
@@ -11,6 +11,20 @@ import { useStoryContext } from './story-context.ts';
 import { text } from './text.ts';
 
 const page = staticPageByPath('/office/projects');
+const CLOSE_FADE_MS = 150;
+
+function clearMonitorInlineStyle(node: HTMLElement | null): void {
+  if (!node) return;
+  node.style.left = '';
+  node.style.top = '';
+  node.style.width = '';
+  node.style.height = '';
+  node.style.opacity = '';
+  node.style.transform = '';
+  node.style.pointerEvents = '';
+  delete node.dataset.monitorReady;
+  delete node.dataset.croppedX;
+}
 
 export function loader() {
   return { catalog };
@@ -26,22 +40,86 @@ export const meta = () =>
     imageAlt: page?.ogImageAlt,
   });
 
-/** 3D 办公室前台旁的项目电脑：访达窗口。关闭回到办公室大厅。 */
+/** 3D 办公室前台旁的项目电脑：访达窗口嵌入 3D 显示器屏幕，静态降级时回退为常规面板。关闭回到办公室大厅。 */
 export default function OfficeProjects({ loaderData }: Route.ComponentProps) {
-  const { go, panelAutoFocus } = useStoryContext();
+  const {
+    go,
+    panelAutoFocus,
+    isStatic,
+    instantCamera,
+    registerProjectsScreen,
+  } = useStoryContext();
   const [filter, setFilter] = useState<CatalogFilter>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<FinderView>('icons');
   const [enhanced, setEnhanced] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const panelNodeRef = useRef<HTMLElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
 
   useEffect(() => setEnhanced(true), []);
+
+  useEffect(() => {
+    const node = panelNodeRef.current;
+    if (isStatic) {
+      clearMonitorInlineStyle(node);
+      registerProjectsScreen(null);
+      return;
+    }
+    registerProjectsScreen(node);
+    return () => {
+      registerProjectsScreen(null);
+    };
+  }, [isStatic, registerProjectsScreen]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!closing) return;
+    const node = panelNodeRef.current;
+    if (!node) return;
+    const id = window.requestAnimationFrame(() => {
+      node.style.opacity = '0';
+      node.style.pointerEvents = 'none';
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [closing]);
+
+  const handleClose = useCallback(() => {
+    if (isStatic || instantCamera) {
+      go('/office/floor');
+      return;
+    }
+    if (closeTimerRef.current !== null) return;
+    registerProjectsScreen(null);
+    setClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      go('/office/floor');
+    }, CLOSE_FADE_MS);
+  }, [go, isStatic, instantCamera, registerProjectsScreen]);
+
+  const monitorClass = isStatic
+    ? undefined
+    : closing
+      ? 'story-panel--monitor story-panel--closing'
+      : 'story-panel--monitor';
 
   return (
     <StoryPanel
       variant="projects"
+      className={monitorClass}
+      panelRef={panelNodeRef}
       labelledBy="finder-title"
       autoFocus={panelAutoFocus}
-      onClose={() => go('/office/floor')}
+      onClose={handleClose}
     >
       <FinderWindow
         title={text.projectsTitle}
