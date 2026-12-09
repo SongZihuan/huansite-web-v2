@@ -2,7 +2,8 @@
 export const text = {
   close: '关闭',
   newWindow: '（在新窗口打开）',
-  fixedCamera: '固定镜头',
+  switchToOverview: '切换到俯视全景',
+  switchToFollow: '切换回第三人称',
   menuOpen: '打开导航菜单',
   menuClose: '关闭导航菜单',
   menuNavLabel: '3D 办公室导航',

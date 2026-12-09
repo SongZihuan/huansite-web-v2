@@ -7,6 +7,7 @@
 import { type ThreeEvent, useFrame } from '@react-three/fiber';
 import { type MutableRefObject, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import type { OfficeWalkerState } from '#/lib/story-office-layout.ts';
 import { createHologramScanTexture } from './office-textures.ts';
 import { usePointerClickCheck } from './pointer-guard.tsx';
 
@@ -15,6 +16,11 @@ type IdleMode = 'typing' | 'coffee' | 'stretch';
 type ArmRefs = {
   up: THREE.Group | null;
   el: THREE.Group | null;
+};
+
+type LegRefs = {
+  thigh: THREE.Group | null;
+  knee: THREE.Group | null;
 };
 
 function selectIdleMode(localTime: number, seed: number): IdleMode {
@@ -531,6 +537,295 @@ export function MannequinFigure(props: MannequinFigureProps) {
           animate={props.animate}
         />
       ) : null}
+    </group>
+  );
+}
+
+function WalkLegLimb(props: {
+  side: -1 | 1;
+  bodyMat: THREE.MeshStandardMaterial;
+  jointMat: THREE.MeshStandardMaterial;
+  accentMat: THREE.MeshStandardMaterial;
+  refs: MutableRefObject<LegRefs>;
+}) {
+  return (
+    <group position={[props.side * 0.1, -0.03, 0]}>
+      <mesh material={props.jointMat} castShadow>
+        <sphereGeometry args={[0.072, 14, 10]} />
+      </mesh>
+      <group
+        ref={(el) => {
+          props.refs.current.thigh = el;
+        }}
+      >
+        <mesh position={[0, -0.21, 0]} material={props.bodyMat} castShadow>
+          <capsuleGeometry args={[0.072, 0.29, 6, 14]} />
+        </mesh>
+        <group
+          position={[0, -0.43, 0]}
+          ref={(el) => {
+            props.refs.current.knee = el;
+          }}
+        >
+          <mesh material={props.jointMat} castShadow>
+            <sphereGeometry args={[0.058, 12, 10]} />
+          </mesh>
+          <mesh position={[0, -0.22, 0]} material={props.bodyMat} castShadow>
+            <capsuleGeometry args={[0.056, 0.31, 6, 14]} />
+          </mesh>
+          <mesh
+            position={[0, -0.45, 0.05]}
+            material={props.accentMat}
+            castShadow
+          >
+            <boxGeometry args={[0.1, 0.06, 0.23]} />
+          </mesh>
+        </group>
+      </group>
+    </group>
+  );
+}
+
+export type PlayerMannequinProps = {
+  readonly walkerRef: MutableRefObject<OfficeWalkerState>;
+  readonly facingYawRef: MutableRefObject<number>;
+  readonly animate: boolean;
+  readonly visible: boolean;
+};
+
+function applyPlayerLimbAnimation(
+  hip: THREE.Group | null,
+  torso: THREE.Group | null,
+  head: THREE.Group | null,
+  leftArm: ArmRefs,
+  rightArm: ArmRefs,
+  leftLeg: LegRefs,
+  rightLeg: LegRefs,
+  cycle: number,
+  stride: number,
+  idleBreath: number,
+  lambda: number,
+  dt: number,
+): void {
+  const walking = stride > 0.05;
+  const sinC = Math.sin(cycle);
+  const cosC = Math.cos(cycle);
+  const hipTargetY =
+    0.92 + (walking ? Math.abs(sinC) * 0.042 * stride : idleBreath);
+  if (hip) {
+    hip.position.y = THREE.MathUtils.damp(
+      hip.position.y,
+      hipTargetY,
+      lambda,
+      dt,
+    );
+  }
+
+  const torsoLean = walking ? 0.08 * stride : idleBreath;
+  const torsoTwist = walking ? -sinC * 0.07 * stride : 0;
+  dampRot(torso, torsoLean, torsoTwist, 0, lambda, dt);
+  dampRot(head, -torsoLean * 0.4, -torsoTwist * 0.6, 0, lambda, dt);
+
+  const legSwing = walking ? sinC * 0.56 * stride : 0;
+  const lKnee = walking ? Math.max(0, -cosC) * 0.48 * stride : 0;
+  const rKnee = walking ? Math.max(0, cosC) * 0.48 * stride : 0;
+  dampRot(leftLeg.thigh, legSwing, 0, 0, lambda, dt);
+  dampRot(leftLeg.knee, lKnee, 0, 0, lambda, dt);
+  dampRot(rightLeg.thigh, -legSwing, 0, 0, lambda, dt);
+  dampRot(rightLeg.knee, rKnee, 0, 0, lambda, dt);
+
+  const armSwing = walking ? sinC * 0.46 * stride : 0;
+  const armEl = walking ? -0.26 * stride : -0.14;
+  dampRot(leftArm.up, -armSwing, 0, -0.06, lambda, dt);
+  dampRot(leftArm.el, armEl, 0, 0, lambda, dt);
+  dampRot(rightArm.up, armSwing, 0, 0.06, lambda, dt);
+  dampRot(rightArm.el, armEl, 0, 0, lambda, dt);
+}
+
+function advanceWalkCycle(
+  cycleRef: MutableRefObject<number>,
+  animate: boolean,
+  speed: number,
+  dt: number,
+): number {
+  if (animate && speed > 0.12) {
+    cycleRef.current += dt * (4.2 + speed * 1.45);
+  }
+  return cycleRef.current;
+}
+
+/**
+ * 自由走动第三人称模式下的访客小人（与办公室数字员工同属 C 风格白色关节人偶，青色强调带）。
+ * 每帧直接读写 ref 驱动位移、转身与步行摆臂迈腿，零堆分配、不触发 React 重渲染，不注册指针命中以避免遮挡点击。
+ */
+export function PlayerMannequin(props: PlayerMannequinProps) {
+  const rootRef = useRef<THREE.Group>(null);
+  const hipRef = useRef<THREE.Group>(null);
+  const torsoRef = useRef<THREE.Group>(null);
+  const headRef = useRef<THREE.Group>(null);
+  const leftArm = useRef<ArmRefs>({ up: null, el: null });
+  const rightArm = useRef<ArmRefs>({ up: null, el: null });
+  const leftLeg = useRef<LegRefs>({ thigh: null, knee: null });
+  const rightLeg = useRef<LegRefs>({ thigh: null, knee: null });
+  const walkCycleRef = useRef(0);
+
+  const bodyMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#f0f2f6',
+        roughness: 0.4,
+        metalness: 0.05,
+      }),
+    [],
+  );
+  const jointMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#8c9ab0',
+        roughness: 0.32,
+        metalness: 0.5,
+      }),
+    [],
+  );
+  const accentMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#38bdf8',
+        roughness: 0.32,
+        metalness: 0.12,
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    return () => {
+      bodyMat.dispose();
+      jointMat.dispose();
+      accentMat.dispose();
+    };
+  }, [bodyMat, jointMat, accentMat]);
+
+  useFrame((state, delta) => {
+    const root = rootRef.current;
+    if (!root) return;
+    root.visible = props.visible;
+    if (!props.visible) return;
+
+    const walker = props.walkerRef.current;
+    root.position.set(walker.x, 0, walker.z);
+    root.rotation.y = props.facingYawRef.current;
+
+    const dt = props.animate ? Math.min(delta, 0.05) : 0.25;
+    const cycle = advanceWalkCycle(
+      walkCycleRef,
+      props.animate,
+      walker.speed,
+      dt,
+    );
+    const idleBreath = props.animate
+      ? Math.sin(state.clock.elapsedTime * 1.7) * 0.015
+      : 0;
+    applyPlayerLimbAnimation(
+      hipRef.current,
+      torsoRef.current,
+      headRef.current,
+      leftArm.current,
+      rightArm.current,
+      leftLeg.current,
+      rightLeg.current,
+      cycle,
+      Math.min(1, walker.speed / 3.4),
+      idleBreath,
+      props.animate ? 11 : 40,
+      dt,
+    );
+  });
+
+  return (
+    <group
+      ref={rootRef}
+      position={[props.walkerRef.current.x, 0, props.walkerRef.current.z]}
+      rotation={[0, props.facingYawRef.current, 0]}
+      visible={props.visible}
+    >
+      {/* 脚下轻量青色落点环，帮助在第三人称视角里自然定位人物位置 */}
+      <mesh position={[0, 0.016, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.22, 0.3, 28]} />
+        <meshBasicMaterial
+          color="#38bdf8"
+          transparent
+          opacity={0.38}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+      <group ref={hipRef} position={[0, 0.92, 0]}>
+        <mesh material={bodyMat} castShadow>
+          <sphereGeometry args={[0.165, 18, 12]} />
+        </mesh>
+        <group ref={torsoRef}>
+          <mesh position={[0, 0.31, 0]} material={bodyMat} castShadow>
+            <capsuleGeometry args={[0.155, 0.34, 8, 16]} />
+          </mesh>
+          <mesh position={[0, 0.33, 0]} material={accentMat} castShadow>
+            <cylinderGeometry args={[0.164, 0.164, 0.1, 24]} />
+          </mesh>
+          <mesh
+            position={[0, 0.51, 0]}
+            scale={[1.18, 0.58, 0.8]}
+            material={bodyMat}
+            castShadow
+          >
+            <sphereGeometry args={[0.185, 18, 12]} />
+          </mesh>
+          <mesh position={[0, 0.65, 0]} material={jointMat} castShadow>
+            <cylinderGeometry args={[0.048, 0.058, 0.1, 12]} />
+          </mesh>
+          <group ref={headRef} position={[0, 0.75, 0]}>
+            <mesh
+              position={[0, 0.1, 0]}
+              scale={[0.9, 1.14, 1]}
+              material={bodyMat}
+              castShadow
+            >
+              <sphereGeometry args={[0.114, 22, 16]} />
+            </mesh>
+            <mesh
+              position={[0, 0.1, 0.045]}
+              scale={[0.95, 1, 0.9]}
+              material={accentMat}
+            >
+              <sphereGeometry args={[0.098, 18, 12, -0.9, 1.8, 0.9, 1.28]} />
+            </mesh>
+          </group>
+          <ArmLimb
+            side={-1}
+            bodyMat={bodyMat}
+            jointMat={jointMat}
+            refs={leftArm}
+          />
+          <ArmLimb
+            side={1}
+            bodyMat={bodyMat}
+            jointMat={jointMat}
+            refs={rightArm}
+          />
+        </group>
+        <WalkLegLimb
+          side={-1}
+          bodyMat={bodyMat}
+          jointMat={jointMat}
+          accentMat={accentMat}
+          refs={leftLeg}
+        />
+        <WalkLegLimb
+          side={1}
+          bodyMat={bodyMat}
+          jointMat={jointMat}
+          accentMat={accentMat}
+          refs={rightLeg}
+        />
+      </group>
     </group>
   );
 }

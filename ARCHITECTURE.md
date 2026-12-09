@@ -126,22 +126,25 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   项目电脑、咖啡机、四个彩蛋），发现记录静默存
   `localStorage`（界面不展示计数徽章），进入 `/chat`、
   `/projects` 也算发现。解析与合并在 `lib/story-progress.ts`。
-- 操控：支持鼠标/触控板拖动与 iPad/手机单指拖动 360°
-  自由绕看剖面模型（俯仰限制在 `0.15π–0.46π`
-  不转到底板下方，双指/滚轮缩放在安全距离内）；相机绕到落地窗墙或左青绿墙外侧时，由
-  `lib/cutaway-walls.ts` 带滞回判定自动淡出隐藏该墙上部及墙面附属道具（仅保留
-  0.20
-  单位高的贴地矮墙基），同步禁用射线命中避免误点，回到室内侧恢复。拖动与点击由
-  `lib/pointer-gesture.ts`
-  统一按位移（6px）和时长（300ms）判定，避免拖动后误触寻路或互动。
-  自由模式下 WASD / 方向键 / 触屏大号摇杆（手机 136px、平板
-  160px）相对当前视角走动，
-  点地面自动走过去并夹取在开放地板边界内；可互动物体旁有微亮呼吸光点，靠近或悬停时在物体旁
-  出现可聚焦的简短标签按钮（几秒后淡出，仍支持按 E
-  或键盘聚焦触发），首次进入展示一次手势提示。
-  低档设备与软件渲染默认固定镜头预设（贴底居中 34px
-  高小号半透明胶囊切换三组机位）；右上角圆形图标开关覆盖默认值，选择存
+- 操控：大厅支持「第三人称跟随（`free`）」与「俯视全景（`fixed`）」两态切换，由右上角圆形镜头图标切换（`aria-pressed` +
+  中文 `aria-label`/`title`：「切换到俯视全景」/「切换回第三人称」），选择存
   `localStorage`。
+  自由模式下默认第三人称跟随（`lib/follow-camera.ts` + `mannequin.tsx`
+  的访客小人
+  `PlayerMannequin`）：镜头平滑跟随在小人身后偏上，行进方向变化时偏航按最短弧阻尼回正到背后，停下后保持跟随不弹回；WASD
+  / 方向键 / 触屏大号摇杆（手机 136px、平板
+  160px）相对当前镜头朝向走动，点地面自动寻路并夹取在开放地板边界内；桌面鼠标与
+  iPad/手机单指拖动空白处可水平旋转与限幅俯仰，拖动期间暂停自动回正并在松手 1
+  秒后恢复；靠近墙面时沿视线 2D
+  边界夹取拉近距离防穿墙穿家具；离开对话或项目面板回到自由大厅时回到小人背后默认第三人称视角。
+  俯视全景模式（低档设备与软件渲染的默认值）隐藏摇杆、在底部展示 34px
+  高小号半透明预设胶囊（全景视角/工位区/前台与咖啡角），并启用 360°
+  自由轨道绕看（俯仰 `0.15π–0.46π`，双指/滚轮缩放在安全距离内）。
+  两种视角下 `lib/cutaway-walls.ts`
+  均读取相机真实位置，相机位于落地窗墙或左青绿墙外侧时带滞回自动淡出隐藏上部墙体及墙面附属道具（仅保留
+  0.20 单位高的贴地矮墙基）并禁用射线命中；拖动与点击由 `lib/pointer-gesture.ts`
+  统一按位移（6px）和时长（300ms）判定，避免拖动后误触寻路或互动；可互动物体旁有微亮呼吸光点，靠近或悬停时在物体旁出现可聚焦的简短标签按钮（几秒后淡出，仍支持按
+  E 或键盘聚焦触发），首次进入展示一次手势提示。
 
 每个子路由只渲染自己的 `h1`：`/office` 与 `/office/floor` 的 `h1` 在 3D
 激活时视觉隐藏（保留读屏与静态入口大纲），
@@ -265,11 +268,11 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
 - `app/components/story-scene/`：单页 3D 体验。`index.ts` 只导出受控壳层
   `StoryExperience` 与可发现物清单，不 import three；懒加载的 `story-canvas.tsx`
   是唯一的 R3F
-  Canvas，内含指针拖动守卫（`pointer-guard.tsx`）、深夜工位（`story-desk-scene.tsx`）、
-  悬浮剖面办公室（`story-office-scene.tsx`、`office-props.tsx`）、人偶（`mannequin.tsx`）和
+  Canvas，内含指针拖动守卫（`pointer-guard.tsx`）、深夜工位（`story-desk-scene.tsx`、`desk-sr-actions.ts`）、
+  悬浮剖面办公室（`story-office-scene.tsx`、`office-props.tsx`）、员工与访客人偶（`mannequin.tsx`）和
   Canvas2D
   贴图（`office-textures.ts`）。壳层负责键盘、大号摇杆、贴近物体的互动标签、首次手势提示、
-  固定机位条以及极简开场与钻屏覆盖层。文案在同目录 `text.ts`。
+  俯视预设机位条以及极简开场与钻屏覆盖层。文案在同目录 `text.ts`。
 - `app/components/studio-scene/`：深夜工位的桌面硬件道具（键盘、鼠标、声卡、咖啡杯、
   台灯、声学格栅、夜景）、副屏窄屏可读性排版（`screen-layout.ts`）和贴图生成函数（按
   props 绘制贡献热力图与粉丝数的副屏、
@@ -297,7 +300,7 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   纯函数（`chat.ts`、`chat-format.ts`）、对话事件流解析（`chat-stream.ts`）、meta、3D
   运行时与
   低档设备判断（`scene-runtime.ts`）、性能档位（`scene-performance.ts`）、开场
-  计时与工位机位（`studio-framing.ts`）、办公室机位取景投影（`office-framing.ts`）、剖面墙体自动隐藏与滞回判定（`cutaway-walls.ts`）、办公室布局与交互几何
+  计时与工位机位（`studio-framing.ts`）、办公室机位取景投影（`office-framing.ts`）、第三人称跟随相机纯函数（`follow-camera.ts`）、剖面墙体自动隐藏与滞回判定（`cutaway-walls.ts`）、办公室布局与交互几何
   （`story-office-layout.ts`、`story-discoverables.ts`）、指针拖动与点击判定（`pointer-gesture.ts`）、天色（`story-time.ts`、`story-time-phase.ts`）、地址与场景映射
   （`story-route.ts`）、已发现、操控偏好与首次手势提示记录解析（`story-progress.ts`）、`apiFetch`。需要读取
   JSON 数据子集的预渲染路由通过构建期 `loader` 下发数据（随预渲染 HTML 与
