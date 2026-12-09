@@ -42,11 +42,11 @@ const COLORS = {
   violet: '#7a5cff',
   white: '#f8fafc',
   graphite: '#2c3545',
-  cutawayCap: '#141b28',
-  slabSide: '#1e2738',
-  slabPlinth: '#121826',
-  slabRim: '#3c3228',
-  wallExterior: '#1b2434',
+  cutawayCap: '#1c2536',
+  slabSide: '#2c384d',
+  slabPlinth: '#182030',
+  slabRim: '#6e5840',
+  wallExterior: '#222d40',
   leaf1: '#1f9d55',
   leaf2: '#38b24a',
   leaf3: '#147d48',
@@ -330,29 +330,29 @@ export function OfficeShell(props: {
       </mesh>
       <SurroundingCityRing lighting={props.lighting} />
 
-      {/* 悬浮底板厚度（主底板 + 深色木质上沿边 + 底部内收底座） */}
-      <mesh position={[0, -0.22, 0.2]} receiveShadow>
+      {/* 悬浮底板厚度（顶面严格低于橡木地板避免 Z-fighting：上沿边 + 主底板 + 内收底座） */}
+      <mesh position={[0, -0.04, 0.2]}>
+        <boxGeometry args={[17.38, 0.05, 11.86]} />
+        <meshStandardMaterial color={COLORS.slabRim} roughness={0.58} />
+      </mesh>
+      <mesh position={[0, -0.28, 0.2]} receiveShadow>
         <boxGeometry args={[17.36, 0.44, 11.84]} />
         <meshStandardMaterial
           color={COLORS.slabSide}
-          roughness={0.78}
+          roughness={0.72}
           metalness={0.14}
         />
       </mesh>
-      <mesh position={[0, -0.025, 0.2]}>
-        <boxGeometry args={[17.4, 0.05, 11.88]} />
-        <meshStandardMaterial color={COLORS.slabRim} roughness={0.62} />
-      </mesh>
-      <mesh position={[0, -0.5, 0.2]}>
+      <mesh position={[0, -0.56, 0.2]}>
         <boxGeometry args={[16.68, 0.12, 11.16]} />
         <meshStandardMaterial
           color={COLORS.slabPlinth}
-          roughness={0.85}
+          roughness={0.82}
           metalness={0.18}
         />
       </mesh>
       {/* 底板下方柔和悬浮假阴影 */}
-      <mesh position={[0, -1.35, 0.2]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[0, -1.42, 0.2]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[24.5, 18.0]} />
         <meshBasicMaterial
           map={shadowTex}
@@ -371,7 +371,7 @@ export function OfficeShell(props: {
         receiveShadow
         onPointerUp={handleFloorPointerUp}
       >
-        <planeGeometry args={[17.2, 11.7]} />
+        <planeGeometry args={[17.24, 11.74]} />
         <meshStandardMaterial map={oakTex} roughness={0.42} metalness={0.02} />
       </mesh>
 
