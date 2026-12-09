@@ -15,7 +15,7 @@ import {
   MAX_INPUT_CHARS,
 } from '#/lib/chat-format.ts';
 import { pageMeta } from '#/lib/meta.ts';
-import { officePostPath } from '#/lib/post-model.ts';
+import { officePostPath, sortPostsByDate } from '#/lib/post-model.ts';
 import { staticPageByPath } from '#/lib/site-meta.ts';
 import config from '#config';
 import { useStoryContext } from './story-context.ts';
@@ -80,15 +80,11 @@ export default function OfficeChat() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
-  const postCards = useMemo(
-    () =>
-      postSummaries.map((post) => ({
-        href: officePostPath(post),
-        title: post.title,
-        summary: post.description,
-      })),
-    [postSummaries],
-  );
+  const featuredPost = useMemo(() => {
+    const post = sortPostsByDate(postSummaries)[0];
+    if (!post) return [];
+    return [{ href: officePostPath(post), title: post.title }];
+  }, [postSummaries]);
 
   useEffect(() => setReady(true), []);
 
@@ -109,15 +105,7 @@ export default function OfficeChat() {
       onClose={() => go('/office/floor')}
     >
       <div className={started ? 'chat chat--started' : 'chat'}>
-        <div className="chat-intro">
-          <ChatAvatar busy={chat.busy} compact={started} />
-          <h1 id="chat-heading" className="chat-heading">
-            {text.chatHeading}
-          </h1>
-        </div>
-        {started ? (
-          <MessageList messages={chat.messages} busy={chat.busy} />
-        ) : (
+        {started ? null : (
           <SuggestionList
             items={text.chatSuggestions}
             disabled={!ready}
@@ -127,6 +115,15 @@ export default function OfficeChat() {
             }}
           />
         )}
+        <div className="chat-intro">
+          {started ? <ChatAvatar busy={chat.busy} compact /> : null}
+          <h1 id="chat-heading" className="chat-heading">
+            {text.chatHeading}
+          </h1>
+        </div>
+        {started ? (
+          <MessageList messages={chat.messages} busy={chat.busy} />
+        ) : null}
         {chat.failure ? (
           <ChatNotice
             message={failureText[chat.failure]}
@@ -136,6 +133,11 @@ export default function OfficeChat() {
         <noscript>
           <p className="chat-noscript">{text.chatNoScript}</p>
         </noscript>
+        {started ? null : (
+          <div className="chat-posts">
+            <PostGuide title={text.chatPostsTitle} items={featuredPost} />
+          </div>
+        )}
         <ChatComposer
           value={draft}
           placeholder={text.chatPlaceholder}
@@ -147,11 +149,6 @@ export default function OfficeChat() {
           onStop={chat.stop}
           inputRef={inputRef}
         />
-        {started ? null : (
-          <div className="chat-posts">
-            <PostGuide title={text.chatPostsTitle} items={postCards} />
-          </div>
-        )}
       </div>
     </StoryPanel>
   );

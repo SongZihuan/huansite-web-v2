@@ -23,9 +23,8 @@ export function BusinessLink(props: {
   );
 }
 
-/** 业务简介卡的正文：角色、简介与外链。标题由外层浮层渲染。 */
+/** 业务简介卡的正文：简介与靠右的外链。标题由外层浮层渲染。 */
 export function BusinessCard(props: {
-  role: string;
   description: string;
   url: string;
   name: string;
@@ -33,7 +32,6 @@ export function BusinessCard(props: {
 }) {
   return (
     <div className="story-business">
-      <p className="story-business-role">{props.role}</p>
       <p className="story-business-desc">{props.description}</p>
       <BusinessLink url={props.url} name={props.name} label={props.linkLabel} />
     </div>

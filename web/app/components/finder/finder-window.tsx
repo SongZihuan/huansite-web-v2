@@ -45,14 +45,13 @@ function ViewToggle(props: {
 }
 
 function finderGroups(items: readonly CatalogItem[]): FinderGroup[] {
-  const groups: { filter: CatalogFilter; label: string }[] = [
-    { filter: 'all', label: text.all },
-    { filter: 'open-source', label: text.openSource },
+  return [
+    {
+      filter: 'all',
+      label: text.all,
+      count: filterCatalog(items, 'all').length,
+    },
   ];
-  return groups.map((group) => ({
-    ...group,
-    count: filterCatalog(items, group.filter).length,
-  }));
 }
 
 /** items 是完整目录。筛选、选中回退和语言统计都在这里按 props 计算。 */
@@ -83,10 +82,6 @@ export function FinderWindow(props: {
       <div className="finder-toolbar">
         <p className="finder-path" aria-live="polite">
           <span className="finder-path-name">{filterLabel(props.filter)}</span>
-          <span className="finder-path-count">
-            {visible.length}
-            {text.itemsSuffix}
-          </span>
         </p>
         <ViewToggle view={props.view} onView={props.onView} />
       </div>
