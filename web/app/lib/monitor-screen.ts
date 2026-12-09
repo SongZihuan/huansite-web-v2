@@ -82,11 +82,13 @@ export const PROJECTS_MONITOR_FOV = 34;
 const MONITOR_MAX_WIDTH_FRAC = 0.88;
 const MONITOR_MAX_HEIGHT_FRAC = 0.8;
 
-/** 窄屏竖屏下推近镜头保证屏幕高度可读的占比过渡区间。 */
+/** 窄屏竖屏下推近镜头保证屏幕高度可读、贴近底部边框并紧贴顶部菜单下方的占比过渡区间。 */
 const MONITOR_PORTRAIT_ASPECT = 0.7;
 const MONITOR_LANDSCAPE_ASPECT = 1.1;
-const MONITOR_PORTRAIT_MIN_H_FRAC = 0.76;
+const MONITOR_PORTRAIT_MIN_H_FRAC = 0.885;
 const MONITOR_LANDSCAPE_MIN_H_FRAC = 0.7;
+/** 竖屏下屏幕相对视口中心下移的视口高度占比，避开右上角菜单并收紧底部支架留白。 */
+const MONITOR_PORTRAIT_Y_SHIFT_FRAC = 0.0305;
 
 const DEG = Math.PI / 180;
 const REVEAL_POS_START = 1.6;
@@ -138,9 +140,9 @@ export function computeMonitorScreenGeometry(
 
 /**
  * 计算正对项目电脑屏幕的机位：
- * - 光轴严格沿屏幕法线居中注视屏幕中心，保证投影为无梯形畸变的正矩形；
+ * - 光轴严格沿屏幕法线正对屏幕平面，保证投影为无梯形畸变的正矩形；
  * - 宽屏（1440×900）与平板横屏（1024×768）完整展示四面边框、支架与周边办公室；
- * - 窄屏竖屏（390×844）自动拉近，保持上下边框、底座与顶部菜单区完整可见，同时保证 Finder 高度可读。
+ * - 窄屏竖屏（390×844）进一步推近并微调垂直取景，避开顶部菜单并收紧底部边框/支架留白，最大化 Finder 可用高度。
  */
 export function computeProjectsCameraPose(
   aspect: number,
@@ -166,14 +168,21 @@ export function computeProjectsCameraPose(
       portraitBlend;
   const dMax = hh / (minHFrac * tanV);
   const distance = Math.min(dFull, dMax);
+  const yOffset =
+    portraitBlend * MONITOR_PORTRAIT_Y_SHIFT_FRAC * (2 * distance * tanV);
+  const lookAt: Vec3 = [
+    geom.center[0],
+    geom.center[1] + yOffset,
+    geom.center[2],
+  ];
 
   return {
     position: [
-      geom.center[0] + geom.normal[0] * distance,
-      geom.center[1] + geom.normal[1] * distance,
-      geom.center[2] + geom.normal[2] * distance,
+      lookAt[0] + geom.normal[0] * distance,
+      lookAt[1] + geom.normal[1] * distance,
+      lookAt[2] + geom.normal[2] * distance,
     ],
-    lookAt: geom.center,
+    lookAt,
     fov: PROJECTS_MONITOR_FOV,
   };
 }

@@ -78,17 +78,38 @@ describe('项目电脑屏幕几何、取景机位与视口矩形映射', () => {
     assert.equal(rect.top >= 80, true);
   });
 
-  test('390×844 手机竖屏视口下自动推近以保证高度可读并仅在水平方向裁切对齐', () => {
+  test('390×844 手机竖屏下推近并收紧上下留白：避开顶部菜单、贴近底部边框且光轴保持正对无畸变', () => {
+    const geom = computeMonitorScreenGeometry(PROJECTS_MONITOR_SPEC);
     const pose = computeProjectsCameraPose(390 / 844);
     const rect = projectMonitorScreenRect(pose, 390, 844);
+    const bottomGap = 844 - (rect.top + rect.height);
+    const dx = pose.position[0] - pose.lookAt[0];
+    const dy = pose.position[1] - pose.lookAt[1];
+    const dz = pose.position[2] - pose.lookAt[2];
+    const dist = Math.hypot(dx, dy, dz);
 
     assert.equal(rect.visible, true);
     assert.equal(rect.croppedX, true);
     assert.equal(rect.croppedY, false);
     assert.equal(rect.left, 0);
     assert.equal(rect.width, 390);
-    assert.equal(rect.height >= 600 && rect.height <= 680, true);
-    assert.equal(rect.top >= 80, true);
+    assert.equal(rect.top >= 64 && rect.top <= 80, true);
+    assert.equal(rect.height >= 720 && rect.height <= 765, true);
+    assert.equal(bottomGap >= 16 && bottomGap <= 36, true);
+    assert.equal(Math.abs(dy) < 1e-6, true);
+    assert.equal(Math.abs(dx / dist - geom.normal[0]) < 1e-6, true);
+    assert.equal(Math.abs(dz / dist - geom.normal[2]) < 1e-6, true);
+  });
+
+  test('375×667 小屏竖屏下屏幕顶部仍避开右上角菜单且纵向不裁切', () => {
+    const pose = computeProjectsCameraPose(375 / 667);
+    const rect = projectMonitorScreenRect(pose, 375, 667);
+
+    assert.equal(rect.visible, true);
+    assert.equal(rect.croppedX, true);
+    assert.equal(rect.croppedY, false);
+    assert.equal(rect.top >= 58, true);
+    assert.equal(rect.top + rect.height < 667, true);
   });
 
   test('任一角点落在相机后方时矩形返回不可见', () => {
