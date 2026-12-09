@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { businesses } from './businesses.ts';
 import {
   behindYawForFacing,
   clampFollowPitch,
@@ -25,12 +26,16 @@ import {
   type OrbitLimits,
   ratchetOrbitLimitsInPlace,
   resetFollowCameraBehind,
+  resolveOrbitLimitsForPose,
   resolveWalkReferenceYaw,
   shortestAngleDelta,
   shouldAutoAlignFollowYaw,
   stepFollowCamera,
 } from './follow-camera.ts';
 import {
+  type CameraPose,
+  computeBusinessFocusPose,
+  computeOfficePresetPose,
   createInitialWalker,
   OFFICE_CAMERA_PRESETS,
   OFFICE_SPAWN_X,
@@ -39,6 +44,7 @@ import {
   ORBIT_MAX_POLAR,
   ORBIT_MIN_DISTANCE,
   ORBIT_MIN_POLAR,
+  resolveOfficeDesks,
   stepCameraPose,
   stepOfficeWalker,
 } from './story-office-layout.ts';
@@ -565,5 +571,98 @@ describe('第三人称跟随相机纯函数', () => {
     // 继续拉远超过默认最小距离与极角后，恢复为严格默认限幅
     ratchetOrbitLimitsInPlace(7.0, 0.8, baseLimits, active);
     assert.deepEqual(active, baseLimits);
+  });
+
+  test('近景聚焦或小于默认 minDistance 的预设落定后，有效限幅包络预设位姿不被弹回', () => {
+    const baseLimits: OrbitLimits = {
+      minDistance: ORBIT_MIN_DISTANCE,
+      maxDistance: ORBIT_MAX_DISTANCE,
+      minPolarAngle: ORBIT_MIN_POLAR,
+      maxPolarAngle: ORBIT_MAX_POLAR,
+    };
+    const desks = resolveOfficeDesks(businesses);
+    const firstSlot = desks[0];
+    assert.ok(firstSlot);
+
+    // 业务工位聚焦推近机位距离约 2.75m（小于 ORBIT_MIN_DISTANCE = 5.5m）
+    const focusPose = computeBusinessFocusPose(firstSlot);
+    const dx = focusPose.position[0] - focusPose.lookAt[0];
+    const dy = focusPose.position[1] - focusPose.lookAt[1];
+    const dz = focusPose.position[2] - focusPose.lookAt[2];
+    const focusDist = Math.hypot(dx, dy, dz);
+    const focusPolar = Math.acos(dy / focusDist);
+    assert.equal(focusDist < ORBIT_MIN_DISTANCE, true);
+
+    const limits = resolveOrbitLimitsForPose(focusPose, baseLimits);
+    assert.equal(limits.minDistance <= focusDist, true);
+    assert.equal(limits.maxDistance, ORBIT_MAX_DISTANCE);
+    assert.equal(
+      focusPolar >= limits.minPolarAngle && focusPolar <= limits.maxPolarAngle,
+      true,
+    );
+
+    // 模拟落定后首帧 OrbitControls.update() 与空闲帧 ratchet：保持原距离不被推出
+    const clampedDist = Math.max(
+      limits.minDistance,
+      Math.min(limits.maxDistance, focusDist),
+    );
+    assert.equal(Math.abs(clampedDist - focusDist) < 1e-6, true);
+    ratchetOrbitLimitsInPlace(focusDist, focusPolar, baseLimits, limits);
+    assert.equal(Math.abs(limits.minDistance - focusDist) < 1e-6, true);
+
+    // 用户之后手动拉远到常规范围，minDistance 才单调收紧回 ORBIT_MIN_DISTANCE
+    ratchetOrbitLimitsInPlace(6.2, focusPolar, baseLimits, limits);
+    assert.equal(limits.minDistance, ORBIT_MIN_DISTANCE);
+  });
+
+  test('超出默认距离或极角边界的任意近/远预设均被限幅包络，常规预设保持默认限幅', () => {
+    const baseLimits: OrbitLimits = {
+      minDistance: ORBIT_MIN_DISTANCE,
+      maxDistance: ORBIT_MAX_DISTANCE,
+      minPolarAngle: ORBIT_MIN_POLAR,
+      maxPolarAngle: ORBIT_MAX_POLAR,
+    };
+    const closePose: CameraPose = {
+      position: [0, 0.25, 3.6],
+      lookAt: [0, 0, 0],
+      fov: 42,
+    };
+    const closeDist = Math.hypot(0, 0.25, 3.6);
+    const closePolar = Math.acos(0.25 / closeDist);
+    const closeLimits = resolveOrbitLimitsForPose(closePose, baseLimits);
+    assert.equal(closeLimits.minDistance <= closeDist, true);
+    assert.equal(closeLimits.maxPolarAngle >= closePolar, true);
+
+    const farPose: CameraPose = {
+      position: [20, 20, 20],
+      lookAt: [0, 0, 0],
+      fov: 42,
+    };
+    const farDist = Math.hypot(20, 20, 20);
+    const farLimits = resolveOrbitLimitsForPose(farPose, baseLimits);
+    assert.equal(farLimits.maxDistance >= farDist, true);
+    assert.equal(farLimits.minDistance, ORBIT_MIN_DISTANCE);
+
+    const desks = resolveOfficeDesks(businesses);
+    for (const preset of ['overview', 'desks', 'reception'] as const) {
+      const pose = computeOfficePresetPose(preset, 1440 / 900, desks);
+      const dist = Math.hypot(
+        pose.position[0] - pose.lookAt[0],
+        pose.position[1] - pose.lookAt[1],
+        pose.position[2] - pose.lookAt[2],
+      );
+      const presetLimits = resolveOrbitLimitsForPose(pose, baseLimits);
+      assert.equal(
+        dist >= presetLimits.minDistance && dist <= presetLimits.maxDistance,
+        true,
+      );
+    }
+    assert.deepEqual(
+      resolveOrbitLimitsForPose(
+        OFFICE_CAMERA_PRESETS.overview.wide,
+        baseLimits,
+      ),
+      baseLimits,
+    );
   });
 });
