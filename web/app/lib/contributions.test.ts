@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
+  buildContributionHeatmap,
   contributionWeeks,
+  HOME_HEAT_WEEKS,
   heatLevel,
   maxCountInWeeks,
   recentContributionWeeks,
@@ -74,5 +76,37 @@ describe('贡献热力图', () => {
       { date: '2026-12-06', count: 5 },
     ]);
     assert.equal(weekRangeLabel(weeks), '2026/12');
+  });
+
+  test('buildContributionHeatmap 在贡献数据为 null 时返回 null', () => {
+    assert.equal(buildContributionHeatmap(null, HOME_HEAT_WEEKS), null);
+  });
+
+  test('buildContributionHeatmap 在贡献天数为空时返回 null', () => {
+    assert.equal(
+      buildContributionHeatmap({ total: 0, days: [] }, HOME_HEAT_WEEKS),
+      null,
+    );
+  });
+
+  test('buildContributionHeatmap 返回窗口内的格子色阶、日期范围和总贡献数', () => {
+    const heatmap = buildContributionHeatmap(
+      {
+        total: 100,
+        days: [
+          { date: '2026-11-22', count: 90 },
+          { date: '2026-11-29', count: 0 },
+          { date: '2026-12-06', count: 10 },
+        ],
+      },
+      2,
+    );
+    assert.equal(heatmap?.weeks, 2);
+    assert.equal(heatmap?.cells.length, 14);
+    assert.equal(heatmap?.rangeLabel, '2026/11 — 2026/12');
+    assert.equal(heatmap?.windowTotal, 10);
+    assert.equal(heatmap?.cells[0]?.level, 0);
+    assert.equal(heatmap?.cells[1]?.level, null);
+    assert.equal(heatmap?.cells[7]?.level, 4);
   });
 });

@@ -21,6 +21,9 @@ export const siteText = {
   factFrontdeskValue: '小码',
   factLocation: '所在地',
 
+  businessHeading: '业务',
+  externalNewWindow: '（在新窗口打开）',
+
   latestWritingHeading: '最新文章',
   badgeNew: '新',
   allWritingMore: '全部文章 »',
@@ -47,6 +50,16 @@ export const siteText = {
   contactWechat: '公众号 / 知乎',
   contactWechatValue: '搜索「代码小桓」',
   contactNote: '合作、勘误和技术交流，请直接发邮件给小桓。',
+
+  recentHeading: '最近',
+  recentFollowers: '粉丝',
+  recentContributions: '贡献',
+  recentEmpty: '暂无',
+  recentHeatmapLabel: 'GitHub 贡献热图',
+  recentHeatmapComma: '，',
+  recentHeatmapTo: '至',
+  recentHeatmapTotalPrefix: '共 ',
+  recentHeatmapTotalSuffix: ' 次',
 
   crumbHome: '首页',
   crumbAbout: '关于',
