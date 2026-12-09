@@ -63,9 +63,12 @@ export function FinderWindow(props: {
   selectedId: string | null;
   view: FinderView;
   enhanced: boolean;
+  infoCollapsible?: boolean;
+  infoExpanded?: boolean;
   onFilter: (filter: CatalogFilter) => void;
   onSelect: (id: string) => void;
   onView: (view: FinderView) => void;
+  onToggleInfo?: () => void;
 }) {
   const visible = filterCatalog(props.items, props.filter);
   const selected = selectedItem(visible, props.selectedId);
@@ -99,7 +102,12 @@ export function FinderWindow(props: {
           enhanced={props.enhanced}
           onSelect={props.onSelect}
         />
-        <FinderInfo item={selected} />
+        <FinderInfo
+          item={selected}
+          collapsible={props.infoCollapsible}
+          expanded={props.infoExpanded}
+          onToggle={props.onToggleInfo}
+        />
       </div>
     </div>
   );

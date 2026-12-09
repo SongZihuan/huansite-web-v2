@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { type FinderView, FinderWindow } from '#/components/finder/index.ts';
+import {
+  createFinderInfoState,
+  FINDER_COMPACT_MAX_WIDTH,
+  type FinderInfoState,
+  type FinderView,
+  FinderWindow,
+  resolveFinderInfoExpanded,
+  syncFinderInfoViewport,
+  toggleFinderInfoExpanded,
+} from '#/components/finder/index.ts';
 import { StoryPanel } from '#/components/story-hud/story-panel.tsx';
 import { catalog } from '#/lib/catalog.ts';
 import type { CatalogFilter } from '#/lib/catalog-utils.ts';
@@ -54,11 +63,30 @@ export default function OfficeProjects({ loaderData }: Route.ComponentProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<FinderView>('icons');
   const [enhanced, setEnhanced] = useState(false);
+  const [infoState, setInfoState] = useState<FinderInfoState>(() =>
+    createFinderInfoState(false),
+  );
   const [closing, setClosing] = useState(false);
   const panelNodeRef = useRef<HTMLElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
 
-  useEffect(() => setEnhanced(true), []);
+  useEffect(() => {
+    setEnhanced(true);
+    const syncViewport = () => {
+      setInfoState((prev) => syncFinderInfoViewport(prev, window.innerWidth));
+    };
+    syncViewport();
+    const query = window.matchMedia?.(
+      `(max-width: ${FINDER_COMPACT_MAX_WIDTH}px)`,
+    );
+    if (!query) return;
+    query.addEventListener('change', syncViewport);
+    return () => query.removeEventListener('change', syncViewport);
+  }, []);
+
+  const handleToggleInfo = useCallback(() => {
+    setInfoState((prev) => toggleFinderInfoExpanded(prev));
+  }, []);
 
   useEffect(() => {
     const node = panelNodeRef.current;
@@ -135,9 +163,12 @@ export default function OfficeProjects({ loaderData }: Route.ComponentProps) {
         selectedId={selectedId}
         view={view}
         enhanced={enhanced}
+        infoCollapsible={enhanced && infoState.collapsible}
+        infoExpanded={resolveFinderInfoExpanded(infoState, enhanced)}
         onFilter={setFilter}
         onSelect={setSelectedId}
         onView={setView}
+        onToggleInfo={handleToggleInfo}
       />
     </StoryPanel>
   );

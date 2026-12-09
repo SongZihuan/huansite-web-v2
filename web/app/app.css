@@ -1467,10 +1467,19 @@ ul.article-list {
   letter-spacing: 0.2em;
 }
 
+.finder-info-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+}
+
 .finder-info-head {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  min-width: 0;
 }
 
 .finder-info-head .finder-icon {
@@ -1482,6 +1491,54 @@ ul.article-list {
   margin: 0;
   font-size: var(--fs-lg);
   overflow-wrap: anywhere;
+}
+
+.finder-info-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  color: var(--cyan-soft);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  background: var(--cyan-wash);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.finder-info-toggle:hover {
+  color: var(--text);
+  border-color: var(--cyan);
+}
+
+.finder-info-chevron {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(2px) rotate(-135deg);
+  transition: transform 0.16s ease;
+}
+
+.finder-info-toggle[aria-expanded="true"] .finder-info-chevron {
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.finder-info-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.finder-info-details[hidden] {
+  display: none;
 }
 
 .finder-info-desc {
@@ -1649,6 +1706,39 @@ ul.article-list {
 
   .finder-items--list .project-meta {
     display: flex;
+  }
+
+  .finder-info--collapsible .finder-info-head {
+    flex: 1;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .finder-info--collapsible .finder-info-head .finder-icon {
+    width: 1.4rem;
+    height: 1.05rem;
+    margin-top: 0.2rem;
+    box-shadow: none;
+  }
+
+  .finder-info--collapsible .finder-info-head .finder-icon::before {
+    top: -0.25rem;
+    width: 0.6rem;
+    height: 0.25rem;
+  }
+
+  .finder-info--collapsible h2 {
+    font-size: var(--fs-md);
+  }
+
+  .finder-info--collapsed {
+    gap: 0;
+  }
+
+  .finder-info--collapsed h2 {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 }
 
@@ -2322,34 +2412,79 @@ ul.article-list {
   .story-shell--live .story-panel--projects .finder-sidebar {
     flex-direction: row;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
     min-height: auto;
     padding: var(--space-2) var(--space-3);
     overflow: visible;
   }
 
   .story-shell--live .story-panel--projects .finder-side-group {
+    position: relative;
     display: flex;
     flex: 1;
     flex-direction: row;
     align-items: center;
-    gap: var(--space-2);
+    min-width: 0;
   }
 
   .story-shell--live .story-panel--projects .finder-side-label {
-    margin: 0;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   .story-shell--live .story-panel--projects .finder-side-list {
+    flex: 1;
     flex-direction: row;
     flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-1);
     min-width: 0;
     overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .story-shell--live
+    .story-panel--projects
+    .finder-sidebar
+    > .finder-side-list {
+    flex: none;
+    overflow: visible;
+  }
+
+  .story-shell--live
+    .story-panel--projects
+    .finder-side-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .story-shell--live .story-panel--projects .finder-side-list li {
+    display: flex;
+    flex: none;
   }
 
   .story-shell--live .story-panel--projects .finder-side-btn {
     flex: none;
     width: auto;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 var(--space-3);
+    line-height: 1;
+  }
+
+  .story-shell--live .story-panel--projects .finder-side-name {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .story-shell--live .story-panel--projects .finder-side-count {
+    min-width: auto;
   }
 
   .story-shell--live .story-panel--projects .finder-side-list--fade {
@@ -2360,9 +2495,20 @@ ul.article-list {
     );
   }
 
+  .story-shell--live .story-panel--projects .finder-items {
+    padding: var(--space-3);
+  }
+
   .story-shell--live .story-panel--projects .finder-info {
     min-height: auto;
+    max-height: min(22rem, 48svh);
     padding: var(--space-3);
+    overflow-y: auto;
+  }
+
+  .story-shell--live .story-panel--projects .finder-info--collapsed {
+    max-height: none;
+    padding: var(--space-2) var(--space-3);
     overflow: visible;
   }
 
@@ -2993,6 +3139,7 @@ ul.article-list {
   .story-fallback-layer,
   .story-stage-layer,
   .story-panel--monitor,
+  .finder-info-chevron,
   .story-world-tag,
   .story-gesture-hint,
   .story-corner-btn,
