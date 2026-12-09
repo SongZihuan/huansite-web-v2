@@ -106,14 +106,6 @@ function drawSideScreenBackdrop(
     42,
     midY + Math.round(layout.titleSize * 0.35),
   );
-
-  if (layout.showHeaderBadge) {
-    ctx.font = `500 13px ${FONT_MONO}`;
-    ctx.fillStyle = '#64748b';
-    ctx.textAlign = 'right';
-    ctx.fillText(text.telemetryBadge, SIDE_W - 22, midY + 5);
-    ctx.textAlign = 'left';
-  }
 }
 
 function drawSideCardFrame(
@@ -151,16 +143,9 @@ function drawFollowersValue(
   ctx.shadowBlur = 14;
   ctx.font = `700 ${layout.followersCountSize}px ${FONT_MONO}`;
   ctx.fillStyle = '#f8fafc';
-  const countY = top + (layout.compact ? 122 : 100);
+  const countY = top + (layout.compact ? 124 : 95);
   ctx.fillText(followers.followers.toLocaleString('en-US'), 42, countY);
   ctx.restore();
-
-  ctx.font = `600 ${layout.dateSize}px ${FONT_MONO}`;
-  ctx.fillStyle = layout.compact ? '#cbd5e1' : '#94a3b8';
-  ctx.textAlign = layout.compact ? 'left' : 'right';
-  const dateX = layout.compact ? 42 : 438;
-  const dateY = top + (layout.compact ? 172 : 98);
-  ctx.fillText(`${text.xAsOfPrefix}${followers.asOf}`, dateX, dateY);
 }
 
 function drawFollowersEmpty(
@@ -175,16 +160,12 @@ function drawFollowersEmpty(
   ctx.textAlign = 'left';
   ctx.font = `700 ${layout.compact ? 60 : 48}px ${FONT_MONO}`;
   ctx.fillStyle = '#475569';
-  ctx.fillText('--', 42, top + (layout.compact ? 118 : 96));
+  ctx.fillText('--', 42, top + (layout.compact ? 120 : 92));
 
   ctx.font = `600 ${layout.dateSize}px ${FONT_SANS}`;
   ctx.fillStyle = '#cbd5e1';
-  ctx.textAlign = layout.compact ? 'left' : 'right';
-  ctx.fillText(
-    text.xEmpty,
-    layout.compact ? 42 : 438,
-    top + (layout.compact ? 170 : 92),
-  );
+  ctx.textAlign = 'right';
+  ctx.fillText(text.xEmpty, 438, top + (layout.compact ? 114 : 88));
 }
 
 function drawFollowersCard(
@@ -195,7 +176,7 @@ function drawFollowersCard(
   const top = layout.followersCardY;
   drawSideCardFrame(ctx, 22, top, 436, layout.followersCardH, '#38bdf8');
 
-  const labelY = top + (layout.compact ? 36 : 29);
+  const labelY = top + (layout.compact ? 38 : 29);
   ctx.font = `700 ${layout.cardLabelSize}px ${FONT_SANS}`;
   ctx.fillStyle = '#cbd5e1';
   ctx.textAlign = 'left';
@@ -346,7 +327,7 @@ function drawEmptyHeatmapState(
   const cell = layout.cellSize;
   const pitch = cell + layout.cellGap;
   const gridX = layout.gridX;
-  const bandTops = layout.compact ? [464] : [318, 536];
+  const bandTops = layout.compact ? [456] : [318, 538];
 
   for (const gridY of bandTops) {
     for (let col = 0; col < layout.heatmapCols; col++) {
@@ -360,7 +341,7 @@ function drawEmptyHeatmapState(
     }
   }
 
-  const badgeY = layout.compact ? 544 : 484;
+  const badgeY = layout.compact ? 536 : 484;
   drawRoundedRect(ctx, 104, badgeY, 272, 64, 4);
   ctx.fillStyle = 'rgba(7, 12, 23, 0.92)';
   ctx.fill();
@@ -392,11 +373,6 @@ function drawContributionsSummary(
   ctx.font = `700 ${layout.contribTotalSize}px ${FONT_MONO}`;
   ctx.fillStyle = '#f8fafc';
   ctx.fillText(totalText, 42, totalY);
-  const totalW = ctx.measureText(totalText).width;
-
-  ctx.font = `600 ${layout.contribUnitSize}px ${FONT_SANS}`;
-  ctx.fillStyle = layout.compact ? '#cbd5e1' : '#94a3b8';
-  ctx.fillText(text.githubTotalUnit, 42 + totalW + 10, totalY - 2);
 
   if (layout.showLegend) {
     drawHeatLegend(ctx, 438, totalY - 6);
@@ -415,13 +391,13 @@ function drawContributionsHeatmap(
   }
   const peak = maxCountInWeeks(weeks);
   if (layout.heatmapBands === 1 || weeks.length <= layout.heatmapCols) {
-    const bandTop = layout.compact ? dividerY + 42 : 312;
+    const bandTop = layout.compact ? dividerY + 78 : dividerY + 28;
     drawHeatmapBand(ctx, weeks, peak, bandTop, layout);
     return;
   }
   const split = Math.ceil(weeks.length / 2);
-  drawHeatmapBand(ctx, weeks.slice(0, split), peak, 308, layout);
-  drawHeatmapBand(ctx, weeks.slice(split), peak, 526, layout);
+  drawHeatmapBand(ctx, weeks.slice(0, split), peak, dividerY + 28, layout);
+  drawHeatmapBand(ctx, weeks.slice(split), peak, dividerY + 248, layout);
 }
 
 function drawContributionsCard(
@@ -437,14 +413,6 @@ function drawContributionsCard(
   ctx.fillStyle = '#cbd5e1';
   ctx.textAlign = 'left';
   ctx.fillText(text.githubLabel, 42, labelY);
-
-  if (layout.showWindowLabel) {
-    ctx.font = `500 14px ${FONT_SANS}`;
-    ctx.fillStyle = '#94a3b8';
-    ctx.textAlign = 'right';
-    ctx.fillText(text.githubWindow, 438, labelY);
-    ctx.textAlign = 'left';
-  }
 
   const totalWeeks =
     layout.heatmapBands === 1 ? layout.heatmapCols : RECENT_HEAT_WEEKS;
@@ -462,7 +430,7 @@ function drawContributionsCard(
     totalY,
   );
 
-  const dividerY = top + (layout.compact ? 124 : 94);
+  const dividerY = top + (layout.compact ? 126 : 94);
   ctx.fillStyle = '#16263d';
   ctx.fillRect(42, dividerY, 396, 1);
 

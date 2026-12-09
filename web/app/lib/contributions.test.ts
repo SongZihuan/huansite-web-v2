@@ -60,11 +60,19 @@ describe('贡献热力图', () => {
     assert.equal(maxCountInWeeks(weeks), 12);
   });
 
-  test('weekRangeLabel 跨月时是起止 YYYY-MM', () => {
+  test('weekRangeLabel 跨月时是起止 YYYY/MM', () => {
     const weeks = contributionWeeks([
       { date: '2026-10-31', count: 4 },
       { date: '2026-12-06', count: 12 },
     ]);
-    assert.equal(weekRangeLabel(weeks), '2026-10 — 2026-12');
+    assert.equal(weekRangeLabel(weeks), '2026/10 — 2026/12');
+  });
+
+  test('weekRangeLabel 同月时只返回单个 YYYY/MM', () => {
+    const weeks = contributionWeeks([
+      { date: '2026-12-01', count: 2 },
+      { date: '2026-12-06', count: 5 },
+    ]);
+    assert.equal(weekRangeLabel(weeks), '2026/12');
   });
 });

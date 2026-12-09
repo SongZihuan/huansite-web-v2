@@ -14,7 +14,7 @@ export const text = {
   deskEnterAction: '进入办公室',
   deskLetterAction: '阅读委托信',
   deskPortalLabel: '正在钻进办公室',
-  deskLetterTitle: '休假委托信',
+  deskLetterTitle: '委托信',
   deskLetterFrom: '小桓',
 
   officeSignBrand: '代码小桓',
