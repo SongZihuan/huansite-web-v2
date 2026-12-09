@@ -171,10 +171,27 @@ describe('GA4 空闲加载调度与注入', () => {
     const entries = (fake.win.dataLayer ?? []).map((entry) =>
       Array.from(entry as ArrayLike<unknown>),
     );
-    assert.equal(entries.length, 2);
-    assert.equal(entries[0]?.[0], 'js');
-    assert.equal(entries[0]?.[1] instanceof Date, true);
-    assert.deepEqual(entries[1], ['config', id]);
+    assert.equal(entries.length, 3);
+    assert.deepEqual(entries[0], [
+      'consent',
+      'default',
+      {
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: 'granted',
+      },
+    ]);
+    assert.equal(entries[1]?.[0], 'js');
+    assert.equal(entries[1]?.[1] instanceof Date, true);
+    assert.deepEqual(entries[2], [
+      'config',
+      id,
+      {
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false,
+      },
+    ]);
     assert.equal(
       Object.prototype.toString.call(fake.win.dataLayer?.[1]),
       '[object Arguments]',
