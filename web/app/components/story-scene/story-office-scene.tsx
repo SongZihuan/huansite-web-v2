@@ -21,14 +21,18 @@ import * as THREE from 'three';
 import { WALL_INTERACT_TARGETS, type WallId } from '#/lib/cutaway-walls.ts';
 import {
   computeFollowFov,
+  computeInputWorldHeading,
   createFollowCameraState,
   dampAngle,
+  FOLLOW_CAMERA_BOUNDS,
   FOLLOW_DRAG_PITCH_SENSITIVITY,
   FOLLOW_DRAG_YAW_SENSITIVITY,
   FOLLOW_INITIAL_FACING_YAW,
   type FollowCameraState,
   followStateToCameraPose,
   resetFollowCameraBehind,
+  resolveWalkReferenceYaw,
+  shouldAutoAlignFollowYaw,
   stepFollowCameraInPlace,
 } from '#/lib/follow-camera.ts';
 import type { Contributions } from '#/lib/github-data.ts';
@@ -764,11 +768,24 @@ function advanceFreeWalkFrame(params: {
   if (params.onDemand && moving) params.invalidate();
 }
 
+function updatePlayerFacingYaw(
+  walker: OfficeWalkerState,
+  facingYawRef: MutableRefObject<number>,
+  inputHeading: number | null,
+  dt: number,
+): void {
+  if (walker.speed <= 0.15) return;
+  const targetFacing = inputHeading ?? Math.atan2(walker.vx, walker.vz);
+  facingYawRef.current = dampAngle(facingYawRef.current, targetFacing, 12, dt);
+}
+
 function stepFollowCameraFrame(params: {
   walker: OfficeWalkerState;
   facingYawRef: MutableRefObject<number>;
   followState: FollowCameraState;
   followDrag: FollowDragRefs;
+  inputHeading: number | null;
+  allowAutoAlign: boolean;
   camera: THREE.Camera;
   lookRef: THREE.Vector3;
   transitionTargetRef: MutableRefObject<CameraPose | null>;
@@ -785,15 +802,12 @@ function stepFollowCameraFrame(params: {
   followDrag.pendingPitchRef.current = 0;
   const dragging = followDrag.draggingRef.current;
 
-  if (walker.speed > 0.15) {
-    const targetFacing = Math.atan2(walker.vx, walker.vz);
-    params.facingYawRef.current = dampAngle(
-      params.facingYawRef.current,
-      targetFacing,
-      12,
-      params.dt,
-    );
-  }
+  updatePlayerFacingYaw(
+    walker,
+    params.facingYawRef,
+    params.inputHeading,
+    params.dt,
+  );
 
   const userInteracting =
     walker.speed > 0.08 || dragging || manualYaw !== 0 || manualPitch !== 0;
@@ -813,17 +827,20 @@ function stepFollowCameraFrame(params: {
     return;
   }
 
+  const alignHeading = params.inputHeading ?? params.facingYawRef.current;
   const followSettled = stepFollowCameraInPlace(
     params.followState,
     walker.x,
     walker.z,
-    params.facingYawRef.current,
+    alignHeading,
     walker.speed,
     params.dt,
     manualYaw,
     manualPitch,
     dragging,
     params.instant,
+    FOLLOW_CAMERA_BOUNDS,
+    params.allowAutoAlign,
   );
   const fovMoving = applyFollowCameraToThree(
     params.camera,
@@ -861,6 +878,8 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
       FOLLOW_INITIAL_FACING_YAW,
     ),
   );
+  const walkRefYawRef = useRef<number>(followStateRef.current.yaw);
+  const prevWalkInputRef = useRef<{ x: number; z: number }>({ x: 0, z: 0 });
   const playerPosRef = useRef<[number, number]>([
     walkerRef.current.x,
     walkerRef.current.z,
@@ -945,6 +964,9 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         walkerRef.current.z,
         facingYawRef.current,
       );
+      walkRefYawRef.current = followStateRef.current.yaw;
+      prevWalkInputRef.current.x = 0;
+      prevWalkInputRef.current.z = 0;
     }
 
     const targetPose = resolveTargetCameraPose({
@@ -1108,10 +1130,38 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     }
 
     if (freeWalkEnabled) {
-      walkerRef.current.yaw = followStateRef.current.yaw;
+      const walkInput = props.walkInputRef.current;
+      const hasWalkTarget = Boolean(walkTargetRef.current);
+      const allowAutoAlign = shouldAutoAlignFollowYaw(
+        walkInput.moveX,
+        walkInput.moveZ,
+        hasWalkTarget,
+      );
+      const manualCameraControl =
+        followDrag.draggingRef.current ||
+        followDrag.pendingYawRef.current !== 0;
+      const moveRefYaw = resolveWalkReferenceYaw(
+        walkRefYawRef.current,
+        followStateRef.current.yaw,
+        walkInput.moveX,
+        walkInput.moveZ,
+        prevWalkInputRef.current.x,
+        prevWalkInputRef.current.z,
+        manualCameraControl,
+        allowAutoAlign,
+      );
+      walkRefYawRef.current = moveRefYaw;
+      prevWalkInputRef.current.x = walkInput.moveX;
+      prevWalkInputRef.current.z = walkInput.moveZ;
+      walkerRef.current.yaw = moveRefYaw;
+      const inputHeading = computeInputWorldHeading(
+        walkInput.moveX,
+        walkInput.moveZ,
+        moveRefYaw,
+      );
       advanceFreeWalkFrame({
         walker: walkerRef.current,
-        input: props.walkInputRef.current,
+        input: walkInput,
         walkTargetRef,
         playerPosRef,
         lastNearbyIdRef,
@@ -1129,6 +1179,8 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         facingYawRef,
         followState: followStateRef.current,
         followDrag,
+        inputHeading,
+        allowAutoAlign,
         camera,
         lookRef: lookRef.current,
         transitionTargetRef,
