@@ -236,6 +236,10 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
     projectsScreenRef.current = node;
     if (node) setProjectsScreenSignal((n) => n + 1);
   }, []);
+  const projectsCloseRef = useRef<(() => void) | null>(null);
+  const registerProjectsClose = useCallback((close: (() => void) | null) => {
+    projectsCloseRef.current = close;
+  }, []);
 
   const chat: ChatSession = useChatSession();
   const outlet: StoryOutletContext = {
@@ -246,6 +250,7 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
     isStatic,
     instantCamera,
     registerProjectsScreen,
+    registerProjectsClose,
   };
 
   const [dialog, setDialog] = useState<DialogTarget | null>(null);
@@ -263,9 +268,15 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
 
   const handleStageRequest = useCallback(
     (next: StoryStage) => {
-      // 文章里按 Esc 先回到对话。
+      // 文章里按 Esc 先回到对话；项目页退回大厅与关闭按钮共用同一关闭路径（淡出或直达）。
       if (next === 'office' && writingSlug(pathRef.current)) {
         go('/office/chat');
+      } else if (
+        next === 'office' &&
+        pathRef.current === '/office/projects' &&
+        projectsCloseRef.current
+      ) {
+        projectsCloseRef.current();
       } else {
         go(pathForStage(next));
       }
