@@ -578,6 +578,7 @@ function OfficeHudOverlay(props: {
                   : 'story-preset-btn'
               }
               aria-pressed={props.cameraPreset === id}
+              title={text.cameraPresets[id]}
               onClick={() => props.onPresetChange(id)}
             >
               {text.cameraPresets[id]}

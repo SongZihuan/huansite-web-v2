@@ -1866,14 +1866,18 @@ ul.article-list {
 .story-preset-bar {
   position: absolute;
   left: 50%;
-  bottom: clamp(3.4rem, 8vh, 4.4rem);
+  bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 8;
   margin: 0;
   display: inline-flex;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  background: var(--surface-strong);
+  align-items: center;
+  gap: 2px;
+  height: 34px;
+  max-height: 36px;
+  max-width: calc(100% - 1.5rem);
+  padding: 3px;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   backdrop-filter: blur(10px);
@@ -1881,13 +1885,22 @@ ul.article-list {
 
 .story-preset-btn {
   appearance: none;
-  padding: 0.38rem 0.78rem;
-  font: 600 var(--fs-xs) / 1.3 var(--sans);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 0.65rem;
+  font: 500 var(--fs-xs) / 1 var(--sans);
   color: var(--text-soft);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
+  white-space: nowrap;
   cursor: pointer;
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .story-preset-btn:hover {
@@ -1895,7 +1908,7 @@ ul.article-list {
 }
 
 .story-preset-btn--active {
-  color: var(--text);
+  color: var(--cyan-soft);
   background: var(--cyan-wash);
   border-color: var(--cyan);
 }
@@ -2710,19 +2723,9 @@ ul.article-list {
     padding-right: 2.25rem;
   }
 
-  /* 窄屏底部只留机位条与提示两行；计数和开关留在右上角，不与底部控件抢位置。 */
-  .story-preset-bar {
-    left: var(--gutter);
-    right: var(--gutter);
-    transform: none;
-    display: flex;
-  }
-
+  /* 窄屏底部保持紧凑居中的小号半透明胶囊，不拉满整行以免遮挡画面。 */
   .story-preset-btn {
-    flex: 1 1 0;
-    min-width: 0;
-    padding: 0.38rem 0.4rem;
-    white-space: nowrap;
+    padding: 0 0.5rem;
   }
 }
 
@@ -2733,7 +2736,12 @@ ul.article-list {
   }
 
   .story-fallback-layer,
-  .story-stage-layer {
+  .story-stage-layer,
+  .story-world-tag,
+  .story-gesture-hint,
+  .story-corner-btn,
+  .story-preset-btn,
+  .story-intro-skip {
     transition: none;
   }
 }
