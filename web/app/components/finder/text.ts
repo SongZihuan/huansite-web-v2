@@ -7,6 +7,8 @@ export const text = {
   viewIcons: '图标',
   viewList: '列表',
   infoLabel: '简介',
+  expandInfo: '展开简介',
+  collapseInfo: '收起简介',
   columnName: '名称',
   columnLanguage: '语言',
   columnStars: '星标',
