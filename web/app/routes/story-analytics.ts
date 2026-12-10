@@ -15,6 +15,7 @@ import {
   type OfficeEventName,
   type OfficeRenderMode,
   type OfficeStageLabel,
+  officeLoadMs,
 } from '#/lib/office-analytics.ts';
 import {
   detectWebGLCapability,
@@ -26,10 +27,41 @@ import config from '#config';
 const START_FALLBACK_MS = 8000;
 const IDLE_TIMEOUT_MS = 3000;
 
+/** 这个文档里 story 布局挂载过几次。只有直接从 /office 打开的第一次，才从导航开始算 3D 耗时。 */
+let layoutMounts = 0;
+
+type StageEventName =
+  | 'office_stage_entered'
+  | 'office_stage_left'
+  | 'office_desk_portal';
+
+type PendingStageEvent = {
+  [K in StageEventName]: {
+    name: K;
+    props: OfficeEventMap[K];
+    /** 事件发生时所在阶段，写进公共属性 office_stage。 */
+    stage: OfficeStageLabel;
+    at: Date;
+  };
+}[StageEventName];
+
 const MENU_LINK_SELECTOR =
   'a.story-corner-menu-link, a.story-corner-social-link';
 
 let instance: OfficeAnalytics | null = null;
+
+/** 这个文档里 story 布局挂载过几次。只有文档本身从 /office 打开的第一次，才从导航开始算 3D 耗时。 */
+/** 当前文档是不是直接从 /office 打开的。用导航记录判断，站内跳转不改变它。 */
+function documentLoadedFromOffice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const entry = performance.getEntriesByType('navigation')[0];
+  if (!entry) return false;
+  try {
+    return new URL(entry.name).pathname.startsWith('/office');
+  } catch {
+    return false;
+  }
+}
 
 function scheduleIdle(run: () => void): void {
   if (typeof window.requestIdleCallback === 'function') {
@@ -62,8 +94,9 @@ function officeAnalytics(): OfficeAnalytics {
 export function trackOffice<K extends OfficeEventName>(
   name: K,
   props: OfficeEventMap[K],
+  occurredAt?: Date,
 ): void {
-  officeAnalytics().track(name, props);
+  officeAnalytics().track(name, props, occurredAt);
 }
 
 function fallbackReason(): OfficeEventMap['office_3d_fallback']['reason'] {
@@ -84,8 +117,13 @@ export function useStoryAnalytics(input: StoryAnalyticsInput): void {
   const { stageLabel, layerPhase, controlMode, instantCamera } = input;
   const dwell = useRef(createDwellTracker(() => performance.now()));
   const previousStage = useRef<OfficeStageLabel | null>(null);
+  const mountedAt = useRef(0);
+  const directLoad = useRef(false);
 
   useEffect(() => {
+    layoutMounts += 1;
+    mountedAt.current = performance.now();
+    directLoad.current = layoutMounts === 1 && documentLoadedFromOffice();
     const analytics = officeAnalytics();
     analytics.setContext({
       input_type: window.matchMedia?.('(pointer: coarse)').matches
@@ -96,27 +134,86 @@ export function useStoryAnalytics(input: StoryAnalyticsInput): void {
     return () => window.clearTimeout(id);
   }, []);
 
+  // 首次进入时 3D 状态还没确定，公共属性 control_mode、render_mode 还不可靠。
+  // 这时发生的阶段进出先存起来，等状态确定后按发生顺序、带发生时刻补发。
+  const contextReady = useRef(false);
+  const currentStageRef = useRef(stageLabel);
+  currentStageRef.current = stageLabel;
+  const pendingStageEvents = useRef<PendingStageEvent[]>([]);
+
+  const emitStageEvent = (item: PendingStageEvent) => {
+    if (!contextReady.current) {
+      pendingStageEvents.current.push(item);
+      return;
+    }
+    const analytics = officeAnalytics();
+    const current = currentStageRef.current;
+    analytics.setContext({ office_stage: item.stage });
+    if (item.name === 'office_stage_entered') {
+      trackOffice(item.name, item.props, item.at);
+    } else if (item.name === 'office_stage_left') {
+      trackOffice(item.name, item.props, item.at);
+    } else {
+      trackOffice(item.name, item.props, item.at);
+    }
+    analytics.setContext({ office_stage: current });
+  };
+  const emitRef = useRef(emitStageEvent);
+  emitRef.current = emitStageEvent;
+
+  const flushPendingStageEvents = () => {
+    const pending = pendingStageEvents.current;
+    pendingStageEvents.current = [];
+    for (const item of pending) emitRef.current(item);
+  };
+  const flushRef = useRef(flushPendingStageEvents);
+  flushRef.current = flushPendingStageEvents;
+
   useEffect(() => {
     const visible = document.visibilityState !== 'hidden';
     const left = dwell.current.enter(stageLabel, visible);
-    if (left) trackOffice('office_stage_left', left);
+    if (left) {
+      emitRef.current({
+        name: 'office_stage_left',
+        props: left,
+        stage: left.stage,
+        at: new Date(),
+      });
+    }
     const from = previousStage.current;
     previousStage.current = stageLabel;
     officeAnalytics().setContext({ office_stage: stageLabel });
-    trackOffice('office_stage_entered', {
+    emitRef.current({
+      name: 'office_stage_entered',
+      props: {
+        stage: stageLabel,
+        from_stage: from,
+        entry: from === null ? 'direct' : 'in_app',
+      },
       stage: stageLabel,
-      from_stage: from,
-      entry: from === null ? 'direct' : 'in_app',
+      at: new Date(),
     });
     if (from === 'desk' && stageLabel === 'office') {
-      trackOffice('office_desk_portal', {});
+      emitRef.current({
+        name: 'office_desk_portal',
+        props: {},
+        stage: stageLabel,
+        at: new Date(),
+      });
     }
   }, [stageLabel]);
 
   useEffect(() => {
     const settle = () => {
       const segment = dwell.current.hide();
-      if (segment) trackOffice('office_stage_left', segment);
+      if (segment) {
+        emitRef.current({
+          name: 'office_stage_left',
+          props: segment,
+          stage: segment.stage,
+          at: new Date(),
+        });
+      }
     };
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') settle();
@@ -127,28 +224,42 @@ export function useStoryAnalytics(input: StoryAnalyticsInput): void {
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', settle);
+      // 站内离开（如浏览器后退到官网页面）不会触发 pagehide，卸载时结算当前阶段。
+      settle();
+      // 3D 状态始终没确定就离开时，把暂存的阶段事件也发出去，不丢。
+      contextReady.current = true;
+      flushRef.current();
     };
   }, []);
 
+  // 3D 状态确定之前这两个值还不可靠，此时的事件（如首次进入）不带它们。
   useEffect(() => {
-    officeAnalytics().setContext({ control_mode: controlMode });
-  }, [controlMode]);
-
-  useEffect(() => {
+    if (layerPhase === 'loading') return;
     const renderMode: OfficeRenderMode =
       layerPhase === 'fallback'
         ? 'static'
         : instantCamera
           ? '3d_lightweight'
           : '3d';
-    officeAnalytics().setContext({ render_mode: renderMode });
-  }, [layerPhase, instantCamera]);
+    officeAnalytics().setContext({
+      control_mode: controlMode,
+      render_mode: renderMode,
+    });
+    if (!contextReady.current) {
+      contextReady.current = true;
+      flushRef.current();
+    }
+  }, [layerPhase, instantCamera, controlMode]);
 
   useEffect(() => {
     if (layerPhase === 'loading') return;
     if (layerPhase === 'live') {
       trackOffice('office_3d_ready', {
-        load_ms: Math.round(performance.now()),
+        load_ms: officeLoadMs({
+          now: performance.now(),
+          mountedAt: mountedAt.current,
+          directLoad: directLoad.current,
+        }),
       });
     } else {
       trackOffice('office_3d_fallback', { reason: fallbackReason() });

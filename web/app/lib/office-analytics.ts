@@ -97,7 +97,12 @@ export type OfficeAnalyticsDeps = {
 
 export type OfficeAnalytics = {
   readonly enabled: boolean;
-  track: <K extends OfficeEventName>(name: K, props: OfficeEventMap[K]) => void;
+  track: <K extends OfficeEventName>(
+    name: K,
+    props: OfficeEventMap[K],
+    /** 事件发生的时刻。延迟上报（如等 3D 状态确定）时传入，默认是调用时刻。 */
+    occurredAt?: Date,
+  ) => void;
   setContext: (patch: OfficeContext) => void;
   /** 开始加载 SDK（幂等）。加载完成后补发暂存的事件。 */
   start: () => void;
@@ -168,12 +173,12 @@ export function createOfficeAnalytics(
       if (!enabled) return;
       context = { ...context, ...patch };
     },
-    track(name, props) {
+    track(name, props, occurredAt) {
       if (!enabled) return;
       const event: Pending = {
         name,
         properties: { ...context, ...props },
-        at: (deps.now ?? (() => new Date()))(),
+        at: occurredAt ?? (deps.now ?? (() => new Date()))(),
       };
       if (client) {
         send(event);
@@ -236,6 +241,19 @@ export function createDwellTracker(now: () => number) {
       if (stage !== null && since === null) since = now();
     },
   };
+}
+
+/**
+ * 3D 就绪耗时。整个文档从 /office 打开的第一次进入，从导航开始算；
+ * 从官网站内跳转进来、或离开后又回来，从布局挂载时算，不把之前停留的时间算进去。
+ */
+export function officeLoadMs(input: {
+  now: number;
+  mountedAt: number;
+  directLoad: boolean;
+}): number {
+  const start = input.directLoad ? 0 : input.mountedAt;
+  return Math.max(0, Math.round(input.now - start));
 }
 
 /** 3D 体验右上角菜单里的链接标识：站内给路径，外链给 github、x、email。 */
