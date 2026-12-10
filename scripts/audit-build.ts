@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { INDEX_ROBOTS, NOINDEX_ROBOTS } from '../web/app/lib/meta.ts';
 import {
   canonical,
   pageCanonical,
@@ -10,6 +11,7 @@ import { text as storyText } from '../web/app/routes/text.ts';
 import config from '../web/config.json' with { type: 'json' };
 import { auditAxe, auditSeo } from './audit/browser.ts';
 import { crawlLinks } from './audit/crawl.ts';
+import { auditRendered, type RenderedTarget } from './audit/rendered.ts';
 import { startStaticServer } from './audit/static.ts';
 
 const clientDir = fileURLToPath(
@@ -35,6 +37,12 @@ async function audit(origin: string): Promise<string[]> {
   const seoUrls = sitemapPages().map((page) => joinUrl(origin, page.path));
   const axe = await auditAxe([...urls, `${origin}/missing-page`], origin);
   const seo = await auditSeo(seoUrls);
+  const rendered = await auditRendered(renderedTargets(origin), {
+    indexRobots: INDEX_ROBOTS,
+    noindexRobots: NOINDEX_ROBOTS,
+    author: config.site.person,
+  });
+  for (const warning of rendered.warnings) console.warn(`警告：${warning}`);
   return [
     ...pagesResult,
     ...extras,
@@ -44,6 +52,27 @@ async function audit(origin: string): Promise<string[]> {
     ...missingProfiles(crawled.external),
     ...axe,
     ...seo,
+    ...rendered.failures,
+  ];
+}
+
+/** 渲染后检查：sitemap 全部页面（含 /office 与 /office/chat）加一个 404。 */
+function renderedTargets(origin: string): RenderedTarget[] {
+  return [
+    ...sitemapPages().map((page) => ({
+      url: joinUrl(origin, page.path),
+      label: page.path,
+      rules: {
+        indexable: true,
+        article: page.ogType === 'article',
+        visibleH1: !page.path.startsWith('/office'),
+      },
+    })),
+    {
+      url: `${origin}/missing-page`,
+      label: '404',
+      rules: { indexable: false, article: false, visibleH1: true },
+    },
   ];
 }
 
