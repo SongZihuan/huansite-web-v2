@@ -1,17 +1,21 @@
 /**
- * 依赖输入：工位子阶段（intro / ready / portal）、业务工位槽位、天色光照、副屏遥测数据、
- *   性能档位与交互回调。
- * 目标输出：保留原有深夜数字工位与电影开场；主屏改为节流渲染的办公室实时 RenderTarget 画面
- *   （低档静态一帧）；桌面右侧放置可悬停高亮的委托信；点击主屏播放钻屏过渡进入办公室。
+ * 依赖输入：工位子阶段（intro / ready / portal）、天色光照、副屏遥测数据、
+ *   共享办公室场景根节点 ref、性能档位与交互回调。
+ * 目标输出：深夜数字工位与电影开场；主屏复现共享办公室场景的节流实时 RenderTarget 画面
+ *   （低档静态抓帧）；桌面右侧放置可悬停高亮的委托信；点击主屏后镜头真正穿过主屏平面并
+ *   与全视口实时办公室画面交叉淡化，无缝衔接办公室落地机位。
  * 任务边界：复用 studio-scene 的桌面硬件与副屏遥测贴图，不管理 HTML 面板或页面路由。
  */
+import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import {
-  createPortal,
-  type ThreeEvent,
-  useFrame,
-  useThree,
-} from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+  type MutableRefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import * as THREE from 'three';
 import {
   AcousticSlats,
@@ -27,21 +31,25 @@ import {
   type StudioTelemetry,
   WirelessMouse,
 } from '#/components/studio-scene/index.ts';
-import type { PerformanceTier } from '#/lib/scene-performance.ts';
 import {
-  OFFICE_LIVE_FEED_CAMERA,
-  type OfficeDeskSlot,
-} from '#/lib/story-office-layout.ts';
+  evaluatePortalPassThrough,
+  MAIN_SCREEN_HEIGHT,
+  MAIN_SCREEN_WIDTH,
+  PORTAL_PASS_THROUGH_DURATION_S,
+  type PortalMode,
+  resolvePortalMode,
+} from '#/lib/portal-transition.ts';
+import type { PerformanceTier } from '#/lib/scene-performance.ts';
+import { OFFICE_LIVE_FEED_CAMERA } from '#/lib/story-office-layout.ts';
 import type { OfficeLightingSpec } from '#/lib/story-time.ts';
 import {
   advancePhaseClock,
   computeStudioFraming,
   createPhaseClock,
-  easeInOutCubic,
   easeOutCubic,
   INTRO_DURATION_S,
   type PhaseClock,
-  PORTAL_DURATION_S,
+  type Vec3Tuple,
 } from '#/lib/studio-framing.ts';
 import type { DeskFocusTarget } from './desk-sr-actions.ts';
 import { InteractBeacon } from './office-props.tsx';
@@ -50,12 +58,11 @@ import {
   createLiveScreenOverlayTexture,
 } from './office-textures.ts';
 import { usePointerClickCheck } from './pointer-guard.tsx';
-import { OfficeWorldContent } from './story-office-scene.tsx';
 
 export type DeskSubPhase = 'intro' | 'ready' | 'portal';
 
-const PORTAL_END_POS = new THREE.Vector3(0.0, 0.56, -0.26);
-const PORTAL_LOOK = new THREE.Vector3(0.0, 0.56, -1.8);
+const CROSSFADE_QUAD_DISTANCE = 0.2;
+const CROSSFADE_FORWARD = new THREE.Vector3();
 
 function setFov(camera: THREE.Camera, fov: number): void {
   if (!(camera instanceof THREE.PerspectiveCamera)) return;
@@ -193,18 +200,63 @@ function shouldRenderLiveFeed(
   return now - lastRender >= minInterval;
 }
 
-/** 离屏办公室实时直播 RenderTarget 控制器：高档节流约 8 FPS，低档只抓静态一帧。 */
+function computePortalTargetSize(
+  width: number,
+  height: number,
+  dpr: number,
+  tier: PerformanceTier,
+): readonly [number, number] {
+  const safeW = Math.max(1, Math.round(width * dpr));
+  const safeH = Math.max(1, Math.round(height * dpr));
+  const maxLongEdge = tier === 'full' ? 1280 : 844;
+  const longEdge = Math.max(safeW, safeH);
+  if (longEdge <= maxLongEdge) return [safeW, safeH];
+  const scale = maxLongEdge / longEdge;
+  return [
+    Math.max(1, Math.round(safeW * scale)),
+    Math.max(1, Math.round(safeH * scale)),
+  ];
+}
+
+/** 离屏办公室实时直播与穿屏交叉淡化 RenderTarget 控制器：复用常驻的共享办公室场景节点。 */
 function useLiveOfficeFeed(params: {
   tier: PerformanceTier;
   lightweight: boolean;
-  lightingKey: string;
+  lighting: OfficeLightingSpec;
+  deskRootRef: MutableRefObject<THREE.Group | null>;
+  officeRootRef: MutableRefObject<THREE.Group | null>;
+  portalActive: boolean;
 }) {
   const gl = useThree((state) => state.gl);
-  const offscreenScene = useMemo(() => new THREE.Scene(), []);
+  const scene = useThree((state) => state.scene);
+  const size = useThree((state) => state.size);
+  const dpr = useThree((state) => state.viewport.dpr);
+
+  const officeBg = useMemo(
+    () => new THREE.Color(params.lighting.fogColor),
+    [params.lighting.fogColor],
+  );
+  const officeFog = useMemo(
+    () => new THREE.Fog(params.lighting.fogColor, 26, 62),
+    [params.lighting.fogColor],
+  );
+
   const previewCam = useMemo(() => {
     const cam = new THREE.PerspectiveCamera(
       OFFICE_LIVE_FEED_CAMERA.fov,
-      1.26 / 0.72,
+      MAIN_SCREEN_WIDTH / MAIN_SCREEN_HEIGHT,
+      0.1,
+      140,
+    );
+    cam.position.set(...OFFICE_LIVE_FEED_CAMERA.position);
+    cam.lookAt(...OFFICE_LIVE_FEED_CAMERA.lookAt);
+    return cam;
+  }, []);
+
+  const portalCam = useMemo(() => {
+    const cam = new THREE.PerspectiveCamera(
+      OFFICE_LIVE_FEED_CAMERA.fov,
+      1.6,
       0.1,
       140,
     );
@@ -223,20 +275,88 @@ function useLiveOfficeFeed(params: {
       }),
     [resW, resH],
   );
-
   useEffect(() => () => renderTarget.dispose(), [renderTarget]);
+
+  const [portalW, portalH] = computePortalTargetSize(
+    size.width,
+    size.height,
+    dpr,
+    params.tier,
+  );
+  const portalTarget = useMemo(() => {
+    if (!params.portalActive) return null;
+    const supportsHalfFloat =
+      gl.capabilities.isWebGL2 &&
+      Boolean(gl.extensions.get('EXT_color_buffer_half_float'));
+    return new THREE.WebGLRenderTarget(portalW, portalH, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      type: supportsHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType,
+    });
+  }, [params.portalActive, portalW, portalH, gl]);
+  useEffect(() => () => portalTarget?.dispose(), [portalTarget]);
+
+  const renderOfficeToTarget = useCallback(
+    (
+      target: THREE.WebGLRenderTarget,
+      cam: THREE.PerspectiveCamera,
+      useShadows: boolean,
+    ) => {
+      const deskRoot = params.deskRootRef.current;
+      const officeRoot = params.officeRootRef.current;
+      if (!deskRoot || !officeRoot) return;
+
+      const prevTarget = gl.getRenderTarget();
+      const prevShadow = gl.shadowMap.enabled;
+      const prevBg = scene.background;
+      const prevFog = scene.fog;
+      const prevDeskVis = deskRoot.visible;
+      const prevOfficeVis = officeRoot.visible;
+      try {
+        deskRoot.visible = false;
+        officeRoot.visible = true;
+        scene.background = officeBg;
+        scene.fog = officeFog;
+        gl.shadowMap.enabled = useShadows;
+        gl.setRenderTarget(target);
+        gl.clear();
+        gl.render(scene, cam);
+      } finally {
+        gl.setRenderTarget(prevTarget);
+        gl.shadowMap.enabled = prevShadow;
+        scene.background = prevBg;
+        scene.fog = prevFog;
+        officeRoot.visible = prevOfficeVis;
+        deskRoot.visible = prevDeskVis;
+      }
+    },
+    [gl, scene, officeBg, officeFog, params.deskRootRef, params.officeRootRef],
+  );
+
+  const renderPortalFrame = useCallback(
+    (aspect: number, useShadows: boolean) => {
+      if (!portalTarget) return;
+      if (Math.abs(portalCam.aspect - aspect) > 1e-4) {
+        portalCam.aspect = aspect;
+        portalCam.updateProjectionMatrix();
+      }
+      renderOfficeToTarget(portalTarget, portalCam, useShadows);
+    },
+    [portalTarget, portalCam, renderOfficeToTarget],
+  );
 
   const lastRenderRef = useRef(-1);
   const capturedFramesRef = useRef(0);
+  const lightingKey = `${params.lighting.phase}|${params.lighting.skyTop}`;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: 天色或分辨率变化时重抓一帧
   useEffect(() => {
     capturedFramesRef.current = 0;
     lastRenderRef.current = -1;
-  }, [params.lightingKey, renderTarget]);
+  }, [lightingKey, renderTarget]);
 
   useFrame((state) => {
-    if (offscreenScene.children.length === 0) return;
+    if (!params.officeRootRef.current || !params.deskRootRef.current) return;
     const now = state.clock.elapsedTime;
     if (
       !shouldRenderLiveFeed(
@@ -252,18 +372,14 @@ function useLiveOfficeFeed(params: {
 
     lastRenderRef.current = now;
     capturedFramesRef.current += 1;
-
-    const prevTarget = gl.getRenderTarget();
-    const prevShadow = gl.shadowMap.enabled;
-    gl.shadowMap.enabled = false;
-    gl.setRenderTarget(renderTarget);
-    gl.clear();
-    gl.render(offscreenScene, previewCam);
-    gl.setRenderTarget(prevTarget);
-    gl.shadowMap.enabled = prevShadow;
+    renderOfficeToTarget(renderTarget, previewCam, false);
   });
 
-  return { offscreenScene, texture: renderTarget.texture };
+  return {
+    texture: renderTarget.texture,
+    portalTexture: portalTarget?.texture ?? null,
+    renderPortalFrame,
+  };
 }
 
 function DeskStudioProps(props: {
@@ -273,6 +389,7 @@ function DeskStudioProps(props: {
   telemetry: StudioTelemetry;
   liveFeedTexture: THREE.Texture;
   overlayTexture: THREE.CanvasTexture;
+  liveOverlayOpacityRef: MutableRefObject<number>;
   screenHighlighted: boolean;
   letterFocused: boolean;
   glowRef: GlowRef;
@@ -297,7 +414,12 @@ function DeskStudioProps(props: {
   useFrame(() => {
     const g = props.glowRef.current;
     screenMatRef.current?.color.setScalar(g);
-    overlayMatRef.current?.color.setScalar(g);
+    if (overlayMatRef.current) {
+      overlayMatRef.current.color.setScalar(g);
+      const overlayAlpha = props.liveOverlayOpacityRef.current;
+      overlayMatRef.current.opacity = overlayAlpha;
+      overlayMatRef.current.visible = overlayAlpha > 0.005;
+    }
     sideMatRef.current?.color.setScalar(g);
   });
 
@@ -497,6 +619,9 @@ function DeskStudioProps(props: {
 }
 
 export type StoryDeskSceneProps = {
+  readonly deskRootRef: MutableRefObject<THREE.Group | null>;
+  readonly officeRootRef: MutableRefObject<THREE.Group | null>;
+  readonly portalEdgeRef?: MutableRefObject<HTMLDivElement | null>;
   readonly subPhase: DeskSubPhase;
   readonly tier: PerformanceTier;
   readonly lightweight: boolean;
@@ -504,7 +629,6 @@ export type StoryDeskSceneProps = {
   readonly isTouch: boolean;
   readonly keyboardFocusTarget?: DeskFocusTarget;
   readonly telemetry: StudioTelemetry;
-  readonly desks: readonly OfficeDeskSlot[];
   readonly lighting: OfficeLightingSpec;
   readonly onIntroComplete: () => void;
   readonly onEnterOffice: () => void;
@@ -552,13 +676,38 @@ function stepIntroCamera(params: {
   return 0.12 + 0.88 * e;
 }
 
+function positionCrossfadeQuad(
+  quad: THREE.Mesh,
+  camera: THREE.Camera,
+  fov: number,
+  aspect: number,
+): void {
+  camera.updateMatrixWorld();
+  CROSSFADE_FORWARD.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  quad.position
+    .copy(camera.position)
+    .addScaledVector(CROSSFADE_FORWARD, CROSSFADE_QUAD_DISTANCE);
+  quad.quaternion.copy(camera.quaternion);
+  const halfH =
+    Math.tan(THREE.MathUtils.degToRad(fov) * 0.5) * CROSSFADE_QUAD_DISTANCE;
+  const halfW = halfH * aspect;
+  quad.scale.set(halfW * 2.04, halfH * 2.04, 1);
+}
+
 function stepPortalCamera(params: {
   clock: PhaseClock;
   camera: THREE.Camera;
   currentLook: THREE.Vector3;
-  fromPos: THREE.Vector3;
-  fromLook: THREE.Vector3;
+  fromPos: Vec3Tuple;
+  fromLook: Vec3Tuple;
   fromFov: number;
+  aspect: number;
+  useShadows: boolean;
+  liveOverlayOpacityRef: MutableRefObject<number>;
+  fadeQuad: THREE.Mesh | null;
+  fadeMat: THREE.MeshBasicMaterial | null;
+  portalEdgeEl: HTMLDivElement | null;
+  renderPortalFrame: (aspect: number, useShadows: boolean) => void;
   onDemand: boolean;
   doneRef: { current: boolean };
   onComplete: () => void;
@@ -567,14 +716,45 @@ function stepPortalCamera(params: {
   const raw = advancePhaseClock(
     params.clock,
     performance.now() / 1000,
-    PORTAL_DURATION_S * 0.82,
+    PORTAL_PASS_THROUGH_DURATION_S,
   );
-  const e = easeInOutCubic(raw);
-  params.camera.position.lerpVectors(params.fromPos, PORTAL_END_POS, e);
-  params.currentLook.lerpVectors(params.fromLook, PORTAL_LOOK, e);
-  params.camera.lookAt(params.currentLook);
-  const endFov = Math.max(76, params.fromFov + 26);
-  setFov(params.camera, THREE.MathUtils.lerp(params.fromFov, endFov, e));
+  const frame = evaluatePortalPassThrough({
+    rawProgress: raw,
+    fromPos: params.fromPos,
+    fromLook: params.fromLook,
+    fromFov: params.fromFov,
+    aspect: params.aspect,
+  });
+  applyPose(
+    params.camera,
+    params.currentLook,
+    frame.cameraPos,
+    frame.cameraLook,
+    frame.cameraFov,
+  );
+  params.liveOverlayOpacityRef.current = frame.liveOverlayOpacity;
+
+  if (params.portalEdgeEl) {
+    params.portalEdgeEl.style.opacity = frame.edgeGlowOpacity.toFixed(3);
+  }
+
+  if (params.fadeQuad && params.fadeMat) {
+    if (frame.officeFeedOpacity > 0.001) {
+      params.renderPortalFrame(params.aspect, params.useShadows);
+      positionCrossfadeQuad(
+        params.fadeQuad,
+        params.camera,
+        frame.cameraFov,
+        params.aspect,
+      );
+      params.fadeMat.opacity = frame.officeFeedOpacity;
+      params.fadeQuad.visible = true;
+    } else {
+      params.fadeQuad.visible = false;
+      params.fadeMat.opacity = 0;
+    }
+  }
+
   if (raw >= 1 && !params.doneRef.current) {
     params.doneRef.current = true;
     params.onComplete();
@@ -631,14 +811,13 @@ function stepReadyCamera(params: {
  */
 function finishReducedMotionPhase(params: {
   subPhase: StoryDeskSceneProps['subPhase'];
-  reducedMotion: boolean | undefined;
-  lightweight: boolean;
+  portalMode: PortalMode;
   introDoneRef: { current: boolean };
   portalDoneRef: { current: boolean };
   onIntroComplete: () => void;
   onPortalComplete: () => void;
 }) {
-  if (!params.reducedMotion || params.lightweight) return;
+  if (params.portalMode !== 'instant') return;
   if (params.subPhase === 'intro' && !params.introDoneRef.current) {
     params.introDoneRef.current = true;
     params.onIntroComplete();
@@ -657,6 +836,12 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
 
+  const portalMode = resolvePortalMode({
+    lightweight: props.lightweight,
+    reducedMotion: Boolean(props.reducedMotion),
+  });
+  const aspect = size.height > 0 ? size.width / size.height : 1.6;
+
   const framing = useMemo(
     () => computeStudioFraming(size.width, size.height),
     [size.width, size.height],
@@ -671,32 +856,42 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
   );
   useEffect(() => () => overlayTexture.dispose(), [overlayTexture]);
 
-  const lightingKey = `${props.lighting.phase}|${props.lighting.skyTop}`;
-  const { offscreenScene, texture: liveFeedTexture } = useLiveOfficeFeed({
+  const {
+    texture: liveFeedTexture,
+    portalTexture,
+    renderPortalFrame,
+  } = useLiveOfficeFeed({
     tier: props.tier,
     lightweight: props.lightweight,
-    lightingKey,
+    lighting: props.lighting,
+    deskRootRef: props.deskRootRef,
+    officeRootRef: props.officeRootRef,
+    portalActive: props.subPhase === 'portal' && portalMode === 'pass_through',
   });
 
   const introClockRef = useRef<PhaseClock>(createPhaseClock());
   const portalClockRef = useRef<PhaseClock>(createPhaseClock());
   const glowRef = useRef(
-    props.subPhase === 'intro' && !props.lightweight ? 0.12 : 1,
+    props.subPhase === 'intro' && portalMode === 'pass_through' ? 0.12 : 1,
   );
-  const portalFromPos = useMemo(() => new THREE.Vector3(0, 0.82, 1.96), []);
-  const portalFromLook = useMemo(() => new THREE.Vector3(0, 0.44, -0.28), []);
+  const liveOverlayOpacityRef = useRef(1);
+  const portalFromPosRef = useRef<Vec3Tuple>([0, 0.82, 1.96]);
+  const portalFromLookRef = useRef<Vec3Tuple>([0, 0.44, -0.28]);
   const portalFromFovRef = useRef(40);
   const introDoneRef = useRef(false);
   const portalDoneRef = useRef(false);
   const currentLook = useMemo(() => new THREE.Vector3(0, 0.44, -0.28), []);
   const lampRef = useRef<THREE.PointLight>(null);
   const screenLightRef = useRef<THREE.PointLight>(null);
+  const fadeQuadRef = useRef<THREE.Mesh>(null);
+  const fadeMatRef = useRef<THREE.MeshBasicMaterial>(null);
 
   const applyIntroStart = useCallback(() => {
     const f = framingRef.current;
     introClockRef.current = createPhaseClock();
     introDoneRef.current = false;
-    const snap = props.lightweight || Boolean(props.reducedMotion);
+    liveOverlayOpacityRef.current = 1;
+    const snap = portalMode !== 'pass_through';
     glowRef.current = snap ? 1 : 0.12;
     if (snap) {
       applyPose(camera, currentLook, f.studioPos, f.studioLook, f.studioFov);
@@ -709,40 +904,50 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
       f.introStartLook,
       f.introStartFov,
     );
-  }, [props.lightweight, props.reducedMotion, camera, currentLook]);
+  }, [portalMode, camera, currentLook]);
 
   const applyPortalStart = useCallback(() => {
     const f = framingRef.current;
     portalClockRef.current = createPhaseClock();
-    portalFromPos.copy(camera.position);
-    portalFromLook.copy(currentLook);
+    portalFromPosRef.current = [
+      camera.position.x,
+      camera.position.y,
+      camera.position.z,
+    ];
+    portalFromLookRef.current = [currentLook.x, currentLook.y, currentLook.z];
     portalFromFovRef.current =
       camera instanceof THREE.PerspectiveCamera ? camera.fov : f.studioFov;
     portalDoneRef.current = false;
-  }, [camera, currentLook, portalFromPos, portalFromLook]);
+    if (fadeQuadRef.current) fadeQuadRef.current.visible = false;
+    if (fadeMatRef.current) fadeMatRef.current.opacity = 0;
+  }, [camera, currentLook]);
 
-  useEffect(() => {
-    if (props.subPhase === 'intro') {
-      applyIntroStart();
-    } else if (props.subPhase === 'ready') {
-      introDoneRef.current = true;
-      glowRef.current = 1;
-      if (props.lightweight || props.tier === 'demand') {
-        const f = framingRef.current;
-        applyPose(camera, currentLook, f.studioPos, f.studioLook, f.studioFov);
-      }
-    } else {
-      applyPortalStart();
+  const applyReadyStart = useCallback(() => {
+    introDoneRef.current = true;
+    glowRef.current = 1;
+    liveOverlayOpacityRef.current = 1;
+    if (fadeQuadRef.current) fadeQuadRef.current.visible = false;
+    if (fadeMatRef.current) fadeMatRef.current.opacity = 0;
+    const needsSnap =
+      portalMode !== 'pass_through' ||
+      props.tier === 'demand' ||
+      camera.position.z < 0.2;
+    if (needsSnap) {
+      const f = framingRef.current;
+      applyPose(camera, currentLook, f.studioPos, f.studioLook, f.studioFov);
     }
+  }, [portalMode, props.tier, camera, currentLook]);
+
+  useLayoutEffect(() => {
+    if (props.subPhase === 'intro') applyIntroStart();
+    else if (props.subPhase === 'ready') applyReadyStart();
+    else applyPortalStart();
     invalidate();
   }, [
     props.subPhase,
-    props.lightweight,
-    props.tier,
     applyIntroStart,
+    applyReadyStart,
     applyPortalStart,
-    camera,
-    currentLook,
     invalidate,
   ]);
 
@@ -764,12 +969,11 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
     const dt = Math.min(delta, 0.05);
     const f = framingRef.current;
     const onDemand = props.tier === 'demand';
+    const instant = portalMode !== 'pass_through';
 
-    const instant = props.lightweight || Boolean(props.reducedMotion);
     finishReducedMotionPhase({
       subPhase: props.subPhase,
-      reducedMotion: props.reducedMotion,
-      lightweight: props.lightweight,
+      portalMode,
       introDoneRef,
       portalDoneRef,
       onIntroComplete: props.onIntroComplete,
@@ -794,9 +998,16 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
         clock: portalClockRef.current,
         camera,
         currentLook,
-        fromPos: portalFromPos,
-        fromLook: portalFromLook,
+        fromPos: portalFromPosRef.current,
+        fromLook: portalFromLookRef.current,
         fromFov: portalFromFovRef.current,
+        aspect,
+        useShadows: props.tier === 'full',
+        liveOverlayOpacityRef,
+        fadeQuad: fadeQuadRef.current,
+        fadeMat: fadeMatRef.current,
+        portalEdgeEl: props.portalEdgeRef?.current ?? null,
+        renderPortalFrame,
         onDemand,
         doneRef: portalDoneRef,
         onComplete: props.onPortalComplete,
@@ -820,24 +1031,7 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
   });
 
   return (
-    <group>
-      {/* 离屏实时渲染到主屏贴图的办公室场景 */}
-      {createPortal(
-        <OfficeWorldContent
-          desks={props.desks}
-          lighting={props.lighting}
-          contributions={props.telemetry.contributions}
-          enableShadows={false}
-          compactSky
-          animate={props.tier !== 'demand' && !props.lightweight}
-          ceoHaloActive={false}
-        />,
-        offscreenScene,
-      )}
-
-      <color attach="background" args={['#050811']} />
-      <fog attach="fog" args={['#050811', framing.fogNear, framing.fogFar]} />
-
+    <group ref={props.deskRootRef}>
       <hemisphereLight args={['#1d2e4a', '#090b10', 0.5]} />
       <pointLight
         ref={lampRef}
@@ -883,6 +1077,7 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
         telemetry={props.telemetry}
         liveFeedTexture={liveFeedTexture}
         overlayTexture={overlayTexture}
+        liveOverlayOpacityRef={liveOverlayOpacityRef}
         screenHighlighted={screenHighlighted}
         letterFocused={letterFocused}
         glowRef={glowRef}
@@ -891,6 +1086,27 @@ export function StoryDeskScene(props: StoryDeskSceneProps) {
         onEnterOffice={props.onEnterOffice}
         onOpenLetter={props.onOpenLetter}
       />
+
+      {/* 穿屏交叉淡化全视口贴片：仅在穿屏阶段挂载，位于相机前方安全距处，与主屏直播画面无缝叠化至实时办公室。 */}
+      {portalTexture ? (
+        <mesh
+          ref={fadeQuadRef}
+          visible={false}
+          renderOrder={1000}
+          frustumCulled={false}
+        >
+          <planeGeometry args={[1, 1]} />
+          <meshBasicMaterial
+            ref={fadeMatRef}
+            map={portalTexture}
+            transparent
+            opacity={0}
+            depthTest={false}
+            depthWrite={false}
+            fog={false}
+          />
+        </mesh>
+      ) : null}
     </group>
   );
 }

@@ -9,15 +9,18 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   type MutableRefObject,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
+import * as THREE from 'three';
 import { AdaptiveFrameGuard } from '#/components/scene-host/adaptive-guard.tsx';
 import { ContextLossWatcher } from '#/components/scene-host/context-loss-watcher.tsx';
 import type { StudioTelemetry } from '#/components/studio-scene/index.ts';
 import type { Business } from '#/lib/businesses.ts';
 import { parseGithubData } from '#/lib/github-data.ts';
+import type { OfficeEntrySource } from '#/lib/portal-transition.ts';
 import {
   initialCanvasTier,
   type PerformanceTier,
@@ -37,6 +40,7 @@ import {
   type WalkInput,
 } from '#/lib/story-office-layout.ts';
 import { computeOfficeLighting } from '#/lib/story-time.ts';
+import { computeStudioFraming } from '#/lib/studio-framing.ts';
 import githubRaw from '#github-data' with { type: 'json' };
 import type { DeskFocusTarget } from './desk-sr-actions.ts';
 import { PointerGestureGuard } from './pointer-guard.tsx';
@@ -44,6 +48,40 @@ import { type DeskSubPhase, StoryDeskScene } from './story-desk-scene.tsx';
 import { StoryOfficeScene } from './story-office-scene.tsx';
 
 const defaultGithubContributions = parseGithubData(githubRaw).contributions;
+const DESK_BG_HEX = '#050811';
+
+/** 统一管理主场景的背景与雾效，避免工位与办公室共用 Canvas 切换时相互覆盖或卸载置空。 */
+function SceneAtmosphere(props: { isDesk: boolean; officeFogColor: string }) {
+  const scene = useThree((state) => state.scene);
+  const size = useThree((state) => state.size);
+  const invalidate = useThree((state) => state.invalidate);
+
+  const deskFraming = useMemo(
+    () => computeStudioFraming(size.width, size.height),
+    [size.width, size.height],
+  );
+  const deskBg = useMemo(() => new THREE.Color(DESK_BG_HEX), []);
+  const deskFog = useMemo(
+    () => new THREE.Fog(DESK_BG_HEX, deskFraming.fogNear, deskFraming.fogFar),
+    [deskFraming.fogNear, deskFraming.fogFar],
+  );
+  const officeBg = useMemo(
+    () => new THREE.Color(props.officeFogColor),
+    [props.officeFogColor],
+  );
+  const officeFog = useMemo(
+    () => new THREE.Fog(props.officeFogColor, 26, 62),
+    [props.officeFogColor],
+  );
+
+  useLayoutEffect(() => {
+    scene.background = props.isDesk ? deskBg : officeBg;
+    scene.fog = props.isDesk ? deskFog : officeFog;
+    invalidate();
+  }, [props.isDesk, deskBg, deskFog, officeBg, officeFog, scene, invalidate]);
+
+  return null;
+}
 
 function DemandBridge(props: { tier: PerformanceTier; wakeSignal: number }) {
   const invalidate = useThree((state) => state.invalidate);
@@ -99,6 +137,7 @@ export type StoryCanvasProps = {
   readonly quality: StoryQualityPreference;
   readonly stage: StoryStage;
   readonly deskSubPhase: DeskSubPhase;
+  readonly officeEntrySource: OfficeEntrySource;
   readonly deskFocusTarget?: DeskFocusTarget;
   readonly businesses: readonly Business[];
   readonly localHours: number;
@@ -112,6 +151,7 @@ export type StoryCanvasProps = {
   readonly walkInputRef: MutableRefObject<WalkInput>;
   readonly worldTagAnchorRef?: MutableRefObject<HTMLElement | null>;
   readonly projectsScreenRef?: MutableRefObject<HTMLElement | null>;
+  readonly portalEdgeRef?: MutableRefObject<HTMLDivElement | null>;
   readonly onProjectsMonitorInteractiveChange?: (interactive: boolean) => void;
   readonly onIntroComplete: () => void;
   readonly onEnterOffice: () => void;
@@ -159,6 +199,9 @@ export default function StoryCanvas(props: StoryCanvasProps) {
     [props.telemetry],
   );
 
+  const deskRootRef = useRef<THREE.Group | null>(null);
+  const officeRootRef = useRef<THREE.Group | null>(null);
+  const isDeskStage = props.stage === 'desk';
   const onDemand = tier === 'demand';
   const frameloop = !props.active ? 'never' : onDemand ? 'demand' : 'always';
   const enableShadows = tierUseSoftShadows(tier);
@@ -175,6 +218,10 @@ export default function StoryCanvas(props: StoryCanvasProps) {
         powerPreference: 'high-performance',
       }}
     >
+      <SceneAtmosphere
+        isDesk={isDeskStage}
+        officeFogColor={lighting.fogColor}
+      />
       <PointerGestureGuard>
         {tier === 'full' ? (
           <Environment resolution={128}>
@@ -202,8 +249,39 @@ export default function StoryCanvas(props: StoryCanvasProps) {
           </Environment>
         ) : null}
 
-        {props.stage === 'desk' ? (
+        {/* 办公室场景常驻 Canvas：在工位阶段复用于主屏直播与穿屏交叉淡化，切入办公室时零重建零卡顿。 */}
+        <StoryOfficeScene
+          active={!isDeskStage}
+          entrySource={props.officeEntrySource}
+          rootRef={officeRootRef}
+          attachAtmosphere={false}
+          stage={isDeskStage ? 'office' : props.stage}
+          desks={desks}
+          lighting={lighting}
+          contributions={telemetry.contributions}
+          tier={tier}
+          lightweight={props.majorCaveat}
+          reducedMotion={Boolean(props.reducedMotion)}
+          controlMode={props.controlMode}
+          cameraPreset={props.cameraPreset}
+          focus={props.focus}
+          isTouch={props.isTouch}
+          walkInputRef={props.walkInputRef}
+          worldTagAnchorRef={props.worldTagAnchorRef}
+          projectsScreenRef={props.projectsScreenRef}
+          onProjectsMonitorInteractiveChange={
+            props.onProjectsMonitorInteractiveChange
+          }
+          onInteractTrigger={props.onInteractTrigger}
+          onNearbyChange={props.onNearbyChange}
+          onHoverTargetChange={props.onHoverTargetChange}
+        />
+
+        {isDeskStage ? (
           <StoryDeskScene
+            deskRootRef={deskRootRef}
+            officeRootRef={officeRootRef}
+            portalEdgeRef={props.portalEdgeRef}
             subPhase={props.deskSubPhase}
             tier={tier}
             lightweight={props.majorCaveat}
@@ -211,37 +289,13 @@ export default function StoryCanvas(props: StoryCanvasProps) {
             isTouch={props.isTouch}
             keyboardFocusTarget={props.deskFocusTarget}
             telemetry={telemetry}
-            desks={desks}
             lighting={lighting}
             onIntroComplete={props.onIntroComplete}
             onEnterOffice={props.onEnterOffice}
             onPortalComplete={props.onPortalComplete}
             onOpenLetter={() => props.onInteractTrigger('letter')}
           />
-        ) : (
-          <StoryOfficeScene
-            stage={props.stage}
-            desks={desks}
-            lighting={lighting}
-            contributions={telemetry.contributions}
-            tier={tier}
-            lightweight={props.majorCaveat}
-            reducedMotion={Boolean(props.reducedMotion)}
-            controlMode={props.controlMode}
-            cameraPreset={props.cameraPreset}
-            focus={props.focus}
-            isTouch={props.isTouch}
-            walkInputRef={props.walkInputRef}
-            worldTagAnchorRef={props.worldTagAnchorRef}
-            projectsScreenRef={props.projectsScreenRef}
-            onProjectsMonitorInteractiveChange={
-              props.onProjectsMonitorInteractiveChange
-            }
-            onInteractTrigger={props.onInteractTrigger}
-            onNearbyChange={props.onNearbyChange}
-            onHoverTargetChange={props.onHoverTargetChange}
-          />
-        )}
+        ) : null}
 
         <ContextLossWatcher onLost={props.onContextLost} />
         <FirstFrameWatcher onFirstFrame={props.onFirstFrame} />
