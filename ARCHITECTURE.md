@@ -80,10 +80,20 @@ Worker：
 `blocks` 是段落 `{ type: "paragraph", text }` 或列表
 `{ type: "list", ordered, items }`。
 `heading` 渲染成 h2，`subsections` 渲染成 h3，有序列表用 `ol`，无序列表用 `ul`。
-页内目录不用 `nav`，全站每个页面只有页头一个 `nav`
-导航地标。页面清单、规范地址、
+页内目录不用 `nav`，官网每个页面只有页头一个 `nav` 导航地标；`/office*`
+没有页头，只在 `main` 之前有一个视觉隐藏（读屏可见、键盘聚焦时浮出）的
+「官网导航」`nav`（首页、关于、项目、文章、隐私政策，`layout/site-chrome-shell.ts`
+的 world 变体）。静态页的标题、长描述与短描述在
+`web/app/lib/site-meta.ts`；页面清单、规范地址、
 OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`/llms.txt`
-生成在 `web/app/lib/llms.ts`。
+生成在 `web/app/lib/llms.ts`（页面清单与 sitemap 同源，页面说明就是长描述）。
+
+标题层级：每页一个 `h1`。官网页面的 `h1` 视觉可见：首页是办公室横幅上方的一行
+「独立开发者的开源项目与技术博客」，其他页是短名（关于、项目、文章、隐私政策、文章标题）。
+首页横幅的手写稿原文是链接里视觉隐藏的 `span`，不是标题。`h2` 只用于主内容的章节
+（首页简介、业务、最新文章；关于页、隐私页各节；文章正文各节）。侧栏小标题（快捷入口、公告、
+联系方式、最近、开源项目、按分类、本页目录、站内入口、分类目录、文章目录）是
+`div.retro-box-title`，用 `aria-labelledby` 给所在 `section`/`aside` 命名。
 
 ### 视觉
 
@@ -155,9 +165,14 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   统一按位移（6px）和时长（300ms）判定，避免拖动后误触寻路或互动；可互动物体旁有微亮呼吸光点，靠近或悬停时在物体旁出现可聚焦的简短标签按钮（几秒后淡出，仍支持按
   E 或键盘聚焦触发），首次进入展示一次手势提示。
 
-每个子路由只渲染自己的 `h1`：`/office` 与 `/office/floor` 的 `h1` 在 3D
-激活时视觉隐藏（保留读屏与静态入口大纲），
-`/office/chat`、`/office/projects`、`/office/writing/:slug` 的标题在面板里。
+每个子路由只渲染自己的 `h1`：`/office` 与 `/office/floor` 的 `h1`「办公室」
+视觉隐藏（画面里没有对应的可见标题，保留读屏与静态入口大纲）。`/office/chat` 的
+`h1`「Hi, 小码」放在对话面板外、视觉隐藏：面板在加载阶段带 `aria-hidden` 与
+`inert`，
+所以预渲染 HTML 和加载完成后的 DOM 里都只有这一个读屏可见的
+`h1`；面板顶部看得见的同一句问候是 `aria-hidden` 的 `p`，面板用
+`aria-labelledby` 指向 `h1`。
+`/office/projects`、`/office/writing/:slug` 的标题在面板里。
 
 #### 深夜工位
 
@@ -222,22 +237,54 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   时走静态入口或直接切换场景，不做镜头推进与拉回动画。
 - 开场、穿屏与落地拉回按真实时间推进，帧慢时跳帧而不拉长。
 
-`html` 的 `lang` 是 `zh-CN`。每个预渲染页面有自己的 `title`、`description`、
-`canonical`、Open Graph（`og:title`、`og:description`、`og:url`、`og:type`、
-`og:image` 含宽/高/alt、`og:site_name`、`og:locale=zh_CN`）和 Twitter Card
-（`twitter:card=summary_large_image` 等）。1200×630 静态 PNG 分享图位于
-`web/public/og/`（站点默认图与每篇长文专属图，由 `web/scripts/generate-og.ts`
-生成）。与官网重复的 3D 页（`/office/projects`、`/office/writing/:slug`、
-`/office/floor`）的 `canonical` 分别指向官网对应页或 `/office`。结构化数据：首页
-`WebSite` + `Organization` + `Person`（保留 `alternateName` 法定名）、关于页
-`ProfilePage`（`mainEntity` 复用首页 `Person`）、文章列表页
-`ItemList`（指向各文章规范地址）、文章页 `Article`、项目页 `ItemList`。404 页带
-`noindex`，不进入 sitemap。
+`html` 的 `lang` 是 `zh-CN`。每个预渲染页面的 meta 由 `lib/meta.ts` 的
+`pageMeta()` 统一输出（静态页用 `staticPageMeta(path)` 直接取 `site-meta.ts`
+的清单）：
+
+- `title`，与 `og:title`、`twitter:title`、`og:image:alt` 相同。分隔只用「 - 」，
+  不用「·」或「|」。
+- `description` 是长描述；`og:description` 与 `twitter:description` 是短描述。
+  文章的长短描述是 `web/data/posts.json` 的
+  `metaDescription`、`shortDescription`；
+  文章页可见的导语仍是 `description`，后端 system prompt
+  也读它。`seoTitle`（可选）
+  只用于文章页 `title` 和分享卡，页面 `h1` 仍是 `title`。
+- `author` 全站都有，取 `config.site.person`。
+- `robots` 每页一个：可收录页是
+  `index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1`，
+  404 与 `index=false` 的页面是 `noindex`。
+- 文章页另有 `article:published_time` 与 `article:modified_time`（取
+  `publishedAt`、`updatedAt`；没有 `updatedAt` 时等于发布日期）。
+- `canonical`、`og:url`、`og:type`、`og:image`（含宽/高）、`og:site_name`、
+  `og:locale=zh_CN`、`twitter:card=summary_large_image`。
+
+1200×630 静态 PNG 分享图位于 `web/public/og/`，随提交入库，由
+`pnpm --filter @huansite/web run og`（`web/scripts/generate-og.ts`，模板与排版估算在
+`web/scripts/build/og.ts`）手动重新生成，构建不重新生成。默认卡（首页、栏目页、办公室、
+隐私页共用）是深蓝底、左侧头像
+Logo、右侧品牌名与一句定位；文章卡只有大标题和底部
+「小桓 - 日期」。整张图只出现一次 `song-zh.com`，所有文字不小于
+56px，标题按词换行、
+不超过 3 行；生成脚本在截图前检查溢出、字号与行数，不合格就报错。
+
+与官网重复的 3D 页（`/office/projects`、`/office/writing/:slug`、
+`/office/floor`）的 `canonical` 分别指向官网对应页或 `/office`；`/office/chat`
+指向自身。
+结构化数据（`lib/structured-data.ts`，每段都是带 `@context` 的合法 JSON）：首页
+`WebSite` + `Organization` + `Person`（`name` 是小桓，`alternateName` 是法定名，
+`sameAs` 是 X 与 GitHub）、关于页 `ProfilePage`（`mainEntity` 复用首页
+`Person`）、
+文章列表页 `ItemList`（指向各文章规范地址）、文章页 `Article`（`author` 与首页
+`Person` 一致）、项目页 `ItemList`；`/privacy`、`/office`、`/office/chat` 是
+`WebPage`（用 `@id` 引用首页的 `WebSite` 与
+`Organization`）。有可见面包屑的页面（关于、项目、文章列表、
+隐私政策、文章页）另有
+`BreadcrumbList`，路由用同一份数组渲染面包屑和生成它，最后一级是当前页。
+404 页带 `noindex`，不进入 sitemap。
 
 `web/public/robots.txt` 允许抓取，并指向 `https://song-zh.com/sitemap.xml`。
-构建结束时写入 `web/build/client/sitemap.xml`（包含官网页、全部长文与
-`/office`，
-带 `<lastmod>`）和 `web/build/client/llms.txt`。
+构建结束时写入 `web/build/client/sitemap.xml`（包含官网页、全部文章、`/office`
+与 `/office/chat`，带 `<lastmod>`）和 `web/build/client/llms.txt`。
 
 ### 数据
 
@@ -280,7 +327,7 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   hook，`story-context.ts` 是布局交给子路由的 outlet
   context。叙事文案（委托信、咖啡机、彩蛋、静态入口）在 `text.ts`。
 - `app/components/layout/`：非 `/office` 场景页头、页脚与整页框架（`world`
-  变体全屏沉浸，不渲染顶栏与底栏）。
+  变体全屏沉浸，不渲染顶栏与底栏，只在 `main` 前放视觉隐藏的官网导航）。
 - `app/components/story-scene/`：单页 3D 体验。`index.ts` 只导出受控壳层
   `StoryExperience` 与可发现物清单，不 import three；懒加载的 `story-canvas.tsx`
   是唯一的 R3F
@@ -504,8 +551,8 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  └─ robots.txt、favicon.ico、图标、site.webmanifest、brand/、banner/、og/
 │  ├─ scripts/
 │  │  ├─ fetch-data.ts          # 构建前抓取 GitHub 数据的入口
-│  │  ├─ generate-og.ts         # 1200×630 静态 OG 分享图生成脚本
-│  │  └─ build/                 # 404、_headers、sitemap、llms.txt、OG 模板、GitHub 抓取与降级
+│  │  ├─ generate-og.ts         # 1200×630 静态 OG 分享图生成脚本（截图前检查溢出、字号与行数）
+│  │  └─ build/                 # 404、_headers、sitemap、llms.txt、OG 模板与标题排版估算、GitHub 抓取与降级
 │  ├─ data/
 │  │  ├─ projects.json、social.json、posts.json、background.json、github-snapshot.json
 │  │  └─ generated/             # 构建前抓取的生成物（git 忽略）
@@ -522,8 +569,8 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  └─ package.json、vite.config.ts
 ├─ deploy/migrations/           # D1 迁移：production、test
 ├─ scripts/                     # 对构建产物的审计
-│  └─ audit/                    # 静态服务、链接爬取、axe、Lighthouse
-├─ tests/                       # 工作流、wrangler、爬取
+│  └─ audit/                    # 静态服务、链接爬取、axe、Lighthouse、渲染后 SEO 与标题层级检查
+├─ tests/                       # 工作流、wrangler、爬取、渲染后检查规则
 ├─ .github/workflows/           # test、preview、main-preview、release、rollback、daily-data
 └─ package.json、wrangler.jsonc、.dev.vars.example
 ```
@@ -604,10 +651,25 @@ Worker 名是 `huansite-web-v2`。
 Assets 的 404 页一致：文件和 `index.html` 返回 200，其他路径返回 `404.html`
 且状态码 404。
 
-然后做三件事：
+然后做四件事：
 
 - **axe-core**：对每个预渲染页面和 404 响应跑规则，有 violation 即失败。
 - **Lighthouse**：只跑 SEO 类别，分数低于 0.9 即失败。
+- **渲染后检查**（`scripts/audit/rendered.ts`，规则是
+  `scripts/audit/seo-rules.ts` 的纯函数，单测在
+  `tests/seo-rules.test.ts`）：覆盖 sitemap 全部页面（含 `/office` 与
+  `/office/chat`）和 404，每页关掉与打开 JavaScript 各渲染一遍。浏览器关闭 WebGL
+  （`--disable-3d-apis`），办公室走静态入口，无 GPU
+  也能跑。规则：每页恰好一个对读屏可见的 `h1`（不在
+  `aria-hidden`、`inert`、`hidden`、`display:none`、`visibility:hidden` 里），
+  官网页面的 `h1` 包围盒宽高还要大于 2px；`h2` 不超过 20 个字（文章正文
+  `article` 里的 `h2` 来自文章内容，超长只打印警告）；`title` 显示宽度不超过
+  60、`description` 不超过 160
+  （汉字和全角标点算 2）；`title`、`description`、`og:*`、`twitter:*`
+  不含「·」或「|」；
+  可收录页恰好一个完整 `robots`，404 是 `noindex`；全站有 `author`，文章页有
+  `article:published_time` 与
+  `article:modified_time`。失败信息写明页面、渲染方式与规则名。
 - **链接爬取**：从首页跟随站内 `<a href>`，站内链接必须是
   200；再请求一个不存在的路径，必须是 404 且正文是 404 页。这是和
   siteone-crawler 同类的链接与 404 检查。同时核对
