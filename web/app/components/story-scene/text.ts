@@ -56,7 +56,6 @@ export const text = {
   gestureInteractTouch: '轻点物品互动',
 
   joystickLabel: '办公室移动摇杆',
-  joystickTag: '移动',
 
   cameraPresets: {
     overview: '全景视角',

@@ -87,9 +87,6 @@ export function StoryJoystick(props: {
           transform: `translate(${knob.x.toFixed(1)}px, ${knob.y.toFixed(1)}px)`,
         }}
       />
-      <span className="story-joystick-tag" aria-hidden="true">
-        {text.joystickTag}
-      </span>
     </div>
   );
 }
