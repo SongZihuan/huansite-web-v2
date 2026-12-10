@@ -1757,6 +1757,70 @@ ul.article-list {
   }
 }
 
+/* 矮屏（手机横屏，如 844x390、932x430）：简介可折叠，样式与窄屏一致；侧栏保持左侧竖排。 */
+@media (max-height: 500px) {
+  .finder-info--collapsible .finder-info-head {
+    flex: 1;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .finder-info--collapsible .finder-info-head .finder-icon {
+    width: 1.4rem;
+    height: 1.05rem;
+    margin-top: 0.2rem;
+    box-shadow: none;
+  }
+
+  .finder-info--collapsible .finder-info-head .finder-icon::before {
+    top: -0.25rem;
+    width: 0.6rem;
+    height: 0.25rem;
+  }
+
+  .finder-info--collapsible h2 {
+    font-size: var(--fs-md);
+  }
+
+  .finder-info--collapsed {
+    gap: 0;
+  }
+
+  .finder-info--collapsed h2 {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .story-shell .story-panel--projects .finder-info {
+    min-height: auto;
+    max-height: min(22rem, 48svh);
+    padding: var(--space-3);
+    overflow-y: auto;
+  }
+
+  .story-shell .story-panel--projects .finder-info--collapsed {
+    max-height: none;
+    padding: var(--space-2) var(--space-3);
+    overflow: visible;
+  }
+
+  .story-shell .story-panel--projects .finder-facts {
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-5);
+    row-gap: var(--space-2);
+  }
+
+  .story-shell .story-panel--projects .finder-facts div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding: 0;
+    border-bottom: 0;
+    line-height: 1.25;
+  }
+}
+
 @media (max-width: 380px) {
   .site-header-inner {
     gap: var(--space-1);
@@ -2144,16 +2208,6 @@ ul.article-list {
   background: var(--cyan-deep);
   border: 1px solid var(--cyan-soft);
   box-shadow: var(--glow-cyan);
-  pointer-events: none;
-}
-
-.story-joystick-tag {
-  position: absolute;
-  bottom: 10px;
-  font-family: var(--mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
-  color: var(--text-soft);
   pointer-events: none;
 }
 

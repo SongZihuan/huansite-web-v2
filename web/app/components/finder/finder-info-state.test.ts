@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 import {
   createFinderInfoState,
   FINDER_COMPACT_MAX_WIDTH,
+  FINDER_SHORT_MAX_HEIGHT,
   isFinderInfoCollapsible,
   resolveFinderInfoExpanded,
   syncFinderInfoViewport,
@@ -18,6 +19,32 @@ describe('访达简介区折叠与展开状态纯函数', () => {
     assert.equal(isFinderInfoCollapsible(1440), false);
     assert.equal(isFinderInfoCollapsible(0), false);
     assert.equal(isFinderInfoCollapsible(Number.NaN), false);
+  });
+
+  test('手机横屏等矮屏（高度不超过 500px）也启用折叠模式，iPad 横屏与桌面不启用', () => {
+    assert.equal(isFinderInfoCollapsible(844, 390), true);
+    assert.equal(isFinderInfoCollapsible(932, 430), true);
+    assert.equal(isFinderInfoCollapsible(1024, FINDER_SHORT_MAX_HEIGHT), true);
+    assert.equal(isFinderInfoCollapsible(1133, 744), false);
+    assert.equal(isFinderInfoCollapsible(1440, 900), false);
+    assert.equal(isFinderInfoCollapsible(1024, 0), false);
+    assert.equal(isFinderInfoCollapsible(1024, Number.NaN), false);
+  });
+
+  test('竖屏转横屏时进入折叠模式并默认收起，横屏内保留用户已展开的选择', () => {
+    const portrait = createFinderInfoState(true);
+    const landscape = syncFinderInfoViewport(portrait, 844, 390);
+    assert.strictEqual(landscape, portrait);
+
+    const desktop = createFinderInfoState(false);
+    const toLandscape = syncFinderInfoViewport(desktop, 844, 390);
+    assert.deepEqual(toLandscape, { collapsible: true, expanded: false });
+
+    const expanded = toggleFinderInfoExpanded(toLandscape);
+    assert.strictEqual(syncFinderInfoViewport(expanded, 932, 430), expanded);
+
+    const backToDesktop = syncFinderInfoViewport(expanded, 1440, 900);
+    assert.deepEqual(backToDesktop, { collapsible: false, expanded: true });
   });
 
   test('窄屏初始状态默认收起，桌面与 iPad 初始状态默认展开', () => {

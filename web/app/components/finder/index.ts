@@ -6,6 +6,7 @@
 export {
   createFinderInfoState,
   FINDER_COMPACT_MAX_WIDTH,
+  FINDER_SHORT_MAX_HEIGHT,
   type FinderInfoState,
   isFinderInfoCollapsible,
   resolveFinderInfoExpanded,

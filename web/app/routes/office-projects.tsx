@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   createFinderInfoState,
   FINDER_COMPACT_MAX_WIDTH,
+  FINDER_SHORT_MAX_HEIGHT,
   type FinderInfoState,
   type FinderView,
   FinderWindow,
@@ -76,15 +77,20 @@ export default function OfficeProjects({ loaderData }: Route.ComponentProps) {
   useEffect(() => {
     setEnhanced(true);
     const syncViewport = () => {
-      setInfoState((prev) => syncFinderInfoViewport(prev, window.innerWidth));
+      setInfoState((prev) =>
+        syncFinderInfoViewport(prev, window.innerWidth, window.innerHeight),
+      );
     };
     syncViewport();
-    const query = window.matchMedia?.(
-      `(max-width: ${FINDER_COMPACT_MAX_WIDTH}px)`,
-    );
-    if (!query) return;
-    query.addEventListener('change', syncViewport);
-    return () => query.removeEventListener('change', syncViewport);
+    const queries = [
+      window.matchMedia?.(`(max-width: ${FINDER_COMPACT_MAX_WIDTH}px)`),
+      window.matchMedia?.(`(max-height: ${FINDER_SHORT_MAX_HEIGHT}px)`),
+    ].filter((query) => Boolean(query));
+    for (const query of queries) query.addEventListener('change', syncViewport);
+    return () => {
+      for (const query of queries)
+        query.removeEventListener('change', syncViewport);
+    };
   }, []);
 
   const handleToggleInfo = useCallback(() => {
