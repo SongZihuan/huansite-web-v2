@@ -39,6 +39,17 @@ export {
   withoutEmptyReplies,
 };
 
+/** 失败响应是 {"error","message"} JSON。读不出来时返回 undefined。 */
+async function errorCode(response: Response): Promise<string | undefined> {
+  try {
+    const body: unknown = await response.json();
+    const code = (body as { error?: unknown } | null)?.error;
+    return typeof code === 'string' ? code : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** 发问并流式读回答。onDelta 收到每段增量。 */
 export async function streamChat(input: {
   messages: readonly ChatMessage[];
@@ -53,7 +64,8 @@ export async function streamChat(input: {
       signal: input.signal,
     });
     if (!response.ok || !response.body) {
-      return { ok: false, failure: failureFromStatus(response.status) };
+      const code = await errorCode(response);
+      return { ok: false, failure: failureFromStatus(response.status, code) };
     }
     const last = await readChatEvents(response.body, input.onDelta);
     return last?.type === 'done'

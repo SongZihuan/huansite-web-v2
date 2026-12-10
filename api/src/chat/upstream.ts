@@ -1,45 +1,4 @@
-import type { ChatFailure } from './errors.ts';
-import { IDLE_TIMEOUT_MS, MAX_TOKENS } from './limits.ts';
-import type { ChatMessage } from './messages.ts';
-
-/**
- * DeepSeek 官方 OpenAI 兼容接口（https://api-docs.deepseek.com）：
- * base 是 https://api.deepseek.com，对话补全路径是 /chat/completions。
- */
-export const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
-
-/**
- * deepseek-flash：2026-12 官方文档里的低价对话模型（由 DeepSeek-V4.1-Flash 提供）。
- * 它默认开思考模式，这里用 thinking: disabled 直接出回答。
- * 旧名 deepseek-chat 不再出现在文档里。上线前到上面的文档再确认一次模型名。
- */
-export const DEEPSEEK_MODEL = 'deepseek-flash';
-
-export type UpstreamFetch = (
-  input: string,
-  init: RequestInit,
-) => Promise<Response>;
-
-export function upstreamBody(
-  systemPrompt: string,
-  history: readonly ChatMessage[],
-): string {
-  return JSON.stringify({
-    model: DEEPSEEK_MODEL,
-    messages: [{ role: 'system', content: systemPrompt }, ...history],
-    stream: true,
-    max_tokens: MAX_TOKENS,
-    temperature: 0.7,
-    thinking: { type: 'disabled' },
-  });
-}
-
-/** 上游非 2xx 时给访客的错误。密钥无效或余额不足按「暂时不可用」处理。 */
-export function upstreamFailure(status: number): ChatFailure {
-  if (status === 401 || status === 402 || status === 403) return 'unavailable';
-  if (status === 504 || status === 408) return 'upstream_timeout';
-  return 'upstream_error';
-}
+import { IDLE_TIMEOUT_MS } from './limits.ts';
 
 /** 本站发给前端的事件，一行一个 `data: <json>`，空行分隔。 */
 export type RelayEvent =

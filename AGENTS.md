@@ -100,7 +100,8 @@ _下列目录都是约定位置。空目录不会入库（除非放
 - 使用 Vite 打包成单文件，供 Cloudflare Worker 加载。
 - 目录结构（均在 `api/` 下）：
   - `src/health/` 健康检查。
-  - `src/chat/` AI 对话（`POST /api/chat`，流式转发 DeepSeek）。
+  - `src/chat/` AI 对话（`POST /api/chat`：校验、每 IP 限流、D1
+    每日全站上限、经提供商接口流式转发，第一个提供商是 DeepSeek）。
   - `src/posthog/` PostHog 同域转发（`/hz/*`，白名单路径，转到 US Cloud）。
   - `src/app.ts` 组装 Hono 应用。
   - `src/worker.ts` Cloudflare Workers 入口。
@@ -112,7 +113,16 @@ _下列目录都是约定位置。空目录不会入库（除非放
 - 只注册 `/api` 以下的路由和 `/hz/*`。`GET /api/health` 返回 `{"status":"ok"}`。
 - `/hz/*` 只转发白名单路径到 PostHog US Cloud，不带访客
   Cookie，不记录请求内容，不缓存。
-- 不添加 D1、支付、Turnstile 或自定义域名绑定。
+- 只绑定一个 D1：`DB_CHAT`，存 `/api/chat` 的每日计数。不添加其他
+  D1、KV、支付、Turnstile 或自定义域名绑定。
+- D1 迁移放 `deploy/migrations/production` 和 `deploy/migrations/test`，不放
+  `api/` 下。两份内容一致。
+- 对话提供商只实现 `api/src/chat/provider.ts` 的 `ChatProvider`，并登记在
+  `providers.ts`。不引入 AI SDK，不经 AI Gateway。
+- 对话的历史条数、单条字数和每日上限只在 `api/src/chat/limits.ts` 定义；前端
+  `web/app/lib/chat-format.ts` 的 `HISTORY_MESSAGES`、`MAX_INPUT_CHARS`
+  与它保持一致。
+- D1 出错时 `/api/chat` 拒绝请求（503），不放行：每日上限是花费的硬顶。
 - 密钥不进仓库、issue、PR 和日志。
 - Worker 的 import 链不能包含 `node:` 模块。
 

@@ -11,8 +11,11 @@ const host = process.env.HOST || '127.0.0.1';
 const parsedPort = Number(process.env.PORT);
 const port = Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 8788;
 const app = createApp();
-// 本地进程没有 Rate Limiting 绑定，限流自动跳过。密钥从环境变量读，不打印。
-const env = { DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY };
+// 本地进程没有 Rate Limiting 和 D1 绑定，限流与每日上限自动跳过。密钥从环境变量读，不打印。
+const env = {
+  DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY,
+  CHAT_PROVIDER: process.env.CHAT_PROVIDER,
+};
 
 const server = createServer((req, res) => {
   respond(req, res).catch(() => sendError(res));

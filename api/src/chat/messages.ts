@@ -23,18 +23,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
-function charCount(text: string): number {
-  return [...text].length;
-}
-
 function parseItem(value: unknown): Item {
   if (!isRecord(value)) return 'invalid';
   const { role, content } = value;
   if (role !== 'user' && role !== 'assistant') return 'invalid';
   if (typeof content !== 'string' || !content.trim()) return 'invalid';
-  const limit = role === 'user' ? MAX_USER_CHARS : MAX_ASSISTANT_CHARS;
-  if (charCount(content) > limit) return 'too_long';
-  return { role, content: content.trim() };
+  const chars = [...content.trim()];
+  if (role === 'user') {
+    return chars.length > MAX_USER_CHARS
+      ? 'too_long'
+      : { role, content: chars.join('') };
+  }
+  // 历史里的 AI 回答由客户端提交，不可信：超长的部分截掉，不拒绝整个请求。
+  return { role, content: chars.slice(0, MAX_ASSISTANT_CHARS).join('') };
 }
 
 /** 只保留最近 HISTORY_MESSAGES 条，并让第一条是访客的消息。 */

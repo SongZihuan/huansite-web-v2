@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { createApp } from '../app.ts';
-import type { ChatBindings, RateLimiter } from './index.ts';
-import { MAX_BODY_BYTES, MAX_USER_CHARS } from './limits.ts';
+import { DEEPSEEK_MODEL, DEEPSEEK_URL } from './deepseek.ts';
+import { createFakeD1 } from './fake-d1.test.ts';
+import type { ChatBindings, QuotaDatabase, RateLimiter } from './index.ts';
 import {
-  DEEPSEEK_MODEL,
-  DEEPSEEK_URL,
-  type UpstreamFetch,
-} from './upstream.ts';
+  HISTORY_MESSAGES,
+  MAX_ASSISTANT_CHARS,
+  MAX_BODY_BYTES,
+  MAX_USER_CHARS,
+} from './limits.ts';
+import type { UpstreamFetch } from './provider.ts';
 
 const KEY = 'test-key-not-real';
 const env: ChatBindings = { DEEPSEEK_API_KEY: KEY };
@@ -35,10 +38,19 @@ function upstreamOk(): UpstreamFetch {
 
 async function post(
   body: unknown,
-  options: { bindings?: ChatBindings; fetch?: UpstreamFetch; ip?: string } = {},
+  options: {
+    bindings?: ChatBindings;
+    fetch?: UpstreamFetch;
+    ip?: string;
+    now?: () => Date;
+  } = {},
 ): Promise<Response> {
   const app = createApp({
-    chat: { fetch: options.fetch ?? upstreamOk(), systemPrompt: '系统提示' },
+    chat: {
+      fetch: options.fetch ?? upstreamOk(),
+      systemPrompt: '系统提示',
+      now: options.now,
+    },
   });
   return app.request(
     '/api/chat',
@@ -116,12 +128,14 @@ describe('POST /api/chat', () => {
     assert.equal(body.error, 'payload_too_large');
   });
 
-  test('限流绑定拒绝时状态码是 429', async () => {
+  test('限流绑定拒绝时状态码是 429，error 是 rate_limited', async () => {
     const limiter: RateLimiter = { limit: async () => ({ success: false }) };
     const response = await post(hello, {
       bindings: { ...env, RL_CHAT: limiter },
     });
     assert.equal(response.status, 429);
+    const body = (await response.json()) as { error?: string };
+    assert.equal(body.error, 'rate_limited');
   });
 
   test('限流按 CF-Connecting-IP 计数', async () => {
@@ -230,5 +244,165 @@ describe('POST /api/chat', () => {
     await reader?.read();
     await reader?.cancel();
     assert.equal(signal?.aborted, true);
+  });
+
+  test('历史只转发最近 HISTORY_MESSAGES 条，且第一条是 user', async () => {
+    let sent: { messages: { role: string; content: string }[] } | undefined;
+    const fetch: UpstreamFetch = async (url, init) => {
+      sent = JSON.parse(String(init.body));
+      return upstreamOk()(url, init);
+    };
+    const messages = Array.from({ length: 9 }, (_, index) => ({
+      role: index % 2 === 0 ? 'user' : 'assistant',
+      content: `第 ${index} 条`,
+    }));
+    await (await post({ messages }, { fetch })).text();
+    const forwarded = (sent?.messages ?? []).slice(1);
+    assert.equal(forwarded.length, HISTORY_MESSAGES);
+    assert.equal(forwarded[0]?.role, 'user');
+    assert.equal(forwarded.at(-1)?.content, '第 8 条');
+  });
+
+  test('伪造的超长 assistant 历史被截到 MAX_ASSISTANT_CHARS 再转发', async () => {
+    let sent: { messages: { role: string; content: string }[] } | undefined;
+    const fetch: UpstreamFetch = async (url, init) => {
+      sent = JSON.parse(String(init.body));
+      return upstreamOk()(url, init);
+    };
+    const forged = '伪'.repeat(MAX_ASSISTANT_CHARS * 2);
+    const response = await post(
+      {
+        messages: [
+          { role: 'user', content: '你好' },
+          { role: 'assistant', content: forged },
+          { role: 'user', content: '再说一遍' },
+        ],
+      },
+      { fetch },
+    );
+    await response.text();
+    const assistant = sent?.messages.find((item) => item.role === 'assistant');
+    assert.equal([...(assistant?.content ?? '')].length, MAX_ASSISTANT_CHARS);
+  });
+});
+
+describe('每日全局上限', () => {
+  const noon = () => new Date('2026-12-10T12:00:00Z');
+
+  async function postMany(
+    count: number,
+    bindings: ChatBindings,
+    now: () => Date = noon,
+  ): Promise<number[]> {
+    const statuses: number[] = [];
+    for (let index = 0; index < count; index += 1) {
+      const response = await post(hello, { bindings, now });
+      statuses.push(response.status);
+      await response.text();
+    }
+    return statuses;
+  }
+
+  test('超过 CHAT_DAILY_LIMIT 后状态码是 429，error 是 daily_limit', async () => {
+    const bindings = { ...env, DB_CHAT: createFakeD1(), CHAT_DAILY_LIMIT: '2' };
+    assert.deepEqual(await postMany(3, bindings), [200, 200, 429]);
+    const response = await post(hello, { bindings, now: noon });
+    const body = (await response.json()) as {
+      error?: string;
+      message?: string;
+    };
+    assert.equal(body.error, 'daily_limit');
+    assert.equal(
+      body.message,
+      '今天的 AI 问答次数用完了，请明天再来（每天北京时间 8 点重置）',
+    );
+  });
+
+  test('超限的请求不会转发给上游', async () => {
+    let calls = 0;
+    const fetch: UpstreamFetch = async (url, init) => {
+      calls += 1;
+      return upstreamOk()(url, init);
+    };
+    const bindings = { ...env, DB_CHAT: createFakeD1(), CHAT_DAILY_LIMIT: '1' };
+    await (await post(hello, { bindings, fetch, now: noon })).text();
+    await (await post(hello, { bindings, fetch, now: noon })).text();
+    assert.equal(calls, 1);
+  });
+
+  test('没有配置 CHAT_DAILY_LIMIT 时上限是 1500', async () => {
+    const db = createFakeD1();
+    await db
+      .prepare('INSERT INTO chat_daily_quota (day, count) VALUES (?1, ?2)')
+      .bind('2026-12-10', 1499)
+      .first();
+    assert.deepEqual(await postMany(2, { ...env, DB_CHAT: db }), [200, 429]);
+  });
+
+  test('UTC 日期变了之后重新放行', async () => {
+    const bindings = { ...env, DB_CHAT: createFakeD1(), CHAT_DAILY_LIMIT: '1' };
+    const day1 = await postMany(
+      2,
+      bindings,
+      () => new Date('2026-12-10T23:00:00Z'),
+    );
+    const day2 = await postMany(
+      1,
+      bindings,
+      () => new Date('2026-12-11T00:00:01Z'),
+    );
+    assert.deepEqual([...day1, ...day2], [200, 429, 200]);
+  });
+
+  test('格式错误的请求不占名额', async () => {
+    const db = createFakeD1();
+    const bindings = { ...env, DB_CHAT: db, CHAT_DAILY_LIMIT: '5' };
+    await post('{"messages":', { bindings, now: noon });
+    await post(
+      { messages: [{ role: 'system', content: 'x' }] },
+      { bindings, now: noon },
+    );
+    assert.equal(db.countOn('2026-12-10'), undefined);
+  });
+
+  test('被每 IP 限流拒绝的请求不占名额', async () => {
+    const db = createFakeD1();
+    const limiter: RateLimiter = { limit: async () => ({ success: false }) };
+    const bindings = { ...env, DB_CHAT: db, RL_CHAT: limiter };
+    await post(hello, { bindings, now: noon });
+    assert.equal(db.countOn('2026-12-10'), undefined);
+  });
+
+  test('D1 出错时状态码是 503，不转发给上游', async () => {
+    let calls = 0;
+    const fetch: UpstreamFetch = async (url, init) => {
+      calls += 1;
+      return upstreamOk()(url, init);
+    };
+    const broken: QuotaDatabase = {
+      prepare() {
+        throw new Error('D1 down');
+      },
+    };
+    const response = await post(hello, {
+      bindings: { ...env, DB_CHAT: broken },
+      fetch,
+    });
+    assert.equal(response.status, 503);
+    assert.equal(calls, 0);
+  });
+
+  test('没有 D1 绑定时不设每日上限，状态码是 200', async () => {
+    const statuses = await postMany(3, { ...env, CHAT_DAILY_LIMIT: '1' });
+    assert.deepEqual(statuses, [200, 200, 200]);
+  });
+});
+
+describe('提供商选择', () => {
+  test('CHAT_PROVIDER 不认识时状态码是 503', async () => {
+    const response = await post(hello, {
+      bindings: { ...env, CHAT_PROVIDER: 'xai' },
+    });
+    assert.equal(response.status, 503);
   });
 });

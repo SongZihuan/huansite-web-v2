@@ -22,9 +22,10 @@ Worker：
   `api/src/node.ts`。两者都调用 `createApp()`。
 - 规范地址是 `https://song-zh.com`，写在 `web/config.json` 的 `site.url`。
   Worker 不绑定自定义域名。
-- 不使用 D1、KV、支付或 Turnstile。仓库、issue、PR 和日志里不放密钥。
-- AI 对话由 `POST /api/chat` 流式转发 DeepSeek。密钥只来自 Worker secret
-  `DEEPSEEK_API_KEY`。
+- 只用一个 D1（`DB_CHAT`，每日对话计数）。不使用 KV、支付或
+  Turnstile。仓库、issue、PR 和日志里不放密钥。
+- AI 对话由 `POST /api/chat` 经提供商接口流式转发，第一个提供商是
+  DeepSeek。密钥只来自 Worker secret `DEEPSEEK_API_KEY`。
 
 ## 前端架构（`web/`）
 
@@ -402,22 +403,42 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
 
 `POST /api/chat` 流式转发 DeepSeek 的回答：
 
-- 上游是官方 OpenAI 兼容接口 `https://api.deepseek.com/chat/completions`，模型
-  `deepseek-flash`（关闭思考模式），`stream: true`，`max_tokens`
-  800。常量与说明在 `api/src/chat/upstream.ts`。
+- 提供商是 `api/src/chat/provider.ts` 的
+  `ChatProvider`：`open({ system, history,   maxOutputTokens, signal })`
+  返回上游的 OpenAI 兼容 SSE 字节流，或 `unavailable`、
+  `upstream_error`、`upstream_timeout` 之一；网络出错时 reject。统一的流转换在
+  `upstream.ts`。`CHAT_PROVIDER`（缺省 `deepseek`）选提供商，登记在
+  `providers.ts`；id 未知或缺 key 时接口返回 503。不使用 AI SDK，不经 AI
+  Gateway。
+- DeepSeek 提供商（`deepseek.ts`）：官方 OpenAI 兼容接口
+  `https://api.deepseek.com/chat/completions`，模型
+  `deepseek-flash`（关闭思考模式），
+  `stream: true`，`max_tokens` 800。
 - 请求体 `{"messages":[{"role":"user"|"assistant","content"}]}`，只收
-  `application/json`，体积上限 64 KB，访客单条最多 1000
-  字，最后一条必须是访客的，
-  只转发最近 12 条。
+  `application/json`，体积上限 16 KB，一次最多 10 条。访客单条最多 500
+  字，超过返回 413 `message_too_long`。历史里的 assistant
+  由客户端提交，不可信，单条最多 1500 字，超过的部分截掉。
+  最后一条必须是访客的。只转发最近 5
+  条（当前问题加前两轮问答），第一条一定是访客的。
 - 成功时返回 `text/event-stream`，每条 `data: {"type":"delta","text"}`，以
   `{"type":"done"}` 结束；上游中途出错或 30 秒无数据时发 `{"type":"error"}`。
-- 失败一律是 `{"error","message"}` JSON：没有 key 503（`AI 暂时不可用`）、限流
-  429、格式错 400、超长 413、非 JSON 415、非 POST 405、上游失败 502、上游 20
-  秒无响应 504。上游 401/402 也按 503。响应和日志不带 key 或上游原文。
+- 失败一律是 `{"error","message"}` JSON：没有 key、提供商未知或 D1 出错
+  503（`AI 暂时不可用`）、
+  每 IP 限流 429（`rate_limited`）、每日上限 429（`daily_limit`）、格式错
+  400、超长 413、非 JSON 415、非 POST 405、上游失败 502、上游 20 秒无响应
+  504。上游 401/402 也按 503。响应和日志不带 key 或上游原文。
 - 访客断开（响应流被取消）时中止上游请求。
 - 限流用 Workers Rate Limiting 绑定 `RL_CHAT`，按 `CF-Connecting-IP` 每 60 秒 10
-  次。绑定缺失（本地 node 入口、测试）或调用出错时放行。不用 KV 或 D1 计数，
-  不做每日花费上限。
+  次。绑定缺失（本地 node 入口、测试）或调用出错时放行。
+- 每日全站上限用 D1 绑定 `DB_CHAT`（库 `huansite-web-v2-chat-quota`，表
+  `chat_daily_quota(day, count)`，迁移在 `deploy/migrations/production` 和
+  `deploy/migrations/test`）。按 UTC 日期，一条
+  `INSERT … ON CONFLICT DO UPDATE …   WHERE count < 上限 RETURNING`
+  原子地占一个名额，计数不会超过上限。上限取变量
+  `CHAT_DAILY_LIMIT`（正整数，缺省和 `wrangler.jsonc` 里都是 1500）。名额在每 IP
+  限流和请求校验之后、转发上游之前占用，所以被拒绝的请求不占名额；超限返回 429
+  `daily_limit`。绑定缺失（本地 node 入口、测试、PR 预览）时不设上限；绑定存在但
+  D1 出错时返回 503，不放行。不存对话内容。
 - system prompt 由 `web/config.json`、`web/businesses.json`、
   `web/data/projects.json`、`web/data/posts.json` 和 `web/data/background.json`
   拼成，与前端共用同一份数据。`api` 只 import 这些 JSON 数据文件，不引用 `web`
@@ -431,14 +452,17 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
 
 `api/src/health/` 注册健康检查。`api/src/chat/` 注册对话接口（`index.ts`
 写依赖、输出与边界；`chat.ts` 路由，`messages.ts` 校验，`body.ts` 限长读取，
-`rate-limit.ts` 限流，`prompt.ts` system prompt，`upstream.ts` 上游请求与 SSE
-转换，`errors.ts` 错误码，`limits.ts` 上限）。`api/src/app.ts` 组装 Hono 应用，
+`rate-limit.ts` 每 IP 限流，`daily-quota.ts` D1 每日上限，`prompt.ts` system
+prompt，`provider.ts` 提供商接口，`providers.ts` 按 `CHAT_PROVIDER` 选择，
+`deepseek.ts` DeepSeek 提供商，`upstream.ts` SSE 转换，`errors.ts` 错误码，
+`limits.ts` 上限）。`api/src/app.ts` 组装 Hono 应用，
 `createApp({ chat: { fetch } })` 可注入上游 fetch 供测试。`worker.ts` 把
 `fetch`、`env` 和 `ctx` 交给这个应用。Vite 把它打成单文件 `api/dist/index.js`。
 
 本地：`pnpm run preview`（`wrangler dev`）读取 `.dev.vars`（git 忽略，样例是
-`.dev.vars.example`），并模拟限流绑定；`pnpm run dev` 的 node 入口从环境变量
-`DEEPSEEK_API_KEY` 读取，没有限流。都没有 key 时接口返回 503。
+`.dev.vars.example`），并模拟限流和 D1 绑定（本地库，需先
+`wrangler d1 migrations apply DB_CHAT --local`）；`pnpm run dev` 的 node
+入口从环境变量 `DEEPSEEK_API_KEY` 读取，没有限流。都没有 key 时接口返回 503。
 
 Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里使用。
 
@@ -477,11 +501,12 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 ├─ api/                         # 后端 @huansite/api
 │  ├─ src/
 │  │  ├─ health/
-│  │  ├─ chat/                  # POST /api/chat：校验、限流、DeepSeek 流式转发
+│  │  ├─ chat/                  # POST /api/chat：校验、限流、每日上限、提供商流式转发
 │  │  ├─ posthog/               # /hz/*：PostHog US Cloud 同域转发
 │  │  ├─ app.ts
 │  │  └─ worker.ts、node.ts
 │  └─ package.json、vite.config.ts
+├─ deploy/migrations/           # D1 迁移：production、test
 ├─ scripts/                     # 对构建产物的审计
 │  └─ audit/                    # 静态服务、链接爬取、axe、Lighthouse
 ├─ tests/                       # 工作流、wrangler、爬取
@@ -503,8 +528,14 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 `workers_dev` 为 false，`preview_urls` 为 true。`ratelimits` 不从顶层继承：顶层
 `RL_CHAT` 的 `namespace_id` 是 24001，`previews` 里再写一份 24101（避开
 pay-center 21001–21006、invest 22001–22205、app-launch-kit 23001–23205，上线前再
-确认未被占用）。`previews` 只有这一项，预览不另绑数据库或服务。没有 `routes`、
-`services`、`d1_databases`、`kv_namespaces`。
+确认未被占用）。`previews` 只有这一项，预览不另绑数据库或服务，所以 PR
+预览没有每日上限，只受每 IP 限流约束。顶层只有一个 D1：binding `DB_CHAT`，库名
+`huansite-web-v2-chat-quota`，
+`migrations_dir` 是 `deploy/migrations/production`；`database_id`
+是维护者在控制台建库后
+得到的 UUID，库里要先执行迁移 `0001_chat_daily_quota.sql`。顶层
+`vars.CHAT_DAILY_LIMIT` 是
+每日上限，缺省 1500。没有 `routes`、`services`、`kv_namespaces`。
 
 `DEEPSEEK_API_KEY` 不写进 `wrangler.jsonc` 或工作流，由维护者在 Cloudflare
 Worker `huansite-web-v2` 的 Settings > Variables and Secrets 或
