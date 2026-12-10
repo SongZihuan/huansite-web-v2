@@ -29,6 +29,7 @@ const page = staticPageByPath('/office/chat');
 const failureText: Record<ChatFailure, string> = {
   unavailable: text.chatUnavailable,
   rate_limited: text.chatRateLimited,
+  daily_limit: text.chatDailyLimit,
   too_long: text.chatTooLong,
   invalid: text.chatInvalid,
   upstream: text.chatUpstream,

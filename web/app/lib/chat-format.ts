@@ -4,10 +4,10 @@
  * 任务边界：纯函数模块，不发起 fetch 请求、不解析 SSE 流；供 UI 组件轻量引用。
  */
 
-/** 与后端 HISTORY_MESSAGES 一致：只发最近 12 条。 */
-export const HISTORY_MESSAGES = 12;
+/** 与后端 HISTORY_MESSAGES 一致：只发最近 5 条（当前问题加前两轮问答）。 */
+export const HISTORY_MESSAGES = 5;
 /** 与后端 MAX_USER_CHARS 一致。 */
-export const MAX_INPUT_CHARS = 1000;
+export const MAX_INPUT_CHARS = 500;
 
 export type ChatRole = 'user' | 'assistant';
 
@@ -20,6 +20,7 @@ export type ChatMessage = {
 export type ChatFailure =
   | 'unavailable'
   | 'rate_limited'
+  | 'daily_limit'
   | 'too_long'
   | 'invalid'
   | 'upstream'
@@ -30,9 +31,11 @@ export type ChatResult =
   | { readonly ok: true }
   | { readonly ok: false; readonly failure: ChatFailure | 'aborted' };
 
-export function failureFromStatus(status: number): ChatFailure {
+/** code 是失败响应 JSON 里的 error 字段：429 靠它分清每 IP 限流和每日上限。 */
+export function failureFromStatus(status: number, code?: string): ChatFailure {
   if (status === 503) return 'unavailable';
-  if (status === 429) return 'rate_limited';
+  if (status === 429)
+    return code === 'daily_limit' ? 'daily_limit' : 'rate_limited';
   if (status === 413) return 'too_long';
   if (status === 400 || status === 415) return 'invalid';
   return 'upstream';

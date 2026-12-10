@@ -27,6 +27,32 @@ describe('对话请求', () => {
     assert.equal(failureFromStatus(429), 'rate_limited');
   });
 
+  test('429 且 error 是 daily_limit 时对应 daily_limit', () => {
+    assert.equal(failureFromStatus(429, 'daily_limit'), 'daily_limit');
+    assert.equal(failureFromStatus(429, 'rate_limited'), 'rate_limited');
+  });
+
+  test('streamChat 收到每日上限的 429 时 failure 是 daily_limit', async () => {
+    globalThis.fetch = async () =>
+      new Response('{"error":"daily_limit","message":"x"}', { status: 429 });
+    const result = await streamChat({
+      messages: [message('1', 'user', '你好')],
+      signal: new AbortController().signal,
+      onDelta: () => {},
+    });
+    assert.deepEqual(result, { ok: false, failure: 'daily_limit' });
+  });
+
+  test('streamChat 收到读不出 JSON 的 429 时 failure 是 rate_limited', async () => {
+    globalThis.fetch = async () => new Response('slow down', { status: 429 });
+    const result = await streamChat({
+      messages: [message('1', 'user', '你好')],
+      signal: new AbortController().signal,
+      onDelta: () => {},
+    });
+    assert.deepEqual(result, { ok: false, failure: 'rate_limited' });
+  });
+
   test('请求只带最近 HISTORY_MESSAGES 条，且从 user 开始', () => {
     const list = Array.from({ length: HISTORY_MESSAGES + 3 }, (_, index) =>
       message(

@@ -4,6 +4,10 @@ import type { Context } from 'hono';
 const failures = {
   unavailable: [503, 'AI 暂时不可用'],
   rate_limited: [429, '问得太快了，请稍后再试'],
+  daily_limit: [
+    429,
+    '今天的 AI 问答次数用完了，请明天再来（每天北京时间 8 点重置）',
+  ],
   method_not_allowed: [405, '只接受 POST'],
   unsupported_media_type: [415, '请求体必须是 JSON'],
   payload_too_large: [413, '请求太大了'],

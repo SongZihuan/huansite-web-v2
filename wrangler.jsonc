@@ -1,7 +1,7 @@
 {
   // 单个 Worker：静态资源在 web/build/client，只有 /api/* 和 /hz/* 进入 Worker。
   // /hz/* 把 PostHog US Cloud 的采集请求同域转发出去，见 api/src/posthog。
-  // 不绑定 D1、KV、服务或自定义域名。本文件不能出现密钥。
+  // 只绑定一个 D1（DB_CHAT，每日对话计数）。不绑定 KV、服务或自定义域名。本文件不能出现密钥。
   // DeepSeek 密钥只来自 Worker secret DEEPSEEK_API_KEY（Cloudflare 后台或
   // wrangler secret put 设置），本地放 .dev.vars。没配置时 POST /api/chat 返回 503。
   "$schema": "./node_modules/wrangler/config-schema.json",
@@ -25,6 +25,19 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/api/*", "/hz/*"]
   },
+  // 每日全站对话请求上限。D1 库 huansite-web-v2-chat-quota 由维护者在 Cloudflare 控制台创建，
+  // 建好后把 database_id 换成它的 UUID。迁移在 deploy/migrations/production。
+  // previews 不绑 D1：PR 预览没有每日上限，只受下面的每 IP 限流约束。
+  "d1_databases": [
+    {
+      "binding": "DB_CHAT",
+      "database_name": "huansite-web-v2-chat-quota",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "deploy/migrations/production"
+    }
+  ],
+  // CHAT_DAILY_LIMIT：每个 UTC 日期全站最多放行的 POST /api/chat 次数，正整数。
+  "vars": { "CHAT_DAILY_LIMIT": "1500" },
   // Workers Rate Limiting：POST /api/chat 按 CF-Connecting-IP 每 60 秒 10 次。
   // ratelimits 不从顶层继承，previews 必须再写一份，namespace_id 互不重复。
   // 从 24001 起，避开 pay-center 的 21001–21006、invest 的 22001–22205、

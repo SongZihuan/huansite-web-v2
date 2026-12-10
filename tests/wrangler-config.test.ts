@@ -12,7 +12,7 @@ const config = JSON.parse(stripJsonComments(raw)) as {
   triggers?: { crons?: unknown };
   routes?: unknown;
   services?: unknown;
-  d1_databases?: unknown;
+  d1_databases?: D1[];
   build?: { command?: string };
   assets?: {
     directory?: string;
@@ -24,6 +24,13 @@ const config = JSON.parse(stripJsonComments(raw)) as {
   ratelimits?: RateLimit[];
   kv_namespaces?: unknown;
   vars?: Record<string, unknown>;
+};
+
+type D1 = {
+  binding?: string;
+  database_name?: string;
+  database_id?: string;
+  migrations_dir?: string;
 };
 
 type RateLimit = {
@@ -54,14 +61,45 @@ describe('wrangler.jsonc', () => {
     assert.deepEqual(config.assets?.run_worker_first, ['/api/*', '/hz/*']);
   });
 
-  test('不绑定自定义域名、D1 或服务', () => {
+  test('不绑定自定义域名或服务', () => {
     assert.equal(config.routes, undefined);
     assert.equal(config.services, undefined);
-    assert.equal(config.d1_databases, undefined);
     assert.equal(raw.includes('custom_domain'), false);
     assert.equal(raw.includes('song-zh.com'), false);
     assert.equal(raw.toLowerCase().includes('turnstile'), false);
-    assert.equal(raw.includes('d1_databases'), false);
+  });
+
+  test('顶层只绑一个 D1：DB_CHAT，迁移目录是 deploy/migrations/production', () => {
+    assert.deepEqual(
+      config.d1_databases?.map((item) => item.binding),
+      ['DB_CHAT'],
+    );
+    assert.equal(
+      config.d1_databases?.[0]?.database_name,
+      'huansite-web-v2-chat-quota',
+    );
+    assert.equal(
+      config.d1_databases?.[0]?.migrations_dir,
+      'deploy/migrations/production',
+    );
+  });
+
+  test('迁移目录里有 0001_chat_daily_quota.sql', () => {
+    for (const dir of ['production', 'test']) {
+      const url = new URL(
+        `../deploy/migrations/${dir}/0001_chat_daily_quota.sql`,
+        import.meta.url,
+      );
+      assert.equal(
+        readFileSync(url, 'utf8').includes('chat_daily_quota'),
+        true,
+        dir,
+      );
+    }
+  });
+
+  test('CHAT_DAILY_LIMIT 是正整数字符串，默认 1500', () => {
+    assert.equal(config.vars?.CHAT_DAILY_LIMIT, '1500');
   });
 
   test('previews 只额外声明 ratelimits，不另绑数据库或服务', () => {
