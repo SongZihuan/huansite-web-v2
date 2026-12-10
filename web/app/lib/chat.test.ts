@@ -6,6 +6,7 @@ import {
   failureFromStatus,
   HISTORY_MESSAGES,
   linkSegments,
+  realMessages,
   requestMessages,
   retryBase,
   streamChat,
@@ -75,6 +76,35 @@ describe('对话请求', () => {
     assert.deepEqual(
       sent.map((item) => item.content),
       ['你好', '在吗'],
+    );
+  });
+
+  test('请求里没有每日上限时本地补的 AI 消息', () => {
+    const sent = requestMessages([
+      message('1', 'user', '你好'),
+      {
+        ...message('2', 'assistant', '今天部门聚餐，有事咱明天再办。'),
+        local: true,
+      },
+      message('3', 'user', '在吗'),
+    ]);
+    assert.deepEqual(
+      sent.map((item) => item.content),
+      ['你好', '在吗'],
+    );
+  });
+
+  test('realMessages 去掉本地补的消息，保留真实对话', () => {
+    const kept = realMessages([
+      message('1', 'user', '你好'),
+      {
+        ...message('2', 'assistant', '今天部门聚餐，有事咱明天再办。'),
+        local: true,
+      },
+    ]);
+    assert.deepEqual(
+      kept.map((item) => item.id),
+      ['1'],
     );
   });
 

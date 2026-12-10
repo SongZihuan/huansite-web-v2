@@ -3,8 +3,14 @@
  * 真正的流式请求模块（#/lib/chat.ts）仅在用户发送消息或重试时按需加载，不进 /office 首包。
  */
 import { useCallback, useRef, useState } from 'react';
-import type { ChatFailure, ChatMessage } from '#/lib/chat-format.ts';
+import {
+  type ChatFailure,
+  type ChatMessage,
+  realMessages,
+  withoutEmptyReplies,
+} from '#/lib/chat-format.ts';
 import { trackOffice } from './story-analytics.ts';
+import { text } from './text.ts';
 
 export type ChatSession = {
   readonly messages: readonly ChatMessage[];
@@ -21,6 +27,39 @@ function replyOutcome(failure: string | null): string {
   return failure === 'aborted' ? 'stopped' : failure;
 }
 
+/** 回答结束后的消息列表：去掉空回答；每日上限时在访客那条消息后面补一条只用于显示的 AI 消息。 */
+function finishReply(
+  list: readonly ChatMessage[],
+  failure: ChatFailure | 'aborted' | null,
+  id: () => string,
+): ChatMessage[] {
+  const kept = withoutEmptyReplies(list);
+  if (!isDailyLimit(failure)) return kept;
+  return [
+    ...kept,
+    {
+      id: id(),
+      role: 'assistant',
+      content: text.chatDailyLimit,
+      local: true,
+    },
+  ];
+}
+
+function isDailyLimit(failure: string | null): boolean {
+  return failure === 'daily_limit';
+}
+
+/** 用提示条显示的失败。每日上限改成一条 AI 消息，访客点停止也不提示。 */
+function noticeFailure(
+  failure: ChatFailure | 'aborted' | null,
+): ChatFailure | null {
+  if (failure === null || failure === 'aborted' || isDailyLimit(failure)) {
+    return null;
+  }
+  return failure;
+}
+
 export function useChatSession(): ChatSession {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
@@ -33,7 +72,11 @@ export function useChatSession(): ChatSession {
       const content = question.trim();
       if (!content || abortRef.current) return;
       const id = () => `m${nextId.current++}`;
-      const history = [...base, { id: id(), role: 'user' as const, content }];
+      // 本地补的消息（每日上限提示）不是真实对话，不进这次请求，也不留在列表里。
+      const history = [
+        ...realMessages(base),
+        { id: id(), role: 'user' as const, content },
+      ];
       const replyId = id();
       const controller = new AbortController();
       abortRef.current = controller;
@@ -44,9 +87,7 @@ export function useChatSession(): ChatSession {
       setFailure(null);
       setBusy(true);
       const startedAt = performance.now();
-      const { appendDelta, streamChat, withoutEmptyReplies } = await import(
-        '#/lib/chat.ts'
-      );
+      const { appendDelta, streamChat } = await import('#/lib/chat.ts');
       const result = await streamChat({
         messages: history,
         signal: controller.signal,
@@ -59,10 +100,9 @@ export function useChatSession(): ChatSession {
         latency_ms: Math.round(performance.now() - startedAt),
       });
       setBusy(false);
-      setMessages(withoutEmptyReplies);
-      if (!result.ok && result.failure !== 'aborted') {
-        setFailure(result.failure);
-      }
+      const failure = result.ok ? null : result.failure;
+      setMessages((list) => finishReply(list, failure, id));
+      setFailure(noticeFailure(failure));
     },
     [],
   );

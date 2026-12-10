@@ -439,6 +439,13 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
   限流和请求校验之后、转发上游之前占用，所以被拒绝的请求不占名额；超限返回 429
   `daily_limit`。绑定缺失（本地 node 入口、测试、PR 预览）时不设上限；绑定存在但
   D1 出错时返回 503，不放行。不存对话内容。
+- 前端收到 429 `daily_limit`
+  时，不显示提示条，而是在消息列表里、访客那条消息后面补一条 AI 消息，样式和普通
+  AI 回复一样，沿用消息列表 `role="log"` 的读屏行为。文案是
+  「今天部门聚餐，有事咱明天再办。」，与后端 `daily_limit` 的 `message`
+  相同。这条消息标为本地消息
+  （`local`），只用于显示：请求历史只从真实对话构建，访客再发问时它不进请求，也从列表里移除。
+  其他错误照旧用提示条（`ChatNotice`）。
 - system prompt 由 `web/config.json`、`web/businesses.json`、
   `web/data/projects.json`、`web/data/posts.json` 和 `web/data/background.json`
   拼成，与前端共用同一份数据。`api` 只 import 这些 JSON 数据文件，不引用 `web`
