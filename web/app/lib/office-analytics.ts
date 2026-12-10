@@ -103,7 +103,10 @@ export type OfficeAnalytics = {
     /** 事件发生的时刻。延迟上报（如等 3D 状态确定）时传入，默认是调用时刻。 */
     occurredAt?: Date,
   ) => void;
-  setContext: (patch: OfficeContext) => void;
+  /** 值为 undefined 的键会从公共属性里删掉，不会作为 undefined 上报。 */
+  setContext: (
+    patch: { [K in keyof OfficeContext]?: OfficeContext[K] | undefined },
+  ) => void;
   /** 开始加载 SDK（幂等）。加载完成后补发暂存的事件。 */
   start: () => void;
 };
@@ -171,7 +174,11 @@ export function createOfficeAnalytics(
     enabled,
     setContext(patch) {
       if (!enabled) return;
-      context = { ...context, ...patch };
+      const next: OfficeContext = { ...context, ...patch };
+      for (const key of Object.keys(patch) as (keyof OfficeContext)[]) {
+        if (patch[key] === undefined) delete next[key];
+      }
+      context = next;
     },
     track(name, props, occurredAt) {
       if (!enabled) return;

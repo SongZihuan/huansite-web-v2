@@ -224,6 +224,19 @@ describe('createOfficeAnalytics', () => {
   });
 });
 
+describe('setContext 清除公共属性', () => {
+  test('值为 undefined 的键不再出现在后续事件里', async () => {
+    const { analytics, captured, flush } = setup('song-zh.com');
+    analytics.setContext({ control_mode: 'fixed', render_mode: '3d' });
+    analytics.setContext({ control_mode: undefined, render_mode: undefined });
+    analytics.start();
+    await flush();
+    analytics.track('office_coffee_poured', { cups: 1 });
+    assert.equal('control_mode' in (captured[0]?.properties ?? {}), false);
+    assert.equal('render_mode' in (captured[0]?.properties ?? {}), false);
+  });
+});
+
 describe('createDwellTracker', () => {
   test('离开阶段时返回在该阶段的可见毫秒数', () => {
     let t = 1000;
