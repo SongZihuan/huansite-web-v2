@@ -18,6 +18,7 @@ import { isMonitorPanelHidden } from '#/lib/monitor-screen.ts';
 import { staticPageByPath } from '#/lib/site-meta.ts';
 import config from '#config';
 import type { Route } from './+types/office-projects';
+import { trackOffice } from './story-analytics.ts';
 import { useStoryContext } from './story-context.ts';
 import { text } from './text.ts';
 
@@ -93,9 +94,46 @@ export default function OfficeProjects({ loaderData }: Route.ComponentProps) {
     };
   }, []);
 
+  const infoExpanded = resolveFinderInfoExpanded(infoState, enhanced);
+
   const handleToggleInfo = useCallback(() => {
+    trackOffice('office_finder_info_toggled', { expanded: !infoExpanded });
     setInfoState((prev) => toggleFinderInfoExpanded(prev));
+  }, [infoExpanded]);
+
+  const handleFilter = useCallback((next: CatalogFilter) => {
+    trackOffice('office_finder_filter_changed', { filter: next });
+    setFilter(next);
   }, []);
+
+  const handleSelect = useCallback(
+    (id: string) => {
+      trackOffice('office_finder_project_selected', {
+        project_id: id,
+        view,
+        filter,
+      });
+      setSelectedId(id);
+    },
+    [view, filter],
+  );
+
+  // 项目外链在新标签页打开：点击时按地址对出是哪个项目。
+  useEffect(() => {
+    const node = panelNodeRef.current;
+    if (!node) return;
+    const onClick = (event: MouseEvent) => {
+      const anchor = (event.target as Element | null)?.closest?.('a');
+      const href = anchor?.getAttribute('href');
+      const item = href
+        ? loaderData.catalog.find((entry) => entry.url === href)
+        : undefined;
+      if (item)
+        trackOffice('office_finder_project_opened', { project_id: item.id });
+    };
+    node.addEventListener('click', onClick);
+    return () => node.removeEventListener('click', onClick);
+  }, [loaderData.catalog]);
 
   useEffect(() => {
     const node = panelNodeRef.current;
@@ -179,9 +217,9 @@ export default function OfficeProjects({ loaderData }: Route.ComponentProps) {
         view={view}
         enhanced={enhanced}
         infoCollapsible={enhanced && infoState.collapsible}
-        infoExpanded={resolveFinderInfoExpanded(infoState, enhanced)}
-        onFilter={setFilter}
-        onSelect={setSelectedId}
+        infoExpanded={infoExpanded}
+        onFilter={handleFilter}
+        onSelect={handleSelect}
         onView={setView}
         onToggleInfo={handleToggleInfo}
       />

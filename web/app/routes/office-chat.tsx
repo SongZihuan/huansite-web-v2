@@ -20,6 +20,7 @@ import { pageMeta } from '#/lib/meta.ts';
 import { officePostPath, sortPostsByDate } from '#/lib/post-model.ts';
 import { staticPageByPath } from '#/lib/site-meta.ts';
 import config from '#config';
+import { trackOffice } from './story-analytics.ts';
 import { useStoryContext } from './story-context.ts';
 import { text } from './text.ts';
 
@@ -94,7 +95,19 @@ export default function OfficeChat() {
   useFollowBottom(scroller, chat.messages);
 
   const started = chat.messages.length > 0;
-  const send = (question: string) => {
+  const send = (question: string, source: 'composer' | 'suggestion') => {
+    const content = question.trim();
+    if (content && !chat.busy) {
+      trackOffice('office_chat_message_sent', {
+        source,
+        suggestion_index:
+          source === 'suggestion'
+            ? (text.chatSuggestions as readonly string[]).indexOf(question)
+            : null,
+        turn_index: chat.messages.filter((m) => m.role === 'user').length + 1,
+        input_chars: content.length,
+      });
+    }
     if (!chat.busy) setDraft('');
     chat.ask(question, chat.messages);
   };
@@ -119,7 +132,7 @@ export default function OfficeChat() {
             items={text.chatSuggestions}
             disabled={!ready}
             onPick={(question, byKeyboard) => {
-              send(question);
+              send(question, 'suggestion');
               if (byKeyboard) inputRef.current?.focus({ preventScroll: true });
             }}
           />
@@ -148,7 +161,7 @@ export default function OfficeChat() {
           busy={chat.busy}
           disabled={!ready}
           onChange={setDraft}
-          onSubmit={() => send(draft)}
+          onSubmit={() => send(draft, 'composer')}
           onStop={chat.stop}
           inputRef={inputRef}
         />

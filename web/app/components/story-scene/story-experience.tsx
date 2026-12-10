@@ -495,6 +495,10 @@ export type StoryExperienceProps = {
   readonly onPhaseChange?: (phase: StoryLayerPhase) => void;
   readonly onFallbackChange?: (isFallback: boolean) => void;
   readonly onControlModeChange?: (mode: StoryControlMode) => void;
+  readonly onCameraPresetChange?: (
+    preset: CameraPresetId,
+    from: CameraPresetId,
+  ) => void;
   readonly onInstantCameraChange?: (instant: boolean) => void;
   readonly projectsScreenRef?: MutableRefObject<HTMLElement | null>;
   readonly projectsScreenSignal?: number;
@@ -519,6 +523,7 @@ export function StoryExperience(props: StoryExperienceProps) {
     onPhaseChange,
     onFallbackChange,
     onControlModeChange,
+    onCameraPresetChange,
     onInstantCameraChange,
     projectsScreenRef,
     projectsScreenSignal = 0,
@@ -787,6 +792,7 @@ export function StoryExperience(props: StoryExperienceProps) {
             isTouch={isTouch}
             onTagPinChange={setTagPinned}
             onPresetChange={(p) => {
+              onCameraPresetChange?.(p, cameraPreset);
               setCameraPreset(p);
               setWakeSignal((n) => n + 1);
             }}

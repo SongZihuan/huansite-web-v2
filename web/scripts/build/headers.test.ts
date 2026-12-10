@@ -31,6 +31,11 @@ describe('安全头', () => {
     assert.equal(csp.includes('challenges.cloudflare.com'), false);
   });
 
+  test('CSP 不含 posthog：采集请求走同域 /hz', () => {
+    const csp = securityHeaders()['Content-Security-Policy'] ?? '';
+    assert.equal(csp.includes('posthog'), false);
+  });
+
   test('页面的 Cache-Control 是 no-cache', () => {
     assert.equal(headersFile().includes('Cache-Control: no-cache'), true);
   });

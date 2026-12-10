@@ -8,6 +8,8 @@ export function CoffeeMachine(props: {
   pourLabel: string;
   lines: readonly string[];
   countLabel: (cups: number) => string;
+  /** 接了一杯之后调用，参数是累计杯数。 */
+  onPour?: (cups: number) => void;
 }) {
   const [cups, setCups] = useState(0);
   const line =
@@ -30,7 +32,10 @@ export function CoffeeMachine(props: {
         <button
           type="button"
           className="story-btn story-btn--amber"
-          onClick={() => setCups((n) => n + 1)}
+          onClick={() => {
+            props.onPour?.(cups + 1);
+            setCups((n) => n + 1);
+          }}
         >
           {props.pourLabel}
         </button>
