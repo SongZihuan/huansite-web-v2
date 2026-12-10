@@ -5,6 +5,8 @@
       "title": "新自由开发者如何适应 Agent 开发？",
       "publishedAt": "2026-11-25",
       "description": "面对 Agent 带来的代码膨胀和「既要掌控代码、又要顾产品收入」的矛盾，主张按任务与业务拆模块，用 test the module 代替逐行 review，并接受带着不完善先上线。",
+      "metaDescription": "Agent 让代码越写越多，独立开发者既想掌控代码又要顾着产品，小桓聊聊怎么按业务拆分模块、用测试代替逐行审查，并接受先带着不完善上线。",
+      "shortDescription": "小桓聊聊独立开发者怎么用 Agent 写代码，又不被代码淹没。",
       "lead": [
         {
           "type": "paragraph",
@@ -109,6 +111,8 @@
       "title": "分享一下我的技术栈",
       "publishedAt": "2026-11-30",
       "description": "分享开发和日常用的工具与理由：Cloudflare 部署、GitHub Actions、Node + TypeScript + React、biome/tsc/node test 测试，以及 Todoist、Notion 的任务管理习惯。",
+      "metaDescription": "小桓分享自己开发和日常生活中常用的工具，覆盖部署上线、日常写代码、测试检查和任务管理几个方面，并讲讲他为什么偏偏选了这些工具。",
+      "shortDescription": "小桓分享自己开发和日常用的工具，以及选择它们的理由。",
       "lead": [
         {
           "type": "paragraph",
@@ -203,6 +207,8 @@
       "title": "k8s 的操作模式和声明式编程",
       "publishedAt": "2024-01-06",
       "description": "从 k8s 的操作模式引出声明式编程，结合事件处理系统示例说明实务应用。",
+      "metaDescription": "小桓从 k8s 的操作模式讲起，介绍什么是声明式编程，再结合一个事件处理系统的例子，说明这种思路在实际开发中具体怎么用，以及它带来的好处。",
+      "shortDescription": "小桓从 k8s 的操作模式讲起，介绍声明式编程怎么用到实际开发。",
       "lead": [
         {
           "type": "paragraph",
@@ -289,6 +295,9 @@
       "title": "编程语言",
       "publishedAt": "2026-06-25",
       "description": "综述 Lisp、C、C++、Python、Java 五门语言的发展史、特点与个人使用感受。",
+      "seoTitle": "Lisp、C、C++、Python 与 Java 编程语言综述",
+      "metaDescription": "小桓综述 Lisp、C、C++、Python、Java 五门编程语言的发展史和各自的设计特点，也写下自己这些年使用它们的真实感受，适合想了解语言来历的读者。",
+      "shortDescription": "小桓综述五门编程语言的发展史、特点和他的使用感受。",
       "sections": [
         {
           "id": "programming-languages-1",

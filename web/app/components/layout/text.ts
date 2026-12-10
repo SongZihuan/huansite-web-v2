@@ -7,4 +7,6 @@ export const text = {
   github: 'GitHub',
   x: 'X',
   email: '邮箱',
+  officialNavLabel: '官网导航',
+  privacy: '隐私政策',
 } as const;

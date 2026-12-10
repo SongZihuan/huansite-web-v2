@@ -16,6 +16,8 @@ import { BUILD_DATE } from './date.ts';
 import {
   latestPostDate,
   officePostPath,
+  postDocumentTitle,
+  postModifiedAt,
   postPath,
   sortedPosts,
 } from './posts.ts';
@@ -85,13 +87,13 @@ export const pages: readonly Page[] = [
   ...sortedPosts.map(
     (post): Page => ({
       path: postPath(post),
-      title: `${post.title} - ${siteName}`,
-      description: post.description,
+      title: postDocumentTitle(post, siteName),
+      description: post.metaDescription,
+      shortDescription: post.shortDescription,
       inSitemap: true,
-      lastmod: post.updatedAt ?? post.publishedAt ?? defaultLastmod,
+      lastmod: postModifiedAt(post) ?? defaultLastmod,
       ogType: 'article',
       ogImage: postOgImagePath(post),
-      ogImageAlt: `${post.title} - ${siteName}`,
     }),
   ),
   requireStatic('/office'),
@@ -102,13 +104,13 @@ export const pages: readonly Page[] = [
     (post): Page => ({
       path: officePostPath(post),
       title: `${post.title} - 办公室 - ${siteName}`,
-      description: post.description,
+      description: post.metaDescription,
+      shortDescription: post.shortDescription,
       canonicalPath: postPath(post),
       inSitemap: false,
-      lastmod: post.updatedAt ?? post.publishedAt ?? defaultLastmod,
+      lastmod: postModifiedAt(post) ?? defaultLastmod,
       ogType: 'article',
       ogImage: postOgImagePath(post),
-      ogImageAlt: `${post.title} - ${siteName}`,
     }),
   ),
 ];

@@ -13,16 +13,13 @@ import {
 import { StoryPanel } from '#/components/story-hud/story-panel.tsx';
 import { catalog } from '#/lib/catalog.ts';
 import type { CatalogFilter } from '#/lib/catalog-utils.ts';
-import { pageMeta } from '#/lib/meta.ts';
+import { staticPageMeta } from '#/lib/meta.ts';
 import { isMonitorPanelHidden } from '#/lib/monitor-screen.ts';
-import { staticPageByPath } from '#/lib/site-meta.ts';
-import config from '#config';
 import type { Route } from './+types/office-projects';
 import { trackOffice } from './story-analytics.ts';
 import { useStoryContext } from './story-context.ts';
 import { text } from './text.ts';
 
-const page = staticPageByPath('/office/projects');
 const CLOSE_FADE_MS = 150;
 
 function clearMonitorInlineStyle(node: HTMLElement | null): void {
@@ -42,15 +39,7 @@ export function loader() {
   return { catalog };
 }
 
-export const meta = () =>
-  pageMeta({
-    title: page?.title ?? `${text.projectsTitle} - ${config.site.name}`,
-    description: page?.description ?? '',
-    path: '/office/projects',
-    canonicalPath: page?.canonicalPath ?? '/projects',
-    image: page?.ogImage,
-    imageAlt: page?.ogImageAlt,
-  });
+export const meta = () => staticPageMeta('/office/projects');
 
 /** 3D 办公室前台旁的项目电脑：访达窗口嵌入 3D 显示器屏幕，静态降级时回退为常规面板。关闭回到办公室大厅。 */
 export default function OfficeProjects({ loaderData }: Route.ComponentProps) {

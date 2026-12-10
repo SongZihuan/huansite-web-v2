@@ -1,6 +1,7 @@
 /**
  * 依赖输入：无数据文件依赖；由调用方传入文章对象或列表。
- * 目标输出：文章与文章摘要的类型定义、摘要提取、按发布日期排序、路径计算、最新日期与页内目录纯函数。
+ * 目标输出：文章与文章摘要的类型定义、摘要提取、按发布日期排序、路径计算、页面标题与修改日期、
+ *   最新日期与页内目录纯函数。
  * 任务边界：纯逻辑与类型模块，不导入 #posts，供客户端路由与组件复用。
  */
 export type ArticleParagraph = {
@@ -34,6 +35,12 @@ export type PostSummary = {
 };
 
 export type Post = PostSummary & {
+  /** 页面 title 与分享卡用的完整标题，缺省用 title（页面 h1 仍是 title）。 */
+  readonly seoTitle?: string;
+  /** 长描述：meta description、JSON-LD 与 llms.txt。可见导语仍是 description。 */
+  readonly metaDescription: string;
+  /** 短描述：og:description 与 twitter:description。 */
+  readonly shortDescription: string;
   /** 第一个标题之前的段落和列表，不进目录。 */
   readonly lead?: readonly ArticleBlock[];
   readonly sections: readonly PostSection[];
@@ -78,6 +85,26 @@ export function latestPostDate(items: readonly PostSummary[]): string | null {
     if (date && (!latest || date > latest)) latest = date;
   }
   return latest;
+}
+
+/** 页面 title 与分享卡使用的文章标题：有 seoTitle 用 seoTitle，否则用 title。 */
+export function postSeoTitle(post: Pick<Post, 'title' | 'seoTitle'>): string {
+  return post.seoTitle ?? post.title;
+}
+
+/** 文章页的 document title：「文章标题 - 站名」。 */
+export function postDocumentTitle(
+  post: Pick<Post, 'title' | 'seoTitle'>,
+  siteName: string,
+): string {
+  return `${postSeoTitle(post)} - ${siteName}`;
+}
+
+/** article:modified_time 与 dateModified：没有真实的修改时间时等于发布日期。 */
+export function postModifiedAt(
+  post: Pick<PostSummary, 'publishedAt' | 'updatedAt'>,
+): string | undefined {
+  return post.updatedAt ?? post.publishedAt;
 }
 
 export function postPath(post: Pick<PostSummary, 'slug'>): string {

@@ -1,17 +1,17 @@
 /**
  * 首页办公室横幅：深色卡片与倾斜透视办公室实景，整块是一个链接，直达 /office。
  * 标题处显示子桓的手写原稿图片（黑字转暖白、蓝字保持蓝色、透明底），原文仍以真实文字
- * 放在视觉隐藏的 h2 里，供读屏和爬虫读取，同时作为链接的可访问名称。
+ * 放在视觉隐藏的 span 里（不是标题），供读屏和爬虫读取，同时作为链接的可访问名称。
  */
 export function RetroHeroBanner(props: {
-  heading: string;
+  label: string;
   srSuffix: string;
   href: string;
 }) {
   return (
     <div className="retro-hero-wrap">
       <a className="retro-hero-card" href={props.href}>
-        <h2 className="retro-sr-only">{props.heading}</h2>
+        <span className="retro-sr-only">{props.label}</span>
         <picture>
           <source
             type="image/avif"

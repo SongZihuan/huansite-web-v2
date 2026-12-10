@@ -9,16 +9,14 @@ import {
   buildContributionHeatmap,
   HOME_HEAT_WEEKS,
 } from '#/lib/contributions.ts';
-import { pageMeta } from '#/lib/meta.ts';
+import { staticPageMeta } from '#/lib/meta.ts';
 import { postPath } from '#/lib/post-model.ts';
 import { sortedPostSummaries } from '#/lib/posts.ts';
-import { staticPageByPath } from '#/lib/site-meta.ts';
 import { xFollowers } from '#/lib/social.ts';
 import config from '#config';
 import type { Route } from './+types/site-home';
 import { siteText } from './site-text.ts';
 
-const page = staticPageByPath('/');
 const githubOwner = config.site.github.split('/').pop() ?? 'SongZihuan';
 
 function formatHeatmapAriaLabel(rangeLabel: string): string {
@@ -61,14 +59,7 @@ export function loader() {
   };
 }
 
-export const meta = () =>
-  pageMeta({
-    title: page?.title ?? `${config.site.name} - 独立开发、开源项目与文章`,
-    description: page?.description ?? '',
-    path: '/',
-    image: page?.ogImage,
-    imageAlt: page?.ogImageAlt,
-  });
+export const meta = () => staticPageMeta('/');
 
 export default function SiteHome({ loaderData }: Route.ComponentProps) {
   const { name, person, email, github, x } = config.site;
@@ -85,10 +76,10 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
   return (
     <div className="retro-cols">
       <main id="content" tabIndex={-1} className="retro-main">
-        <h1 className="retro-sr-only">{siteText.homeSrHeading}</h1>
+        <h1 className="retro-home-title">{siteText.homeHeading}</h1>
 
         <RetroHeroBanner
-          heading={siteText.heroHeading}
+          label={siteText.heroHandwriting}
           srSuffix={siteText.heroSrSuffix}
           href="/office"
         />
@@ -183,7 +174,9 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
 
       <aside className="retro-left" aria-label={siteText.leftProjectsLabel}>
         <section className="retro-box" aria-labelledby="proj-h">
-          <h2 id="proj-h">{siteText.leftProjectsHeading}</h2>
+          <div id="proj-h" className="retro-box-title">
+            {siteText.leftProjectsHeading}
+          </div>
           <ul>
             {featuredProjects.map((item) => (
               <li key={item.id}>
@@ -202,7 +195,9 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
         </section>
 
         <section className="retro-box" aria-labelledby="cat-h">
-          <h2 id="cat-h">{siteText.leftCategoryHeading}</h2>
+          <div id="cat-h" className="retro-box-title">
+            {siteText.leftCategoryHeading}
+          </div>
           <ul>
             {topCategories.map((cat) => (
               <li key={cat.category}>
@@ -218,7 +213,9 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
 
       <aside className="retro-right" aria-label={siteText.rightAsideLabel}>
         <section className="retro-box" aria-labelledby="help-h">
-          <h2 id="help-h">{siteText.quickLinksHeading}</h2>
+          <div id="help-h" className="retro-box-title">
+            {siteText.quickLinksHeading}
+          </div>
           <ul>
             <li>
               <a href="/office/chat">{siteText.quickChat}</a>
@@ -237,14 +234,18 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
         </section>
 
         <section className="retro-box" aria-labelledby="notice-h">
-          <h2 id="notice-h">{siteText.noticeHeading}</h2>
+          <div id="notice-h" className="retro-box-title">
+            {siteText.noticeHeading}
+          </div>
           <ul>
             <li>{siteText.noticeVacation}</li>
           </ul>
         </section>
 
         <section className="retro-box" id="contact" aria-labelledby="contact-h">
-          <h2 id="contact-h">{siteText.contactHeading}</h2>
+          <div id="contact-h" className="retro-box-title">
+            {siteText.contactHeading}
+          </div>
           <dl>
             <dt>{siteText.contactEmail}</dt>
             <dd>
@@ -265,7 +266,9 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
         </section>
 
         <section className="retro-box" aria-labelledby="recent-h">
-          <h2 id="recent-h">{siteText.recentHeading}</h2>
+          <div id="recent-h" className="retro-box-title">
+            {siteText.recentHeading}
+          </div>
           <div className="retro-recent">
             <dl className="retro-stats">
               <div className="retro-stat">

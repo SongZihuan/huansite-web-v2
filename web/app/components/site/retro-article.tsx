@@ -49,11 +49,16 @@ export function RetroArticleBody(props: {
   );
 }
 
-/** 官网文章左侧两级目录。不用 nav 地标，保持每页仅页头一个 nav。 */
+/**
+ * 官网文章左侧两级目录。不用 nav 地标，保持每页仅页头一个 nav；
+ * 小标题「目录」不是标题元素，用 aria-labelledby 给 aside 命名。
+ */
 export function RetroArticleToc(props: { entries: readonly TocEntry[] }) {
   return (
     <aside className="retro-left retro-toc" aria-labelledby="toc-h">
-      <h2 id="toc-h">{text.tocHeading}</h2>
+      <div id="toc-h" className="retro-box-title">
+        {text.tocHeading}
+      </div>
       <ol className="retro-toc-list">
         {props.entries.map((entry) => (
           <li key={entry.id}>
