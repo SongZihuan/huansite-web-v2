@@ -165,8 +165,12 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
 近一年 GitHub 贡献热力图（`lib/contributions.ts` 按周分组、按平方根分 0 到 4
 档；窄屏竖屏下自动切到放大字号的紧凑单段排版 `studio-scene/screen-layout.ts`），
 数据由布局路由从 `#github-data` 与 `#social` 读出后传入，缺数据时显示「暂无」。
-主屏是办公室的实时离屏画面，点主屏、Enter
-或空格钻屏；开场只在右下角留一个键盘可达的小「跳过」按钮，就绪后不再显示底部大按钮，
+主屏是共享常驻办公室场景的实时离屏画面，点主屏、Enter
+或空格触发穿屏过渡（`lib/portal-transition.ts`）：硬件 3D
+下主屏提示条先淡出，镜头沿加速曲线穿过主屏平面（越过 `z=-0.36` 至
+`z=-0.44`），在触及近裁切前锁齐视口比例并与全视口实时办公室画面交叉淡化，伴随细青光边与
+`aria-live` 无障碍播报（无旋转加载环）；切入 `/office/floor`
+时直接复用常驻办公室场景（零重建停顿），首帧同步落在主屏直播机位（`OFFICE_LIVE_FEED_CAMERA`），再平滑拉回正常全景或第三人称跟随视角（用户交互立即交还控制权）。开场只在右下角留一个键盘可达的小「跳过」按钮，就绪后不再显示底部大按钮，
 仅保留视觉隐藏且键盘聚焦可见的「进入办公室」「阅读委托信」无障碍按钮（`desk-sr-actions.ts`，
 聚焦时同步高亮对应的 3D
 主屏或委托信）。桌子右边的委托信带微亮提示光点，点开后显示子桓的手写原稿图片（`public/letter/`，含手写「委托信」标题），
@@ -211,9 +215,12 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   帧每秒，
   `demand` 只抓两帧。
 - 软件渲染（WebGL 带 `failIfMajorPerformanceCaveat` 告警，如 SwiftShader）直接以
-  `demand` 档、dpr 0.75 起步，钻屏是 520ms 的 CSS 叠化，镜头切换一步到位，默认
+  `demand` 档、dpr 0.75 起步，钻屏保留 520ms
+  的轻量光边淡化，镜头切换一步到位（不做推进或拉回），默认
   固定镜头。无 GPU 的 Chrome 打开任一地址都能在数秒内静止。
-- 开场和钻屏按真实时间推进，帧慢时跳帧而不拉长。
+- 开启 `prefers-reduced-motion: reduce`
+  时走静态入口或直接切换场景，不做镜头推进与拉回动画。
+- 开场、穿屏与落地拉回按真实时间推进，帧慢时跳帧而不拉长。
 
 `html` 的 `lang` 是 `zh-CN`。每个预渲染页面有自己的 `title`、`description`、
 `canonical`、Open Graph（`og:title`、`og:description`、`og:url`、`og:type`、
@@ -312,7 +319,7 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   纯函数（`chat.ts`、`chat-format.ts`）、对话事件流解析（`chat-stream.ts`）、meta、3D
   运行时与
   低档设备判断（`scene-runtime.ts`）、性能档位（`scene-performance.ts`）、开场
-  计时与工位机位（`studio-framing.ts`）、办公室机位取景投影（`office-framing.ts`）、项目电脑屏幕投影与对齐（`monitor-screen.ts`）、第三人称跟随相机纯函数（`follow-camera.ts`）、剖面墙体自动隐藏与滞回判定（`cutaway-walls.ts`）、办公室布局与交互几何
+  计时与工位机位（`studio-framing.ts`）、主屏穿屏推进与落地拉回纯函数（`portal-transition.ts`）、办公室机位取景投影（`office-framing.ts`）、项目电脑屏幕投影与对齐（`monitor-screen.ts`）、第三人称跟随相机纯函数（`follow-camera.ts`）、剖面墙体自动隐藏与滞回判定（`cutaway-walls.ts`）、办公室布局与交互几何
   （`story-office-layout.ts`、`story-discoverables.ts`）、指针拖动与点击判定（`pointer-gesture.ts`）、天色（`story-time.ts`、`story-time-phase.ts`）、地址与场景映射
   （`story-route.ts`）、已发现、操控偏好与首次手势提示记录解析（`story-progress.ts`）、`apiFetch`。需要读取
   JSON 数据子集的预渲染路由通过构建期 `loader` 下发数据（随预渲染 HTML 与

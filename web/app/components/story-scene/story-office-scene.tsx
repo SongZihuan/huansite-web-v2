@@ -55,6 +55,12 @@ import {
   projectMonitorScreenRect,
 } from '#/lib/monitor-screen.ts';
 import { CLICK_MAX_DISTANCE_PX } from '#/lib/pointer-gesture.ts';
+import {
+  evaluateArrivalPullback,
+  OFFICE_ARRIVAL_PULLBACK_DURATION_S,
+  type OfficeEntrySource,
+  resolveOfficeInitialCamera,
+} from '#/lib/portal-transition.ts';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
 import {
   buildOfficeBeacons,
@@ -87,6 +93,11 @@ import {
   type WalkTarget,
 } from '#/lib/story-office-layout.ts';
 import type { OfficeLightingSpec } from '#/lib/story-time.ts';
+import {
+  advancePhaseClock,
+  createPhaseClock,
+  type PhaseClock,
+} from '#/lib/studio-framing.ts';
 import { MannequinFigure, PlayerMannequin } from './mannequin.tsx';
 import {
   BusinessDeskUnit,
@@ -171,12 +182,17 @@ function updateOfficeCamera(params: {
 export function OfficeLighting(props: {
   lighting: OfficeLightingSpec;
   enableShadows: boolean;
+  attachAtmosphere?: boolean;
 }) {
   const l = props.lighting;
   return (
     <>
-      <color attach="background" args={[l.fogColor]} />
-      <fog attach="fog" args={[l.fogColor, 26, 62]} />
+      {props.attachAtmosphere !== false ? (
+        <>
+          <color attach="background" args={[l.fogColor]} />
+          <fog attach="fog" args={[l.fogColor, 26, 62]} />
+        </>
+      ) : null}
       <hemisphereLight args={[l.hemiSky, l.hemiGround, l.hemiIntensity]} />
       <directionalLight
         position={[l.sunPosition[0], l.sunPosition[1], l.sunPosition[2]]}
@@ -279,6 +295,7 @@ export function OfficeWorldContent(props: {
   lighting: OfficeLightingSpec;
   contributions: Contributions | null;
   enableShadows: boolean;
+  attachAtmosphere?: boolean;
   compactSky?: boolean;
   enableWallCutaway?: boolean;
   instantCutaway?: boolean;
@@ -314,6 +331,7 @@ export function OfficeWorldContent(props: {
       <OfficeLighting
         lighting={props.lighting}
         enableShadows={props.enableShadows}
+        attachAtmosphere={props.attachAtmosphere}
       />
       <OfficeShell
         lighting={props.lighting}
@@ -647,17 +665,26 @@ function isOrbitPointerButton(e: PointerEvent): boolean {
   return e.pointerType !== 'mouse' || e.button === 0 || e.button === 1;
 }
 
+type ArrivalPullbackState = {
+  readonly clock: PhaseClock;
+  readonly fromPose: CameraPose;
+};
+
 function applyOrbitUserInput(
   input: OrbitUserDragInput,
   transitionTargetRef: MutableRefObject<CameraPose | null>,
+  arrivalPullbackRef: MutableRefObject<ArrivalPullbackState | null>,
   userOrbitedRef: MutableRefObject<boolean>,
 ): void {
   const decision = resolveOrbitInteractionChange({
     userDragged: isOrbitUserDrag(input),
-    transitioning: transitionTargetRef.current !== null,
+    transitioning:
+      transitionTargetRef.current !== null ||
+      arrivalPullbackRef.current !== null,
   });
   if (decision.cancelTransition) {
     transitionTargetRef.current = null;
+    arrivalPullbackRef.current = null;
   }
   if (decision.markUserOrbited) {
     userOrbitedRef.current = true;
@@ -668,6 +695,7 @@ function checkOrbitPointerMove(
   activePointers: Map<number, OrbitPointerOrigin>,
   e: PointerEvent,
   transitionTargetRef: MutableRefObject<CameraPose | null>,
+  arrivalPullbackRef: MutableRefObject<ArrivalPullbackState | null>,
   userOrbitedRef: MutableRefObject<boolean>,
 ): void {
   const origin = activePointers.get(e.pointerId);
@@ -681,6 +709,7 @@ function checkOrbitPointerMove(
       pinch: activePointers.size > 1,
     },
     transitionTargetRef,
+    arrivalPullbackRef,
     userOrbitedRef,
   );
 }
@@ -693,6 +722,7 @@ function checkOrbitPointerMove(
 function useOrbitUserDrag(
   enabled: boolean,
   transitionTargetRef: MutableRefObject<CameraPose | null>,
+  arrivalPullbackRef: MutableRefObject<ArrivalPullbackState | null>,
   userOrbitedRef: MutableRefObject<boolean>,
 ): MutableRefObject<Map<number, OrbitPointerOrigin>> {
   const domElement = useThree((state) => state.gl.domElement);
@@ -712,6 +742,7 @@ function useOrbitUserDrag(
         applyOrbitUserInput(
           { pinch: true },
           transitionTargetRef,
+          arrivalPullbackRef,
           userOrbitedRef,
         );
       }
@@ -722,6 +753,7 @@ function useOrbitUserDrag(
         activePointers,
         e,
         transitionTargetRef,
+        arrivalPullbackRef,
         userOrbitedRef,
       );
 
@@ -730,6 +762,7 @@ function useOrbitUserDrag(
         activePointers,
         e,
         transitionTargetRef,
+        arrivalPullbackRef,
         userOrbitedRef,
       );
       activePointers.delete(e.pointerId);
@@ -741,7 +774,12 @@ function useOrbitUserDrag(
 
     const onWheel = (e: WheelEvent) => {
       if (e.deltaY === 0) return;
-      applyOrbitUserInput({ wheel: true }, transitionTargetRef, userOrbitedRef);
+      applyOrbitUserInput(
+        { wheel: true },
+        transitionTargetRef,
+        arrivalPullbackRef,
+        userOrbitedRef,
+      );
     };
 
     const onBlur = () => {
@@ -767,7 +805,13 @@ function useOrbitUserDrag(
       window.removeEventListener('blur', onBlur);
       activePointers.clear();
     };
-  }, [enabled, domElement, transitionTargetRef, userOrbitedRef]);
+  }, [
+    enabled,
+    domElement,
+    transitionTargetRef,
+    arrivalPullbackRef,
+    userOrbitedRef,
+  ]);
 
   return activePointersRef;
 }
@@ -1082,6 +1126,10 @@ function projectWorldTagToDom(
 }
 
 export type StoryOfficeSceneProps = {
+  readonly active?: boolean;
+  readonly entrySource?: OfficeEntrySource;
+  readonly rootRef?: MutableRefObject<THREE.Group | null>;
+  readonly attachAtmosphere?: boolean;
   readonly stage: StoryStage;
   readonly desks: readonly OfficeDeskSlot[];
   readonly lighting: OfficeLightingSpec;
@@ -1324,10 +1372,298 @@ function shouldSkipCameraTransition(
   });
 }
 
+function stepArrivalPullbackFrame(params: {
+  pullbackRef: MutableRefObject<ArrivalPullbackState | null>;
+  targetPose: CameraPose;
+  camera: THREE.Camera;
+  lookRef: THREE.Vector3;
+  controls: OrbitControlsHandle | null;
+  orbitEnabled: boolean;
+  onDemand: boolean;
+  invalidate: () => void;
+}): boolean {
+  const pullback = params.pullbackRef.current;
+  if (!pullback) return false;
+  const raw = advancePhaseClock(
+    pullback.clock,
+    performance.now() / 1000,
+    OFFICE_ARRIVAL_PULLBACK_DURATION_S,
+  );
+  const { pose, done } = evaluateArrivalPullback(
+    pullback.fromPose,
+    params.targetPose,
+    raw,
+  );
+  applyCameraPoseImmediate(params.camera, params.lookRef, pose);
+  if (params.orbitEnabled) {
+    syncTransitionOrbitControls(params.controls, params.camera, params.lookRef);
+  } else if (params.controls) {
+    params.controls.target.copy(params.lookRef);
+  }
+  if (done) {
+    params.pullbackRef.current = null;
+  } else if (params.onDemand) {
+    params.invalidate();
+  }
+  return true;
+}
+
+function isFollowUserInteracting(
+  walkerSpeed: number,
+  hasWalkTarget: boolean,
+  followDrag: FollowDragRefs,
+): boolean {
+  return (
+    walkerSpeed > 0.08 ||
+    hasWalkTarget ||
+    followDrag.draggingRef.current ||
+    followDrag.pendingYawRef.current !== 0 ||
+    followDrag.pendingPitchRef.current !== 0
+  );
+}
+
+function resetInactiveOfficeCameraRefs(params: {
+  mountedRef: MutableRefObject<boolean>;
+  arrivalPullbackRef: MutableRefObject<ArrivalPullbackState | null>;
+  transitionTargetRef: MutableRefObject<CameraPose | null>;
+  orbitPointersRef: MutableRefObject<Map<number, OrbitPointerOrigin>>;
+  userOrbitedRef: MutableRefObject<boolean>;
+}): void {
+  params.mountedRef.current = false;
+  params.arrivalPullbackRef.current = null;
+  params.transitionTargetRef.current = null;
+  params.orbitPointersRef.current.clear();
+  params.userOrbitedRef.current = false;
+}
+
+function applyInitialOfficeCamera(params: {
+  entrySource: OfficeEntrySource;
+  stage: StoryStage;
+  targetPose: CameraPose;
+  lightweight: boolean;
+  reducedMotion: boolean;
+  camera: THREE.Camera;
+  lookRef: THREE.Vector3;
+  controls: OrbitControlsHandle | null;
+  transitionTargetRef: MutableRefObject<CameraPose | null>;
+  arrivalPullbackRef: MutableRefObject<ArrivalPullbackState | null>;
+  userOrbitedRef: MutableRefObject<boolean>;
+  mountedRef: MutableRefObject<boolean>;
+  invalidate: () => void;
+}): void {
+  params.mountedRef.current = true;
+  params.userOrbitedRef.current = false;
+  const plan = resolveOfficeInitialCamera({
+    entrySource: params.entrySource,
+    stage: params.stage,
+    targetPose: params.targetPose,
+    lightweight: params.lightweight,
+    reducedMotion: params.reducedMotion,
+  });
+  applyCameraPoseImmediate(params.camera, params.lookRef, plan.startPose);
+  syncOrbitControlsHandoff(params.controls, params.camera, params.lookRef);
+  params.transitionTargetRef.current = null;
+  params.arrivalPullbackRef.current = plan.animatePullback
+    ? { clock: createPhaseClock(), fromPose: plan.startPose }
+    : null;
+  params.invalidate();
+}
+
+function applySubsequentOfficeCamera(params: {
+  viewDiff: CameraViewDiff;
+  targetPose: CameraPose;
+  freeWalkEnabled: boolean;
+  orbitEnabled: boolean;
+  camera: THREE.Camera;
+  lookRef: THREE.Vector3;
+  controls: OrbitControlsHandle | null;
+  transitionTargetRef: MutableRefObject<CameraPose | null>;
+  arrivalPullbackRef: MutableRefObject<ArrivalPullbackState | null>;
+  orbitPointersRef: MutableRefObject<Map<number, OrbitPointerOrigin>>;
+  userOrbitedRef: MutableRefObject<boolean>;
+  invalidate: () => void;
+}): void {
+  if (params.viewDiff.anyChanged) {
+    params.arrivalPullbackRef.current = null;
+    params.orbitPointersRef.current.clear();
+    params.userOrbitedRef.current = false;
+  } else if (params.arrivalPullbackRef.current) {
+    params.invalidate();
+    return;
+  }
+
+  if (
+    shouldSkipCameraTransition(
+      params.freeWalkEnabled,
+      params.orbitEnabled,
+      params.userOrbitedRef.current,
+      params.viewDiff,
+    )
+  ) {
+    params.invalidate();
+    return;
+  }
+
+  if (params.orbitEnabled) {
+    syncOrbitControlsHandoff(params.controls, params.camera, params.lookRef);
+  }
+  params.transitionTargetRef.current = params.targetPose;
+  params.invalidate();
+}
+
+function stepFreeWalkAndCamera(params: {
+  walker: OfficeWalkerState;
+  walkInput: WalkInput;
+  facingYawRef: MutableRefObject<number>;
+  followState: FollowCameraState;
+  followDrag: FollowDragRefs;
+  walkRefYawRef: MutableRefObject<number>;
+  prevWalkInputRef: MutableRefObject<{ x: number; z: number }>;
+  walkTargetRef: MutableRefObject<WalkTarget | null>;
+  playerPosRef: MutableRefObject<[number, number]>;
+  lastNearbyIdRef: MutableRefObject<StoryInteractTarget | null>;
+  obstacles: ReturnType<typeof buildOfficeObstacles>;
+  interactables: readonly OfficeInteractablePoint[];
+  arrivalPullbackRef: MutableRefObject<ArrivalPullbackState | null>;
+  transitionTargetRef: MutableRefObject<CameraPose | null>;
+  targetPose: CameraPose;
+  camera: THREE.Camera;
+  lookRef: THREE.Vector3;
+  controls: OrbitControlsHandle | null;
+  aspect: number;
+  dt: number;
+  instant: boolean;
+  onDemand: boolean;
+  onClearMarker: () => void;
+  onArriveInteract: (target: StoryInteractTarget) => void;
+  onNearbyChange: (item: OfficeInteractablePoint | null) => void;
+  invalidate: () => void;
+}): void {
+  const hasWalkTarget = Boolean(params.walkTargetRef.current);
+  const allowAutoAlign = shouldAutoAlignFollowYaw(
+    params.walkInput.moveX,
+    params.walkInput.moveZ,
+    hasWalkTarget,
+  );
+  const manualCameraControl =
+    params.followDrag.draggingRef.current ||
+    params.followDrag.pendingYawRef.current !== 0;
+  const moveRefYaw = resolveWalkReferenceYaw(
+    params.walkRefYawRef.current,
+    params.followState.yaw,
+    params.walkInput.moveX,
+    params.walkInput.moveZ,
+    params.prevWalkInputRef.current.x,
+    params.prevWalkInputRef.current.z,
+    manualCameraControl,
+    allowAutoAlign,
+  );
+  params.walkRefYawRef.current = moveRefYaw;
+  params.prevWalkInputRef.current.x = params.walkInput.moveX;
+  params.prevWalkInputRef.current.z = params.walkInput.moveZ;
+  params.walker.yaw = moveRefYaw;
+  const inputHeading = computeInputWorldHeading(
+    params.walkInput.moveX,
+    params.walkInput.moveZ,
+    moveRefYaw,
+  );
+  advanceFreeWalkFrame({
+    walker: params.walker,
+    input: params.walkInput,
+    walkTargetRef: params.walkTargetRef,
+    playerPosRef: params.playerPosRef,
+    lastNearbyIdRef: params.lastNearbyIdRef,
+    obstacles: params.obstacles,
+    interactables: params.interactables,
+    dt: params.dt,
+    onDemand: params.onDemand,
+    onClearMarker: params.onClearMarker,
+    onArriveInteract: params.onArriveInteract,
+    onNearbyChange: params.onNearbyChange,
+    invalidate: params.invalidate,
+  });
+  if (
+    isFollowUserInteracting(
+      params.walker.speed,
+      hasWalkTarget,
+      params.followDrag,
+    )
+  ) {
+    params.arrivalPullbackRef.current = null;
+  }
+  const pulled = stepArrivalPullbackFrame({
+    pullbackRef: params.arrivalPullbackRef,
+    targetPose: params.targetPose,
+    camera: params.camera,
+    lookRef: params.lookRef,
+    controls: params.controls,
+    orbitEnabled: false,
+    onDemand: params.onDemand,
+    invalidate: params.invalidate,
+  });
+  if (pulled) return;
+  stepFollowCameraFrame({
+    walker: params.walker,
+    facingYawRef: params.facingYawRef,
+    followState: params.followState,
+    followDrag: params.followDrag,
+    inputHeading,
+    allowAutoAlign,
+    camera: params.camera,
+    lookRef: params.lookRef,
+    controls: params.controls,
+    transitionTargetRef: params.transitionTargetRef,
+    aspect: params.aspect,
+    dt: params.dt,
+    instant: params.instant,
+    onDemand: params.onDemand,
+    invalidate: params.invalidate,
+  });
+}
+
+function resolveOfficeQualityFlags(props: StoryOfficeSceneProps) {
+  return {
+    animateScene:
+      props.tier !== 'demand' && !props.lightweight && !props.reducedMotion,
+    onDemandMode: props.tier === 'demand' || props.lightweight,
+    compactSky: props.tier !== 'full' || props.lightweight,
+  };
+}
+
+function resolveOfficeInteractionFlags(
+  isActive: boolean,
+  freeWalkEnabled: boolean,
+  props: StoryOfficeSceneProps,
+  greetingId: StoryInteractTarget | null,
+  walkMarker: WalkTarget | null,
+  handleObjectClick: (target: StoryInteractTarget) => void,
+  handleHoverTarget: (target: StoryInteractTarget | null) => void,
+  handleFloorClick: (x: number, z: number) => void,
+) {
+  const isOfficeStage = isActive && props.stage === 'office';
+  const ceoActive =
+    props.stage === 'chat' ||
+    props.focus === 'frontdesk' ||
+    greetingId === 'frontdesk';
+  return {
+    ceoHaloActive: isActive && ceoActive,
+    showBeacons: isOfficeStage,
+    focusedTarget: isActive ? props.focus : null,
+    activeGreetingId: isActive ? greetingId : null,
+    projectsScreenActive: isActive && props.stage === 'projects',
+    interactHandler: isActive ? handleObjectClick : undefined,
+    hoverHandler: isOfficeStage ? handleHoverTarget : undefined,
+    floorHandler: freeWalkEnabled ? handleFloorClick : undefined,
+    activeWalkMarker: isActive ? walkMarker : null,
+  };
+}
+
 export function StoryOfficeScene(props: StoryOfficeSceneProps) {
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
+  const isActive = props.active ?? true;
+  const entrySource: OfficeEntrySource = props.entrySource ?? 'direct';
 
   const obstacles = useMemo(
     () => buildOfficeObstacles(props.desks),
@@ -1358,6 +1694,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
   const lookRef = useRef(new THREE.Vector3(0, 0.9, -0.35));
   const controlsRef = useRef<OrbitControlsHandle | null>(null);
   const transitionTargetRef = useRef<CameraPose | null>(null);
+  const arrivalPullbackRef = useRef<ArrivalPullbackState | null>(null);
   const userOrbitedRef = useRef(false);
   const prevStageRef = useRef<StoryStage>(props.stage);
   const prevControlModeRef = useRef<StoryControlMode>(props.controlMode);
@@ -1412,33 +1749,33 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     [projectsTargetPose, size.width, size.height],
   );
   const freeWalkEnabled =
-    props.stage === 'office' && props.controlMode === 'free';
+    isActive && props.stage === 'office' && props.controlMode === 'free';
   const orbitEnabled =
-    props.stage === 'office' && props.controlMode === 'fixed';
+    isActive && props.stage === 'office' && props.controlMode === 'fixed';
   const instantCamera = props.lightweight || Boolean(props.reducedMotion);
 
   const followDrag = useFollowCameraDrag(freeWalkEnabled, invalidate);
   const orbitPointersRef = useOrbitUserDrag(
     orbitEnabled,
     transitionTargetRef,
+    arrivalPullbackRef,
     userOrbitedRef,
   );
 
-  // OrbitControls 启用瞬间（如 free -> fixed）同步目标与交接限幅，早于 OrbitControls 内部 priority=-1 useFrame 执行。
+  // 同步初始化与切换办公室机位：必须在 useLayoutEffect 中早于首帧绘制与 OrbitControls 更新执行，
+  // 防止穿屏抵达或直达 /office/floor 时首帧闪出上一场景的旧相机位姿（例如手机端咖啡桌近景）。
   useLayoutEffect(() => {
-    if (!orbitEnabled) {
-      orbitPointersRef.current.clear();
-      userOrbitedRef.current = false;
+    if (!isActive) {
+      resetInactiveOfficeCameraRefs({
+        mountedRef,
+        arrivalPullbackRef,
+        transitionTargetRef,
+        orbitPointersRef,
+        userOrbitedRef,
+      });
       return;
     }
-    syncOrbitControlsHandoff(controlsRef.current, camera, lookRef.current);
-  }, [orbitEnabled, camera, orbitPointersRef]);
 
-  // 首次挂载直接落到对应 stage 机位；
-  // 后续 stage / 模式 / 预设 / 聚焦变化时启动平滑机位过渡：
-  // - 退出对话或项目面板回到自由模式大厅时，重新回到小人背后的第三人称默认视角；
-  // - 俯视全景下用户拖动或缩放后，仅视口尺寸变化不重置已手动转好的 360° 视角。
-  useEffect(() => {
     const prevStage = prevStageRef.current;
     const prevMode = prevControlModeRef.current;
     const prevPreset = prevPresetRef.current;
@@ -1491,45 +1828,48 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     prevFocusRef.current = props.focus;
 
     if (!mountedRef.current) {
-      mountedRef.current = true;
-      userOrbitedRef.current = false;
-      applyCameraPoseImmediate(camera, lookRef.current, targetPose);
-      syncOrbitControlsHandoff(controlsRef.current, camera, lookRef.current);
-      transitionTargetRef.current = null;
-      invalidate();
+      applyInitialOfficeCamera({
+        entrySource,
+        stage: props.stage,
+        targetPose,
+        lightweight: props.lightweight,
+        reducedMotion: Boolean(props.reducedMotion),
+        camera,
+        lookRef: lookRef.current,
+        controls: controlsRef.current,
+        transitionTargetRef,
+        arrivalPullbackRef,
+        userOrbitedRef,
+        mountedRef,
+        invalidate,
+      });
       return;
     }
 
-    // 自由第三人称模式下仅视口缩放/数据变动无需过渡；
-    // 俯视全景下用户已手动旋转或缩放过视角时，仅视口尺寸变化不重置视角。
-    if (
-      shouldSkipCameraTransition(
-        freeWalkEnabled,
-        orbitEnabled,
-        userOrbitedRef.current,
-        viewDiff,
-      )
-    ) {
-      invalidate();
-      return;
-    }
-
-    if (viewDiff.anyChanged) {
-      orbitPointersRef.current.clear();
-      userOrbitedRef.current = false;
-    }
-
-    if (orbitEnabled) {
-      syncOrbitControlsHandoff(controlsRef.current, camera, lookRef.current);
-    }
-    transitionTargetRef.current = targetPose;
-    invalidate();
+    applySubsequentOfficeCamera({
+      viewDiff,
+      targetPose,
+      freeWalkEnabled,
+      orbitEnabled,
+      camera,
+      lookRef: lookRef.current,
+      controls: controlsRef.current,
+      transitionTargetRef,
+      arrivalPullbackRef,
+      orbitPointersRef,
+      userOrbitedRef,
+      invalidate,
+    });
   }, [
+    isActive,
+    entrySource,
     props.stage,
     props.controlMode,
     props.cameraPreset,
     props.focus,
     props.desks,
+    props.lightweight,
+    props.reducedMotion,
     aspect,
     size.width,
     freeWalkEnabled,
@@ -1538,6 +1878,16 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     orbitPointersRef,
     invalidate,
   ]);
+
+  // OrbitControls 启用瞬间（如 free -> fixed）同步目标与交接限幅，早于 OrbitControls 内部 priority=-1 useFrame 执行。
+  useLayoutEffect(() => {
+    if (!orbitEnabled) {
+      orbitPointersRef.current.clear();
+      userOrbitedRef.current = false;
+      return;
+    }
+    syncOrbitControlsHandoff(controlsRef.current, camera, lookRef.current);
+  }, [orbitEnabled, camera, orbitPointersRef]);
 
   const handleOrbitChange = useCallback(() => {
     const controls = controlsRef.current;
@@ -1650,6 +2000,7 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
   };
 
   useFrame((_, delta) => {
+    if (!isActive) return;
     const dt = Math.min(delta, 0.05);
     const onDemand = props.tier === 'demand' || props.lightweight;
     const controls = controlsRef.current;
@@ -1658,86 +2009,66 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
       setGreetingId(null);
     }
 
+    const resolveLiveTargetPose = () =>
+      resolveTargetCameraPose({
+        stage: props.stage,
+        controlMode: props.controlMode,
+        preset: props.cameraPreset,
+        focus: props.focus,
+        desks: props.desks,
+        followState: followStateRef.current,
+        aspect,
+        viewportWidth: size.width,
+      });
+
     if (freeWalkEnabled) {
-      const walkInput = props.walkInputRef.current;
-      const hasWalkTarget = Boolean(walkTargetRef.current);
-      const allowAutoAlign = shouldAutoAlignFollowYaw(
-        walkInput.moveX,
-        walkInput.moveZ,
-        hasWalkTarget,
-      );
-      const manualCameraControl =
-        followDrag.draggingRef.current ||
-        followDrag.pendingYawRef.current !== 0;
-      const moveRefYaw = resolveWalkReferenceYaw(
-        walkRefYawRef.current,
-        followStateRef.current.yaw,
-        walkInput.moveX,
-        walkInput.moveZ,
-        prevWalkInputRef.current.x,
-        prevWalkInputRef.current.z,
-        manualCameraControl,
-        allowAutoAlign,
-      );
-      walkRefYawRef.current = moveRefYaw;
-      prevWalkInputRef.current.x = walkInput.moveX;
-      prevWalkInputRef.current.z = walkInput.moveZ;
-      walkerRef.current.yaw = moveRefYaw;
-      const inputHeading = computeInputWorldHeading(
-        walkInput.moveX,
-        walkInput.moveZ,
-        moveRefYaw,
-      );
-      advanceFreeWalkFrame({
+      stepFreeWalkAndCamera({
         walker: walkerRef.current,
-        input: walkInput,
+        walkInput: props.walkInputRef.current,
+        facingYawRef,
+        followState: followStateRef.current,
+        followDrag,
+        walkRefYawRef,
+        prevWalkInputRef,
         walkTargetRef,
         playerPosRef,
         lastNearbyIdRef,
         obstacles,
         interactables,
+        arrivalPullbackRef,
+        transitionTargetRef,
+        targetPose: resolveLiveTargetPose(),
+        camera,
+        lookRef: lookRef.current,
+        controls,
+        aspect,
         dt,
+        instant: instantCamera,
         onDemand,
         onClearMarker: clearWalkMarker,
         onArriveInteract: fireInteraction,
         onNearbyChange: props.onNearbyChange,
         invalidate,
       });
-      stepFollowCameraFrame({
-        walker: walkerRef.current,
-        facingYawRef,
-        followState: followStateRef.current,
-        followDrag,
-        inputHeading,
-        allowAutoAlign,
+    } else if (
+      !stepArrivalPullbackFrame({
+        pullbackRef: arrivalPullbackRef,
+        targetPose: resolveLiveTargetPose(),
         camera,
         lookRef: lookRef.current,
         controls,
-        transitionTargetRef,
-        aspect,
-        dt,
-        instant: instantCamera,
+        orbitEnabled,
         onDemand,
         invalidate,
-      });
-    } else {
+      })
+    ) {
       stepOfficeCameraFrame({
         stage: props.stage,
         camera,
         lookRef: lookRef.current,
         controls,
         transitionTargetRef,
-        fixedStagePose: () =>
-          resolveTargetCameraPose({
-            stage: props.stage,
-            controlMode: props.controlMode,
-            preset: props.cameraPreset,
-            focus: props.focus,
-            desks: props.desks,
-            followState: followStateRef.current,
-            aspect,
-            viewportWidth: size.width,
-          }),
+        fixedStagePose: resolveLiveTargetPose,
         dt,
         instant: instantCamera,
         onDemand,
@@ -1748,19 +2079,20 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     syncFrameOverlays();
   });
 
-  const ceoHaloActive =
-    props.stage === 'chat' ||
-    props.focus === 'frontdesk' ||
-    greetingId === 'frontdesk';
-  const animateScene =
-    props.tier !== 'demand' && !props.lightweight && !props.reducedMotion;
-  const onDemandMode = props.tier === 'demand' || props.lightweight;
-  const compactSky = props.tier !== 'full' || props.lightweight;
-  const hoverHandler = props.stage === 'office' ? handleHoverTarget : undefined;
-  const floorHandler = freeWalkEnabled ? handleFloorClick : undefined;
+  const qualityFlags = resolveOfficeQualityFlags(props);
+  const flags = resolveOfficeInteractionFlags(
+    isActive,
+    freeWalkEnabled,
+    props,
+    greetingId,
+    walkMarker,
+    handleObjectClick,
+    handleHoverTarget,
+    handleFloorClick,
+  );
 
   return (
-    <group>
+    <>
       <OrbitControls
         ref={controlsRef}
         makeDefault
@@ -1781,34 +2113,37 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         touches={ORBIT_TOUCHES}
         onChange={handleOrbitChange}
       />
-      <OfficeWorldContent
-        desks={props.desks}
-        lighting={props.lighting}
-        contributions={props.contributions}
-        enableShadows={props.tier === 'full'}
-        compactSky={compactSky}
-        enableWallCutaway
-        instantCutaway={instantCamera}
-        onDemand={onDemandMode}
-        showBeacons={props.stage === 'office'}
-        animate={animateScene}
-        focusedTarget={props.focus}
-        greetingId={greetingId}
-        ceoHaloActive={ceoHaloActive}
-        projectsScreenActive={props.stage === 'projects'}
-        playerPosRef={playerPosRef}
-        onWallHiddenChange={handleWallHiddenChange}
-        onInteract={handleObjectClick}
-        onHoverTarget={hoverHandler}
-        onFloorClick={floorHandler}
-      />
-      <PlayerMannequin
-        walkerRef={walkerRef}
-        facingYawRef={facingYawRef}
-        animate={animateScene}
-        visible={freeWalkEnabled}
-      />
-      <WalkTargetMarker target={walkMarker} />
-    </group>
+      <group ref={props.rootRef} visible={isActive}>
+        <OfficeWorldContent
+          desks={props.desks}
+          lighting={props.lighting}
+          contributions={props.contributions}
+          enableShadows={props.tier === 'full'}
+          attachAtmosphere={props.attachAtmosphere}
+          compactSky={qualityFlags.compactSky}
+          enableWallCutaway={isActive}
+          instantCutaway={instantCamera}
+          onDemand={qualityFlags.onDemandMode}
+          showBeacons={flags.showBeacons}
+          animate={qualityFlags.animateScene}
+          focusedTarget={flags.focusedTarget}
+          greetingId={flags.activeGreetingId}
+          ceoHaloActive={flags.ceoHaloActive}
+          projectsScreenActive={flags.projectsScreenActive}
+          playerPosRef={playerPosRef}
+          onWallHiddenChange={handleWallHiddenChange}
+          onInteract={flags.interactHandler}
+          onHoverTarget={flags.hoverHandler}
+          onFloorClick={flags.floorHandler}
+        />
+        <PlayerMannequin
+          walkerRef={walkerRef}
+          facingYawRef={facingYawRef}
+          animate={qualityFlags.animateScene}
+          visible={freeWalkEnabled}
+        />
+        <WalkTargetMarker target={flags.activeWalkMarker} />
+      </group>
+    </>
   );
 }

@@ -23,6 +23,11 @@ import {
 import type { StudioTelemetry } from '#/components/studio-scene/index.ts';
 import type { Business } from '#/lib/businesses.ts';
 import type { Contributions } from '#/lib/github-data.ts';
+import {
+  type OfficeEntrySource,
+  PORTAL_SOFTWARE_DURATION_MS,
+  resolvePortalMode,
+} from '#/lib/portal-transition.ts';
 import type { PerformanceTier } from '#/lib/scene-performance.ts';
 import {
   isLowEndDevice,
@@ -271,6 +276,7 @@ function useFirstVisitGestureHint(
 function DeskHudOverlay(props: {
   subPhase: DeskSubPhase;
   lightweight: boolean;
+  portalEdgeRef: MutableRefObject<HTMLDivElement | null>;
   onSkipIntro: () => void;
   onStartPortal: () => void;
   onOpenLetter: () => void;
@@ -300,10 +306,17 @@ function DeskHudOverlay(props: {
             ? 'story-portal-veil story-portal-veil--lite'
             : 'story-portal-veil'
         }
-        aria-live="polite"
       >
-        <div className="story-portal-ring" aria-hidden="true" />
-        <p className="story-portal-label">{text.deskPortalLabel}</p>
+        {!props.lightweight ? (
+          <div
+            ref={props.portalEdgeRef}
+            className="story-portal-edge"
+            aria-hidden="true"
+          />
+        ) : null}
+        <span className="sr-only" role="status" aria-live="polite">
+          {text.deskPortalLabel}
+        </span>
       </div>
     );
   }
@@ -572,7 +585,10 @@ export function StoryExperience(props: StoryExperienceProps) {
   const [deskSubPhase, setDeskSubPhase] = useState<DeskSubPhase>(() =>
     stage === 'desk' ? 'intro' : 'ready',
   );
+  const [officeEntrySource, setOfficeEntrySource] =
+    useState<OfficeEntrySource>('direct');
   const [deskFocusTarget, setDeskFocusTarget] = useState<DeskFocusTarget>(null);
+  const portalEdgeRef = useRef<HTMLDivElement | null>(null);
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('overview');
   const [nearby, setNearby] = useState<NearbyInteractable | null>(null);
   const [hoveredTarget, setHoveredTarget] = useState<NearbyInteractable | null>(
@@ -623,9 +639,11 @@ export function StoryExperience(props: StoryExperienceProps) {
 
   const wakeCanvas = useCallback(() => setWakeSignal((n) => n + 1), []);
 
-  // stage 切回 desk 时不再重复播放开场动画；离开 desk 或非 ready 态时清理焦点高亮。
+  // stage 切回 desk 时不再重复播放开场动画，并重置办公室进入来源；离开 desk 或非 ready 态时清理焦点高亮。
   useEffect(() => {
-    if (stage !== 'desk') {
+    if (stage === 'desk') {
+      setOfficeEntrySource('direct');
+    } else {
       setDeskSubPhase('ready');
       setDeskFocusTarget(null);
     }
@@ -636,14 +654,26 @@ export function StoryExperience(props: StoryExperienceProps) {
     if (deskSubPhase !== 'ready') setDeskFocusTarget(null);
   }, [deskSubPhase]);
 
+  const portalMode = resolvePortalMode({
+    lightweight: majorCaveat,
+    reducedMotion,
+  });
+
   // 软件渲染钻屏使用 520ms 短过渡后发出进入办公室请求。
   useEffect(() => {
-    if (!majorCaveat || stage !== 'desk' || deskSubPhase !== 'portal') return;
+    if (
+      portalMode !== 'lightweight' ||
+      stage !== 'desk' ||
+      deskSubPhase !== 'portal'
+    ) {
+      return;
+    }
     const id = window.setTimeout(() => {
+      setOfficeEntrySource('direct');
       onStageRequest?.('office');
-    }, 520);
+    }, PORTAL_SOFTWARE_DURATION_MS);
     return () => window.clearTimeout(id);
-  }, [majorCaveat, stage, deskSubPhase, onStageRequest]);
+  }, [portalMode, stage, deskSubPhase, onStageRequest]);
 
   const { walkInputRef, pressedKeysRef, syncKeys, handleJoystickChange } =
     useWalkInputBridge(wakeCanvas);
@@ -653,12 +683,18 @@ export function StoryExperience(props: StoryExperienceProps) {
   }, []);
 
   const handleStartPortal = useCallback(() => {
+    if (portalMode === 'instant') {
+      setOfficeEntrySource('direct');
+      onStageRequest?.('office');
+      return;
+    }
     setDeskSubPhase((prev) => (prev === 'ready' ? 'portal' : prev));
-  }, []);
+  }, [portalMode, onStageRequest]);
 
   const handlePortalComplete = useCallback(() => {
+    setOfficeEntrySource(portalMode === 'pass_through' ? 'portal' : 'direct');
     onStageRequest?.('office');
-  }, [onStageRequest]);
+  }, [portalMode, onStageRequest]);
 
   const handleInteractTrigger = useCallback(
     (target: StoryInteractTarget) => {
@@ -738,6 +774,7 @@ export function StoryExperience(props: StoryExperienceProps) {
                 quality={quality}
                 stage={stage}
                 deskSubPhase={deskSubPhase}
+                officeEntrySource={officeEntrySource}
                 deskFocusTarget={deskFocusTarget}
                 businesses={businesses}
                 localHours={localHours}
@@ -751,6 +788,7 @@ export function StoryExperience(props: StoryExperienceProps) {
                 walkInputRef={walkInputRef}
                 worldTagAnchorRef={worldTagRef}
                 projectsScreenRef={projectsScreenRef}
+                portalEdgeRef={portalEdgeRef}
                 onProjectsMonitorInteractiveChange={
                   onProjectsMonitorInteractiveChange
                 }
@@ -772,6 +810,7 @@ export function StoryExperience(props: StoryExperienceProps) {
           <DeskHudOverlay
             subPhase={deskSubPhase}
             lightweight={majorCaveat}
+            portalEdgeRef={portalEdgeRef}
             onSkipIntro={handleSkipIntro}
             onStartPortal={handleStartPortal}
             onOpenLetter={() => handleInteractTrigger('letter')}
