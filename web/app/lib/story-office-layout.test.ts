@@ -36,6 +36,7 @@ import {
   resolveOfficeDesks,
   stepCameraPose,
   stepOfficeWalker,
+  stopOfficeWalker,
 } from './story-office-layout.ts';
 
 describe('办公室布局、碰撞与交互判定', () => {
@@ -140,6 +141,31 @@ describe('办公室布局、碰撞与交互判定', () => {
       Math.hypot(walker.x - target.x, walker.z - target.z) < 0.4,
       true,
     );
+  });
+
+  test('stopOfficeWalker 清零残留步行速度，后续无输入步进保持原位且 speed 为 0', () => {
+    const slots = resolveOfficeDesks(businesses);
+    const obstacles = buildOfficeObstacles(slots);
+    const walker = createInitialWalker();
+    for (let i = 0; i < 10; i++) {
+      stepOfficeWalker(walker, { moveX: 1, moveZ: -1 }, null, 0.04, obstacles);
+    }
+    assert.equal(walker.speed > 0.08, true);
+
+    const stoppedX = walker.x;
+    const stoppedZ = walker.z;
+    const stoppedYaw = walker.yaw;
+    stopOfficeWalker(walker);
+    stepOfficeWalker(walker, { moveX: 0, moveZ: 0 }, null, 1 / 60, obstacles);
+
+    assert.deepEqual(walker, {
+      x: stoppedX,
+      z: stoppedZ,
+      vx: 0,
+      vz: 0,
+      yaw: stoppedYaw,
+      speed: 0,
+    });
   });
 
   test('对话机位在宽屏将注视点右偏为 2D 对话面板留出空间', () => {

@@ -481,6 +481,13 @@ export function createInitialWalker(): OfficeWalkerState {
   };
 }
 
+/** 清零访客的残留步行速度分量与速率，保留当前位置与朝向。 */
+export function stopOfficeWalker(state: OfficeWalkerState): void {
+  state.vx = 0;
+  state.vz = 0;
+  state.speed = 0;
+}
+
 const WALK_MAX_SPEED = 4.6;
 const WALK_ACCEL = 22;
 const WALK_DRAG = 8.5;
