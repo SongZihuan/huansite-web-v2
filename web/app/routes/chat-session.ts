@@ -4,6 +4,7 @@
  */
 import { useCallback, useRef, useState } from 'react';
 import type { ChatFailure, ChatMessage } from '#/lib/chat-format.ts';
+import { trackOffice } from './story-analytics.ts';
 
 export type ChatSession = {
   readonly messages: readonly ChatMessage[];
@@ -13,6 +14,12 @@ export type ChatSession = {
   readonly stop: () => void;
   readonly retry: () => void;
 };
+
+/** 回答结束的结果：成功、访客点了停止，或失败类型。 */
+function replyOutcome(failure: string | null): string {
+  if (failure === null) return 'ok';
+  return failure === 'aborted' ? 'stopped' : failure;
+}
 
 export function useChatSession(): ChatSession {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -36,6 +43,7 @@ export function useChatSession(): ChatSession {
       ]);
       setFailure(null);
       setBusy(true);
+      const startedAt = performance.now();
       const { appendDelta, streamChat, withoutEmptyReplies } = await import(
         '#/lib/chat.ts'
       );
@@ -46,6 +54,10 @@ export function useChatSession(): ChatSession {
           setMessages((list) => appendDelta(list, replyId, delta)),
       });
       abortRef.current = null;
+      trackOffice('office_chat_reply_finished', {
+        outcome: replyOutcome(result.ok ? null : result.failure),
+        latency_ms: Math.round(performance.now() - startedAt),
+      });
       setBusy(false);
       setMessages(withoutEmptyReplies);
       if (!result.ok && result.failure !== 'aborted') {

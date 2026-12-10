@@ -8,6 +8,7 @@ import { CoffeeMachine } from '#/components/story-hud/coffee-machine.tsx';
 import { LetterBody } from '#/components/story-hud/letter-body.tsx';
 import { StoryDialog } from '#/components/story-hud/story-dialog.tsx';
 import { businessById } from '#/lib/businesses.ts';
+import { trackOffice } from './story-analytics.ts';
 import { text } from './text.ts';
 
 export type DialogTarget = 'letter' | 'coffee' | `business:${string}`;
@@ -42,6 +43,7 @@ export default function StoryDialogs(props: {
           countLabel={(cups) =>
             `${text.coffeeCountPrefix} ${cups} ${text.coffeeCountSuffix}`
           }
+          onPour={(cups) => trackOffice('office_coffee_poured', { cups })}
         />
       </StoryDialog>
     );

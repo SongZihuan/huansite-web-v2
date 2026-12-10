@@ -51,6 +51,11 @@ import {
 import type { Route } from './+types/story';
 import type { ChatSession } from './chat-session.ts';
 import { useChatSession } from './chat-session.ts';
+import {
+  trackOffice,
+  useDialogAnalytics,
+  useStoryAnalytics,
+} from './story-analytics.ts';
 import type { StoryOutletContext } from './story-context.ts';
 import type { DialogTarget } from './story-dialogs.tsx';
 import { text } from './text.ts';
@@ -298,8 +303,26 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
     [go],
   );
 
+  useStoryAnalytics({
+    stageLabel: writingSlug(pathname) ? 'writing' : stage,
+    layerPhase,
+    controlMode: resolvedMode,
+    instantCamera,
+  });
+  useDialogAnalytics(dialog);
+
+  const handleCameraPresetChange = useCallback(
+    (preset: string, from: string) =>
+      trackOffice('office_camera_preset_changed', {
+        preset,
+        from_preset: from,
+      }),
+    [],
+  );
+
   const handleInteract = useCallback(
     (target: StoryInteractTarget) => {
+      trackOffice('office_object_interacted', { target });
       discover(target);
       if (isDialogTarget(target)) {
         setDialog(target);
@@ -341,6 +364,7 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
           focus={dialog?.startsWith('business:') ? dialog : null}
           controlMode={mode.preference ?? undefined}
           onControlModeChange={setResolvedMode}
+          onCameraPresetChange={handleCameraPresetChange}
           onPhaseChange={setLayerPhase}
           onInstantCameraChange={setInstantCamera}
           projectsScreenRef={projectsScreenRef}
@@ -352,9 +376,11 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
           currentPath={pathname}
           overviewCamera={resolvedMode === 'fixed'}
           showModeToggle={layerPhase === 'live' && stage === 'office'}
-          onToggleMode={() =>
-            mode.choose(resolvedMode === 'fixed' ? 'free' : 'fixed')
-          }
+          onToggleMode={() => {
+            const next = resolvedMode === 'fixed' ? 'free' : 'fixed';
+            trackOffice('office_control_mode_changed', { to_mode: next });
+            mode.choose(next);
+          }}
         />
         <StoryToast message={toast.message} />
         {dialog ? (
