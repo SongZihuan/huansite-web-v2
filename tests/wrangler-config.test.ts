@@ -50,8 +50,8 @@ describe('wrangler.jsonc', () => {
     assert.equal(config.build?.command, 'pnpm run build');
   });
 
-  test('run_worker_first 只有 /api/*', () => {
-    assert.deepEqual(config.assets?.run_worker_first, ['/api/*']);
+  test('run_worker_first 只有 /api/* 和 /hz/*', () => {
+    assert.deepEqual(config.assets?.run_worker_first, ['/api/*', '/hz/*']);
   });
 
   test('不绑定自定义域名、D1 或服务', () => {

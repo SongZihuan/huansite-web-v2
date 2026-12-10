@@ -1,5 +1,6 @@
 {
-  // 单个 Worker：静态资源在 web/build/client，只有 /api/* 进入 Worker。
+  // 单个 Worker：静态资源在 web/build/client，只有 /api/* 和 /hz/* 进入 Worker。
+  // /hz/* 把 PostHog US Cloud 的采集请求同域转发出去，见 api/src/posthog。
   // 不绑定 D1、KV、服务或自定义域名。本文件不能出现密钥。
   // DeepSeek 密钥只来自 Worker secret DEEPSEEK_API_KEY（Cloudflare 后台或
   // wrangler secret put 设置），本地放 .dev.vars。没配置时 POST /api/chat 返回 503。
@@ -22,7 +23,7 @@
     "directory": "./web/build/client",
     "html_handling": "drop-trailing-slash",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/hz/*"]
   },
   // Workers Rate Limiting：POST /api/chat 按 CF-Connecting-IP 每 60 秒 10 次。
   // ratelimits 不从顶层继承，previews 必须再写一份，namespace_id 互不重复。
