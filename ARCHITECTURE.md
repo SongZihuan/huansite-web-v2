@@ -541,9 +541,10 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 `404-page`：没有对应文件的路径返回 `404.html`，状态码 404，不回退到首页。
 `workers_dev` 为 false，`preview_urls` 为 true。`ratelimits` 不从顶层继承：顶层
 `RL_CHAT` 的 `namespace_id` 是 24001，`previews` 里再写一份 24101（避开
-pay-center 21001–21006、invest 22001–22205、app-launch-kit 23001–23205，上线前再
-确认未被占用）。`previews` 只有这一项，预览不另绑数据库或服务，所以 PR
-预览没有每日上限，只受每 IP 限流约束。顶层只有一个 D1：binding `DB_CHAT`，库名
+pay-center 21001–21006、invest 22001–22205、app-launch-kit
+23001–23205；2026-12-10 已核对账号内未被其他 Worker 占用）。`previews`
+只有这一项，预览不另绑数据库或服务，所以 PR 预览没有每日上限，只受每 IP
+限流约束。顶层只有一个 D1：binding `DB_CHAT`，库名
 `huansite-web-v2-chat-quota`，
 `migrations_dir` 是 `deploy/migrations/production`；`database_id` 是这个库在
 Cloudflare 的 UUID。库里要有迁移 `0001_chat_daily_quota.sql`。顶层
@@ -580,8 +581,13 @@ Worker 名是 `huansite-web-v2`。
   `preview_urls` 设置，依赖 Worker 在 Cloudflare 侧已开启
   `preview_urls: true`（保持 `workers_dev: false`）。
 - **发布（`release.yml`）**：推送 `v*` tag 后，先确认该提交在 `origin/main`
-  历史上，再复用 `test.yml`，然后 `wrangler deploy` 部署生产。合入 `main` 不部署
-  生产。打 tag 前须维护者同意。
+  历史上，再复用 `test.yml`，然后先执行
+  `wrangler d1 migrations apply DB_CHAT --remote --env=""` 迁移生产库，成功后才
+  `wrangler deploy` 部署生产。迁移失败就不部署。已应用的迁移记在库里的
+  `d1_migrations` 表，重复运行不会重复执行。迁移 SQL 用 `IF NOT EXISTS`，生产库
+  手动建过的 `chat_daily_quota` 表不会让 `0001` 失败。`rollback.yml`
+  只切回上一版 Worker，不撤销已应用的迁移。合入 `main` 不部署生产。打 tag
+  前须维护者同意。
 - **每日数据（`daily-data.yml`）**：每天 UTC 20:17 定时和手动运行。用
   `actions/cache` 恢复上次的生成物，用 Actions 自带的 `secrets.GITHUB_TOKEN`
   抓数据并保存缓存，再跑检查、测试、构建、审计和
