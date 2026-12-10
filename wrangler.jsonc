@@ -25,14 +25,14 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/api/*", "/hz/*"]
   },
-  // 每日全站对话请求上限。D1 库 huansite-web-v2-chat-quota 由维护者在 Cloudflare 控制台创建，
-  // 建好后把 database_id 换成它的 UUID。迁移在 deploy/migrations/production。
+  // 每日全站对话请求上限。D1 库 huansite-web-v2-chat-quota 由维护者在 Cloudflare 控制台创建。
+  // 迁移在 deploy/migrations/production。
   // previews 不绑 D1：PR 预览没有每日上限，只受下面的每 IP 限流约束。
   "d1_databases": [
     {
       "binding": "DB_CHAT",
       "database_name": "huansite-web-v2-chat-quota",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "38a47e4f-cb60-4eca-8487-40656aeed934",
       "migrations_dir": "deploy/migrations/production"
     }
   ],
