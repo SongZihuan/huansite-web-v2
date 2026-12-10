@@ -117,7 +117,7 @@ export const siteText = {
   privacyUpdatedPrefix: '更新于 ',
   privacyAnalyticsHeading: '访问统计',
   privacyAnalyticsBody:
-    '本站使用 Cloudflare Web Analytics 和 Google Analytics 4 了解访问情况。',
+    '本站使用 Cloudflare Web Analytics 和 Google Analytics 4 了解访问情况。3D 办公室（/office）另外使用 PostHog 了解访客在场景里的互动。',
   privacyCollectHeading: 'GA4 收集什么',
   privacyCollectItems: [
     '访问的页面及页面标题、站内页面跳转',
@@ -128,11 +128,21 @@ export const siteText = {
   ],
   privacyCollectCookieNote:
     'Google Analytics 4 通过 Cookie（例如 _ga）区分访客和会话。本站没有账号系统，不收集姓名等能够直接识别个人身份的信息。',
+  privacyPostHogHeading: 'PostHog 收集什么',
+  privacyPostHogItems: [
+    '在 3D 办公室里进入了哪个区域、停留多久',
+    '点了哪些可互动的物件、项目和菜单链接',
+    '是否使用 AI 问答、提问的轮数和字数',
+    '3D 场景是否加载成功、加载耗时',
+    '触屏还是键鼠',
+  ],
+  privacyPostHogNote:
+    'PostHog 只用于 /office 页面。数据存储在 PostHog Cloud US，经本站同域转发。不存访客的 IP 地址，也不根据 IP 推算国家或城市。不收集 AI 问答的原文和任何输入内容。PostHog 会在浏览器里写一个第一方 Cookie 和 localStorage 条目来区分访客。',
   privacyPurposeHeading: '用途',
   privacyPurposeBody:
-    '这些数据用于了解访客从哪里来、看了哪些内容、怎么在页面间跳转以及停留多久，用来改进网站内容。',
+    '这些数据用于了解访客从哪里来、看了哪些内容、怎么在页面间跳转以及停留多久，也用于了解访客在 3D 办公室里怎么互动，用来改进网站内容。',
   privacyOptOutHeading: '如何退出',
-  privacyOptOutCookieItem: '在浏览器设置中阻止或删除 Cookie',
+  privacyOptOutCookieItem: '在浏览器设置中阻止或删除 Cookie 和站点数据',
   privacyOptOutPluginPrefix: '安装 ',
   privacyOptOutPluginLink: 'Google Analytics 停用浏览器插件',
   privacyOptOutPluginUrl: 'https://tools.google.com/dlpage/gaoptout',

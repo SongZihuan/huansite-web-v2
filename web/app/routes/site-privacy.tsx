@@ -60,6 +60,16 @@ export default function SitePrivacy() {
           <p>{siteText.privacyCollectCookieNote}</p>
         </section>
 
+        <section className="retro-sec" id="posthog" aria-labelledby="posthog-h">
+          <h2 id="posthog-h">{siteText.privacyPostHogHeading}</h2>
+          <ul className="retro-bul">
+            {siteText.privacyPostHogItems.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <p>{siteText.privacyPostHogNote}</p>
+        </section>
+
         <section className="retro-sec" id="purpose" aria-labelledby="purpose-h">
           <h2 id="purpose-h">{siteText.privacyPurposeHeading}</h2>
           <p>{siteText.privacyPurposeBody}</p>
@@ -100,6 +110,9 @@ export default function SitePrivacy() {
             </li>
             <li>
               <a href="#collect">{siteText.privacyCollectHeading}</a>
+            </li>
+            <li>
+              <a href="#posthog">{siteText.privacyPostHogHeading}</a>
             </li>
             <li>
               <a href="#purpose">{siteText.privacyPurposeHeading}</a>

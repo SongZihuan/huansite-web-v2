@@ -12,7 +12,8 @@ Worker：
 ```text
 浏览器 → huansite-web-v2 Worker
           ├─ 静态资源 → Workers Static Assets（web/build/client/）
-          └─ /api/* → Hono
+          ├─ /api/* → Hono
+          └─ /hz/* → 同域转发到 PostHog US Cloud
 ```
 
 - **前端（`web/`）**：React Router 8 在构建期预渲染的纯静态站，客户端是一个单页
@@ -58,7 +59,7 @@ Worker：
 | `/projects`             | 官网（`site`）   | 下载中心式开源项目表（公开仓库、分类锚点与按 Asia/Shanghai 计算的最后提交日期） |
 | `/writing`              | 官网（`site`）   | 文章列表（按发布日期倒序，含编号、日期与简介）                                  |
 | `/writing/:slug`        | 官网（`site`）   | 单篇文章正文、发布日期、末尾 CC BY 4.0 许可行、左侧两级目录与上下篇导航         |
-| `/privacy`              | 官网（`site`）   | 隐私政策：说明访问统计工具、GA4 收集范围、用途、退出方式与联系邮箱              |
+| `/privacy`              | 官网（`site`）   | 隐私政策：说明访问统计工具、GA4 与 PostHog 收集范围、用途、退出方式与联系邮箱   |
 | `/office`               | 3D（`desk`）     | 电影开场、深夜工位、桌上的委托信，点主屏钻进办公室                              |
 | `/office/floor`         | 3D（`office`）   | 开放式办公室：每项业务一位数字员工、前台、项目电脑、彩蛋                        |
 | `/office/chat`          | 3D（`chat`）     | 镜头推近前台的接待员小码，旁边是对话面板                                        |
@@ -302,8 +303,9 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   错误边界降级，以及只给懒加载 Canvas 用的 WebGL 上下文丢失监听
   （`context-loss-watcher.tsx`，不从 `index.ts` 导出）。
 - `app/lib/`：静态页元信息（`site-meta.ts`）、页面清单（`pages.ts`）、日期与构建时间（`date.ts`，Asia/Shanghai）、生产域名
-  GA4
-  空闲加载调度（`analytics.ts`）、业务读取、项目目录数据（`catalog.ts`）与无数据纯函数（`catalog-utils.ts`）、GitHub
+  GA4 空闲加载调度（`analytics.ts`）、办公室事件上报器与 posthog-js
+  配置（`office-analytics.ts`）、posthog-js
+  的懒加载入口（`posthog-loader.ts`）、业务读取、项目目录数据（`catalog.ts`）与无数据纯函数（`catalog-utils.ts`）、GitHub
   数据校验（`github-data.ts`）、贡献热力图分组与色阶（`contributions.ts`）、X
   粉丝数读取与校验（`social.ts`）、文章数据（`posts.ts`）与无数据纯函数（`post-model.ts`）、对话请求与消息列表
   纯函数（`chat.ts`、`chat-format.ts`）、对话事件流解析（`chat-stream.ts`）、meta、3D
@@ -319,6 +321,31 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   `__spa-fallback.html`，把可执行内联脚本外置到 `/assets`，写 `_headers` 和
   sitemap；抓取 GitHub 数据与降级（`github-data.ts`，只导出函数）。
 - `scripts/fetch-data.ts`：构建前由 `node` 直接执行的数据入口。
+
+### 办公室事件统计（PostHog）
+
+目的：只记 `/office` 里不改变地址的场景内行为（钻屏、切机位与操控模式、点物件、
+Finder 选项目与筛选、和小码对话、停留、3D
+就绪或降级、菜单链接）。页面浏览、来源和
+停留归 GA4，不在这里重复。
+
+- 上报器在 `lib/office-analytics.ts`：事件名与属性类型、公共属性
+  （`office_stage`、`control_mode`、`render_mode`、`input_type`）、加载前的内存队列
+  （上限 50 条）、可见时长累计、posthog-js 初始化配置。接线在
+  `routes/story-analytics.ts`；各面板在交互回调里调用 `trackOffice`。
+- 只在 `song-zh.com` 与 `www.song-zh.com` 上报，预览域名、本地和预渲染不发请求，
+  不加载 SDK。项目 token（`phc_` 开头，前端公开）在 `web/config.json` 的
+  `site.posthogKey`。
+- 懒加载：SDK 用精简构建 `posthog-js/dist/module.slim.no-external.js`，由
+  `lib/posthog-loader.ts` 动态 `import()`，不进官网和 `/office` 首包。3D 首帧
+  或降级之后、浏览器空闲时才加载；3D 迟迟不就绪时最迟 8 秒后也加载。
+- 配置：`api_host` 是站点源加 `/hz`，`ui_host` 是 `https://us.posthog.com`。关闭
+  autocapture、页面浏览与离开、session replay、热图、死点击、异常采集、问卷、
+  feature flag 请求和外部脚本加载。存储是 Cookie 加 localStorage，不弹提示条，
+  匿名访客不建人员档案。
+- 不采集 AI 问答原文和任何输入内容，对话只记字数。走动与镜头数据不逐帧上报。
+- PostHog 项目侧：丢弃客户端 IP、关闭 GeoIP 转换、关闭 session replay 与
+  autocapture。
 
 `fetch` 只出现在 `web/app/lib/api.ts`。只有对话面板发请求：`lib/chat.ts` 经由
 `apiFetch` 调 `POST /api/chat`，按状态码区分「AI
@@ -350,14 +377,28 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
 与 `https://www.googletagmanager.com`。样式允许 `'unsafe-inline'`，图片允许
 `'self' data: blob:`（兼容 three 的贴图加载）以及
 `https://*.google-analytics.com` 与 `https://www.googletagmanager.com`。不放行
-`unsafe-eval`、nonce、Turnstile 或 wasm。
+`unsafe-eval`、nonce、Turnstile 或 wasm。PostHog 的请求和脚本都走本站同域
+`/hz/*`，CSP 不为它放行任何来源。
 
 ## 后端架构（`api/`）
 
 ### 目标
 
-只暴露 `/api/*`。`GET /api/health` 返回 `{"status":"ok"}`，状态码 200。未知的
-`/api` 路径由 Hono 返回 404。健康检查不读取环境变量，也不访问外部服务。
+只暴露 `/api/*` 和 `/hz/*`。`GET /api/health` 返回 `{"status":"ok"}`，状态码
+200。未知的 `/api` 路径由 Hono 返回
+404。健康检查不读取环境变量，也不访问外部服务。
+
+`/hz/*` 把 PostHog 的采集请求同域转发到 US Cloud（`api/src/posthog/`）：
+
+- 去掉 `/hz`
+  前缀后按白名单转发。`/e/`、`/i/v0/e/`、`/batch/`、`/capture/`、`/flags/` 转到
+  `us.i.posthog.com`，`/static/*`、`/array/*` 转到
+  `us-assets.i.posthog.com`。白名单之外
+  （如 `/s/` 录屏）返回 404。
+- 只接受 GET、HEAD、POST、OPTIONS，其他方法 405。请求体上限 1 MB，超出
+  413。上游失败或 10 秒无响应返回 502。
+- 转发时删掉访客的 Cookie，用 `CF-Connecting-IP` 设置 `X-Forwarded-For`，上游的
+  `Set-Cookie` 不回给访客。不缓存，不记录请求内容，不读写密钥。
 
 `POST /api/chat` 流式转发 DeepSeek 的回答：
 
@@ -430,13 +471,14 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  ├─ data/
 │  │  ├─ projects.json、social.json、posts.json、background.json、github-snapshot.json
 │  │  └─ generated/             # 构建前抓取的生成物（git 忽略）
-│  ├─ config.json               # site.url、站名、对外称呼、法定名、三个外链、GA4 衡量 ID
+│  ├─ config.json               # site.url、站名、对外称呼、法定名、三个外链、GA4 衡量 ID、PostHog 项目 token
 │  ├─ businesses.json           # 业务清单与工位配置
 │  └─ package.json、vite.config.ts、react-router.config.ts
 ├─ api/                         # 后端 @huansite/api
 │  ├─ src/
 │  │  ├─ health/
 │  │  ├─ chat/                  # POST /api/chat：校验、限流、DeepSeek 流式转发
+│  │  ├─ posthog/               # /hz/*：PostHog US Cloud 同域转发
 │  │  ├─ app.ts
 │  │  └─ worker.ts、node.ts
 │  └─ package.json、vite.config.ts
@@ -454,7 +496,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 - `web/build/client/`：预渲染页面和静态文件，由 Workers Static Assets 返回。
 - `api/dist/index.js`：单文件 Worker。`main` 指向它，`no_bundle` 为 true。
 
-`assets.run_worker_first` 只有 `["/api/*"]`。`html_handling` 是
+`assets.run_worker_first` 只有 `["/api/*", "/hz/*"]`。`html_handling` 是
 `drop-trailing-slash`：目录页以无尾斜杠的地址返回 200，带尾斜杠的地址 307
 到无尾斜杠。规范地址、sitemap 和页内链接都使用无尾斜杠。`not_found_handling` 是
 `404-page`：没有对应文件的路径返回 `404.html`，状态码 404，不回退到首页。

@@ -89,6 +89,11 @@ _下列目录都是约定位置。空目录不会入库（除非放
 - 严禁直接在 `web/app` 顶层新增逻辑文件。
 - 组件的基础文案在目录的 `text.ts`，严禁混入代码。
 - 前端的站点配置在 `web/config.json`，严禁混入代码。
+- 办公室埋点（PostHog）：事件名用 `office_` 前缀加 snake_case，类型写在
+  `lib/office-analytics.ts` 的 `OfficeEventMap`；不记输入内容和 AI
+  问答原文，不逐帧上报；
+  只在生产域名发；不开 autocapture、页面浏览和 session replay；SDK 只能动态
+  `import()`。
 
 ## 后端
 
@@ -96,6 +101,7 @@ _下列目录都是约定位置。空目录不会入库（除非放
 - 目录结构（均在 `api/` 下）：
   - `src/health/` 健康检查。
   - `src/chat/` AI 对话（`POST /api/chat`，流式转发 DeepSeek）。
+  - `src/posthog/` PostHog 同域转发（`/hz/*`，白名单路径，转到 US Cloud）。
   - `src/app.ts` 组装 Hono 应用。
   - `src/worker.ts` Cloudflare Workers 入口。
   - `src/node.ts` 本地 Node 入口。不进入 Worker 的 import 链。
@@ -103,7 +109,9 @@ _下列目录都是约定位置。空目录不会入库（除非放
 
 ### 核心约束
 
-- 只注册 `/api` 以下的路由。`GET /api/health` 返回 `{"status":"ok"}`。
+- 只注册 `/api` 以下的路由和 `/hz/*`。`GET /api/health` 返回 `{"status":"ok"}`。
+- `/hz/*` 只转发白名单路径到 PostHog US Cloud，不带访客
+  Cookie，不记录请求内容，不缓存。
 - 不添加 D1、支付、Turnstile 或自定义域名绑定。
 - 密钥不进仓库、issue、PR 和日志。
 - Worker 的 import 链不能包含 `node:` 模块。
