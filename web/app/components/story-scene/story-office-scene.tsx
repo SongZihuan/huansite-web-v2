@@ -89,6 +89,7 @@ import {
   type StoryStage,
   stepCameraPose,
   stepOfficeWalker,
+  stopOfficeWalker,
   type WalkInput,
   type WalkTarget,
 } from '#/lib/story-office-layout.ts';
@@ -1428,12 +1429,19 @@ function resetInactiveOfficeCameraRefs(params: {
   transitionTargetRef: MutableRefObject<CameraPose | null>;
   orbitPointersRef: MutableRefObject<Map<number, OrbitPointerOrigin>>;
   userOrbitedRef: MutableRefObject<boolean>;
+  walker: OfficeWalkerState;
+  walkTargetRef: MutableRefObject<WalkTarget | null>;
+  prevWalkInputRef: MutableRefObject<{ x: number; z: number }>;
 }): void {
   params.mountedRef.current = false;
   params.arrivalPullbackRef.current = null;
   params.transitionTargetRef.current = null;
   params.orbitPointersRef.current.clear();
   params.userOrbitedRef.current = false;
+  stopOfficeWalker(params.walker);
+  params.walkTargetRef.current = null;
+  params.prevWalkInputRef.current.x = 0;
+  params.prevWalkInputRef.current.z = 0;
 }
 
 function applyInitialOfficeCamera(params: {
@@ -1772,6 +1780,9 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         transitionTargetRef,
         orbitPointersRef,
         userOrbitedRef,
+        walker: walkerRef.current,
+        walkTargetRef,
+        prevWalkInputRef,
       });
       return;
     }
@@ -1790,6 +1801,8 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
         prevMode,
       )
     ) {
+      stopOfficeWalker(walkerRef.current);
+      walkTargetRef.current = null;
       resetFollowCameraBehind(
         followStateRef.current,
         walkerRef.current.x,
@@ -1896,9 +1909,10 @@ export function StoryOfficeScene(props: StoryOfficeSceneProps) {
     }
   }, []);
 
-  // 离开 office 或切到 fixed 时清空自动寻路目标与近距提示。
+  // 离开 office 或切到 fixed 时清空自动寻路目标、残留步行速度与近距提示。
   useEffect(() => {
     if (!freeWalkEnabled) {
+      stopOfficeWalker(walkerRef.current);
       walkTargetRef.current = null;
       setWalkMarker(null);
       if (lastNearbyIdRef.current !== null) {
