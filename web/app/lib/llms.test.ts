@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import config from '#config' with { type: 'json' };
 import { llmsTxt } from './llms.ts';
+import { canonical, sitemapPages } from './pages.ts';
 import { posts } from './posts.ts';
 
 describe('llms.txt 生成', () => {
@@ -19,6 +20,25 @@ describe('llms.txt 生成', () => {
         true,
         post.slug,
       );
+    }
+  });
+
+  test('站内页面清单与 sitemap 完全一致', () => {
+    const siteLinks = [
+      ...llmsTxt().matchAll(/\]\((https:\/\/song-zh\.com[^)]*)\)/g),
+    ].map((match) => match[1]);
+    assert.deepEqual(
+      [...new Set(siteLinks)].sort(),
+      sitemapPages()
+        .map((page) => canonical(page.path))
+        .sort(),
+    );
+  });
+
+  test('页面说明是各页的长描述', () => {
+    const content = llmsTxt();
+    for (const page of sitemapPages()) {
+      assert.equal(content.includes(page.description), true, page.path);
     }
   });
 

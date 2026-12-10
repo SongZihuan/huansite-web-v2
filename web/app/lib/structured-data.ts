@@ -1,18 +1,49 @@
 /**
- * 依赖输入：web/config.json、文章与项目摘要、site-meta 的规范地址。
+ * 依赖输入：web/config.json、文章与项目摘要、site-meta 的静态页元信息与规范地址、调用方传入的面包屑。
  * 目标输出：首页（WebSite + Organization + Person）、关于页（ProfilePage，
  *   mainEntity 复用首页 Person）、文章列表（ItemList，指向各文章规范地址）、
- *   文章页（Article）与项目页（ItemList）的 schema.org JSON-LD。
- * 任务边界：只描述站点、作者、文章与项目列表语义，不渲染。
+ *   文章页（Article，author 与首页 Person 一致）、项目页（ItemList）、
+ *   普通页面（WebPage，用 @id 引用首页的 WebSite 与 Organization）与面包屑（BreadcrumbList）
+ *   的 schema.org JSON-LD。
+ * 任务边界：只描述站点、作者、文章、项目列表与面包屑语义，不渲染。
  *   Organization 的 logo 与 Person 的 image 都指向 /icon-512.png。
  */
 import config from '#config' with { type: 'json' };
 import type { CatalogItem } from './catalog-utils.ts';
 import { BUILD_DATE } from './date.ts';
-import { type PostSummary, postPath } from './post-model.ts';
-import { absoluteUrl, canonical, postOgImagePath } from './site-meta.ts';
+import {
+  type Post,
+  type PostSummary,
+  postModifiedAt,
+  postPath,
+  postSeoTitle,
+} from './post-model.ts';
+import {
+  absoluteUrl,
+  canonical,
+  postOgImagePath,
+  requireStaticPage,
+} from './site-meta.ts';
 
 export type JsonLdDocument = Readonly<Record<string, unknown>>;
+
+const SCHEMA_CONTEXT = 'https://schema.org';
+
+function homeId(fragment: 'website' | 'organization' | 'person'): string {
+  return `${canonical('/')}#${fragment}`;
+}
+
+/** Article 的作者：与首页 Person 同一个 @id、名字、法定名与外链。 */
+function personReference() {
+  return {
+    '@type': 'Person' as const,
+    '@id': homeId('person'),
+    name: config.site.person,
+    alternateName: config.site.legalName,
+    url: canonical('/'),
+    sameAs: [config.site.x, config.site.github],
+  };
+}
 
 function personStructuredData() {
   const url = canonical('/');
@@ -49,7 +80,7 @@ export function siteStructuredData() {
         name: config.site.name,
         url,
         inLanguage: 'zh-CN' as const,
-        description: `${config.site.name}：负责人${config.site.person}在广州做独立开发，公开开源项目、技术文章与线上办公室。`,
+        description: requireStaticPage('/').description,
         publisher: { '@id': organizationId },
       },
       {
@@ -96,20 +127,25 @@ export function writingStructuredData(
 
 export function articleStructuredData(
   post: Pick<
-    PostSummary,
-    'slug' | 'title' | 'description' | 'publishedAt' | 'updatedAt'
+    Post,
+    | 'slug'
+    | 'title'
+    | 'seoTitle'
+    | 'metaDescription'
+    | 'publishedAt'
+    | 'updatedAt'
   >,
 ): JsonLdDocument {
   const homeUrl = canonical('/');
   const articleUrl = canonical(postPath(post));
   const imageUrl = absoluteUrl(postOgImagePath(post));
   const datePublished = post.publishedAt ?? BUILD_DATE;
-  const dateModified = post.updatedAt ?? post.publishedAt ?? BUILD_DATE;
+  const dateModified = postModifiedAt(post) ?? BUILD_DATE;
   return {
-    '@context': 'https://schema.org',
+    '@context': SCHEMA_CONTEXT,
     '@type': 'Article',
-    headline: post.title,
-    description: post.description,
+    headline: postSeoTitle(post),
+    description: post.metaDescription,
     url: articleUrl,
     mainEntityOfPage: {
       '@type': 'WebPage',
@@ -125,15 +161,10 @@ export function articleStructuredData(
       width: 1200,
       height: 630,
     },
-    author: {
-      '@type': 'Person',
-      '@id': `${homeUrl}#person`,
-      name: config.site.person,
-      url: homeUrl,
-    },
+    author: personReference(),
     publisher: {
       '@type': 'Organization',
-      '@id': `${homeUrl}#organization`,
+      '@id': homeId('organization'),
       name: config.site.name,
       url: homeUrl,
       logo: {
@@ -160,6 +191,54 @@ export function projectsStructuredData(
       name: item.name,
       description: item.description,
       url: item.url,
+    })),
+  };
+}
+
+/**
+ * 普通页面（隐私政策、办公室、前台对话）的 WebPage：名称、地址与描述取自静态页清单，
+ * 只用 @id 引用首页的 WebSite 与 Organization，不重复定义实体。
+ */
+export function webPageStructuredData(path: string): JsonLdDocument {
+  const page = requireStaticPage(path);
+  const url = canonical(page.canonicalPath ?? page.path);
+  return {
+    '@context': SCHEMA_CONTEXT,
+    '@type': 'WebPage',
+    '@id': `${url}#webpage`,
+    name: page.title,
+    url,
+    description: page.description,
+    inLanguage: 'zh-CN',
+    isPartOf: { '@id': homeId('website') },
+    about: { '@id': homeId('organization') },
+    publisher: { '@id': homeId('organization') },
+  };
+}
+
+/**
+ * 面包屑的一级。形状与官网面包屑组件的 CrumbItem 兼容，路由用同一份数组渲染可见面包屑
+ * 和生成 BreadcrumbList，保证两者逐级一致。
+ */
+export type BreadcrumbEntry = {
+  /** 页面上看得见的面包屑文字。 */
+  readonly label: string;
+  /** 站内路径，转换成规范地址；最后一级是当前页自身的路径。 */
+  readonly to: string;
+};
+
+/** 与页面可见面包屑逐级一致的 BreadcrumbList，最后一级是当前页。 */
+export function breadcrumbStructuredData(
+  items: readonly BreadcrumbEntry[],
+): JsonLdDocument {
+  return {
+    '@context': SCHEMA_CONTEXT,
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.label,
+      item: canonical(item.to),
     })),
   };
 }

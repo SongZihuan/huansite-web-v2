@@ -3,7 +3,7 @@ import {
   isStoryPanelHidden,
   StoryPanel,
 } from '#/components/story-hud/story-panel.tsx';
-import { pageMeta } from '#/lib/meta.ts';
+import { articleTimes, pageMeta } from '#/lib/meta.ts';
 import { officePostPath, postPath } from '#/lib/post-model.ts';
 import { findPost, tableOfContents } from '#/lib/posts.ts';
 import { postOgImagePath } from '#/lib/site-meta.ts';
@@ -30,12 +30,13 @@ export function meta({ loaderData }: Route.MetaArgs) {
   }
   return pageMeta({
     title: `${post.title} - 办公室 - ${config.site.name}`,
-    description: post.description,
+    description: post.metaDescription,
+    shortDescription: post.shortDescription,
     path: officePostPath(post),
     canonicalPath: postPath(post),
     type: 'article',
     image: postOgImagePath(post),
-    imageAlt: `${post.title} - ${config.site.name}`,
+    article: articleTimes(post),
   });
 }
 

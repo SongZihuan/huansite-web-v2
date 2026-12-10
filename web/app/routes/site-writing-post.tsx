@@ -5,8 +5,8 @@ import {
   RetroArticleToc,
 } from '#/components/site/retro-article.tsx';
 import { formatChineseDate } from '#/lib/date.ts';
-import { pageMeta } from '#/lib/meta.ts';
-import { postPath } from '#/lib/post-model.ts';
+import { articleTimes, pageMeta } from '#/lib/meta.ts';
+import { postDocumentTitle, postPath } from '#/lib/post-model.ts';
 import {
   findPost,
   postNeighbors,
@@ -14,7 +14,11 @@ import {
   toPostSummary,
 } from '#/lib/posts.ts';
 import { postOgImagePath } from '#/lib/site-meta.ts';
-import { articleStructuredData } from '#/lib/structured-data.ts';
+import {
+  articleStructuredData,
+  type BreadcrumbEntry,
+  breadcrumbStructuredData,
+} from '#/lib/structured-data.ts';
 import config from '#config';
 import type { Route } from './+types/site-writing-post';
 import { siteText } from './site-text.ts';
@@ -24,6 +28,7 @@ export function loader({ params }: Route.LoaderArgs) {
   if (!post) {
     return {
       post: null,
+      crumbs: [],
       toc: [],
       prev: null,
       next: null,
@@ -31,12 +36,21 @@ export function loader({ params }: Route.LoaderArgs) {
     };
   }
   const { prev, next } = postNeighbors(post.slug);
+  const crumbs: readonly BreadcrumbEntry[] = [
+    { label: siteText.crumbHome, to: '/' },
+    { label: siteText.crumbWriting, to: '/writing' },
+    { label: post.title, to: postPath(post) },
+  ];
   return {
     post,
+    crumbs,
     toc: tableOfContents(post),
     prev: prev ? toPostSummary(prev) : null,
     next: next ? toPostSummary(next) : null,
-    structuredData: articleStructuredData(post),
+    structuredData: [
+      articleStructuredData(post),
+      breadcrumbStructuredData(crumbs),
+    ],
   };
 }
 
@@ -51,18 +65,19 @@ export function meta({ loaderData }: Route.MetaArgs) {
     });
   }
   return pageMeta({
-    title: `${post.title} - ${config.site.name}`,
-    description: post.description,
+    title: postDocumentTitle(post, config.site.name),
+    description: post.metaDescription,
+    shortDescription: post.shortDescription,
     path: postPath(post),
     type: 'article',
     image: postOgImagePath(post),
-    imageAlt: `${post.title} - ${config.site.name}`,
+    article: articleTimes(post),
     structuredData: loaderData.structuredData ?? undefined,
   });
 }
 
 export default function SiteWritingPost({ loaderData }: Route.ComponentProps) {
-  const { post, toc, prev, next } = loaderData;
+  const { post, crumbs, toc, prev, next } = loaderData;
   if (!post) {
     return (
       <main id="content" tabIndex={-1} className="retro-main retro-notfound">
@@ -97,19 +112,13 @@ export default function SiteWritingPost({ loaderData }: Route.ComponentProps) {
   return (
     <div className="retro-cols retro-cols-article">
       <main id="content" tabIndex={-1} className="retro-main retro-article">
-        <RetroBreadcrumb
-          items={[
-            { label: siteText.crumbHome, to: '/' },
-            { label: siteText.crumbWriting, to: '/writing' },
-            { label: post.title },
-          ]}
-        />
+        <RetroBreadcrumb items={crumbs} />
         <article aria-labelledby="art-h">
           <h1 id="art-h" className="retro-pagetitle">
             {post.title}
           </h1>
           <p className="retro-artmeta">
-            <span>{config.site.name}</span>
+            <span>{config.site.person}</span>
             {post.publishedAt && publishedDisplay ? (
               <time dateTime={post.publishedAt}>
                 {siteText.articlePublishedPrefix}

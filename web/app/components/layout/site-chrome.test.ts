@@ -8,6 +8,17 @@ import {
 } from './site-chrome-shell.ts';
 import { text } from './text.ts';
 
+const officialNav = {
+  label: text.officialNavLabel,
+  links: [
+    { href: '/', label: '首页' },
+    { href: '/about', label: '关于' },
+    { href: '/projects', label: '项目' },
+    { href: '/writing', label: '文章' },
+    { href: '/privacy', label: text.privacy },
+  ],
+};
+
 function renderShell(variant: 'default' | 'narrow' | 'world'): string {
   return renderToStaticMarkup(
     createElement(
@@ -17,6 +28,7 @@ function renderShell(variant: 'default' | 'narrow' | 'world'): string {
         skipLabel: text.skip,
         header: createElement('header', { className: 'site-header' }, '顶栏'),
         footer: createElement('footer', { className: 'site-footer' }, '底栏'),
+        officialNav,
       },
       createElement('div', null, '页面正文'),
     ),
@@ -49,6 +61,35 @@ describe('SiteChrome 沉浸模式顶栏与底栏控制', () => {
         html.includes('<footer class="site-footer">'),
       true,
     );
+  });
+
+  test('world 变体在 main 之前渲染带 aria-label 的官网导航', () => {
+    const html = renderShell('world');
+    const navAt = html.indexOf(
+      `<nav class="official-nav" aria-label="${text.officialNavLabel}">`,
+    );
+    assert.equal(navAt >= 0 && navAt < html.indexOf('<main'), true);
+  });
+
+  test('world 变体的官网导航含首页、关于、项目、文章、隐私政策链接', () => {
+    const html = renderShell('world');
+    for (const link of officialNav.links) {
+      assert.equal(
+        html.includes(`<a href="${link.href}">${link.label}</a>`),
+        true,
+        link.href,
+      );
+    }
+  });
+
+  test('world 变体的官网导航不在 aria-hidden 或 inert 容器里', () => {
+    const html = renderShell('world');
+    const beforeNav = html.slice(0, html.indexOf('<nav'));
+    assert.equal(/aria-hidden|inert/.test(beforeNav), false);
+  });
+
+  test('default 变体不渲染官网导航', () => {
+    assert.equal(renderShell('default').includes('official-nav'), false);
   });
 
   test('shouldRenderSiteChromeBars 仅对 world 返回 false', () => {

@@ -1,8 +1,8 @@
 /** 官网页面（/、/about、/projects、/writing、/writing/:slug、/privacy、404）的界面文案。 */
 export const siteText = {
-  homeSrHeading: '代码小桓：独立开发、开源项目与文章',
-  // 首页办公室入口的手写原稿文字（含故意写的「肠粉！炒面！！」和「办工室」），视觉隐藏。
-  heroHeading:
+  homeHeading: '独立开发者的开源项目与技术博客',
+  // 首页办公室入口的手写原稿文字（含故意写的「肠粉！炒面！！」和「办工室」），视觉隐藏，作为横幅链接的可访问名称。
+  heroHandwriting:
     '肠粉！炒面！！ 点进来坐坐，别逼我求你!!! 办工室可就交给你了，我要做勇敢的人去享受人生～ 小桓',
   heroSrSuffix: '（进入办公室）',
 

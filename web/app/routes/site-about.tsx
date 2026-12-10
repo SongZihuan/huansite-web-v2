@@ -1,15 +1,21 @@
 import { Link } from 'react-router';
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { backgroundProfile } from '#/lib/background.ts';
-import { pageMeta } from '#/lib/meta.ts';
-import { staticPageByPath } from '#/lib/site-meta.ts';
+import { staticPageMeta } from '#/lib/meta.ts';
 import { xFollowers } from '#/lib/social.ts';
-import { aboutStructuredData } from '#/lib/structured-data.ts';
+import {
+  aboutStructuredData,
+  type BreadcrumbEntry,
+  breadcrumbStructuredData,
+} from '#/lib/structured-data.ts';
 import config from '#config';
 import type { Route } from './+types/site-about';
 import { siteText } from './site-text.ts';
 
-const page = staticPageByPath('/about');
+const crumbs: readonly BreadcrumbEntry[] = [
+  { label: siteText.crumbHome, to: '/' },
+  { label: siteText.crumbAbout, to: '/about' },
+];
 const githubOwner = config.site.github.split('/').pop() ?? 'SongZihuan';
 const xHandle = xFollowers
   ? `@${xFollowers.handle}`
@@ -28,17 +34,12 @@ export function loader() {
     displayedValues: backgroundProfile.values.filter((item) =>
       FEATURED_VALUES.has(item.title),
     ),
-    structuredData: aboutStructuredData(),
+    structuredData: [aboutStructuredData(), breadcrumbStructuredData(crumbs)],
   };
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  return pageMeta({
-    title: page?.title ?? `${siteText.aboutHeading} - ${config.site.name}`,
-    description: page?.description ?? '',
-    path: '/about',
-    image: page?.ogImage,
-    imageAlt: page?.ogImageAlt,
+  return staticPageMeta('/about', {
     structuredData: loaderData?.structuredData,
   });
 }
@@ -50,12 +51,7 @@ export default function SiteAbout({ loaderData }: Route.ComponentProps) {
   return (
     <div className="retro-cols retro-cols-2">
       <main id="content" tabIndex={-1} className="retro-main">
-        <RetroBreadcrumb
-          items={[
-            { label: siteText.crumbHome, to: '/' },
-            { label: siteText.crumbAbout },
-          ]}
-        />
+        <RetroBreadcrumb items={crumbs} />
         <h1 className="retro-pagetitle">{siteText.aboutHeading}</h1>
 
         <section className="retro-sec" id="who" aria-labelledby="who-h">
@@ -68,7 +64,14 @@ export default function SiteAbout({ loaderData }: Route.ComponentProps) {
           <p>{siteText.aboutDoesP1}</p>
           <p>{siteText.aboutDoesP2}</p>
           <p>{siteText.aboutDoesP3}</p>
-          <h3>{siteText.aboutTimelineHeading}</h3>
+        </section>
+
+        <section
+          className="retro-sec"
+          id="timeline"
+          aria-labelledby="timeline-h"
+        >
+          <h2 id="timeline-h">{siteText.aboutTimelineHeading}</h2>
           <dl className="retro-timeline">
             {timeline.map((item) => (
               <div key={item.period} className="retro-timeline-row">
@@ -138,13 +141,18 @@ export default function SiteAbout({ loaderData }: Route.ComponentProps) {
 
       <aside className="retro-left" aria-label={siteText.aboutTocLabel}>
         <section className="retro-box" aria-labelledby="toc-h">
-          <h2 id="toc-h">{siteText.aboutTocHeading}</h2>
+          <div id="toc-h" className="retro-box-title">
+            {siteText.aboutTocHeading}
+          </div>
           <ul>
             <li>
               <a href="#who">{siteText.aboutWhoHeading}</a>
             </li>
             <li>
               <a href="#does">{siteText.aboutDoesHeading}</a>
+            </li>
+            <li>
+              <a href="#timeline">{siteText.aboutTimelineHeading}</a>
             </li>
             <li>
               <a href="#values">{siteText.aboutValuesHeading}</a>
@@ -158,7 +166,9 @@ export default function SiteAbout({ loaderData }: Route.ComponentProps) {
           </ul>
         </section>
         <section className="retro-box" aria-labelledby="site-h">
-          <h2 id="site-h">{siteText.aboutSiteLinksHeading}</h2>
+          <div id="site-h" className="retro-box-title">
+            {siteText.aboutSiteLinksHeading}
+          </div>
           <ul>
             <li>
               <Link to="/projects">{siteText.siteLinkProjects}</Link>

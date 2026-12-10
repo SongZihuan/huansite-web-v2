@@ -2,31 +2,35 @@ import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { RetroProjectTable } from '#/components/site/project-table.tsx';
 import { catalog, catalogCategories } from '#/lib/catalog.ts';
 import { categoryAnchorId } from '#/lib/catalog-utils.ts';
-import { pageMeta } from '#/lib/meta.ts';
-import { staticPageByPath } from '#/lib/site-meta.ts';
-import { projectsStructuredData } from '#/lib/structured-data.ts';
+import { staticPageMeta } from '#/lib/meta.ts';
+import {
+  type BreadcrumbEntry,
+  breadcrumbStructuredData,
+  projectsStructuredData,
+} from '#/lib/structured-data.ts';
 import config from '#config';
 import type { Route } from './+types/site-projects';
 import { siteText } from './site-text.ts';
 
-const page = staticPageByPath('/projects');
+const crumbs: readonly BreadcrumbEntry[] = [
+  { label: siteText.crumbHome, to: '/' },
+  { label: siteText.crumbProjects, to: '/projects' },
+];
 const githubOwner = config.site.github.split('/').pop() ?? 'SongZihuan';
 
 export function loader() {
   return {
     catalog,
     categories: catalogCategories(catalog),
-    structuredData: projectsStructuredData(catalog),
+    structuredData: [
+      projectsStructuredData(catalog),
+      breadcrumbStructuredData(crumbs),
+    ],
   };
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  return pageMeta({
-    title: page?.title ?? `${siteText.projectsHeading} - ${config.site.name}`,
-    description: page?.description ?? '',
-    path: '/projects',
-    image: page?.ogImage,
-    imageAlt: page?.ogImageAlt,
+  return staticPageMeta('/projects', {
     structuredData: loaderData?.structuredData,
   });
 }
@@ -37,12 +41,7 @@ export default function SiteProjects({ loaderData }: Route.ComponentProps) {
   return (
     <div className="retro-cols retro-cols-2 retro-wide-main">
       <main id="content" tabIndex={-1} className="retro-main">
-        <RetroBreadcrumb
-          items={[
-            { label: siteText.crumbHome, to: '/' },
-            { label: siteText.crumbProjects },
-          ]}
-        />
+        <RetroBreadcrumb items={crumbs} />
         <h1 className="retro-pagetitle">{siteText.projectsHeading}</h1>
 
         <RetroProjectTable
@@ -54,7 +53,9 @@ export default function SiteProjects({ loaderData }: Route.ComponentProps) {
 
       <aside className="retro-left" aria-label={siteText.projectsSidebarLabel}>
         <section className="retro-box" aria-labelledby="cat-h">
-          <h2 id="cat-h">{siteText.projectsCategoryHeading}</h2>
+          <div id="cat-h" className="retro-box-title">
+            {siteText.projectsCategoryHeading}
+          </div>
           <ul>
             {categories.map((cat) => (
               <li key={cat.category}>
@@ -67,7 +68,9 @@ export default function SiteProjects({ loaderData }: Route.ComponentProps) {
           </ul>
         </section>
         <section className="retro-box" aria-labelledby="gh-h">
-          <h2 id="gh-h">{siteText.projectsGithubHeading}</h2>
+          <div id="gh-h" className="retro-box-title">
+            {siteText.projectsGithubHeading}
+          </div>
           <p>
             {siteText.projectsGithubAll}
             <a href={config.site.github}>{githubOwner}</a>

@@ -3,13 +3,15 @@ import { describe, test } from 'node:test';
 import config from '#config' with { type: 'json' };
 import { catalog } from './catalog.ts';
 import { postPath } from './post-model.ts';
-import { posts, sortedPostSummaries } from './posts.ts';
-import { canonical } from './site-meta.ts';
+import { findPost, posts, sortedPostSummaries } from './posts.ts';
+import { canonical, requireStaticPage } from './site-meta.ts';
 import {
   aboutStructuredData,
   articleStructuredData,
+  breadcrumbStructuredData,
   projectsStructuredData,
   siteStructuredData,
+  webPageStructuredData,
   writingStructuredData,
 } from './structured-data.ts';
 
@@ -71,9 +73,11 @@ describe('结构化数据', () => {
     assert.equal(ld.dateModified, '2026-11-30');
     assert.deepEqual(ld.author, {
       '@type': 'Person',
-      '@id': 'https://song-zh.com/#person',
-      name: config.site.person,
-      url: 'https://song-zh.com/',
+      '@id': person['@id'],
+      name: person.name,
+      alternateName: person.alternateName,
+      url: person.url,
+      sameAs: person.sameAs,
     });
     assert.deepEqual(ld.image, {
       '@type': 'ImageObject',
@@ -113,5 +117,100 @@ describe('结构化数据', () => {
       urls,
       sortedPostSummaries.map((post) => canonical(postPath(post))),
     );
+  });
+
+  test('Person 的 name 是对外称呼，alternateName 是法定名', () => {
+    assert.deepEqual(
+      { name: person.name, alternateName: person.alternateName },
+      { name: config.site.person, alternateName: config.site.legalName },
+    );
+  });
+
+  test('Person 的 sameAs 含 X 与 GitHub', () => {
+    assert.deepEqual(person.sameAs, [config.site.x, config.site.github]);
+  });
+
+  test('WebSite 的 description 是首页长描述', () => {
+    assert.equal(website.description, requireStaticPage('/').description);
+  });
+
+  test('Article 的 description 是文章的 metaDescription', () => {
+    const post = posts[0];
+    assert.ok(post);
+    assert.equal(articleStructuredData(post).description, post.metaDescription);
+  });
+
+  test('有 seoTitle 的文章 Article headline 用 seoTitle', () => {
+    const post = findPost('programming-languages');
+    assert.ok(post?.seoTitle);
+    assert.equal(articleStructuredData(post).headline, post.seoTitle);
+  });
+
+  for (const path of ['/privacy', '/office', '/office/chat']) {
+    test(`${path} 的 WebPage name、url、inLanguage 与静态页一致`, () => {
+      const ld = webPageStructuredData(path);
+      assert.deepEqual(
+        { type: ld['@type'], name: ld.name, url: ld.url, lang: ld.inLanguage },
+        {
+          type: 'WebPage',
+          name: requireStaticPage(path).title,
+          url: canonical(path),
+          lang: 'zh-CN',
+        },
+      );
+    });
+
+    test(`${path} 的 WebPage 只用 @id 引用首页的 WebSite 与 Organization`, () => {
+      const ld = webPageStructuredData(path);
+      assert.deepEqual(
+        { isPartOf: ld.isPartOf, about: ld.about, publisher: ld.publisher },
+        {
+          isPartOf: { '@id': website['@id'] },
+          about: { '@id': organization['@id'] },
+          publisher: { '@id': organization['@id'] },
+        },
+      );
+    });
+  }
+
+  test('BreadcrumbList 逐级给出位置、名称与规范地址', () => {
+    const ld = breadcrumbStructuredData([
+      { label: '首页', to: '/' },
+      { label: '文章', to: '/writing' },
+      { label: '编程语言', to: '/writing/programming-languages' },
+    ]);
+    assert.deepEqual(ld.itemListElement, [
+      { '@type': 'ListItem', position: 1, name: '首页', item: canonical('/') },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: '文章',
+        item: canonical('/writing'),
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: '编程语言',
+        item: canonical('/writing/programming-languages'),
+      },
+    ]);
+  });
+
+  test('所有 JSON-LD 序列化后是合法 JSON，@context 是 https://schema.org', () => {
+    const post = posts[0];
+    assert.ok(post);
+    const docs = [
+      siteStructuredData(),
+      aboutStructuredData(),
+      writingStructuredData(sortedPostSummaries),
+      articleStructuredData(post),
+      projectsStructuredData(catalog),
+      webPageStructuredData('/privacy'),
+      breadcrumbStructuredData([{ label: '首页', to: '/' }]),
+    ];
+    for (const doc of docs) {
+      const parsed = JSON.parse(JSON.stringify(doc)) as Record<string, unknown>;
+      assert.equal(parsed['@context'], 'https://schema.org');
+    }
   });
 });

@@ -5,7 +5,10 @@ export type CrumbItem = {
   readonly to?: string;
 };
 
-/** 官网内页面包屑。用普通容器避免增加多余 nav 地标。 */
+/**
+ * 官网内页面包屑。用普通容器避免增加多余 nav 地标。最后一级是当前页，即使传了 to 也只显示文字；
+ * 路由用同一份数组生成 BreadcrumbList 结构化数据。
+ */
 export function RetroBreadcrumb(props: { items: readonly CrumbItem[] }) {
   return (
     <div className="retro-crumb">

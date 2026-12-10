@@ -16,15 +16,12 @@ import {
   canRetry,
   MAX_INPUT_CHARS,
 } from '#/lib/chat-format.ts';
-import { pageMeta } from '#/lib/meta.ts';
+import { staticPageMeta } from '#/lib/meta.ts';
 import { officePostPath, sortPostsByDate } from '#/lib/post-model.ts';
-import { staticPageByPath } from '#/lib/site-meta.ts';
-import config from '#config';
+import { webPageStructuredData } from '#/lib/structured-data.ts';
 import { trackOffice } from './story-analytics.ts';
 import { useStoryContext } from './story-context.ts';
 import { text } from './text.ts';
-
-const page = staticPageByPath('/office/chat');
 
 const failureText: Record<ChatFailure, string> = {
   unavailable: text.chatUnavailable,
@@ -38,13 +35,8 @@ const failureText: Record<ChatFailure, string> = {
 };
 
 export const meta = () =>
-  pageMeta({
-    title: page?.title ?? `${text.chatHeading} - ${config.site.name}`,
-    description: page?.description ?? '',
-    path: '/office/chat',
-    canonicalPath: page?.canonicalPath,
-    image: page?.ogImage,
-    imageAlt: page?.ogImageAlt,
+  staticPageMeta('/office/chat', {
+    structuredData: webPageStructuredData('/office/chat'),
   });
 
 function useFollowBottom(
@@ -76,7 +68,11 @@ function useFollowBottom(
   }, [scroller, messages]);
 }
 
-/** 3D 办公室前台接待员小码的对话面板。关闭回到办公室大厅。 */
+/**
+ * 3D 办公室前台接待员小码的对话面板。关闭回到办公室大厅。
+ * 页面 h1 放在面板外（视觉隐藏，文字与面板顶部看得见的问候相同）：面板在加载阶段带
+ * aria-hidden 与 inert，h1 不能在里面；面板里看得见的问候对读屏隐藏，避免读两遍。
+ */
 export default function OfficeChat() {
   const { chat, go, panelAutoFocus, postSummaries, layerPhase } =
     useStoryContext();
@@ -114,59 +110,65 @@ export default function OfficeChat() {
   };
 
   return (
-    <StoryPanel
-      variant="chat"
-      labelledBy="chat-heading"
-      autoFocus={panelAutoFocus}
-      hidden={isStoryPanelHidden(layerPhase)}
-      bodyRef={scroller}
-      onClose={() => go('/office/floor')}
-    >
-      <div className={started ? 'chat chat--started' : 'chat'}>
-        <div className="chat-intro">
-          <h1 id="chat-heading" className="chat-heading">
-            {text.chatHeading}
-          </h1>
-        </div>
-        {started ? null : (
-          <SuggestionList
-            items={text.chatSuggestions}
-            disabled={!ready}
-            onPick={(question, byKeyboard) => {
-              send(question, 'suggestion');
-              if (byKeyboard) inputRef.current?.focus({ preventScroll: true });
-            }}
-          />
-        )}
-        {started ? (
-          <MessageList messages={chat.messages} busy={chat.busy} />
-        ) : null}
-        {chat.failure ? (
-          <ChatNotice
-            message={failureText[chat.failure]}
-            onRetry={canRetry(chat.failure) ? chat.retry : undefined}
-          />
-        ) : null}
-        <noscript>
-          <p className="chat-noscript">{text.chatNoScript}</p>
-        </noscript>
-        {started ? null : (
-          <div className="chat-posts">
-            <PostGuide title={text.chatPostsTitle} items={featuredPost} />
+    <>
+      <h1 id="chat-heading" className="story-caption">
+        {text.chatHeading}
+      </h1>
+      <StoryPanel
+        variant="chat"
+        labelledBy="chat-heading"
+        autoFocus={panelAutoFocus}
+        hidden={isStoryPanelHidden(layerPhase)}
+        bodyRef={scroller}
+        onClose={() => go('/office/floor')}
+      >
+        <div className={started ? 'chat chat--started' : 'chat'}>
+          <div className="chat-intro">
+            <p className="chat-heading" aria-hidden="true">
+              {text.chatHeading}
+            </p>
           </div>
-        )}
-        <ChatComposer
-          value={draft}
-          placeholder={text.chatPlaceholder}
-          maxLength={MAX_INPUT_CHARS}
-          busy={chat.busy}
-          disabled={!ready}
-          onChange={setDraft}
-          onSubmit={() => send(draft, 'composer')}
-          onStop={chat.stop}
-          inputRef={inputRef}
-        />
-      </div>
-    </StoryPanel>
+          {started ? null : (
+            <SuggestionList
+              items={text.chatSuggestions}
+              disabled={!ready}
+              onPick={(question, byKeyboard) => {
+                send(question, 'suggestion');
+                if (byKeyboard)
+                  inputRef.current?.focus({ preventScroll: true });
+              }}
+            />
+          )}
+          {started ? (
+            <MessageList messages={chat.messages} busy={chat.busy} />
+          ) : null}
+          {chat.failure ? (
+            <ChatNotice
+              message={failureText[chat.failure]}
+              onRetry={canRetry(chat.failure) ? chat.retry : undefined}
+            />
+          ) : null}
+          <noscript>
+            <p className="chat-noscript">{text.chatNoScript}</p>
+          </noscript>
+          {started ? null : (
+            <div className="chat-posts">
+              <PostGuide title={text.chatPostsTitle} items={featuredPost} />
+            </div>
+          )}
+          <ChatComposer
+            value={draft}
+            placeholder={text.chatPlaceholder}
+            maxLength={MAX_INPUT_CHARS}
+            busy={chat.busy}
+            disabled={!ready}
+            onChange={setDraft}
+            onSubmit={() => send(draft, 'composer')}
+            onStop={chat.stop}
+            inputRef={inputRef}
+          />
+        </div>
+      </StoryPanel>
+    </>
   );
 }

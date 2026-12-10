@@ -1,20 +1,26 @@
 import { Link } from 'react-router';
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { formatChineseDate } from '#/lib/date.ts';
-import { pageMeta } from '#/lib/meta.ts';
-import { staticPageByPath } from '#/lib/site-meta.ts';
+import { staticPageMeta } from '#/lib/meta.ts';
+import {
+  type BreadcrumbEntry,
+  breadcrumbStructuredData,
+  webPageStructuredData,
+} from '#/lib/structured-data.ts';
 import config from '#config';
 import { siteText } from './site-text.ts';
 
-const page = staticPageByPath('/privacy');
+const crumbs: readonly BreadcrumbEntry[] = [
+  { label: siteText.crumbHome, to: '/' },
+  { label: siteText.crumbPrivacy, to: '/privacy' },
+];
 
 export function meta() {
-  return pageMeta({
-    title: page?.title ?? `${siteText.privacyHeading} - ${config.site.name}`,
-    description: page?.description ?? '',
-    path: '/privacy',
-    image: page?.ogImage,
-    imageAlt: page?.ogImageAlt,
+  return staticPageMeta('/privacy', {
+    structuredData: [
+      webPageStructuredData('/privacy'),
+      breadcrumbStructuredData(crumbs),
+    ],
   });
 }
 
@@ -25,12 +31,7 @@ export default function SitePrivacy() {
   return (
     <div className="retro-cols retro-cols-2">
       <main id="content" tabIndex={-1} className="retro-main">
-        <RetroBreadcrumb
-          items={[
-            { label: siteText.crumbHome, to: '/' },
-            { label: siteText.crumbPrivacy },
-          ]}
-        />
+        <RetroBreadcrumb items={crumbs} />
         <h1 className="retro-pagetitle">{siteText.privacyHeading}</h1>
         {updatedDisplay ? (
           <p className="retro-artmeta">
@@ -103,7 +104,9 @@ export default function SitePrivacy() {
 
       <aside className="retro-left" aria-label={siteText.aboutTocLabel}>
         <section className="retro-box" aria-labelledby="toc-h">
-          <h2 id="toc-h">{siteText.aboutTocHeading}</h2>
+          <div id="toc-h" className="retro-box-title">
+            {siteText.aboutTocHeading}
+          </div>
           <ul>
             <li>
               <a href="#analytics">{siteText.privacyAnalyticsHeading}</a>
@@ -126,7 +129,9 @@ export default function SitePrivacy() {
           </ul>
         </section>
         <section className="retro-box" aria-labelledby="site-h">
-          <h2 id="site-h">{siteText.aboutSiteLinksHeading}</h2>
+          <div id="site-h" className="retro-box-title">
+            {siteText.aboutSiteLinksHeading}
+          </div>
           <ul>
             <li>
               <Link to="/about">{siteText.aboutHeading}</Link>

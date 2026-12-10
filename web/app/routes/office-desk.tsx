@@ -1,20 +1,16 @@
-import { pageMeta } from '#/lib/meta.ts';
-import { staticPageByPath } from '#/lib/site-meta.ts';
-import config from '#config';
+import { staticPageMeta } from '#/lib/meta.ts';
+import { webPageStructuredData } from '#/lib/structured-data.ts';
 import { text } from './text.ts';
 
-const page = staticPageByPath('/office');
-
 export const meta = () =>
-  pageMeta({
-    title: page?.title ?? `3D 办公室 - ${config.site.name}`,
-    description: page?.description ?? '',
-    path: '/office',
-    image: page?.ogImage,
-    imageAlt: page?.ogImageAlt,
+  staticPageMeta('/office', {
+    structuredData: webPageStructuredData('/office'),
   });
 
-/** /office 开场。场景、委托信和钻屏都在布局路由里，这里只给出页面标题。 */
+/**
+ * /office 开场。场景、委托信和钻屏都在布局路由里，这里只给出页面标题。
+ * 画面里没有可见的标题文字，h1 视觉隐藏，但不在 aria-hidden 或 inert 容器里，读屏可见。
+ */
 export default function OfficeDesk() {
   return <h1 className="story-caption">{text.officeHeading}</h1>;
 }

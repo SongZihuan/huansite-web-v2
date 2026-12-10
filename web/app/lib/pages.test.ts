@@ -11,7 +11,7 @@ import {
   sitemapPages,
   sitemapXml,
 } from './pages.ts';
-import { findPost } from './posts.ts';
+import { findPost, posts } from './posts.ts';
 
 describe('页面清单', () => {
   test('规范地址使用 https://song-zh.com', () => {
@@ -61,7 +61,7 @@ describe('页面清单', () => {
     );
   });
 
-  test('sitemap 包含官网页、四篇文章和 /office 且使用文章发布日期作为 lastmod，不含 404 与重复 3D 页', () => {
+  test('sitemap 包含官网页、四篇文章、/office 与 /office/chat 且使用文章发布日期作为 lastmod，不含 404 与重复 3D 页', () => {
     const xml = sitemapXml();
     assert.equal(xml.includes('<loc>https://song-zh.com/</loc>'), true);
     assert.equal(xml.includes('<loc>https://song-zh.com/about</loc>'), true);
@@ -87,11 +87,16 @@ describe('页面清单', () => {
       true,
     );
     assert.equal(xml.includes('<loc>https://song-zh.com/office</loc>'), true);
+    assert.equal(
+      xml.includes('<loc>https://song-zh.com/office/chat</loc>'),
+      true,
+    );
     assert.equal(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(xml), true);
     assert.equal(xml.includes('/404'), false);
     assert.equal(xml.includes('/office/projects'), false);
+    assert.equal(xml.includes('/office/floor'), false);
     assert.equal(xml.includes('/office/writing/'), false);
-    assert.equal(sitemapPages().length, 10);
+    assert.equal(sitemapPages().length, 11);
   });
 
   test('官网主导航是首页、关于、项目、文章、办公室', () => {
@@ -110,7 +115,7 @@ describe('页面清单', () => {
   test('页面标题与描述不含已废弃叫法和写死计数', () => {
     const forbidden = ['长文', '关于我', '公司', '创始人', '40 个', '4 篇'];
     for (const page of pages) {
-      const combined = `${page.title} ${page.description} ${page.ogImageAlt}`;
+      const combined = `${page.title} ${page.description} ${page.shortDescription}`;
       for (const word of forbidden) {
         assert.equal(
           combined.includes(word),
@@ -121,20 +126,30 @@ describe('页面清单', () => {
     }
   });
 
-  test('所有页面标题唯一且不含中点或竖线', () => {
+  test('所有页面标题唯一', () => {
     const titles = pages.map((page) => page.title);
     assert.equal(new Set(titles).size, titles.length);
-    assert.equal(
-      pages.some(
-        (page) => page.title.includes('·') || page.title.includes('|'),
-      ),
-      false,
-    );
   });
 
-  test('页面描述用对外称呼，不含「子桓」', () => {
+  test('标题、长描述和短描述都不含中点或竖线', () => {
+    for (const page of pages) {
+      for (const value of [
+        page.title,
+        page.description,
+        page.shortDescription,
+      ]) {
+        assert.equal(/[·|]/.test(value), false, `${page.path} ${value}`);
+      }
+    }
+  });
+
+  test('页面标题与描述用对外称呼，不含「子桓」', () => {
     assert.equal(
-      pages.some((page) => page.description.includes('子桓')),
+      pages.some((page) =>
+        `${page.title}${page.description}${page.shortDescription}`.includes(
+          '子桓',
+        ),
+      ),
       false,
     );
   });
@@ -145,5 +160,51 @@ describe('页面清单', () => {
       `新自由开发者如何适应 Agent 开发？ - ${config.site.name}`,
     );
     assert.equal(findPost('missing'), undefined);
+  });
+
+  test('有 seoTitle 的文章页 title 用 seoTitle 接站名，文章 title 本身不变', () => {
+    const post = findPost('programming-languages');
+    assert.ok(post?.seoTitle);
+    assert.equal(
+      pageByPath('/writing/programming-languages')?.title,
+      `${post.seoTitle} - ${config.site.name}`,
+    );
+  });
+
+  test('文章页的 description 是 metaDescription，与页面可见导语 description 分开', () => {
+    for (const post of posts) {
+      const page = pageByPath(`/writing/${post.slug}`);
+      assert.equal(page?.description, post.metaDescription, post.slug);
+      assert.notEqual(page?.description, post.description, post.slug);
+    }
+  });
+
+  test('文章页的 shortDescription 来自文章数据', () => {
+    for (const post of posts) {
+      assert.equal(
+        pageByPath(`/writing/${post.slug}`)?.shortDescription,
+        post.shortDescription,
+        post.slug,
+      );
+    }
+  });
+
+  test('每个页面的短描述都比长描述短', () => {
+    for (const page of pages) {
+      assert.equal(
+        page.shortDescription.length < page.description.length,
+        true,
+        page.path,
+      );
+    }
+  });
+
+  test('/office/chat 的 canonical 指向自身且进 sitemap', () => {
+    const chat = pageByPath('/office/chat');
+    assert.equal(
+      chat ? pageCanonical(chat) : null,
+      'https://song-zh.com/office/chat',
+    );
+    assert.equal(chat?.inSitemap, true);
   });
 });
