@@ -125,11 +125,15 @@ export function useStoryAnalytics(input: StoryAnalyticsInput): void {
     mountedAt.current = performance.now();
     directLoad.current = layoutMounts === 1 && documentLoadedFromOffice();
     const analytics = officeAnalytics();
+    // 公共属性存在模块单例里。再次进入 /office 时先清掉上一次的模式，等这次的 3D 状态确定后再写入。
     analytics.setContext({
+      control_mode: undefined,
+      render_mode: undefined,
       input_type: window.matchMedia?.('(pointer: coarse)').matches
         ? 'touch'
         : 'pointer',
     });
+    contextReady.current = false;
     const id = window.setTimeout(analytics.start, START_FALLBACK_MS);
     return () => window.clearTimeout(id);
   }, []);
