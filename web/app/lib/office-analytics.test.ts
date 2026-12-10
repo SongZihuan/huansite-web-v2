@@ -9,6 +9,7 @@ import {
   menuLinkId,
   OFFICE_QUEUE_LIMIT,
   type OfficeCaptureClient,
+  officeLoadMs,
   POSTHOG_PROXY_PATH,
   POSTHOG_UI_HOST,
 } from './office-analytics.ts';
@@ -160,6 +161,14 @@ describe('createOfficeAnalytics', () => {
     assert.equal(loads(), 1);
   });
 
+  test('传入发生时刻时，事件用发生时刻而不是调用时刻', async () => {
+    const { analytics, captured, flush } = setup('song-zh.com');
+    analytics.track('office_3d_ready', { load_ms: 1 }, new Date(500));
+    analytics.start();
+    await flush();
+    assert.equal(captured[0]?.timestamp.getTime(), 500);
+  });
+
   test('SDK 就绪后 track 直接上报', async () => {
     const { analytics, captured, flush } = setup('song-zh.com');
     analytics.start();
@@ -255,6 +264,22 @@ describe('createDwellTracker', () => {
   test('第一次进入时没有上一阶段', () => {
     const tracker = createDwellTracker(() => 0);
     assert.equal(tracker.enter('desk', true), null);
+  });
+});
+
+describe('officeLoadMs', () => {
+  test('直接打开 /office 的第一次进入，从导航开始算', () => {
+    assert.equal(
+      officeLoadMs({ now: 2400, mountedAt: 900, directLoad: true }),
+      2400,
+    );
+  });
+
+  test('站内跳转进来，从布局挂载时算', () => {
+    assert.equal(
+      officeLoadMs({ now: 62_400, mountedAt: 60_000, directLoad: false }),
+      2400,
+    );
   });
 });
 
