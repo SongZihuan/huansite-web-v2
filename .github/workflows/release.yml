@@ -69,6 +69,13 @@ jobs:
         run: pnpm install --frozen-lockfile
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # 生产库迁移在部署之前执行，失败就不部署。已应用的迁移记在库里的 d1_migrations 表，
+      # 重复运行只输出 No migrations to apply。迁移 SQL 用 IF NOT EXISTS，生产库手动建过的
+      # chat_daily_quota 表不会让 0001 失败。
+      - name: 迁移生产库
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm exec wrangler d1 migrations apply DB_CHAT --remote --env=""
       - name: 部署到生产
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

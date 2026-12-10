@@ -41,7 +41,8 @@
   // Workers Rate Limiting：POST /api/chat 按 CF-Connecting-IP 每 60 秒 10 次。
   // ratelimits 不从顶层继承，previews 必须再写一份，namespace_id 互不重复。
   // 从 24001 起，避开 pay-center 的 21001–21006、invest 的 22001–22205、
-  // app-launch-kit 的 23001–23205。上线前再确认 24001 与 24101 在账号内未被占用。
+  // app-launch-kit 的 23001–23205。2026-12-10 已核对账号内全部 Worker 的限流绑定和
+  // 这几个仓库各分支的 wrangler 配置，24001 与 24101 未被其他 Worker 占用。
   "ratelimits": [
     {
       "name": "RL_CHAT",

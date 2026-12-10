@@ -221,8 +221,10 @@ api/src/health/
 - `main-preview.yml` 在合入 `main` 时先复用 `test.yml`，通过后执行
   `wrangler versions upload --env="" --preview-alias main` 上传新版本到固定预览
   地址（不部署生产）。
-- 推送 `v*` tag 且该提交已经在 `main` 历史上，才由 `release.yml` 部署生产。打
-  tag 前须维护者同意。
+- 推送 `v*` tag 且该提交已经在 `main` 历史上，才由 `release.yml`
+  部署生产。部署前
+  先执行 `wrangler d1 migrations apply DB_CHAT --remote --env=""`，迁移失败就不
+  部署。打 tag 前须维护者同意。
 - 回滚只走 `rollback.yml`，确认字符串是 `rollback`。
 - `CLOUDFLARE_API_TOKEN` 只来自
   `secrets.CLOUDFLARE_API_TOKEN`。不要在工作流里写入令牌，也不要改用别的 secret

@@ -209,7 +209,12 @@ describe('工作流', () => {
     const source = read('release.yml');
     assert.equal(source.includes('merge-base --is-ancestor'), true);
     assert.equal(source.includes('wrangler deploy --env=""'), true);
-    assert.equal(source.includes('d1 '), false);
+    const migrate = 'wrangler d1 migrations apply DB_CHAT --remote --env=""';
+    assert.equal(source.includes(migrate), true);
+    assert.equal(
+      source.indexOf(migrate) < source.indexOf('wrangler deploy --env=""'),
+      true,
+    );
     assert.equal(source.includes('wrangler rollback'), false);
     assert.equal(source.toLowerCase().includes('turnstile'), false);
   });
@@ -259,10 +264,11 @@ describe('工作流', () => {
     );
   });
 
-  test('所有工作流都不出现 D1 或 Turnstile', () => {
+  test('除 release.yml 的生产库迁移外，工作流不出现 D1；都不出现 Turnstile', () => {
     for (const name of names()) {
       const source = read(name).toLowerCase();
       assert.equal(source.includes('turnstile'), false, name);
+      if (name === 'release.yml') continue;
       assert.equal(source.includes('d1 '), false, name);
     }
   });
