@@ -531,9 +531,8 @@ pay-center 21001–21006、invest 22001–22205、app-launch-kit 23001–23205�
 确认未被占用）。`previews` 只有这一项，预览不另绑数据库或服务，所以 PR
 预览没有每日上限，只受每 IP 限流约束。顶层只有一个 D1：binding `DB_CHAT`，库名
 `huansite-web-v2-chat-quota`，
-`migrations_dir` 是 `deploy/migrations/production`；`database_id`
-是维护者在控制台建库后
-得到的 UUID，库里要先执行迁移 `0001_chat_daily_quota.sql`。顶层
+`migrations_dir` 是 `deploy/migrations/production`；`database_id` 是这个库在
+Cloudflare 的 UUID。库里要有迁移 `0001_chat_daily_quota.sql`。顶层
 `vars.CHAT_DAILY_LIMIT` 是
 每日上限，缺省 1500。没有 `routes`、`services`、`kv_namespaces`。
 
