@@ -15,7 +15,19 @@ export type ChatMessage = {
   readonly id: string;
   readonly role: ChatRole;
   readonly content: string;
+  /** 只在页面上显示、不是真实对话的消息（每日上限时由前端补的一条 AI 消息）。不发给后端。 */
+  readonly local?: boolean;
 };
+
+/** 是真实对话里的消息：不是本地补的，内容也不是空白。 */
+function isReal(message: ChatMessage): boolean {
+  return !message.local && message.content.trim().length > 0;
+}
+
+/** 去掉本地补的消息，只留真实对话。 */
+export function realMessages(messages: readonly ChatMessage[]): ChatMessage[] {
+  return messages.filter((message) => !message.local);
+}
 
 export type ChatFailure =
   | 'unavailable'
@@ -48,12 +60,12 @@ export function canRetry(failure: ChatFailure): boolean {
   );
 }
 
-/** 请求体里的 messages：去掉空回答，只留最近 HISTORY_MESSAGES 条，且从访客开始。 */
+/** 请求体里的 messages：只从真实对话构建（去掉本地补的消息和空回答），只留最近 HISTORY_MESSAGES 条，且从访客开始。 */
 export function requestMessages(
   messages: readonly ChatMessage[],
 ): { role: ChatRole; content: string }[] {
   const recent = messages
-    .filter((message) => message.content.trim())
+    .filter(isReal)
     .slice(-HISTORY_MESSAGES)
     .map(({ role, content }) => ({ role, content }));
   const first = recent.findIndex((message) => message.role === 'user');

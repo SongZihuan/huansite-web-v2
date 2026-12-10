@@ -312,10 +312,7 @@ describe('每日全局上限', () => {
       message?: string;
     };
     assert.equal(body.error, 'daily_limit');
-    assert.equal(
-      body.message,
-      '今天的 AI 问答次数用完了，请明天再来（每天北京时间 8 点重置）',
-    );
+    assert.equal(body.message, '今天部门聚餐，有事咱明天再办。');
   });
 
   test('超限的请求不会转发给上游', async () => {

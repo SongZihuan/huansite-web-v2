@@ -45,7 +45,7 @@ export const text = {
   chatNoScript: '对话需要开启 JavaScript。可以先读下面的文章。',
   chatUnavailable: 'AI 暂时不可用',
   chatRateLimited: '问得太快了，请稍后再试',
-  chatDailyLimit: '今天的 AI 问答次数用完了，请明天再来',
+  chatDailyLimit: '今天部门聚餐，有事咱明天再办。',
   chatTooLong: '消息太长了，请缩短一些',
   chatInvalid: '消息格式不对，请刷新页面后再试',
   chatUpstream: 'AI 暂时没有回应',
