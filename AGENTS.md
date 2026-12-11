@@ -50,7 +50,7 @@ _下列目录都是约定位置。空目录不会入库（除非放
     - `entry.server.tsx` 预渲染期间的服务入口。
     - `root.tsx` 入口组件。`html` 的 `lang` 保持 `zh-CN`。
     - `routes.ts` 路由配置。
-  - `public` 不经过 Vite 压缩的资源，含 `robots.txt`。
+  - `public` 不经过 Vite 压缩的资源。`robots.txt` 由构建生成，不放这里。
   - `scripts` 只服务于构建、打包和被测试。
   - `config.json` 站点信息，在 `site` 字段。
 
@@ -83,6 +83,11 @@ _下列目录都是约定位置。空目录不会入库（除非放
 - 不 import 后端代码。`fetch` 只写在 `web/app/lib/api.ts` 的 `apiFetch`。
 - 界面文案写在所属目录的 `text.ts`（`as const`）。站点外链和规范地址在
   `web/config.json`。
+- 站点基准地址与是否禁止收录只从 `lib/site-url.ts` 的 `siteUrl`、`siteNoindex`
+  取得（构建期 `SITE_URL`、`SITE_NOINDEX` 覆盖 `config.json`
+  默认值），不在代码里
+  写死域名，也不直接用 `config.site.url` 拼地址。只有 `lib/analytics.ts` 的统计
+  生产域名判断写死 `song-zh.com`，不跟随 `SITE_URL`。
 - 新页面要同时改三处：`routes.ts`、`lib/pages.ts`（预渲染、title、description、sitemap）、对应的
   route 文件。404 不进 sitemap。
 - OG 分享图只有 `web/public/og/` 下两张手工制作的 1200×630 PNG：
@@ -231,6 +236,10 @@ api/src/health/
   先执行 `wrangler d1 migrations apply DB_CHAT --remote --env=""`，迁移失败就不
   部署。打 tag 前须维护者同意。
 - 回滚只走 `rollback.yml`，确认字符串是 `rollback`。
+- 预览构建（`preview.yml` 的 `wrangler preview`、`main-preview.yml` 的
+  `versions upload`）设 `SITE_URL` 为各自的预览地址、`SITE_NOINDEX` 为 `1`。
+  生产构建（`test.yml`、`release.yml`、`daily-data.yml`）和 `rollback.yml`
+  不设这两个变量。
 - `CLOUDFLARE_API_TOKEN` 只来自
   `secrets.CLOUDFLARE_API_TOKEN`。不要在工作流里写入令牌，也不要改用别的 secret
   名字。
@@ -248,4 +257,10 @@ pnpm exec wrangler deploy --dry-run --env=""
 ```
 
 `pnpm run audit` 需要本机构建产物和 Puppeteer 附带的 Chrome。CI 在
-`pnpm run build` 之后执行它。
+`pnpm run build` 之后执行它。改动站点地址或收录相关代码时，再用预览模式验一遍
+（构建和审计用同样的环境变量）：
+
+```shell
+SITE_URL=https://pr-999-huansite-web-v2.songzihuan.workers.dev SITE_NOINDEX=1 pnpm run build
+SITE_URL=https://pr-999-huansite-web-v2.songzihuan.workers.dev SITE_NOINDEX=1 pnpm run audit
+```

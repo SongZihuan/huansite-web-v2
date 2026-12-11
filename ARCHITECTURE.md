@@ -20,8 +20,9 @@ Worker：
   连续体验。`ssr` 为 false。页面不 import 后端运行时代码。
 - **后端（`api/`）**：Hono。Worker 入口是 `api/src/worker.ts`，本地入口是
   `api/src/node.ts`。两者都调用 `createApp()`。
-- 规范地址是 `https://song-zh.com`，写在 `web/config.json` 的 `site.url`。
-  Worker 不绑定自定义域名。
+- 规范地址是 `https://song-zh.com`，写在 `web/config.json` 的 `site.url`，作为
+  默认值；构建期环境变量 `SITE_URL` 可以覆盖它（预览构建用预览域名），见
+  [站点地址与收录](#站点地址与收录)。Worker 不绑定自定义域名。
 - 只用一个 D1（`DB_CHAT`，每日对话计数）。不使用 KV、支付或
   Turnstile。仓库、issue、PR 和日志里不放密钥。
 - AI 对话由 `POST /api/chat` 经提供商接口流式转发，第一个提供商是
@@ -252,7 +253,8 @@ Worker：
 - `author` 全站都有，取 `config.site.person`。
 - `robots` 每页一个：可收录页是
   `index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1`，
-  404 与 `index=false` 的页面是 `noindex`。
+  404 与 `index=false` 的页面是 `noindex`。`SITE_NOINDEX` 构建下全部页面都是
+  `noindex`。
 - 文章页另有 `article:published_time` 与 `article:modified_time`（取
   `publishedAt`、`updatedAt`；没有 `updatedAt` 时等于发布日期）。
 - `canonical`、`og:url`、`og:type`、`og:image`（含宽/高）、`og:site_name`、
@@ -286,9 +288,38 @@ Worker：
 `BreadcrumbList`，路由用同一份数组渲染面包屑和生成它，最后一级是当前页。
 404 页带 `noindex`，不进入 sitemap。
 
-`web/public/robots.txt` 允许抓取，并指向 `https://song-zh.com/sitemap.xml`。
 构建结束时写入 `web/build/client/sitemap.xml`（包含官网页、全部文章、`/office`
-与 `/office/chat`，带 `<lastmod>`）和 `web/build/client/llms.txt`。
+与 `/office/chat`，带 `<lastmod>`）、`web/build/client/llms.txt` 和
+`web/build/client/robots.txt`（`web/scripts/build/robots.ts`；`web/public/`
+下没有 robots.txt）。默认构建的 robots.txt 是：
+
+```text
+User-agent: *
+Allow: /
+
+Sitemap: https://song-zh.com/sitemap.xml
+```
+
+### 站点地址与收录
+
+站点基准地址只由 `web/app/lib/site-url.ts` 解析，canonical、`og:url`、
+`og:image`、`twitter:image`、JSON-LD、sitemap、llms.txt 与 robots.txt 都从它拼：
+
+- `SITE_URL`（构建期环境变量）：没设置或为空时用 `web/config.json` 的
+  `site.url`。去掉末尾斜杠后必须是 `http://` 或 `https://` 的
+  origin（小写主机名，
+  可带端口，不带路径、查询、锚点或用户名），否则构建以中文错误失败。
+- `SITE_NOINDEX`：值为 `1` 或 `true`（不区分大小写）时开启。全部页面的 `robots`
+  只有一个 `noindex`，robots.txt 是 `User-agent: *` 加 `Disallow: /`，不写
+  Sitemap 行；sitemap 与 llms.txt 照常按 `SITE_URL` 生成。
+- Node 直接执行的构建与审计脚本从 `process.env` 读；`web/vite.config.ts` 在加载
+  时解析一次，用 `define` 注入 `__SITE_URL__`、`__SITE_NOINDEX__`，预渲染 HTML
+  与客户端水合拿到同一份值。
+- GA4 与 PostHog 的生产域名判断（`lib/analytics.ts`）写死 `song-zh.com` 与
+  `www.song-zh.com`，不跟随 `SITE_URL`，预览站不发统计。
+- 生产构建（`test.yml`、`release.yml`、`daily-data.yml`）不设这两个变量。
+  `preview.yml` 与 `main-preview.yml` 在触发构建的 wrangler 步骤里设 `SITE_URL`
+  为各自的预览地址、`SITE_NOINDEX` 为 `1`。
 
 ### 数据
 
@@ -361,7 +392,7 @@ Worker：
   `demand`）、
   错误边界降级，以及只给懒加载 Canvas 用的 WebGL 上下文丢失监听
   （`context-loss-watcher.tsx`，不从 `index.ts` 导出）。
-- `app/lib/`：静态页元信息（`site-meta.ts`）、页面清单（`pages.ts`）、日期与构建时间（`date.ts`，Asia/Shanghai）、生产域名
+- `app/lib/`：站点基准地址与是否禁止收录（`site-url.ts`）、静态页元信息（`site-meta.ts`）、页面清单（`pages.ts`）、日期与构建时间（`date.ts`，Asia/Shanghai）、生产域名
   GA4 空闲加载调度（`analytics.ts`）、办公室事件上报器与 posthog-js
   配置（`office-analytics.ts`）、posthog-js
   的懒加载入口（`posthog-loader.ts`）、业务读取、项目目录数据（`catalog.ts`）与无数据纯函数（`catalog-utils.ts`）、GitHub
@@ -378,7 +409,8 @@ Worker：
 - `app/app.css`：全站样式。
 - `scripts/build/`：把预渲染的 `404/index.html` 挪成 `404.html`，删掉
   `__spa-fallback.html`，把可执行内联脚本外置到 `/assets`，写 `_headers` 和
-  sitemap；抓取 GitHub 数据与降级（`github-data.ts`，只导出函数）。
+  sitemap、llms.txt 与 robots.txt；抓取 GitHub
+  数据与降级（`github-data.ts`，只导出函数）。
 - `scripts/fetch-data.ts`：构建前由 `node` 直接执行的数据入口。
 
 ### 办公室事件统计（PostHog）
@@ -553,10 +585,10 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  └─ lib/                   # 页面清单、日期与构建时间、结构化数据、业务、项目目录、GitHub 数据、文章、对话、meta、3D 与场景纯函数
 │  ├─ public/
 │  │  ├─ og/                    # 两张手工制作的 1200×630 分享图：default.png（书桌）、office.png（办公室室内）
-│  │  └─ robots.txt、favicon.ico、图标、site.webmanifest、brand/、banner/
+│  │  └─ favicon.ico、图标、site.webmanifest、brand/、banner/
 │  ├─ scripts/
 │  │  ├─ fetch-data.ts          # 构建前抓取 GitHub 数据的入口
-│  │  └─ build/                 # 404、_headers、sitemap、llms.txt、GitHub 抓取与降级
+│  │  └─ build/                 # 404、_headers、sitemap、llms.txt、robots.txt、GitHub 抓取与降级
 │  ├─ data/
 │  │  ├─ projects.json、social.json、posts.json、background.json、github-snapshot.json
 │  │  └─ generated/             # 构建前抓取的生成物（git 忽略）
@@ -573,8 +605,8 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  └─ package.json、vite.config.ts
 ├─ deploy/migrations/           # D1 迁移：production、test
 ├─ scripts/                     # 对构建产物的审计
-│  └─ audit/                    # 静态服务、链接爬取、axe、Lighthouse、渲染后 SEO 与标题层级检查、OG 图检查
-├─ tests/                       # 工作流、wrangler、爬取、渲染后检查规则、OG 图
+│  └─ audit/                    # 静态服务、链接爬取、axe、Lighthouse、渲染后 SEO 与标题层级检查、OG 图检查、按构建模式的站点地址与 robots 检查
+├─ tests/                       # 工作流、wrangler、爬取、渲染后检查规则、OG 图、构建模式检查
 ├─ .github/workflows/           # test、preview、main-preview、release、rollback、daily-data
 └─ package.json、wrangler.jsonc、.dev.vars.example
 ```
@@ -624,13 +656,17 @@ Worker 名是 `huansite-web-v2`。
   探活结果写进 PR 评论。关闭、合并或转回草稿时执行 `wrangler preview delete`。
   关闭另由 `pull_request_target` 的 `closed` 触发同一下线作业（不检出、不运行 PR
   代码，只用固定版本的 wrangler）。预览不存在时删除视为成功。fork 的 PR 不部署。
+  `wrangler preview` 步骤设 `SITE_URL` 为
+  `https://pr-<PR 号>-huansite-web-v2.songzihuan.workers.dev`、`SITE_NOINDEX` 为
+  `1`。
 - **主分支预览（`main-preview.yml`）**：推送到 `main` 时先复用
   `test.yml`，通过后
   执行 `wrangler versions upload --env="" --preview-alias main` 上传新版本到固定
   预览地址 `main-huansite-web-v2.songzihuan.workers.dev`（不部署生产流量），并在
   job summary 写出预览地址。`wrangler versions upload` 不会主动同步
   `preview_urls` 设置，依赖 Worker 在 Cloudflare 侧已开启
-  `preview_urls: true`（保持 `workers_dev: false`）。
+  `preview_urls: true`（保持 `workers_dev: false`）。上传步骤设 `SITE_URL` 为
+  `https://main-huansite-web-v2.songzihuan.workers.dev`、`SITE_NOINDEX` 为 `1`。
 - **发布（`release.yml`）**：推送 `v*` tag 后，先确认该提交在 `origin/main`
   历史上，再复用 `test.yml`，然后先执行
   `wrangler d1 migrations apply DB_CHAT --remote --env=""` 迁移生产库，成功后才
@@ -655,10 +691,12 @@ Worker 名是 `huansite-web-v2`。
 Assets 的 404 页一致：文件和 `index.html` 返回 200，其他路径返回 `404.html`
 且状态码 404。
 
-然后做五件事：
+审计读与构建相同的 `SITE_URL`、`SITE_NOINDEX`，期望值都来自
+`web/app/lib/site-url.ts`；预览构建要在同样的环境变量下审计。然后做六件事：
 
 - **axe-core**：对每个预渲染页面和 404 响应跑规则，有 violation 即失败。
-- **Lighthouse**：只跑 SEO 类别，分数低于 0.9 即失败。
+- **Lighthouse**：只跑 SEO 类别，分数低于 0.9 即失败。`SITE_NOINDEX` 构建跳过
+  `is-crawlable` 一项。
 - **渲染后检查**（`scripts/audit/rendered.ts`，规则是
   `scripts/audit/seo-rules.ts` 的纯函数，单测在
   `tests/seo-rules.test.ts`）：覆盖 sitemap 全部页面（含 `/office` 与
@@ -671,8 +709,8 @@ Assets 的 404 页一致：文件和 `index.html` 返回 200，其他路径返�
   60、`description` 不超过 160
   （汉字和全角标点算 2）；`title`、`description`、`og:*`、`twitter:*`
   不含「·」或「|」；
-  可收录页恰好一个完整 `robots`，404 是 `noindex`；全站有 `author`，文章页有
-  `article:published_time` 与
+  可收录页恰好一个完整 `robots`（`SITE_NOINDEX` 构建下是 `noindex`），404 是
+  `noindex`；全站有 `author`，文章页有 `article:published_time` 与
   `article:modified_time`。失败信息写明页面、渲染方式与规则名。
 - **链接爬取**：从首页跟随站内 `<a href>`，站内链接必须是
   200；再请求一个不存在的路径，必须是 404 且正文是 404 页。这是和
@@ -683,3 +721,9 @@ Assets 的 404 页一致：文件和 `index.html` 返回 200，其他路径返�
   `/og/default.png` 与 `/og/office.png` 返回 200，PNG 头里的宽高是 1200×630；
   构建产物的 `og/` 目录只有这两个文件；每个预渲染页面和 404 的 `og:image`、
   `twitter:image` 各一个，按上面的映射指向对应的图。
+- **构建模式**（`scripts/audit/site-mode.ts` 的纯函数，单测在
+  `tests/site-mode.test.ts`）：每个预渲染页面和 404 恰好一个 `robots`，值与
+  `meta.ts` 的 `robotsContent` 一致；canonical、`og:url`、`og:image`、
+  `twitter:image` 与 JSON-LD 的 `@id` 都以本次站点地址开头；robots.txt 与
+  `robotsTxt()` 逐字节相同。`SITE_URL` 不是默认地址时，页面 HTML、404、
+  sitemap、llms.txt 与 robots.txt 里不能再出现 `web/config.json` 的 `site.url`。
