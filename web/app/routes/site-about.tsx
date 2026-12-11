@@ -146,7 +146,7 @@ export default function SiteAbout({ loaderData }: Route.ComponentProps) {
           </div>
           <ul>
             <li>
-              <a href="#who">{siteText.aboutWhoHeading}</a>
+              <a href="#who">{siteText.aboutWhoTocLabel}</a>
             </li>
             <li>
               <a href="#does">{siteText.aboutDoesHeading}</a>

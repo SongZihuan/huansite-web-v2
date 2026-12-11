@@ -20,7 +20,7 @@ import config from '../web/config.json' with { type: 'json' };
 const values = {
   indexRobots: INDEX_ROBOTS,
   noindexRobots: NOINDEX_ROBOTS,
-  author: config.site.person,
+  author: config.site.legalName,
 };
 
 const siteRules: PageRules = {
@@ -45,7 +45,7 @@ function page(overrides: Partial<RenderedPage> = {}): RenderedPage {
     title: '关于 - 代码小桓',
     metas: [
       { key: 'description', content: '描述' },
-      { key: 'author', content: config.site.person },
+      { key: 'author', content: config.site.legalName },
       { key: 'robots', content: INDEX_ROBOTS },
       { key: 'og:title', content: '关于 - 代码小桓' },
     ],

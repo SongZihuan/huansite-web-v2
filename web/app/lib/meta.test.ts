@@ -240,15 +240,17 @@ describe('页面 meta', () => {
     assert.equal(robotsContent(undefined, false), INDEX_ROBOTS);
   });
 
-  test('每个页面都有 author，值是 config.site.person', () => {
+  test('每个页面都有 author，值是 config.site.legalName', () => {
     for (const path of ['/', '/about', '/office', '/office/chat']) {
       assert.deepEqual(
         nameContents(staticPageMeta(path), 'author'),
-        [config.site.person],
+        [config.site.legalName],
         path,
       );
     }
-    assert.deepEqual(nameContents(articleTags, 'author'), [config.site.person]);
+    assert.deepEqual(nameContents(articleTags, 'author'), [
+      config.site.legalName,
+    ]);
   });
 
   test('文章页 article:published_time 是 publishedAt', () => {

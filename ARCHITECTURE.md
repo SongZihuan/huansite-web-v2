@@ -250,7 +250,7 @@ Worker：
   文章页可见的导语仍是 `description`，后端 system prompt
   也读它。`seoTitle`（可选）
   只用于文章页 `title` 和分享卡，页面 `h1` 仍是 `title`。
-- `author` 全站都有，取 `config.site.person`。
+- `author` 全站都有，取 `config.site.legalName`（宋子桓）。
 - `robots` 每页一个：可收录页是
   `index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1`，
   404 与 `index=false` 的页面是 `noindex`。`SITE_NOINDEX` 构建下全部页面都是
@@ -277,9 +277,10 @@ Worker：
 `/office/floor`）的 `canonical` 分别指向官网对应页或 `/office`；`/office/chat`
 指向自身。
 结构化数据（`lib/structured-data.ts`，每段都是带 `@context` 的合法 JSON）：首页
-`WebSite` + `Organization` + `Person`（`name` 是小桓，`alternateName` 是法定名，
-`sameAs` 是 X 与 GitHub）、关于页 `ProfilePage`（`mainEntity` 复用首页
-`Person`）、
+`WebSite` + `Organization` + `Person`（`name` 是法定名宋子桓，`alternateName`
+是小桓、
+代码小桓与 Zihuan Song，`sameAs` 是 X、GitHub 与知乎）、关于页
+`ProfilePage`（`mainEntity` 复用首页 `Person`）、
 文章列表页 `ItemList`（指向各文章规范地址）、文章页 `Article`（`author` 与首页
 `Person` 一致）、项目页 `ItemList`；`/privacy`、`/office`、`/office/chat` 是
 `WebPage`（用 `@id` 引用首页的 `WebSite` 与
@@ -592,7 +593,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  ├─ data/
 │  │  ├─ projects.json、social.json、posts.json、background.json、github-snapshot.json
 │  │  └─ generated/             # 构建前抓取的生成物（git 忽略）
-│  ├─ config.json               # site.url、站名、对外称呼、法定名、三个外链、GA4 衡量 ID、PostHog 项目 token
+│  ├─ config.json               # site.url、站名、对外称呼、法定名、英文名、三个外链与知乎、GA4 衡量 ID、PostHog 项目 token
 │  ├─ businesses.json           # 业务清单与工位配置
 │  └─ package.json、vite.config.ts、react-router.config.ts
 ├─ api/                         # 后端 @huansite/api

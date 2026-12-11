@@ -7,7 +7,7 @@ export const siteText = {
   heroSrSuffix: '（进入办公室）',
 
   introHeading: '简介',
-  introParagraph1: '这是小桓的数字空间——「代码小桓」。',
+  introParagraph1: '这是宋子桓（小桓）的数字空间——「代码小桓」。',
   introParagraph2:
     '小桓独立开源开发者。以前主要写 Go 后端，也做 Linux 运维和云服务部署；现在的开发栈偏 TypeScript，部署偏 Cloudflare。',
   introParagraph3:
@@ -19,6 +19,7 @@ export const siteText = {
   factLead: '负责人',
   factFrontdesk: '前台',
   factFrontdeskValue: '小码',
+  factLeadValue: '宋子桓（小桓）',
   factLocation: '所在地',
 
   businessHeading: '业务',
@@ -49,7 +50,7 @@ export const siteText = {
   contactX: 'X',
   contactWechat: '公众号 / 知乎',
   contactWechatValue: '搜索「代码小桓」',
-  contactNote: '合作、勘误和技术交流，请直接发邮件给小桓。',
+  contactNote: '合作、勘误和技术交流，请直接发邮件给宋子桓（小桓）。',
 
   recentHeading: '最近',
   recentFollowers: '粉丝',
@@ -70,9 +71,10 @@ export const siteText = {
   aboutTocLabel: '本页目录',
   aboutTocHeading: '本页目录',
   aboutSiteLinksHeading: '站内入口',
-  aboutWhoHeading: '负责人介绍',
+  aboutWhoHeading: '宋子桓',
+  aboutWhoTocLabel: '负责人介绍',
   aboutWhoBody:
-    '小桓是「代码小桓」的负责人——独立开源开发者。他的工作不只产出代码，也关心产品运营、收入和用户反馈。',
+    '宋子桓是「代码小桓」的负责人——独立开发者兼开源程序员，也可以叫他「小桓」。现在，小桓的工作不只产出代码，同时关心产品运营、收入和用户反馈。',
   aboutDoesHeading: '业务与能力',
   aboutDoesP1: '在以前，小桓主要写 Go 后端，也做 Linux 运维和云服务部署。',
   aboutDoesP2:

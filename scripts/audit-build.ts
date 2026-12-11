@@ -69,7 +69,7 @@ async function audit(origin: string): Promise<string[]> {
   const rendered = await auditRendered(renderedTargets(origin), {
     indexRobots: INDEX_ROBOTS,
     noindexRobots: NOINDEX_ROBOTS,
-    author: config.site.person,
+    author: config.site.legalName,
   });
   for (const warning of rendered.warnings) console.warn(`警告：${warning}`);
   return [

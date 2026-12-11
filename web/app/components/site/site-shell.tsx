@@ -24,7 +24,7 @@ export function RetroSiteShell(props: {
   currentPath: string;
   children: ReactNode;
 }) {
-  const { name, github, x, email } = config.site;
+  const { name, legalName, github, x, email } = config.site;
   const contactHref = props.currentPath === '/' ? '#contact' : '/about#contact';
   const nav = siteNavItems;
   const updatedDate = formatChineseDate(BUILD_DATE);
@@ -40,7 +40,7 @@ export function RetroSiteShell(props: {
           <div className="retro-strip">
             <div className="retro-strip-in">
               <span>
-                <time dateTime={BUILD_DATE}>{updatedDate}</time>
+                {legalName} <time dateTime={BUILD_DATE}>{updatedDate}</time>
                 {text.stripUpdateSuffix}
               </span>
               <ul className="retro-strip-links">
@@ -132,7 +132,7 @@ export function RetroSiteShell(props: {
           </ul>
           <p>
             {text.footerCopyrightSymbol}
-            {copyrightYears} {name}
+            {copyrightYears} {legalName}
           </p>
         </footer>
       </div>

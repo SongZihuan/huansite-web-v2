@@ -97,7 +97,7 @@ export function pageMeta(input: PageMetaInput): MetaDescriptor[] {
   const tags: MetaDescriptor[] = [
     { title: input.title },
     { name: 'description', content: input.description },
-    { name: 'author', content: config.site.person },
+    { name: 'author', content: config.site.legalName },
     { name: 'robots', content: robots },
     { tagName: 'link', rel: 'canonical', href: canonicalUrl },
     { property: 'og:title', content: input.title },

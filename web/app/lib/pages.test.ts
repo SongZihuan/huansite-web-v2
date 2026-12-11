@@ -143,14 +143,22 @@ describe('页面清单', () => {
     }
   });
 
-  test('页面标题与描述用对外称呼，不含「子桓」', () => {
+  test('首页 title 是「代码小桓 - 独立开发者宋子桓的数字空间」', () => {
     assert.equal(
-      pages.some((page) =>
-        `${page.title}${page.description}${page.shortDescription}`.includes(
-          '子桓',
-        ),
-      ),
-      false,
+      pageByPath('/')?.title,
+      `${config.site.name} - 独立开发者${config.site.legalName}的数字空间`,
+    );
+  });
+
+  test('除首页 title 外，页面标题与描述用对外称呼，不含「子桓」', () => {
+    const texts = pages.flatMap((page) => [
+      ...(page.path === '/' ? [] : [page.title]),
+      page.description,
+      page.shortDescription,
+    ]);
+    assert.deepEqual(
+      texts.filter((text) => text?.includes('子桓')),
+      [],
     );
   });
 
