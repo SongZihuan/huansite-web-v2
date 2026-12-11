@@ -76,7 +76,9 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
   return (
     <div className="retro-cols">
       <main id="content" tabIndex={-1} className="retro-main">
-        <h1 className="retro-home-title">{siteText.homeHeading}</h1>
+        <h1 className="retro-home-title">
+          {`${config.site.legalName}${siteText.homeHeadingSuffix}`}
+        </h1>
 
         <RetroHeroBanner
           label={siteText.heroHandwriting}
