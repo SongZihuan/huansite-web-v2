@@ -1,0 +1,7 @@
+# Workers Static Assets 重定向规则，只作用于静态资源；/api/* 与 /hz/* 由 Worker 先处理，不经过这里。
+# 规范地址不带尾斜杠：/index.html 与带尾斜杠的路径 301 到无尾斜杠地址，查询参数原样保留。
+# 占位符只匹配一级路径，层级覆盖到现有路由的最深一层（/office/writing/:slug）。
+/index.html /         301
+/:a/        /:a       301
+/:a/:b/     /:a/:b    301
+/:a/:b/:c/  /:a/:b/:c 301
