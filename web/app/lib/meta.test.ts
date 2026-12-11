@@ -8,6 +8,7 @@ import {
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
   pageMeta,
+  robotsContent,
   staticPageMeta,
 } from './meta.ts';
 import { pageByPath, pages } from './pages.ts';
@@ -225,6 +226,18 @@ describe('页面 meta', () => {
       index: false,
     });
     assert.deepEqual(nameContents(tags, 'robots'), [NOINDEX_ROBOTS]);
+  });
+
+  test('robotsContent 在全站禁止收录时，可收录页也返回 NOINDEX_ROBOTS', () => {
+    assert.equal(robotsContent(true, true), NOINDEX_ROBOTS);
+  });
+
+  test('robotsContent 在全站禁止收录时，index=false 页返回 NOINDEX_ROBOTS', () => {
+    assert.equal(robotsContent(false, true), NOINDEX_ROBOTS);
+  });
+
+  test('robotsContent 在未禁止收录时，未指定 index 的页返回 INDEX_ROBOTS', () => {
+    assert.equal(robotsContent(undefined, false), INDEX_ROBOTS);
   });
 
   test('每个页面都有 author，值是 config.site.person', () => {

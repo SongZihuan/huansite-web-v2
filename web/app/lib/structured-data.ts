@@ -47,7 +47,7 @@ function personReference() {
 
 function personStructuredData() {
   const url = canonical('/');
-  const logo = `${config.site.url}/icon-512.png`;
+  const logo = absoluteUrl('/icon-512.png');
   return {
     '@type': 'Person' as const,
     '@id': `${url}#person`,
@@ -67,7 +67,7 @@ function personStructuredData() {
 
 export function siteStructuredData() {
   const url = canonical('/');
-  const logo = `${config.site.url}/icon-512.png`;
+  const logo = absoluteUrl('/icon-512.png');
   const websiteId = `${url}#website`;
   const organizationId = `${url}#organization`;
   const person = personStructuredData();
@@ -169,7 +169,7 @@ export function articleStructuredData(
       url: homeUrl,
       logo: {
         '@type': 'ImageObject',
-        url: `${config.site.url}/icon-512.png`,
+        url: absoluteUrl('/icon-512.png'),
       },
     },
   };

@@ -1,13 +1,14 @@
 /**
- * 依赖输入：#config（web/config.json）。
+ * 依赖输入：#config（web/config.json）、site-url.ts（构建期解析出的站点基准地址）。
  * 目标输出：零大数据依赖的静态页面元信息（标题、长描述、短描述）、官网与办公室导航清单、
  *   规范地址 canonical 与两张静态 OG 分享图（书桌图、办公室室内图）的路径和替代文本。
  * 任务边界：不导入文章正文、项目白名单或 GitHub 快照，供运行时路由与共享外壳轻量引用；
  *   带 lastmod 的完整页面清单与 sitemap 生成仍在 pages.ts。
  */
 import config from '#config' with { type: 'json' };
+import { siteUrl } from './site-url.ts';
 
-export const siteUrl = config.site.url;
+export { siteUrl };
 
 const siteName = config.site.name;
 
