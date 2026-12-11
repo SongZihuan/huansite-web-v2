@@ -51,6 +51,11 @@ export function securityHeaders(): Record<string, string> {
 
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 
+// 中文浏览器直接打开 text/plain 且未声明编码时可能按 GBK 解码。
+// 这两条只加 Content-Type，/* 的安全头和 Cache-Control 照常合并进来。
+const UTF8_TEXT_PATHS = ['/llms.txt', '/robots.txt'] as const;
+const UTF8_TEXT = 'text/plain; charset=utf-8';
+
 export function headersFile(options?: {
   assetPaths?: readonly string[];
 }): string {
@@ -64,10 +69,16 @@ export function headersFile(options?: {
       '  ! Cache-Control',
       `  Cache-Control: ${IMMUTABLE}`,
     ]);
+  const texts = UTF8_TEXT_PATHS.flatMap((path) => [
+    '',
+    path,
+    `  Content-Type: ${UTF8_TEXT}`,
+  ]);
   return [
     '/*',
     '  Cache-Control: no-cache',
     ...Object.entries(headers).map(([key, value]) => `  ${key}: ${value}`),
+    ...texts,
     ...assets,
     '',
   ].join('\n');

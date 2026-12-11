@@ -455,7 +455,9 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
 `_headers` 由 `web/scripts/build/headers.ts` 生成。页面 `Cache-Control` 是
 `no-cache`。带内容哈希的 `/assets` 文件是一年 `immutable`。每个页面另有一行
 `Strict-Transport-Security: max-age=86400`（不含 `includeSubDomains`，不含
-`preload`），不并进 CSP 行。构建结束、写入 `_headers` 之前，
+`preload`），不并进 CSP 行。`/llms.txt` 与 `/robots.txt` 各有一条只设
+`Content-Type: text/plain; charset=utf-8` 的规则，`/*`
+的安全头照常合并。构建结束、写入 `_headers` 之前，
 `inline-scripts.ts` 扫描预渲染 HTML（含 404），把可执行内联脚本原样写成
 `/assets/inline-<内容哈希>.js`（相同内容只写一份），再把标签换成 `script src`，
 原有属性保留，经典脚本不加 `async` 或 `defer`。`type=module` 上的 `async`

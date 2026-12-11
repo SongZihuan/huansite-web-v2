@@ -82,3 +82,32 @@ describe('安全头', () => {
     assert.equal(line.length < 1000, true);
   });
 });
+
+function rule(file: string, path: string): string[] {
+  const blocks = file.split('\n\n');
+  const block = blocks.find((item) => item.split('\n')[0] === path) ?? '';
+  return block
+    .split('\n')
+    .slice(1)
+    .filter((line) => line !== '');
+}
+
+describe('纯文本编码', () => {
+  for (const path of ['/llms.txt', '/robots.txt']) {
+    test(`${path} 规则的 Content-Type 是 text/plain; charset=utf-8`, () => {
+      assert.deepEqual(rule(headersFile(), path), [
+        '  Content-Type: text/plain; charset=utf-8',
+      ]);
+    });
+  }
+
+  test('/* 规则仍是 no-cache 加全部安全头，不含 Content-Type', () => {
+    const expected = [
+      '  Cache-Control: no-cache',
+      ...Object.entries(securityHeaders()).map(
+        ([key, value]) => `  ${key}: ${value}`,
+      ),
+    ];
+    assert.deepEqual(rule(headersFile(), '/*'), expected);
+  });
+});
