@@ -1,5 +1,5 @@
 /**
- * 依赖输入：#config、site-meta.ts（静态页元信息、canonical 与 OG 图片路径）、structured-data.ts（JSON-LD）。
+ * 依赖输入：#config、site-meta.ts（静态页元信息、canonical 与 OG 图）、structured-data.ts（JSON-LD）。
  * 目标输出：React Router route `meta()` 使用的完整标签数组：title、长描述 description、author、
  *   唯一的 robots、canonical、Open Graph（短描述）、文章发布与修改时间、Twitter Card（短描述）、JSON-LD。
  * 任务边界：纯函数，不访问 DOM 或运行时路由状态。
@@ -10,6 +10,7 @@ import {
   absoluteUrl,
   canonical,
   DEFAULT_OG_IMAGE,
+  type OgImage,
   requireStaticPage,
 } from './site-meta.ts';
 import { type JsonLdDocument, siteStructuredData } from './structured-data.ts';
@@ -57,9 +58,8 @@ export type PageMetaInput = {
   readonly path: string;
   readonly canonicalPath?: string;
   readonly type?: 'website' | 'article';
-  readonly image?: string;
-  /** 缺省与 title 相同。 */
-  readonly imageAlt?: string;
+  /** 分享图，缺省为书桌图。 */
+  readonly image?: OgImage;
   readonly index?: boolean;
   readonly article?: ArticleTimes;
   readonly structuredData?: JsonLdDocument | readonly JsonLdDocument[];
@@ -77,8 +77,9 @@ function structuredDataList(input: PageMetaInput): readonly JsonLdDocument[] {
 
 export function pageMeta(input: PageMetaInput): MetaDescriptor[] {
   const canonicalUrl = canonical(input.canonicalPath ?? input.path);
-  const imageUrl = absoluteUrl(input.image ?? DEFAULT_OG_IMAGE);
-  const imageAlt = input.imageAlt ?? input.title;
+  const image = input.image ?? DEFAULT_OG_IMAGE;
+  const imageUrl = absoluteUrl(image.path);
+  const imageAlt = image.alt;
   const ogType = input.type ?? 'website';
   const shortDescription = input.shortDescription ?? input.description;
   const robots = input.index === false ? NOINDEX_ROBOTS : INDEX_ROBOTS;

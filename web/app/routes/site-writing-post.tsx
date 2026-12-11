@@ -13,7 +13,7 @@ import {
   tableOfContents,
   toPostSummary,
 } from '#/lib/posts.ts';
-import { postOgImagePath } from '#/lib/site-meta.ts';
+import { DEFAULT_OG_IMAGE } from '#/lib/site-meta.ts';
 import {
   articleStructuredData,
   type BreadcrumbEntry,
@@ -70,7 +70,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
     shortDescription: post.shortDescription,
     path: postPath(post),
     type: 'article',
-    image: postOgImagePath(post),
+    image: DEFAULT_OG_IMAGE,
     article: articleTimes(post),
     structuredData: loaderData.structuredData ?? undefined,
   });

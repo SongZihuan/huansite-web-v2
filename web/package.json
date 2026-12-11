@@ -18,7 +18,6 @@
     "dev": "react-router dev --mode development",
     "data": "node scripts/fetch-data.ts",
     "data:snapshot": "node scripts/fetch-data.ts --snapshot",
-    "og": "node scripts/generate-og.ts",
     "build": "react-router build",
     "test:app": "node --test \"app/**/*.test.ts\"",
     "test:scripts": "node --test \"scripts/**/*.test.ts\"",

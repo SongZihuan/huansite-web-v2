@@ -6,7 +6,7 @@ import {
 import { articleTimes, pageMeta } from '#/lib/meta.ts';
 import { officePostPath, postPath } from '#/lib/post-model.ts';
 import { findPost, tableOfContents } from '#/lib/posts.ts';
-import { postOgImagePath } from '#/lib/site-meta.ts';
+import { DEFAULT_OG_IMAGE } from '#/lib/site-meta.ts';
 import config from '#config';
 import type { Route } from './+types/office-writing';
 import { useStoryContext } from './story-context.ts';
@@ -35,7 +35,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
     path: officePostPath(post),
     canonicalPath: postPath(post),
     type: 'article',
-    image: postOgImagePath(post),
+    image: DEFAULT_OG_IMAGE,
     article: articleTimes(post),
   });
 }

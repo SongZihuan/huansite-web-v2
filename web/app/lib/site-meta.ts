@@ -1,7 +1,7 @@
 /**
  * 依赖输入：#config（web/config.json）。
  * 目标输出：零大数据依赖的静态页面元信息（标题、长描述、短描述）、官网与办公室导航清单、
- *   规范地址 canonical 与 OG 图片路径计算。
+ *   规范地址 canonical 与两张静态 OG 分享图（书桌图、办公室室内图）的路径和替代文本。
  * 任务边界：不导入文章正文、项目白名单或 GitHub 快照，供运行时路由与共享外壳轻量引用；
  *   带 lastmod 的完整页面清单与 sitemap 生成仍在 pages.ts。
  */
@@ -9,15 +9,37 @@ import config from '#config' with { type: 'json' };
 
 export const siteUrl = config.site.url;
 
-export const DEFAULT_OG_IMAGE = '/og/default.png';
+const siteName = config.site.name;
 
-export function postOgImagePath(post: { readonly slug: string }): string {
-  return `/og/writing-${post.slug}.png`;
-}
+/** web/public/og/ 下手工制作的 1200×630 PNG 分享图。 */
+export type OgImage = {
+  /** 站内路径，同时用于 og:image 与 twitter:image。 */
+  readonly path: string;
+  /** og:image:alt 与 twitter:image:alt。 */
+  readonly alt: string;
+};
+
+/** 书桌图：官网、文章页、404 与 /office 入口。 */
+export const DEFAULT_OG_IMAGE: OgImage = {
+  path: '/og/default.png',
+  alt: `${siteName}的夜间书桌与显示器`,
+};
+
+/** 办公室室内图：/office 下的 3D 子页（文章阅读页除外）。 */
+export const OFFICE_OG_IMAGE: OgImage = {
+  path: '/og/office.png',
+  alt: `${siteName}的 3D 线上办公室室内`,
+};
+
+/** 全部 OG 图，构建产物的 og/ 目录只应包含这些文件。 */
+export const OG_IMAGES: readonly OgImage[] = [
+  DEFAULT_OG_IMAGE,
+  OFFICE_OG_IMAGE,
+];
 
 export type StaticPageMeta = {
   readonly path: string;
-  /** 页面 title，同时用作 og:title、twitter:title 与 og:image:alt。 */
+  /** 页面 title，同时用作 og:title 与 twitter:title。 */
   readonly title: string;
   /** 长描述：meta description、JSON-LD 与 llms.txt 的页面说明。 */
   readonly description: string;
@@ -32,15 +54,13 @@ export type StaticPageMeta = {
   /** 是否在官网主导航中作为办公室突出入口。 */
   readonly navAccent?: boolean;
   readonly ogType?: 'website' | 'article';
-  readonly ogImage: string;
+  readonly ogImage: OgImage;
 };
 
 export type OfficeNavItem = {
   readonly path: string;
   readonly label: string;
 };
-
-const siteName = config.site.name;
 
 export const staticPages: readonly StaticPageMeta[] = [
   {
@@ -119,7 +139,7 @@ export const staticPages: readonly StaticPageMeta[] = [
     canonicalPath: '/office',
     inSitemap: false,
     ogType: 'website',
-    ogImage: DEFAULT_OG_IMAGE,
+    ogImage: OFFICE_OG_IMAGE,
   },
   {
     path: '/office/chat',
@@ -130,7 +150,7 @@ export const staticPages: readonly StaticPageMeta[] = [
     canonicalPath: '/office/chat',
     inSitemap: true,
     ogType: 'website',
-    ogImage: DEFAULT_OG_IMAGE,
+    ogImage: OFFICE_OG_IMAGE,
   },
   {
     path: '/office/projects',
@@ -141,7 +161,7 @@ export const staticPages: readonly StaticPageMeta[] = [
     canonicalPath: '/projects',
     inSitemap: false,
     ogType: 'website',
-    ogImage: DEFAULT_OG_IMAGE,
+    ogImage: OFFICE_OG_IMAGE,
   },
 ];
 

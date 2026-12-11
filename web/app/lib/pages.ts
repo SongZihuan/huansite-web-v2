@@ -1,7 +1,7 @@
 /**
  * 依赖输入：site-meta.ts（静态页清单与规范地址）、catalog.ts（项目最新提交日期）、
  *   posts.ts（文章清单与发布日期）、date.ts（构建日期）。
- * 目标输出：全站预渲染页面清单、官网导航与办公室导航清单、规范地址 canonical、OG 分享图路径、
+ * 目标输出：全站预渲染页面清单、官网导航与办公室导航清单、规范地址 canonical、每页的 OG 分享图、
  *   以及带 lastmod 的 sitemap.xml 正文。
  * 任务边界：只做页面元信息与清单计算，不读写文件、不渲染界面。
  */
@@ -25,10 +25,11 @@ import {
   absoluteUrl,
   canonical,
   DEFAULT_OG_IMAGE,
+  OFFICE_OG_IMAGE,
   type OfficeNavItem,
+  OG_IMAGES,
   officeNavItems,
   pageCanonical,
-  postOgImagePath,
   type StaticPageMeta,
   siteUrl,
   staticPages,
@@ -38,10 +39,11 @@ export {
   absoluteUrl,
   canonical,
   DEFAULT_OG_IMAGE,
+  OFFICE_OG_IMAGE,
   type OfficeNavItem,
+  OG_IMAGES,
   officeNavItems,
   pageCanonical,
-  postOgImagePath,
   siteUrl,
 };
 
@@ -93,7 +95,7 @@ export const pages: readonly Page[] = [
       inSitemap: true,
       lastmod: postModifiedAt(post) ?? defaultLastmod,
       ogType: 'article',
-      ogImage: postOgImagePath(post),
+      ogImage: DEFAULT_OG_IMAGE,
     }),
   ),
   requireStatic('/office'),
@@ -110,7 +112,7 @@ export const pages: readonly Page[] = [
       inSitemap: false,
       lastmod: postModifiedAt(post) ?? defaultLastmod,
       ogType: 'article',
-      ogImage: postOgImagePath(post),
+      ogImage: DEFAULT_OG_IMAGE,
     }),
   ),
 ];
