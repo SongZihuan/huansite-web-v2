@@ -51,6 +51,8 @@ _下列目录都是约定位置。空目录不会入库（除非放
     - `root.tsx` 入口组件。`html` 的 `lang` 保持 `zh-CN`。
     - `routes.ts` 路由配置。
   - `public` 不经过 Vite 压缩的资源。`robots.txt` 由构建生成，不放这里。
+    `_redirects` 是 Static Assets 重定向文件，只把 `/index.html`
+    与带尾斜杠的路径 301 到规范地址，不为它写 Worker 代码。
   - `scripts` 只服务于构建、打包和被测试。
   - `config.json` 站点信息，在 `site` 字段。
 

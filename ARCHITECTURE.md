@@ -586,6 +586,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  └─ lib/                   # 页面清单、日期与构建时间、结构化数据、业务、项目目录、GitHub 数据、文章、对话、meta、3D 与场景纯函数
 │  ├─ public/
 │  │  ├─ og/                    # 两张手工制作的 1200×630 分享图：default.png（书桌）、office.png（办公室室内）
+│  │  ├─ _redirects             # Static Assets 重定向：/index.html 与尾斜杠路径 301 到规范地址
 │  │  └─ favicon.ico、图标、site.webmanifest、brand/、banner/
 │  ├─ scripts/
 │  │  ├─ fetch-data.ts          # 构建前抓取 GitHub 数据的入口
@@ -606,8 +607,8 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  └─ package.json、vite.config.ts
 ├─ deploy/migrations/           # D1 迁移：production、test
 ├─ scripts/                     # 对构建产物的审计
-│  └─ audit/                    # 静态服务、链接爬取、axe、Lighthouse、渲染后 SEO 与标题层级检查、OG 图检查、按构建模式的站点地址与 robots 检查
-├─ tests/                       # 工作流、wrangler、爬取、渲染后检查规则、OG 图、构建模式检查
+│  └─ audit/                    # 静态服务、链接爬取、axe、Lighthouse、渲染后 SEO 与标题层级检查、OG 图检查、按构建模式的站点地址与 robots 检查、_redirects 检查
+├─ tests/                       # 工作流、wrangler、爬取、渲染后检查规则、OG 图、构建模式检查、_redirects 规则
 ├─ .github/workflows/           # test、preview、main-preview、release、rollback、daily-data
 └─ package.json、wrangler.jsonc、.dev.vars.example
 ```
@@ -620,8 +621,12 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 - `api/dist/index.js`：单文件 Worker。`main` 指向它，`no_bundle` 为 true。
 
 `assets.run_worker_first` 只有 `["/api/*", "/hz/*"]`。`html_handling` 是
-`drop-trailing-slash`：目录页以无尾斜杠的地址返回 200，带尾斜杠的地址 307
-到无尾斜杠。规范地址、sitemap 和页内链接都使用无尾斜杠。`not_found_handling` 是
+`drop-trailing-slash`：目录页以无尾斜杠的地址返回 200。`web/public/_redirects`
+（原样复制到构建产物根目录，由 Static Assets 在查找文件前处理）把 `/index.html`
+301 到 `/`，把一到三级带尾斜杠的路径 301 到无尾斜杠地址，查询参数保留；`/`
+不跳转，
+`/api/*` 与 `/hz/*` 先进 Worker，不经过它。规范地址、sitemap
+和页内链接都使用无尾斜杠。`not_found_handling` 是
 `404-page`：没有对应文件的路径返回 `404.html`，状态码 404，不回退到首页。
 `workers_dev` 为 false，`preview_urls` 为 true。`ratelimits` 不从顶层继承：顶层
 `RL_CHAT` 的 `namespace_id` 是 24001，`previews` 里再写一份 24101（避开
@@ -693,7 +698,7 @@ Assets 的 404 页一致：文件和 `index.html` 返回 200，其他路径返�
 且状态码 404。
 
 审计读与构建相同的 `SITE_URL`、`SITE_NOINDEX`，期望值都来自
-`web/app/lib/site-url.ts`；预览构建要在同样的环境变量下审计。然后做六件事：
+`web/app/lib/site-url.ts`；预览构建要在同样的环境变量下审计。然后做七件事：
 
 - **axe-core**：对每个预渲染页面和 404 响应跑规则，有 violation 即失败。
 - **Lighthouse**：只跑 SEO 类别，分数低于 0.9 即失败。`SITE_NOINDEX` 构建跳过
@@ -722,6 +727,13 @@ Assets 的 404 页一致：文件和 `index.html` 返回 200，其他路径返�
   `/og/default.png` 与 `/og/office.png` 返回 200，PNG 头里的宽高是 1200×630；
   构建产物的 `og/` 目录只有这两个文件；每个预渲染页面和 404 的 `og:image`、
   `twitter:image` 各一个，按上面的映射指向对应的图。
+- **重定向**（`scripts/audit/redirects.ts` 的纯函数，单测在
+  `tests/redirects.test.ts`）：`web/public/_redirects`
+  每条规则是三列、站内路径、301，
+  静态规则在占位符规则之前；构建产物根目录有
+  `_redirects`，与源文件逐字节相同。单测按 Static Assets
+  的匹配方式核对每个预渲染页面加尾斜杠后 301 到自身、查询参数保留、
+  `/` 不跳转、`/api/*` 与 `/hz/*` 由 Worker 处理。
 - **构建模式**（`scripts/audit/site-mode.ts` 的纯函数，单测在
   `tests/site-mode.test.ts`）：每个预渲染页面和 404 恰好一个 `robots`，值与
   `meta.ts` 的 `robotsContent` 一致；canonical、`og:url`、`og:image`、

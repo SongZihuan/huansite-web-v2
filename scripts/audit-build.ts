@@ -1,4 +1,4 @@
-import { readdir } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -29,6 +29,7 @@ import {
   ogImageSizeProblems,
   ogMetaProblems,
 } from './audit/og.ts';
+import { builtRedirectsProblems, parseRedirects } from './audit/redirects.ts';
 import { auditRendered, type RenderedTarget } from './audit/rendered.ts';
 import {
   defaultUrlLeakProblems,
@@ -176,6 +177,22 @@ async function checkExtras(origin: string): Promise<string[]> {
     ...footerProblems(home),
     ...(await ogImageProblems(origin)),
     ...(await letterProblems(origin, office)),
+    ...(await redirectsProblems()),
+  ];
+}
+
+/** web/public/_redirects 语法正确，并原样输出到构建产物根目录。 */
+async function redirectsProblems(): Promise<string[]> {
+  const source = await readFile(
+    new URL('../web/public/_redirects', import.meta.url),
+    'utf8',
+  );
+  const built = await readFile(join(clientDir, '_redirects'), 'utf8').catch(
+    () => undefined,
+  );
+  return [
+    ...parseRedirects(source).problems,
+    ...builtRedirectsProblems(source, built),
   ];
 }
 
