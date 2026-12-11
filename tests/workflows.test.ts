@@ -248,6 +248,40 @@ describe('工作流', () => {
     assert.deepEqual(values, [TOKEN]);
   });
 
+  test('preview.yml 的 wrangler preview 步骤 SITE_URL 是 pr-<PR 号>-huansite-web-v2.songzihuan.workers.dev', () => {
+    const deploy = record(record(workflow('preview.yml').jobs).deploy);
+    assert.equal(
+      stepEnv(deploy, 'wrangler preview').SITE_URL,
+      'https://pr-$' +
+        '{{ github.event.pull_request.number }}-huansite-web-v2.songzihuan.workers.dev',
+    );
+  });
+
+  test('preview.yml 的 wrangler preview 步骤 SITE_NOINDEX 是 "1"', () => {
+    const deploy = record(record(workflow('preview.yml').jobs).deploy);
+    assert.equal(stepEnv(deploy, 'wrangler preview').SITE_NOINDEX, '1');
+  });
+
+  test('main-preview.yml 的 versions upload 步骤 SITE_URL 是 main-huansite-web-v2.songzihuan.workers.dev', () => {
+    const upload = record(record(workflow('main-preview.yml').jobs).upload);
+    assert.equal(
+      stepEnv(upload, 'versions upload').SITE_URL,
+      'https://main-huansite-web-v2.songzihuan.workers.dev',
+    );
+  });
+
+  test('main-preview.yml 的 versions upload 步骤 SITE_NOINDEX 是 "1"', () => {
+    const upload = record(record(workflow('main-preview.yml').jobs).upload);
+    assert.equal(stepEnv(upload, 'versions upload').SITE_NOINDEX, '1');
+  });
+
+  test('部署生产的 release.yml、daily-data.yml 与 rollback.yml 不设 SITE_URL、SITE_NOINDEX', () => {
+    for (const name of ['release.yml', 'daily-data.yml', 'rollback.yml']) {
+      const source = read(name);
+      assert.equal(/SITE_URL|SITE_NOINDEX/.test(source), false, name);
+    }
+  });
+
   test('rollback.yml 只在手动确认后执行 wrangler rollback，不部署', () => {
     const doc = workflow('rollback.yml');
     assert.deepEqual(Object.keys(record(doc.on)), ['workflow_dispatch']);
@@ -392,12 +426,30 @@ describe('Secret 引用', () => {
   });
 });
 
-function tokenValues(value: Yaml): string[] {
+/** 任意层级里名为 name 的键的字符串值。 */
+function valuesOf(value: Yaml, name: string): string[] {
   if (!value || typeof value !== 'object') return [];
-  if (Array.isArray(value)) return value.flatMap(tokenValues);
+  if (Array.isArray(value))
+    return value.flatMap((item) => valuesOf(item, name));
   return Object.entries(value).flatMap(([key, item]) =>
-    key === 'CLOUDFLARE_API_TOKEN' && typeof item === 'string'
-      ? [item]
-      : tokenValues(item),
+    key === name && typeof item === 'string' ? [item] : valuesOf(item, name),
   );
+}
+
+function tokenValues(value: Yaml): string[] {
+  return valuesOf(value, 'CLOUDFLARE_API_TOKEN');
+}
+
+/** 作业里 run 含 command 的那一步的 env。 */
+function stepEnv(
+  job: { [key: string]: Yaml },
+  command: string,
+): { [key: string]: Yaml } {
+  const steps = job.steps;
+  assert.ok(Array.isArray(steps));
+  const step = steps
+    .map((item) => record(item))
+    .find((item) => String(item.run ?? '').includes(command));
+  assert.ok(step, `没有执行 ${command} 的步骤`);
+  return record(step.env);
 }
