@@ -1,6 +1,7 @@
 /** 官网页面（/、/about、/projects、/writing、/writing/:slug、/privacy、404）的界面文案。 */
 export const siteText = {
-  homeHeading: '独立开发者的开源项目与技术博客',
+  // 首页 h1 跟在 config.site.legalName 后面：「宋子桓的开源项目与技术博客」。
+  homeHeadingSuffix: '的开源项目与技术博客',
   // 首页办公室入口的手写原稿文字（含故意写的「肠粉！炒面！！」和「办工室」），视觉隐藏，作为横幅链接的可访问名称。
   heroHandwriting:
     '肠粉！炒面！！ 点进来坐坐，别逼我求你!!! 办工室可就交给你了，我要做勇敢的人去享受人生～ 小桓',
@@ -102,7 +103,8 @@ export const siteText = {
 
   writingHeading: '文章',
   writingSidebarLabel: '站内入口',
-  articlePublishedPrefix: '发布于 ',
+  // 前导空格把署名与「发布于」隔开：「宋子桓 发布于 2026 年 11 月 30 日」。
+  articlePublishedPrefix: ' 发布于 ',
   articleLicenseNote: '本文采用 CC BY 4.0 许可',
   articlePrevLabel: '上一篇：',
   articleNextLabel: '下一篇：',
