@@ -85,7 +85,7 @@ Worker：
 「官网导航」`nav`（首页、关于、项目、文章、隐私政策，`layout/site-chrome-shell.ts`
 的 world 变体）。静态页的标题、长描述与短描述在
 `web/app/lib/site-meta.ts`；页面清单、规范地址、
-OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`/llms.txt`
+每页的 OG 图与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`/llms.txt`
 生成在 `web/app/lib/llms.ts`（页面清单与 sitemap 同源，页面说明就是长描述）。
 
 标题层级：每页一个 `h1`。官网页面的 `h1` 视觉可见：首页是办公室横幅上方的一行
@@ -241,7 +241,7 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
 `pageMeta()` 统一输出（静态页用 `staticPageMeta(path)` 直接取 `site-meta.ts`
 的清单）：
 
-- `title`，与 `og:title`、`twitter:title`、`og:image:alt` 相同。分隔只用「 - 」，
+- `title`，与 `og:title`、`twitter:title` 相同。分隔只用「 - 」，
   不用「·」或「|」。
 - `description` 是长描述；`og:description` 与 `twitter:description` 是短描述。
   文章的长短描述是 `web/data/posts.json` 的
@@ -257,15 +257,19 @@ OG 图片路径与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`
   `publishedAt`、`updatedAt`；没有 `updatedAt` 时等于发布日期）。
 - `canonical`、`og:url`、`og:type`、`og:image`（含宽/高）、`og:site_name`、
   `og:locale=zh_CN`、`twitter:card=summary_large_image`。
+- `og:image` 与 `twitter:image` 指向同一张图，`og:image:alt` 与
+  `twitter:image:alt` 是这张图的中文描述。
 
-1200×630 静态 PNG 分享图位于 `web/public/og/`，随提交入库，由
-`pnpm --filter @huansite/web run og`（`web/scripts/generate-og.ts`，模板与排版估算在
-`web/scripts/build/og.ts`）手动重新生成，构建不重新生成。默认卡（首页、栏目页、办公室、
-隐私页共用）是深蓝底、左侧头像
-Logo、右侧品牌名与一句定位；文章卡只有大标题和底部
-「小桓 - 日期」。整张图只出现一次 `song-zh.com`，所有文字不小于
-56px，标题按词换行、
-不超过 3 行；生成脚本在截图前检查溢出、字号与行数，不合格就报错。
+分享图是两张手工制作的 1200×630 静态 PNG，位于 `web/public/og/`，随提交入库，
+构建只原样复制，不生成也不改写。路径和替代文本在 `site-meta.ts` 的
+`DEFAULT_OG_IMAGE`、`OFFICE_OG_IMAGE`：
+
+- `default.png`（书桌图，「代码小桓的夜间书桌与显示器」）：`/`、`/about`、
+  `/projects`、`/writing`、全部文章页（含
+  `/office/writing/:slug`）、`/privacy`、
+  404 与 `/office`。文章页 `Article` JSON-LD 的 `image` 也是它。
+- `office.png`（办公室室内图，「代码小桓的 3D 线上办公室室内」）：`/office` 下的
+  其余 3D 子页，即 `/office/floor`、`/office/projects`、`/office/chat`。
 
 与官网重复的 3D 页（`/office/projects`、`/office/writing/:slug`、
 `/office/floor`）的 `canonical` 分别指向官网对应页或 `/office`；`/office/chat`
@@ -548,11 +552,11 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  │  └─ scene-host/         # 3D 视口暂停与降级控制
 │  │  └─ lib/                   # 页面清单、日期与构建时间、结构化数据、业务、项目目录、GitHub 数据、文章、对话、meta、3D 与场景纯函数
 │  ├─ public/
-│  │  └─ robots.txt、favicon.ico、图标、site.webmanifest、brand/、banner/、og/
+│  │  ├─ og/                    # 两张手工制作的 1200×630 分享图：default.png（书桌）、office.png（办公室室内）
+│  │  └─ robots.txt、favicon.ico、图标、site.webmanifest、brand/、banner/
 │  ├─ scripts/
 │  │  ├─ fetch-data.ts          # 构建前抓取 GitHub 数据的入口
-│  │  ├─ generate-og.ts         # 1200×630 静态 OG 分享图生成脚本（截图前检查溢出、字号与行数）
-│  │  └─ build/                 # 404、_headers、sitemap、llms.txt、OG 模板与标题排版估算、GitHub 抓取与降级
+│  │  └─ build/                 # 404、_headers、sitemap、llms.txt、GitHub 抓取与降级
 │  ├─ data/
 │  │  ├─ projects.json、social.json、posts.json、background.json、github-snapshot.json
 │  │  └─ generated/             # 构建前抓取的生成物（git 忽略）
@@ -569,8 +573,8 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  └─ package.json、vite.config.ts
 ├─ deploy/migrations/           # D1 迁移：production、test
 ├─ scripts/                     # 对构建产物的审计
-│  └─ audit/                    # 静态服务、链接爬取、axe、Lighthouse、渲染后 SEO 与标题层级检查
-├─ tests/                       # 工作流、wrangler、爬取、渲染后检查规则
+│  └─ audit/                    # 静态服务、链接爬取、axe、Lighthouse、渲染后 SEO 与标题层级检查、OG 图检查
+├─ tests/                       # 工作流、wrangler、爬取、渲染后检查规则、OG 图
 ├─ .github/workflows/           # test、preview、main-preview、release、rollback、daily-data
 └─ package.json、wrangler.jsonc、.dev.vars.example
 ```
@@ -651,7 +655,7 @@ Worker 名是 `huansite-web-v2`。
 Assets 的 404 页一致：文件和 `index.html` 返回 200，其他路径返回 `404.html`
 且状态码 404。
 
-然后做四件事：
+然后做五件事：
 
 - **axe-core**：对每个预渲染页面和 404 响应跑规则，有 violation 即失败。
 - **Lighthouse**：只跑 SEO 类别，分数低于 0.9 即失败。
@@ -674,3 +678,8 @@ Assets 的 404 页一致：文件和 `index.html` 返回 200，其他路径返�
   200；再请求一个不存在的路径，必须是 404 且正文是 404 页。这是和
   siteone-crawler 同类的链接与 404 检查。同时核对
   `lang`、title、description、canonical、robots.txt 和 sitemap。
+- **OG 图**（`scripts/audit/og.ts` 的纯函数，单测在
+  `tests/og-images.test.ts`）：
+  `/og/default.png` 与 `/og/office.png` 返回 200，PNG 头里的宽高是 1200×630；
+  构建产物的 `og/` 目录只有这两个文件；每个预渲染页面和 404 的 `og:image`、
+  `twitter:image` 各一个，按上面的映射指向对应的图。

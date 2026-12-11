@@ -1,7 +1,17 @@
+import { readdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { INDEX_ROBOTS, NOINDEX_ROBOTS } from '../web/app/lib/meta.ts';
 import {
+  INDEX_ROBOTS,
+  NOINDEX_ROBOTS,
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_WIDTH,
+} from '../web/app/lib/meta.ts';
+import {
+  absoluteUrl,
   canonical,
+  DEFAULT_OG_IMAGE,
+  OG_IMAGES,
   pageCanonical,
   pages,
   sitemapPages,
@@ -11,6 +21,11 @@ import { text as storyText } from '../web/app/routes/text.ts';
 import config from '../web/config.json' with { type: 'json' };
 import { auditAxe, auditSeo } from './audit/browser.ts';
 import { crawlLinks } from './audit/crawl.ts';
+import {
+  ogDirectoryProblems,
+  ogImageSizeProblems,
+  ogMetaProblems,
+} from './audit/og.ts';
 import { auditRendered, type RenderedTarget } from './audit/rendered.ts';
 import { startStaticServer } from './audit/static.ts';
 
@@ -103,6 +118,9 @@ function pageProblems(
   if (!html.includes(page.description)) {
     failures.push(`${page.path} 缺少 description`);
   }
+  failures.push(
+    ...ogMetaProblems(page.path, html, absoluteUrl(page.ogImage.path)),
+  );
   return failures;
 }
 
@@ -115,13 +133,6 @@ async function checkExtras(origin: string): Promise<string[]> {
   const llmsText = await llms.text();
   const home = await (await fetch(`${origin}/`)).text();
   const office = await (await fetch(`${origin}/office`)).text();
-  const ogImages = [...new Set(pages.map((page) => page.ogImage))];
-  const ogFailures: string[] = [];
-  for (const imgPath of ogImages) {
-    const res = await fetch(`${origin}${imgPath}`);
-    if (res.status !== 200)
-      ogFailures.push(`OG 图 ${imgPath} 状态 ${res.status}`);
-  }
   return [
     ...statusProblems(
       missing.status,
@@ -131,10 +142,37 @@ async function checkExtras(origin: string): Promise<string[]> {
       llms.status,
       llmsText,
     ),
+    ...ogMetaProblems('404', missingHtml, absoluteUrl(DEFAULT_OG_IMAGE.path)),
     ...footerProblems(home),
-    ...ogFailures,
+    ...(await ogImageProblems(origin)),
     ...(await letterProblems(origin, office)),
   ];
+}
+
+/** 两张静态 OG 图：可访问、是 1200×630 PNG，构建产物的 og/ 目录里没有别的文件。 */
+async function ogImageProblems(origin: string): Promise<string[]> {
+  const failures: string[] = [];
+  const expected = {
+    width: Number(OG_IMAGE_WIDTH),
+    height: Number(OG_IMAGE_HEIGHT),
+  };
+  for (const image of OG_IMAGES) {
+    const res = await fetch(`${origin}${image.path}`);
+    if (res.status !== 200) {
+      failures.push(`OG 图 ${image.path} 状态 ${res.status}`);
+      continue;
+    }
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    failures.push(...ogImageSizeProblems(image.path, bytes, expected));
+  }
+  const files = await readdir(join(clientDir, 'og'));
+  failures.push(
+    ...ogDirectoryProblems(
+      files,
+      OG_IMAGES.map((image) => image.path.replace(/^\/og\//, '')),
+    ),
+  );
+  return failures;
 }
 
 function statusProblems(

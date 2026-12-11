@@ -10,9 +10,14 @@ import {
   pageMeta,
   staticPageMeta,
 } from './meta.ts';
-import { pageByPath, postOgImagePath } from './pages.ts';
+import { pageByPath, pages } from './pages.ts';
 import { findPost, posts } from './posts.ts';
-import { requireStaticPage } from './site-meta.ts';
+import {
+  DEFAULT_OG_IMAGE,
+  OFFICE_OG_IMAGE,
+  OG_IMAGES,
+  requireStaticPage,
+} from './site-meta.ts';
 import { articleStructuredData } from './structured-data.ts';
 
 type Tags = ReturnType<typeof pageMeta>;
@@ -53,7 +58,6 @@ const articleTags = pageMeta({
   shortDescription: programmingLanguages.shortDescription,
   path: `/writing/${programmingLanguages.slug}`,
   type: 'article',
-  image: postOgImagePath(programmingLanguages),
   article: articleTimes(programmingLanguages),
   structuredData: articleStructuredData(programmingLanguages),
 });
@@ -110,11 +114,51 @@ describe('页面 meta', () => {
     assert.equal(propContent(tags, 'og:description'), '长');
   });
 
-  test('og:image:alt 与 title 相同', () => {
-    const tags = staticPageMeta('/writing');
+  test('书桌图页面的 og:image:alt 是书桌图的替代文本', () => {
     assert.equal(
-      propContent(tags, 'og:image:alt'),
-      requireStaticPage('/writing').title,
+      propContent(staticPageMeta('/writing'), 'og:image:alt'),
+      DEFAULT_OG_IMAGE.alt,
+    );
+  });
+
+  test('办公室室内图页面的 twitter:image:alt 是室内图的替代文本', () => {
+    assert.equal(
+      nameContent(staticPageMeta('/office/floor'), 'twitter:image:alt'),
+      OFFICE_OG_IMAGE.alt,
+    );
+  });
+
+  test('OG 图替代文本不含「·」或「|」', () => {
+    for (const image of OG_IMAGES) {
+      assert.equal(/[·|]/.test(image.alt), false, image.alt);
+    }
+  });
+
+  test('3D 子页（文章阅读页除外）用办公室室内图，其余页面用书桌图', () => {
+    const officeImagePaths = [
+      '/office/floor',
+      '/office/projects',
+      '/office/chat',
+    ];
+    for (const page of pages) {
+      const expected = officeImagePaths.includes(page.path)
+        ? OFFICE_OG_IMAGE
+        : DEFAULT_OG_IMAGE;
+      assert.equal(page.ogImage, expected, page.path);
+    }
+  });
+
+  test('/office 的 og:image 是书桌图', () => {
+    assert.equal(
+      propContent(staticPageMeta('/office'), 'og:image'),
+      'https://song-zh.com/og/default.png',
+    );
+  });
+
+  test('/office/chat 的 twitter:image 是办公室室内图', () => {
+    assert.equal(
+      nameContent(staticPageMeta('/office/chat'), 'twitter:image'),
+      'https://song-zh.com/og/office.png',
     );
   });
 
@@ -131,12 +175,18 @@ describe('页面 meta', () => {
     );
   });
 
-  test('长文页使用 og:type=article、专属 OG 图和 Article JSON-LD', () => {
+  test('长文页使用 og:type=article', () => {
     assert.equal(propContent(articleTags, 'og:type'), 'article');
+  });
+
+  test('长文页的 og:image 是书桌图', () => {
     assert.equal(
       propContent(articleTags, 'og:image'),
-      `https://song-zh.com/og/writing-${programmingLanguages.slug}.png`,
+      'https://song-zh.com/og/default.png',
     );
+  });
+
+  test('长文页带一段 Article JSON-LD', () => {
     assert.equal(jsonLdCount(articleTags), 1);
   });
 

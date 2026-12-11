@@ -6,7 +6,7 @@
  *   普通页面（WebPage，用 @id 引用首页的 WebSite 与 Organization）与面包屑（BreadcrumbList）
  *   的 schema.org JSON-LD。
  * 任务边界：只描述站点、作者、文章、项目列表与面包屑语义，不渲染。
- *   Organization 的 logo 与 Person 的 image 都指向 /icon-512.png。
+ *   Organization 的 logo 与 Person 的 image 都指向 /icon-512.png，Article 的 image 是书桌图。
  */
 import config from '#config' with { type: 'json' };
 import type { CatalogItem } from './catalog-utils.ts';
@@ -21,7 +21,7 @@ import {
 import {
   absoluteUrl,
   canonical,
-  postOgImagePath,
+  DEFAULT_OG_IMAGE,
   requireStaticPage,
 } from './site-meta.ts';
 
@@ -138,7 +138,7 @@ export function articleStructuredData(
 ): JsonLdDocument {
   const homeUrl = canonical('/');
   const articleUrl = canonical(postPath(post));
-  const imageUrl = absoluteUrl(postOgImagePath(post));
+  const imageUrl = absoluteUrl(DEFAULT_OG_IMAGE.path);
   const datePublished = post.publishedAt ?? BUILD_DATE;
   const dateModified = postModifiedAt(post) ?? BUILD_DATE;
   return {

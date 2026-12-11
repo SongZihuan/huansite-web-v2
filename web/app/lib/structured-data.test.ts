@@ -81,7 +81,7 @@ describe('结构化数据', () => {
     });
     assert.deepEqual(ld.image, {
       '@type': 'ImageObject',
-      url: `https://song-zh.com/og/writing-${post.slug}.png`,
+      url: 'https://song-zh.com/og/default.png',
       width: 1200,
       height: 630,
     });
