@@ -118,13 +118,15 @@ export default function SiteWritingPost({ loaderData }: Route.ComponentProps) {
             {post.title}
           </h1>
           <p className="retro-artmeta">
-            <span>{config.site.person}</span>
-            {post.publishedAt && publishedDisplay ? (
-              <time dateTime={post.publishedAt}>
-                {siteText.articlePublishedPrefix}
-                {publishedDisplay}
-              </time>
-            ) : null}
+            <span>
+              {config.site.legalName}
+              {post.publishedAt && publishedDisplay ? (
+                <>
+                  {siteText.articlePublishedPrefix}
+                  <time dateTime={post.publishedAt}>{publishedDisplay}</time>
+                </>
+              ) : null}
+            </span>
           </p>
           <p className="retro-lead">{post.description}</p>
           <RetroArticleBody lead={post.lead} sections={post.sections} />

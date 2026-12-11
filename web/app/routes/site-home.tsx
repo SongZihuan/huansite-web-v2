@@ -62,7 +62,7 @@ export function loader() {
 export const meta = () => staticPageMeta('/');
 
 export default function SiteHome({ loaderData }: Route.ComponentProps) {
-  const { name, person, email, github, x } = config.site;
+  const { name, email, github, x } = config.site;
   const {
     location,
     xHandle,
@@ -98,7 +98,7 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
               </tr>
               <tr>
                 <th scope="row">{siteText.factLead}</th>
-                <td>{person}</td>
+                <td>{siteText.factLeadValue}</td>
               </tr>
               <tr>
                 <th scope="row">{siteText.factFrontdesk}</th>

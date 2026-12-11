@@ -33,15 +33,24 @@ function homeId(fragment: 'website' | 'organization' | 'person'): string {
   return `${canonical('/')}#${fragment}`;
 }
 
-/** Article 的作者：与首页 Person 同一个 @id、名字、法定名与外链。 */
+/** Person 的名字是法定名，别名依次是对外称呼、站名与英文名。 */
+const PERSON_NAME = config.site.legalName;
+const PERSON_ALTERNATE_NAMES = [
+  config.site.person,
+  config.site.name,
+  config.site.englishName,
+];
+const PERSON_SAME_AS = [config.site.x, config.site.github, config.site.zhihu];
+
+/** Article 的作者：与首页 Person 同一个 @id、名字、别名与外链。 */
 function personReference() {
   return {
     '@type': 'Person' as const,
     '@id': homeId('person'),
-    name: config.site.person,
-    alternateName: config.site.legalName,
+    name: PERSON_NAME,
+    alternateName: PERSON_ALTERNATE_NAMES,
     url: canonical('/'),
-    sameAs: [config.site.x, config.site.github],
+    sameAs: PERSON_SAME_AS,
   };
 }
 
@@ -51,17 +60,17 @@ function personStructuredData() {
   return {
     '@type': 'Person' as const,
     '@id': `${url}#person`,
-    name: config.site.person,
-    alternateName: config.site.legalName,
-    jobTitle: '独立开源开发者',
-    description: `${config.site.name}负责人，在广州做独立开发与开源项目，主要使用 Go、TypeScript、Python 与 C。`,
+    name: PERSON_NAME,
+    alternateName: PERSON_ALTERNATE_NAMES,
+    jobTitle: '独立开发者兼开源程序员',
+    description: `${config.site.legalName}（${config.site.person}），「${config.site.name}」的负责人，独立开发者兼开源程序员，在广州做独立开发与开源项目，主要使用 Go、TypeScript、Python 与 C。`,
     homeLocation: {
       '@type': 'Place' as const,
       name: '广州',
     },
     url,
     image: logo,
-    sameAs: [config.site.x, config.site.github],
+    sameAs: PERSON_SAME_AS,
   };
 }
 

@@ -36,22 +36,10 @@ describe('结构化数据', () => {
     assert.deepEqual(website.publisher, { '@id': organization['@id'] });
   });
 
-  test('Person 保留 alternateName、对外称呼、广州位置与 sameAs', () => {
+  test('Person 的 url 是首页规范地址，homeLocation 是广州', () => {
     assert.deepEqual(
-      {
-        name: person.name,
-        alternateName: person.alternateName,
-        url: person.url,
-        sameAs: person.sameAs,
-        city: person.homeLocation.name,
-      },
-      {
-        name: config.site.person,
-        alternateName: config.site.legalName,
-        url: 'https://song-zh.com/',
-        sameAs: [config.site.x, config.site.github],
-        city: '广州',
-      },
+      { url: person.url, city: person.homeLocation.name },
+      { url: 'https://song-zh.com/', city: '广州' },
     );
   });
 
@@ -119,15 +107,39 @@ describe('结构化数据', () => {
     );
   });
 
-  test('Person 的 name 是对外称呼，alternateName 是法定名', () => {
-    assert.deepEqual(
-      { name: person.name, alternateName: person.alternateName },
-      { name: config.site.person, alternateName: config.site.legalName },
-    );
+  test('Person 的 name 是法定名 config.site.legalName', () => {
+    assert.equal(person.name, config.site.legalName);
   });
 
-  test('Person 的 sameAs 含 X 与 GitHub', () => {
-    assert.deepEqual(person.sameAs, [config.site.x, config.site.github]);
+  test('Person 的 alternateName 是对外称呼、站名与英文名', () => {
+    assert.deepEqual(person.alternateName, [
+      config.site.person,
+      config.site.name,
+      config.site.englishName,
+    ]);
+  });
+
+  test('Person 的 sameAs 是 X、GitHub 与知乎', () => {
+    assert.deepEqual(person.sameAs, [
+      config.site.x,
+      config.site.github,
+      config.site.zhihu,
+    ]);
+  });
+
+  test('Person 的 jobTitle 是「独立开发者兼开源程序员」', () => {
+    assert.equal(person.jobTitle, '独立开发者兼开源程序员');
+  });
+
+  test('Person 的 description 含「宋子桓（小桓）」与「独立开发者兼开源程序员」', () => {
+    const expected = [
+      `${config.site.legalName}（${config.site.person}）`,
+      '独立开发者兼开源程序员',
+    ];
+    assert.deepEqual(
+      expected.filter((part) => !person.description.includes(part)),
+      [],
+    );
   });
 
   test('WebSite 的 description 是首页长描述', () => {

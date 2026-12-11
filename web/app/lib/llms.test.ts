@@ -42,10 +42,16 @@ describe('llms.txt 生成', () => {
     }
   });
 
-  test('遵守人设与叫法统一口径：不含中点、法定名及废弃称呼', () => {
+  test('开头的引用段以法定名 config.site.legalName 起句', () => {
+    const summary = llmsTxt()
+      .split('\n')
+      .find((line) => line.startsWith('> '));
+    assert.equal(summary?.startsWith(`> ${config.site.legalName}`), true);
+  });
+
+  test('遵守人设与叫法统一口径：不含中点及废弃称呼', () => {
     const content = llmsTxt();
     assert.equal(content.includes('·'), false);
-    assert.equal(content.includes(config.site.legalName), false);
     assert.equal(content.includes('广州'), true);
     assert.equal(content.includes('小码'), true);
     for (const forbidden of [

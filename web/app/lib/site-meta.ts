@@ -66,7 +66,7 @@ export type OfficeNavItem = {
 export const staticPages: readonly StaticPageMeta[] = [
   {
     path: '/',
-    title: `${siteName} - 独立开发者的开源项目与技术博客`,
+    title: `${siteName} - 独立开发者${config.site.legalName}的数字空间`,
     description:
       '小桓是一名独立开发者，这里收录他的开源项目和技术博客文章，还有一间可以走进去逛逛、和前台小码聊天的线上办公室。',
     shortDescription:
