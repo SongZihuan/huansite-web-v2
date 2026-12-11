@@ -46,14 +46,20 @@ export async function auditAxe(
   return failures;
 }
 
-export async function auditSeo(urls: string[]): Promise<string[]> {
+/** Lighthouse SEO 分数。skipAudits 是要跳过的审计项 id（禁止收录的预览构建跳过 is-crawlable）。 */
+export async function auditSeo(
+  urls: string[],
+  skipAudits: string[] = [],
+): Promise<string[]> {
   const chrome = await launch({
     chromePath: puppeteer.executablePath(),
     chromeFlags: chromeArgs,
   });
   const failures: string[] = [];
   try {
-    for (const url of urls) failures.push(...(await seoUrl(url, chrome.port)));
+    for (const url of urls) {
+      failures.push(...(await seoUrl(url, chrome.port, skipAudits)));
+    }
   } finally {
     await chrome.kill();
   }
@@ -96,11 +102,16 @@ async function readAxeViolations(): Promise<string[]> {
   return result.violations.map((item) => `${item.id}: ${item.help}`);
 }
 
-async function seoUrl(url: string, port: number): Promise<string[]> {
+async function seoUrl(
+  url: string,
+  port: number,
+  skipAudits: string[],
+): Promise<string[]> {
   const result = await lighthouse(url, {
     port,
     output: 'json',
     onlyCategories: ['seo'],
+    skipAudits,
     logLevel: 'error',
   });
   const score = result?.lhr.categories.seo?.score;
