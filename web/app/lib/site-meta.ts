@@ -120,7 +120,7 @@ export const staticPages: readonly StaticPageMeta[] = [
   },
   {
     path: '/office',
-    title: `3D 线上办公室 - ${siteName}`,
+    title: `办公室 - ${siteName}`,
     description:
       '走进小桓的线上办公室，这是一个可以自由探索的三维场景，你可以逛逛各个业务工位，到前台找小码聊聊天，再翻翻项目电脑里的开源项目。',
     shortDescription: '走进小桓的线上办公室，逛逛工位，和前台小码聊聊。',
