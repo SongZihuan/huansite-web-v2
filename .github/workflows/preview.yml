@@ -107,6 +107,9 @@ jobs:
           # 构建时抓 GitHub 数据用。抓取失败会回退到种子快照，不影响预览。
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_TITLE: ${{ github.event.pull_request.title }}
+          # wrangler preview 触发的构建读这两个变量：规范地址等全部用预览域名，全站禁止收录。
+          SITE_URL: https://pr-${{ github.event.pull_request.number }}-huansite-web-v2.songzihuan.workers.dev
+          SITE_NOINDEX: "1"
         run: |
           stdout_file="$RUNNER_TEMP/preview-stdout.txt"
           json_file="$RUNNER_TEMP/preview.json"
