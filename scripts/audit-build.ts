@@ -6,6 +6,7 @@ import {
   NOINDEX_ROBOTS,
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
+  robotsContent,
 } from '../web/app/lib/meta.ts';
 import {
   absoluteUrl,
@@ -16,9 +17,11 @@ import {
   pages,
   sitemapPages,
 } from '../web/app/lib/pages.ts';
+import { siteNoindex, siteUrl } from '../web/app/lib/site-url.ts';
 import { siteText } from '../web/app/routes/site-text.ts';
 import { text as storyText } from '../web/app/routes/text.ts';
 import config from '../web/config.json' with { type: 'json' };
+import { robotsTxt } from '../web/scripts/build/robots.ts';
 import { auditAxe, auditSeo } from './audit/browser.ts';
 import { crawlLinks } from './audit/crawl.ts';
 import {
@@ -27,10 +30,20 @@ import {
   ogMetaProblems,
 } from './audit/og.ts';
 import { auditRendered, type RenderedTarget } from './audit/rendered.ts';
+import {
+  defaultUrlLeakProblems,
+  robotsMetaProblems,
+  siteUrlProblems,
+} from './audit/site-mode.ts';
 import { startStaticServer } from './audit/static.ts';
 
 const clientDir = fileURLToPath(
   new URL('../web/build/client/', import.meta.url),
+);
+
+// 与构建读同一组 SITE_URL、SITE_NOINDEX。审计前要用同样的环境变量构建。
+console.log(
+  `审计模式：站点地址 ${siteUrl}，${siteNoindex ? '全站禁止收录（SITE_NOINDEX）' : '允许收录'}`,
 );
 
 const server = await startStaticServer(clientDir);
@@ -51,7 +64,8 @@ async function audit(origin: string): Promise<string[]> {
   const urls = pages.map((page) => joinUrl(origin, page.path));
   const seoUrls = sitemapPages().map((page) => joinUrl(origin, page.path));
   const axe = await auditAxe([...urls, `${origin}/missing-page`], origin);
-  const seo = await auditSeo(seoUrls);
+  // 禁止收录的预览构建里 noindex 与 Disallow 是预期，跳过 Lighthouse 的可抓取项。
+  const seo = await auditSeo(seoUrls, siteNoindex ? ['is-crawlable'] : []);
   const rendered = await auditRendered(renderedTargets(origin), {
     indexRobots: INDEX_ROBOTS,
     noindexRobots: NOINDEX_ROBOTS,
@@ -71,14 +85,17 @@ async function audit(origin: string): Promise<string[]> {
   ];
 }
 
-/** 渲染后检查：sitemap 全部页面（含 /office 与 /office/chat）加一个 404。 */
+/**
+ * 渲染后检查：sitemap 全部页面（含 /office 与 /office/chat）加一个 404。
+ * SITE_NOINDEX 构建下 sitemap 页面也按 noindex 检查。
+ */
 function renderedTargets(origin: string): RenderedTarget[] {
   return [
     ...sitemapPages().map((page) => ({
       url: joinUrl(origin, page.path),
       label: page.path,
       rules: {
-        indexable: true,
+        indexable: !siteNoindex,
         article: page.ogType === 'article',
         visibleH1: !page.path.startsWith('/office'),
       },
@@ -120,6 +137,9 @@ function pageProblems(
   }
   failures.push(
     ...ogMetaProblems(page.path, html, absoluteUrl(page.ogImage.path)),
+    ...robotsMetaProblems(page.path, html, robotsContent(true)),
+    ...siteUrlProblems(page.path, html, siteUrl),
+    ...defaultUrlLeakProblems(page.path, html, siteUrl, config.site.url),
   );
   return failures;
 }
@@ -143,6 +163,16 @@ async function checkExtras(origin: string): Promise<string[]> {
       llmsText,
     ),
     ...ogMetaProblems('404', missingHtml, absoluteUrl(DEFAULT_OG_IMAGE.path)),
+    ...robotsMetaProblems('404', missingHtml, NOINDEX_ROBOTS),
+    ...siteUrlProblems('404', missingHtml, siteUrl),
+    ...Object.entries({
+      '404': missingHtml,
+      'robots.txt': robots,
+      'sitemap.xml': sitemap,
+      'llms.txt': llmsText,
+    }).flatMap(([label, text]) =>
+      defaultUrlLeakProblems(label, text, siteUrl, config.site.url),
+    ),
     ...footerProblems(home),
     ...(await ogImageProblems(origin)),
     ...(await letterProblems(origin, office)),
@@ -186,8 +216,11 @@ function statusProblems(
   const failures: string[] = [];
   if (status !== 404) failures.push(`缺失路径状态 ${status}`);
   if (!html.includes(siteText.notFoundTitle)) failures.push('404 页缺少标题');
-  if (!robots.includes(`Sitemap: ${config.site.url}/sitemap.xml`)) {
-    failures.push('robots.txt 缺少 sitemap');
+  const expectedRobots = robotsTxt(siteUrl, siteNoindex);
+  if (robots !== expectedRobots) {
+    failures.push(
+      `robots.txt 是 ${JSON.stringify(robots)}，应为 ${JSON.stringify(expectedRobots)}`,
+    );
   }
   for (const page of sitemapPages()) {
     if (!sitemap.includes(canonical(page.path))) {
