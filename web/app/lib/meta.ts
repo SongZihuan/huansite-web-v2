@@ -1,5 +1,6 @@
 /**
- * 依赖输入：#config、site-meta.ts（静态页元信息、canonical 与 OG 图）、structured-data.ts（JSON-LD）。
+ * 依赖输入：#config、site-meta.ts（静态页元信息、canonical 与 OG 图）、structured-data.ts（JSON-LD）、
+ *   site-url.ts（构建期 SITE_NOINDEX：开启时全部页面的 robots 都是 noindex）。
  * 目标输出：React Router route `meta()` 使用的完整标签数组：title、长描述 description、author、
  *   唯一的 robots、canonical、Open Graph（短描述）、文章发布与修改时间、Twitter Card（短描述）、JSON-LD。
  * 任务边界：纯函数，不访问 DOM 或运行时路由状态。
@@ -13,6 +14,7 @@ import {
   type OgImage,
   requireStaticPage,
 } from './site-meta.ts';
+import { siteNoindex } from './site-url.ts';
 import { type JsonLdDocument, siteStructuredData } from './structured-data.ts';
 
 export const OG_IMAGE_WIDTH = '1200';
@@ -21,8 +23,16 @@ export const OG_IMAGE_HEIGHT = '630';
 /** 可收录页面的 robots 值。 */
 export const INDEX_ROBOTS =
   'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
-/** 404 与 index=false 页面的 robots 值。 */
+/** 404、index=false 页面与 SITE_NOINDEX 构建下全部页面的 robots 值。 */
 export const NOINDEX_ROBOTS = 'noindex';
+
+/** 页面的 robots 值：全站禁止收录或本页 index=false 时是 noindex，否则是完整的 index 指令。 */
+export function robotsContent(
+  index: boolean | undefined,
+  noindexSite: boolean = siteNoindex,
+): string {
+  return noindexSite || index === false ? NOINDEX_ROBOTS : INDEX_ROBOTS;
+}
 
 export type MetaDescriptor =
   | { title: string }
@@ -82,7 +92,7 @@ export function pageMeta(input: PageMetaInput): MetaDescriptor[] {
   const imageAlt = image.alt;
   const ogType = input.type ?? 'website';
   const shortDescription = input.shortDescription ?? input.description;
-  const robots = input.index === false ? NOINDEX_ROBOTS : INDEX_ROBOTS;
+  const robots = robotsContent(input.index);
 
   const tags: MetaDescriptor[] = [
     { title: input.title },
