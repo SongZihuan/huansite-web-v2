@@ -5,6 +5,7 @@ import {
   documentSurfaceMeta,
   resolveDocumentSurface,
 } from '#/lib/document-surface.ts';
+import { SiteVerificationMetas } from '#/lib/site-verification.ts';
 import config from '#config';
 import './app.css';
 
@@ -34,6 +35,7 @@ export default function Root() {
     >
       <head>
         <meta charSet="utf-8" />
+        <SiteVerificationMetas />
         <meta
           name="viewport"
           content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
