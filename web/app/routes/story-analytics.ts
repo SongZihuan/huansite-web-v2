@@ -77,6 +77,7 @@ function officeAnalytics(): OfficeAnalytics {
     instance = createOfficeAnalytics({
       token: config.site.posthogKey,
       hostname: browser ? window.location.hostname : '',
+      port: browser ? window.location.port : '',
       load: async () => {
         const { loadPosthogClient } = await import('#/lib/posthog-loader.ts');
         return loadPosthogClient(

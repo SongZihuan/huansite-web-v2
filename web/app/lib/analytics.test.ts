@@ -15,6 +15,7 @@ import {
 
 function createFakeEnv(options: {
   hostname: string;
+  port?: string;
   readyState?: string;
   withIdleCallback?: boolean;
 }) {
@@ -28,7 +29,7 @@ function createFakeEnv(options: {
   let nextHandle = 1;
 
   const win: AnalyticsWindow = {
-    location: { hostname: options.hostname },
+    location: { hostname: options.hostname, port: options.port ?? '' },
     addEventListener(type, listener) {
       if (type === 'load') loadListeners.add(listener);
     },
@@ -114,6 +115,11 @@ describe('GA4 生产域名判定', () => {
     assert.equal(isProductionAnalyticsHost('SONG-ZH.COM'), true);
   });
 
+  test('生产域名带非默认端口时判定为非生产域名', () => {
+    assert.equal(isProductionAnalyticsHost('song-zh.com', '8799'), false);
+    assert.equal(isProductionAnalyticsHost('www.song-zh.com', '8799'), false);
+  });
+
   test('预览域名、本地地址与伪造域名一律判定为非生产域名', () => {
     for (const host of [
       'pr-36-huansite-web-v2.songzihuan.workers.dev',
@@ -137,6 +143,21 @@ describe('GA4 空闲加载调度与注入', () => {
       'pr-36-huansite-web-v2.songzihuan.workers.dev',
     ]) {
       const fake = createFakeEnv({ hostname, readyState: 'complete' });
+      scheduleGoogleAnalytics(config.site.gaMeasurementId, fake.env);
+      fake.flushIdle();
+      fake.flushTimeouts();
+      assert.equal(fake.scripts.length, 0, hostname);
+      assert.equal(fake.win.dataLayer, undefined, hostname);
+    }
+  });
+
+  test('生产域名带端口时不调度或插入 GA4 脚本', () => {
+    for (const hostname of ['song-zh.com', 'www.song-zh.com']) {
+      const fake = createFakeEnv({
+        hostname,
+        port: '8799',
+        readyState: 'complete',
+      });
       scheduleGoogleAnalytics(config.site.gaMeasurementId, fake.env);
       fake.flushIdle();
       fake.flushTimeouts();

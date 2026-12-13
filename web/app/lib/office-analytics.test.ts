@@ -20,7 +20,10 @@ type Captured = {
   timestamp: Date;
 };
 
-function setup(hostname: string, options: { failLoad?: boolean } = {}) {
+function setup(
+  hostname: string,
+  options: { failLoad?: boolean; port?: string } = {},
+) {
   let clock = 1_000;
   const captured: Captured[] = [];
   const scheduled: Array<() => void> = [];
@@ -32,6 +35,7 @@ function setup(hostname: string, options: { failLoad?: boolean } = {}) {
   const analytics = createOfficeAnalytics({
     token: 'phc_test',
     hostname,
+    port: options.port,
     load: async () => {
       loads += 1;
       if (options.failLoad) throw new Error('load failed');
@@ -51,6 +55,17 @@ function setup(hostname: string, options: { failLoad?: boolean } = {}) {
 describe('isOfficeAnalyticsEnabled', () => {
   test('song-zh.com 且有 token 时为 true', () => {
     assert.equal(isOfficeAnalyticsEnabled('song-zh.com', 'phc_x'), true);
+  });
+
+  test('生产域名带端口时为 false', () => {
+    assert.equal(
+      isOfficeAnalyticsEnabled('song-zh.com', 'phc_x', '8799'),
+      false,
+    );
+    assert.equal(
+      isOfficeAnalyticsEnabled('www.song-zh.com', 'phc_x', '8799'),
+      false,
+    );
   });
 
   test('预览域名为 false', () => {
@@ -130,6 +145,18 @@ describe('createOfficeAnalytics', () => {
     analytics.track('office_3d_ready', { load_ms: 1 });
     analytics.start();
     await flush();
+    assert.equal(captured.length, 0);
+  });
+
+  test('生产域名带端口时不加载 PostHog 或上报事件', async () => {
+    const { analytics, captured, flush, loads } = setup('song-zh.com', {
+      port: '8799',
+    });
+    analytics.track('office_3d_ready', { load_ms: 1 });
+    analytics.start();
+    await flush();
+    assert.equal(analytics.enabled, false);
+    assert.equal(loads(), 0);
     assert.equal(captured.length, 0);
   });
 

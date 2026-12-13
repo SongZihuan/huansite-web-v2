@@ -19,7 +19,7 @@ export type GtagScriptElement = {
 };
 
 export type AnalyticsWindow = {
-  location: { readonly hostname: string };
+  location: { readonly hostname: string; readonly port: string };
   dataLayer?: unknown[];
   gtag?: GtagFunction;
   addEventListener: (
@@ -55,9 +55,12 @@ export type AnalyticsEnv = {
 
 const initializedWindows = new WeakSet<AnalyticsWindow>();
 
-/** 仅生产域名 song-zh.com 与 www.song-zh.com 允许加载 GA4。 */
-export function isProductionAnalyticsHost(hostname: string): boolean {
-  return productionHostSet.has(hostname.toLowerCase());
+/** 仅生产域名 song-zh.com 与 www.song-zh.com 的默认端口允许统计。 */
+export function isProductionAnalyticsHost(
+  hostname: string,
+  port = '',
+): boolean {
+  return port === '' && productionHostSet.has(hostname.toLowerCase());
 }
 
 /** 构造 gtag.js 脚本地址。 */
@@ -92,7 +95,10 @@ export function injectGoogleAnalytics(
   env: AnalyticsEnv,
 ): boolean {
   const { window: win, document: doc } = env;
-  if (!measurementId || !isProductionAnalyticsHost(win.location.hostname)) {
+  if (
+    !measurementId ||
+    !isProductionAnalyticsHost(win.location.hostname, win.location.port)
+  ) {
     return false;
   }
   const src = gtagScriptSrc(measurementId);
@@ -140,7 +146,10 @@ export function scheduleGoogleAnalytics(
   if (
     !env ||
     !measurementId ||
-    !isProductionAnalyticsHost(env.window.location.hostname) ||
+    !isProductionAnalyticsHost(
+      env.window.location.hostname,
+      env.window.location.port,
+    ) ||
     initializedWindows.has(env.window)
   ) {
     return () => {};
