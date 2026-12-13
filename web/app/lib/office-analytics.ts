@@ -87,6 +87,7 @@ export type OfficeCaptureClient = {
 export type OfficeAnalyticsDeps = {
   readonly token: string;
   readonly hostname: string;
+  readonly port?: string;
   /** 懒加载并初始化 SDK，返回可上报的客户端。失败时 reject。 */
   readonly load: () => Promise<OfficeCaptureClient>;
   /** 在浏览器空闲时执行回调。 */
@@ -121,8 +122,9 @@ type Pending = {
 export function isOfficeAnalyticsEnabled(
   hostname: string,
   token: string,
+  port = '',
 ): boolean {
-  return token.length > 0 && isProductionAnalyticsHost(hostname);
+  return token.length > 0 && isProductionAnalyticsHost(hostname, port);
 }
 
 /**
@@ -156,7 +158,11 @@ export function buildPosthogConfig(origin: string): Partial<PostHogConfig> {
 export function createOfficeAnalytics(
   deps: OfficeAnalyticsDeps,
 ): OfficeAnalytics {
-  const enabled = isOfficeAnalyticsEnabled(deps.hostname, deps.token);
+  const enabled = isOfficeAnalyticsEnabled(
+    deps.hostname,
+    deps.token,
+    deps.port,
+  );
   let context: OfficeContext = {};
   let client: OfficeCaptureClient | null = null;
   let started = false;
