@@ -4458,7 +4458,7 @@ table.retro-dl .retro-gh {
 .retro-footer .retro-footer-filings {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 4px 12px;
   margin: 8px 0 0;
   color: #c6d3e2;
