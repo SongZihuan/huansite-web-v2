@@ -4455,6 +4455,20 @@ table.retro-dl .retro-gh {
   color: #e8f0fb;
 }
 
+.retro-footer .retro-footer-filings {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+  color: #c6d3e2;
+  font-size: 12px;
+}
+
+.retro-site .retro-footer .retro-footer-filings a {
+  color: #c6d3e2;
+}
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 860px) {
   .retro-cols {

@@ -24,7 +24,7 @@ export function RetroSiteShell(props: {
   currentPath: string;
   children: ReactNode;
 }) {
-  const { name, legalName, github, x, email } = config.site;
+  const { name, legalName, github, x, email, filings } = config.site;
   const contactHref = props.currentPath === '/' ? '#contact' : '/about#contact';
   const nav = siteNavItems;
   const updatedDate = formatChineseDate(BUILD_DATE);
@@ -133,6 +133,18 @@ export function RetroSiteShell(props: {
           <p>
             {text.footerCopyrightSymbol}
             {copyrightYears} {legalName}
+          </p>
+          <p className="retro-footer-filings">
+            {filings.map((filing) => (
+              <a
+                key={filing.url}
+                href={filing.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {filing.label}
+              </a>
+            ))}
           </p>
         </footer>
       </div>
