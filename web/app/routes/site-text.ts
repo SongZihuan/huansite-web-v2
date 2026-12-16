@@ -24,6 +24,8 @@ export const siteText = {
   factLocation: '所在地',
 
   businessHeading: '业务',
+  toolboxName: '小桓工具箱',
+  toolboxTagline: '图片压缩、JSON 格式化等在浏览器本地完成的小工具，免登录',
   externalNewWindow: '（在新窗口打开）',
 
   latestWritingHeading: '最新文章',

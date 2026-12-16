@@ -2,13 +2,13 @@ import { Link } from 'react-router';
 import { RetroContributionHeatmap } from '#/components/site/contribution-heatmap.tsx';
 import { RetroHeroBanner } from '#/components/site/hero-banner.tsx';
 import { backgroundProfile } from '#/lib/background.ts';
-import { businesses } from '#/lib/businesses.ts';
 import { catalog, catalogCategories, githubData } from '#/lib/catalog.ts';
 import { categoryAnchorId, projectAnchorId } from '#/lib/catalog-utils.ts';
 import {
   buildContributionHeatmap,
   HOME_HEAT_WEEKS,
 } from '#/lib/contributions.ts';
+import { homeBusinesses } from './site-home-data.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
 import { postPath } from '#/lib/post-model.ts';
 import { sortedPostSummaries } from '#/lib/posts.ts';
@@ -32,12 +32,7 @@ export function loader() {
     xHandle: xFollowers
       ? `@${xFollowers.handle}`
       : `@${config.site.x.split('/').pop() ?? 'songzihuan0630'}`,
-    businesses: businesses.map((item) => ({
-      id: item.id,
-      name: item.name,
-      tagline: item.tagline,
-      url: item.url,
-    })),
+    businesses: homeBusinesses(siteText.toolboxName, siteText.toolboxTagline),
     posts: sortedPostSummaries,
     featuredProjects: catalog.slice(0, 12).map((item) => ({
       id: item.id,
