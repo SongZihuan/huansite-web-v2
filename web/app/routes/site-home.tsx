@@ -8,13 +8,13 @@ import {
   buildContributionHeatmap,
   HOME_HEAT_WEEKS,
 } from '#/lib/contributions.ts';
-import { homeBusinesses } from './site-home-data.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
 import { postPath } from '#/lib/post-model.ts';
 import { sortedPostSummaries } from '#/lib/posts.ts';
 import { xFollowers } from '#/lib/social.ts';
 import config from '#config';
 import type { Route } from './+types/site-home';
+import { homeBusinesses } from './site-home-data.ts';
 import { siteText } from './site-text.ts';
 
 const githubOwner = config.site.github.split('/').pop() ?? 'SongZihuan';
