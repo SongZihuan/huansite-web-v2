@@ -129,6 +129,11 @@ export function RetroSiteShell(props: {
             <li>
               <a href={`mailto:${email}`}>{text.email}</a>
             </li>
+            <li>
+              <a href="https://tools.song-zh.com/?utm_source=song-zh&utm_medium=referral">
+                {text.toolbox}
+              </a>
+            </li>
           </ul>
           <p>
             {text.footerCopyrightSymbol}
