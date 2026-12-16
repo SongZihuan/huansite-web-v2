@@ -479,12 +479,6 @@ html[data-surface="office"] body {
   background: var(--cyan-wash);
 }
 
-.site-footer .site-footer-toolbox {
-  width: auto;
-  padding-inline: var(--space-2);
-  white-space: nowrap;
-}
-
 .site-footer svg {
   width: 18px;
   height: 18px;
