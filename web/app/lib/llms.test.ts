@@ -49,6 +49,17 @@ describe('llms.txt 生成', () => {
     assert.equal(summary?.startsWith(`> ${config.site.legalName}`), true);
   });
 
+  test('已上线产品列表包含不带 UTM 的小桓工具箱链接', () => {
+    const products = llmsTxt().split('## 已上线产品\n\n')[1]?.split('\n\n')[0];
+    assert.equal(
+      products?.includes(
+        '- [小桓工具箱](https://tools.song-zh.com): 图片压缩、JSON 格式化等在浏览器本地完成的小工具，免登录。',
+      ),
+      true,
+    );
+    assert.equal(products?.includes('tools.song-zh.com/?utm_'), false);
+  });
+
   test('遵守人设与叫法统一口径：不含中点及废弃称呼', () => {
     const content = llmsTxt();
     assert.equal(content.includes('·'), false);
