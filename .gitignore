@@ -40,3 +40,6 @@ dist-assets/
 /web/data/.generated.*
 /web/public/writing/
 /web/public/writing.*
+
+# CI 检出的独立内容仓，不进入本仓库
+/huansite-content/
