@@ -17,6 +17,7 @@ import {
 
 const IMAGE = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
 const FENCE = /^( {0,3})(`{3,}|~{3,})(.*)$/;
+const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 
 export type SyncPaths = {
   readonly webRoot: string;
@@ -117,14 +118,20 @@ function withoutFences(markdown: string): string {
     if (!open) continue;
     let end = i + 1;
     while (end < lines.length && !fenceClose(lines[end] ?? '', open)) end += 1;
-    lines.splice(i, Math.min(end, lines.length - 1) - i + 1);
+    if (end >= lines.length) fail('文章 代码块没有结束');
+    lines.splice(i, end - i + 1);
     i -= 1;
   }
   return lines.join('\n');
 }
 
-function rejectEscapingImages(markdown: string): void {
-  for (const match of withoutFences(markdown).matchAll(IMAGE)) {
+function postBody(source: string): string {
+  const match = FRONTMATTER.exec(source.replace(/^\uFEFF/, ''));
+  return match?.[2] ?? source;
+}
+
+function rejectEscapingImages(source: string): void {
+  for (const match of withoutFences(postBody(source)).matchAll(IMAGE)) {
     const src = match[1] ?? '';
     if (src.split(/[\\/]/).includes('..')) fail(`配图路径越界：${src}`);
   }

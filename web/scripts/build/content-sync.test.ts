@@ -227,6 +227,20 @@ describe('外部内容仓同步', () => {
     assert.throws(() => syncContent({ webRoot, contentDir }), /配图路径越界/);
   });
 
+  test('frontmatter 中的未闭合围栏不能掩盖正文 ../secret.png', () => {
+    const webRoot = writeWebRoot();
+    const contentDir = writeContentRepo({
+      extraFile: { path: 'posts/secret.png', body: 'nope' },
+    });
+    writeFileSync(
+      join(contentDir, 'posts/demo-post/index.md'),
+      postSource
+        .replace('description: "可见摘要"', 'description: |\n  ```')
+        .replace('![封面](./cover.png)', '![秘密](../secret.png)'),
+    );
+    assert.throws(() => syncContent({ webRoot, contentDir }), /配图路径越界/);
+  });
+
   test('代码围栏内的 ../example.png 不触发路径越界', () => {
     const webRoot = writeWebRoot();
     const contentDir = writeContentRepo();
