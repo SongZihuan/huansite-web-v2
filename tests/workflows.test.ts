@@ -368,14 +368,22 @@ describe('内容仓检出', () => {
     }
   });
 
-  test('没有 CONTENT_DEPLOY_KEY 时跳过内容仓检出', () => {
+  test('缺少 CONTENT_DEPLOY_KEY 时以非 0 退出', () => {
+    for (const [file, job] of contentJobs) {
+      const steps = jobSteps(workflow(file), job);
+      const check = steps.find((step) =>
+        String(step.run ?? '').includes('缺少 CONTENT_DEPLOY_KEY'),
+      );
+      assert.equal(String(check?.run ?? '').includes('exit 1'), true, file);
+    }
+  });
+
+  test('内容仓检出步骤不因缺少密钥而跳过', () => {
     for (const [file, job] of contentJobs) {
       const checkout = contentCheckout(workflow(file), job);
       assert.equal(
-        String(checkout.if).includes(
-          "steps.content-key.outputs.available == 'true'",
-        ),
-        true,
+        String(checkout.if ?? '').includes('CONTENT_DEPLOY_KEY'),
+        false,
         file,
       );
     }

@@ -35,19 +35,15 @@ jobs:
         with:
           persist-credentials: false
       - name: 确认内容仓密钥
-        id: content-key
         env:
           HAS_CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY != '' }}
         run: |
-          if [ "$HAS_CONTENT_DEPLOY_KEY" = 'true' ]; then
-            echo 'available=true' >> "$GITHUB_OUTPUT"
-            echo '[content] 使用内容仓'
-          else
-            echo 'available=false' >> "$GITHUB_OUTPUT"
-            echo '[content] 回退快照'
+          if [ "$HAS_CONTENT_DEPLOY_KEY" != 'true' ]; then
+            echo '::error::缺少 CONTENT_DEPLOY_KEY，无法拉取 SongZihuan/huansite-content'
+            exit 1
           fi
+          echo '[content] 使用内容仓'
       - name: 检出内容仓
-        if: steps.content-key.outputs.available == 'true'
         uses: actions/checkout@v7
         with:
           repository: SongZihuan/huansite-content
@@ -56,8 +52,12 @@ jobs:
           path: huansite-content
           persist-credentials: false
       - name: 设置内容仓目录
-        if: steps.content-key.outputs.available == 'true'
-        run: echo "HUANSITE_CONTENT_DIR=${GITHUB_WORKSPACE}/huansite-content" >> "$GITHUB_ENV"
+        run: |
+          if [ ! -d "${GITHUB_WORKSPACE}/huansite-content/posts" ]; then
+            echo '::error::内容仓目录无效，缺少 posts'
+            exit 1
+          fi
+          echo "HUANSITE_CONTENT_DIR=${GITHUB_WORKSPACE}/huansite-content" >> "$GITHUB_ENV"
       - name: 设置 pnpm
         uses: pnpm/action-setup@v6
       - name: 设置 Node.js
