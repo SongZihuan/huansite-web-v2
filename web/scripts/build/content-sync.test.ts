@@ -376,6 +376,18 @@ describe('快照回退模式', () => {
     );
   });
 
+  test('快照回退生成 codehuan.json 的 quickLinks 含 /about', () => {
+    const webRoot = writeWebRoot();
+    syncContent({ webRoot });
+    const codehuan = readGenerated(webRoot, 'codehuan.json') as {
+      quickLinks: { url: string }[];
+    };
+    assert.equal(
+      codehuan.quickLinks.some((item) => item.url === '/about'),
+      true,
+    );
+  });
+
   test('快照回退生成 website.json 的 startYear 是 2025', () => {
     const webRoot = writeWebRoot();
     syncContent({ webRoot });

@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { codehuan } from '#/lib/codehuan.ts';
 import {
   BUILD_DATE,
   formatChineseDate,
   formatCopyrightYears,
 } from '#/lib/date.ts';
 import { siteNavItems } from '#/lib/site-meta.ts';
+import { websiteByDomain } from '#/lib/website.ts';
 import config from '#config';
+import { RetroSiteLink } from './site-link.tsx';
 import { text } from './text.ts';
 
 function isNavActive(currentPath: string, navPath: string): boolean {
@@ -17,6 +20,8 @@ function isNavActive(currentPath: string, navPath: string): boolean {
   return currentPath === navPath;
 }
 
+const siteRecord = websiteByDomain('song-zh.com');
+
 /**
  * 官网统一框架：顶部细条、深蓝顶栏、主导航条（全页唯一 nav 地标）、页面主区与深蓝页脚。
  */
@@ -24,11 +29,17 @@ export function RetroSiteShell(props: {
   currentPath: string;
   children: ReactNode;
 }) {
-  const { name, legalName, github, x, email, filings } = config.site;
-  const contactHref = props.currentPath === '/' ? '#contact' : '/about#contact';
+  const { name } = config.site;
   const nav = siteNavItems;
   const updatedDate = formatChineseDate(BUILD_DATE);
-  const copyrightYears = formatCopyrightYears(BUILD_DATE);
+  const copyrightName = siteRecord?.copyright.name ?? config.site.legalName;
+  const copyrightYears = formatCopyrightYears(
+    BUILD_DATE,
+    siteRecord?.copyright.startYear,
+  );
+  const filings = siteRecord
+    ? [siteRecord.filing.icp, siteRecord.filing.publicSecurity]
+    : [];
 
   return (
     <div className="retro-site">
@@ -40,19 +51,15 @@ export function RetroSiteShell(props: {
           <div className="retro-strip">
             <div className="retro-strip-in">
               <span>
-                {legalName} <time dateTime={BUILD_DATE}>{updatedDate}</time>
+                {copyrightName} <time dateTime={BUILD_DATE}>{updatedDate}</time>
                 {text.stripUpdateSuffix}
               </span>
               <ul className="retro-strip-links">
-                <li>
-                  <a href={github}>{text.github}</a>
-                </li>
-                <li>
-                  <a href={x}>{text.x}</a>
-                </li>
-                <li>
-                  <a href={contactHref}>{text.contactLink}</a>
-                </li>
+                {codehuan.headerLinks.map((item) => (
+                  <li key={`${item.url}:${item.label}`}>
+                    <RetroSiteLink href={item.url}>{item.label}</RetroSiteLink>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>
@@ -120,24 +127,15 @@ export function RetroSiteShell(props: {
             <li>
               <Link to="/privacy">{text.privacy}</Link>
             </li>
-            <li>
-              <a href={github}>{text.github}</a>
-            </li>
-            <li>
-              <a href={x}>{text.x}</a>
-            </li>
-            <li>
-              <a href={`mailto:${email}`}>{text.email}</a>
-            </li>
-            <li>
-              <a href="https://tools.song-zh.com/?utm_source=song-zh&utm_medium=referral">
-                {text.toolbox}
-              </a>
-            </li>
+            {codehuan.footerLinks.map((item) => (
+              <li key={`${item.url}:${item.label}`}>
+                <RetroSiteLink href={item.url}>{item.label}</RetroSiteLink>
+              </li>
+            ))}
           </ul>
           <p>
             {text.footerCopyrightSymbol}
-            {copyrightYears} {legalName}
+            {copyrightYears} {copyrightName}
           </p>
           <p className="retro-footer-filings">
             {filings.map((filing) => (
@@ -147,7 +145,7 @@ export function RetroSiteShell(props: {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                {filing.label}
+                {filing.number}
               </a>
             ))}
           </p>

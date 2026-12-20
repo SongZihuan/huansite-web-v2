@@ -1,23 +1,25 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router';
 import { RetroContributionHeatmap } from '#/components/site/contribution-heatmap.tsx';
 import { RetroHeroBanner } from '#/components/site/hero-banner.tsx';
-import { backgroundProfile } from '#/lib/background.ts';
-import { catalog, catalogCategories, githubData } from '#/lib/catalog.ts';
-import { categoryAnchorId, projectAnchorId } from '#/lib/catalog-utils.ts';
+import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
+import { RetroSiteLink } from '#/components/site/site-link.tsx';
+import { businessCatalog } from '#/lib/business.ts';
+import { projectAnchorId } from '#/lib/catalog-utils.ts';
+import { codehuan } from '#/lib/codehuan.ts';
 import {
   buildContributionHeatmap,
   HOME_HEAT_WEEKS,
 } from '#/lib/contributions.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
+import { splitParagraphs } from '#/lib/paragraphs.ts';
 import { postPath } from '#/lib/post-model.ts';
-import { sortedPostSummaries } from '#/lib/posts.ts';
-import { xFollowers } from '#/lib/social.ts';
+import { featuredPosts, sortedPostSummaries } from '#/lib/posts.ts';
+import { featuredProjects } from '#/lib/projects.ts';
+import { githubStats, xStats } from '#/lib/stats.ts';
 import config from '#config';
 import type { Route } from './+types/site-home';
-import { homeBusinesses } from './site-home-data.ts';
 import { siteText } from './site-text.ts';
-
-const githubOwner = config.site.github.split('/').pop() ?? 'SongZihuan';
 
 function formatHeatmapAriaLabel(rangeLabel: string): string {
   if (!rangeLabel) return siteText.recentHeatmapLabel;
@@ -26,28 +28,36 @@ function formatHeatmapAriaLabel(rangeLabel: string): string {
 }
 
 export function loader() {
-  const contributions = githubData.contributions;
+  const contributions = githubStats.contributions;
   return {
-    location: backgroundProfile.location,
-    xHandle: xFollowers
-      ? `@${xFollowers.handle}`
-      : `@${config.site.x.split('/').pop() ?? 'songzihuan0630'}`,
-    businesses: homeBusinesses(siteText.toolboxName, siteText.toolboxTagline),
-    posts: sortedPostSummaries,
-    featuredProjects: catalog.slice(0, 12).map((item) => ({
+    introParagraphs: splitParagraphs(codehuan.intro),
+    facts: {
+      space: codehuan.name,
+      owner: codehuan.owner,
+      receptionist: codehuan.receptionist.name,
+      location: codehuan.location,
+    },
+    businesses: businessCatalog.map((item) => ({
       id: item.id,
+      name: item.name,
+      tagline: item.tagline,
+      url: item.url,
+    })),
+    posts: sortedPostSummaries,
+    featuredProjects: featuredProjects.map((item) => ({
       repo: item.repo,
       name: item.name,
-      description: item.description,
+      summary: item.summary,
     })),
-    topCategories: catalogCategories(catalog)
-      .slice(0, 10)
-      .map((cat) => ({
-        category: cat.category,
-        count: cat.count,
-      })),
+    featuredPosts: featuredPosts.map((post) => ({
+      slug: post.slug,
+      title: post.title,
+    })),
+    announcements: codehuan.announcements,
+    contacts: codehuan.contacts,
+    quickLinks: codehuan.quickLinks,
     recent: {
-      followers: xFollowers?.followers ?? null,
+      followers: xStats.followers,
       contributionTotal: contributions?.total ?? null,
       heatmap: buildContributionHeatmap(contributions, HOME_HEAT_WEEKS),
     },
@@ -57,14 +67,16 @@ export function loader() {
 export const meta = () => staticPageMeta('/');
 
 export default function SiteHome({ loaderData }: Route.ComponentProps) {
-  const { name, email, github, x } = config.site;
   const {
-    location,
-    xHandle,
-    businesses: homeBusinesses,
+    introParagraphs,
+    facts,
+    businesses,
     posts,
-    featuredProjects,
-    topCategories,
+    featuredProjects: projects,
+    featuredPosts: postsFeatured,
+    announcements,
+    contacts,
+    quickLinks,
     recent,
   } = loaderData;
 
@@ -83,37 +95,36 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
 
         <section className="retro-intro" aria-labelledby="intro-h">
           <h2 id="intro-h">{siteText.introHeading}</h2>
-          <p>{siteText.introParagraph1}</p>
-          <p>{siteText.introParagraph2}</p>
-          <p>{siteText.introParagraph3}</p>
-          <p>{siteText.introParagraph4}</p>
+          {introParagraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
           <table className="retro-facts">
             <tbody>
               <tr>
                 <th scope="row">{siteText.factSpace}</th>
-                <td>{name}</td>
+                <td>{facts.space}</td>
               </tr>
               <tr>
                 <th scope="row">{siteText.factLead}</th>
-                <td>{siteText.factLeadValue}</td>
+                <td>{facts.owner}</td>
               </tr>
               <tr>
                 <th scope="row">{siteText.factFrontdesk}</th>
-                <td>{siteText.factFrontdeskValue}</td>
+                <td>{facts.receptionist}</td>
               </tr>
               <tr>
                 <th scope="row">{siteText.factLocation}</th>
-                <td>{location}</td>
+                <td>{facts.location}</td>
               </tr>
             </tbody>
           </table>
         </section>
 
-        {homeBusinesses.length > 0 ? (
+        {businesses.length > 0 ? (
           <section className="retro-news" aria-labelledby="biz-h">
             <h2 id="biz-h">{siteText.businessHeading}</h2>
             <ul>
-              {homeBusinesses.map((item) => (
+              {businesses.map((item) => (
                 <li key={item.id}>
                   <div className="retro-news-head">
                     <a
@@ -175,11 +186,11 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
             {siteText.leftProjectsHeading}
           </div>
           <ul>
-            {featuredProjects.map((item) => (
-              <li key={item.id}>
+            {projects.map((item) => (
+              <li key={item.repo}>
                 <Link
                   to={`/projects#${projectAnchorId(item.repo)}`}
-                  title={item.description}
+                  title={item.summary}
                 >
                   {item.name}
                 </Link>
@@ -191,75 +202,77 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
           </p>
         </section>
 
-        <section className="retro-box" aria-labelledby="cat-h">
-          <div id="cat-h" className="retro-box-title">
-            {siteText.leftCategoryHeading}
+        <section className="retro-box" aria-labelledby="feat-h">
+          <div id="feat-h" className="retro-box-title">
+            {siteText.leftWritingHeading}
           </div>
           <ul>
-            {topCategories.map((cat) => (
-              <li key={cat.category}>
-                <Link to={`/projects#${categoryAnchorId(cat.category)}`}>
-                  {cat.category}
-                </Link>{' '}
-                <span className="retro-count">（{cat.count}）</span>
+            {postsFeatured.map((post) => (
+              <li key={post.slug}>
+                <Link to={postPath(post)}>{post.title}</Link>
               </li>
             ))}
           </ul>
+          <p className="retro-more">
+            <Link to="/writing">{siteText.allWritingMore}</Link>
+          </p>
         </section>
       </aside>
 
       <aside className="retro-right" aria-label={siteText.rightAsideLabel}>
-        <section className="retro-box" aria-labelledby="help-h">
-          <div id="help-h" className="retro-box-title">
-            {siteText.quickLinksHeading}
-          </div>
-          <ul>
-            <li>
-              <a href="/office/chat">{siteText.quickChat}</a>
-              <span className="retro-badge">{siteText.badgeNew}</span>
-            </li>
-            <li>
-              <Link to="/about">{siteText.quickAbout}</Link>
-            </li>
-            <li>
-              <Link to="/projects">{siteText.quickProjects}</Link>
-            </li>
-            <li>
-              <Link to="/writing">{siteText.quickWriting}</Link>
-            </li>
-          </ul>
-        </section>
+        <RetroQuickLinks
+          heading={siteText.quickLinksHeading}
+          headingId="help-h"
+          links={quickLinks}
+        />
 
-        <section className="retro-box" aria-labelledby="notice-h">
-          <div id="notice-h" className="retro-box-title">
-            {siteText.noticeHeading}
-          </div>
-          <ul>
-            <li>{siteText.noticeVacation}</li>
-          </ul>
-        </section>
+        {announcements.length > 0 ? (
+          <section className="retro-box" aria-labelledby="notice-h">
+            <div id="notice-h" className="retro-box-title">
+              {siteText.noticeHeading}
+            </div>
+            <ul>
+              {announcements.map((item) => (
+                <li key={item.text}>
+                  {item.url ? (
+                    item.linkLabel ? (
+                      <>
+                        {item.text}{' '}
+                        <RetroSiteLink href={item.url}>
+                          {item.linkLabel}
+                        </RetroSiteLink>
+                      </>
+                    ) : (
+                      <RetroSiteLink href={item.url}>{item.text}</RetroSiteLink>
+                    )
+                  ) : (
+                    item.text
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <section className="retro-box" id="contact" aria-labelledby="contact-h">
           <div id="contact-h" className="retro-box-title">
             {siteText.contactHeading}
           </div>
           <dl>
-            <dt>{siteText.contactEmail}</dt>
-            <dd>
-              <a href={`mailto:${email}`}>{email}</a>
-            </dd>
-            <dt>{siteText.contactGithub}</dt>
-            <dd>
-              <a href={github}>{githubOwner}</a>
-            </dd>
-            <dt>{siteText.contactX}</dt>
-            <dd>
-              <a href={x}>{xHandle}</a>
-            </dd>
-            <dt>{siteText.contactWechat}</dt>
-            <dd>{siteText.contactWechatValue}</dd>
+            {contacts.items.map((item) => (
+              <Fragment key={item.name}>
+                <dt>{item.name}</dt>
+                <dd>
+                  {item.link ? (
+                    <RetroSiteLink href={item.link}>{item.value}</RetroSiteLink>
+                  ) : (
+                    item.value
+                  )}
+                </dd>
+              </Fragment>
+            ))}
           </dl>
-          <p>{siteText.contactNote}</p>
+          <p>{contacts.tips}</p>
         </section>
 
         <section className="retro-box" aria-labelledby="recent-h">

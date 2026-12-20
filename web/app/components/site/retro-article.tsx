@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { MarkdownView } from '#/components/article/markdown-view.tsx';
 import type { PostSection, TocEntry } from '#/lib/post-model.ts';
 import { text } from './text.ts';
@@ -41,7 +42,10 @@ export function RetroArticleBody(props: {
  * 官网文章左侧两级目录。不用 nav 地标，保持每页仅页头一个 nav；
  * 小标题「目录」不是标题元素，用 aria-labelledby 给 aside 命名。
  */
-export function RetroArticleToc(props: { entries: readonly TocEntry[] }) {
+export function RetroArticleToc(props: {
+  entries: readonly TocEntry[];
+  extra?: ReactNode;
+}) {
   return (
     <aside className="retro-left retro-toc" aria-labelledby="toc-h">
       <div id="toc-h" className="retro-box-title">
@@ -63,6 +67,7 @@ export function RetroArticleToc(props: { entries: readonly TocEntry[] }) {
           </li>
         ))}
       </ol>
+      {props.extra}
     </aside>
   );
 }

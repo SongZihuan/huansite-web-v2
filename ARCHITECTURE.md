@@ -54,33 +54,35 @@ Worker：
 | X           | `https://x.com/songzihuan0630`  |
 | 邮箱        | `mailto:songzh0630@gmail.com`   |
 
-| 路径                    | 归属与阶段       | 内容                                                                            |
-| ----------------------- | ---------------- | ------------------------------------------------------------------------------- |
-| `/`                     | 官网（`site`）   | 三栏官网首页：办公室横幅（A 方案）、简介与一览表、最新文章、项目索引与联系      |
-| `/about`                | 官网（`site`）   | 关于：负责人介绍、业务与能力、个人经历、技术信仰、关于小码、联系方式            |
-| `/projects`             | 官网（`site`）   | 下载中心式开源项目表（公开仓库、分类锚点与按 Asia/Shanghai 计算的最后提交日期） |
-| `/writing`              | 官网（`site`）   | 文章列表（按发布日期倒序，含编号、日期与简介）                                  |
-| `/writing/:slug`        | 官网（`site`）   | 单篇文章正文、发布日期、末尾 CC BY 4.0 许可行、左侧两级目录与上下篇导航         |
-| `/privacy`              | 官网（`site`）   | 隐私政策：说明访问统计工具、GA4 与 PostHog 收集范围、用途、退出方式与联系邮箱   |
-| `/office`               | 3D（`desk`）     | 电影开场、深夜工位、桌上的委托信，点主屏钻进办公室                              |
-| `/office/floor`         | 3D（`office`）   | 开放式办公室：每项业务一位数字员工、前台、项目电脑、彩蛋                        |
-| `/office/chat`          | 3D（`chat`）     | 镜头推近前台的接待员小码，旁边是对话面板                                        |
-| `/office/projects`      | 3D（`projects`） | 镜头正对推近项目电脑，访达窗口嵌入 3D 显示器屏幕内                              |
-| `/office/writing/:slug` | 3D（`chat`）     | 前台旁打开的长文阅读面板，关闭回到 `/office/chat`                               |
-| 其他路径                | 404              | 官网风格 `404.html`，HTTP 状态码 404                                            |
+| 路径                    | 归属与阶段       | 内容                                                                                             |
+| ----------------------- | ---------------- | ------------------------------------------------------------------------------------------------ |
+| `/`                     | 官网（`site`）   | 三栏官网首页：办公室横幅（A 方案）、简介与一览表、最新文章、精选项目与文章、公告、快捷入口与联系 |
+| `/about`                | 官网（`site`）   | 关于：负责人介绍、业务与能力、个人经历、技术信仰、关于小码、内容授权、联系方式                   |
+| `/projects`             | 官网（`site`）   | 下载中心式开源项目表（公开仓库、分类锚点与按 Asia/Shanghai 计算的最后提交日期）                  |
+| `/writing`              | 官网（`site`）   | 文章列表（按发布日期倒序，含编号、日期与简介）                                                   |
+| `/writing/:slug`        | 官网（`site`）   | 单篇文章正文、发布日期、末尾许可行、左侧两级目录、快捷入口与上下篇导航                           |
+| `/privacy`              | 官网（`site`）   | 隐私政策：说明访问统计工具、GA4 与 PostHog 收集范围、用途、退出方式与联系邮箱                    |
+| `/office`               | 3D（`desk`）     | 电影开场、深夜工位、桌上的委托信，点主屏钻进办公室                                               |
+| `/office/floor`         | 3D（`office`）   | 开放式办公室：每项业务一位数字员工、前台、项目电脑、彩蛋                                         |
+| `/office/chat`          | 3D（`chat`）     | 镜头推近前台的接待员小码，旁边是对话面板                                                         |
+| `/office/projects`      | 3D（`projects`） | 镜头正对推近项目电脑，访达窗口嵌入 3D 显示器屏幕内                                               |
+| `/office/writing/:slug` | 3D（`chat`）     | 前台旁打开的长文阅读面板，关闭回到 `/office/chat`                                                |
+| 其他路径                | 404              | 官网风格 `404.html`，HTTP 状态码 404                                                             |
 
 路由在 `web/app/routes.ts`：前六个地址归 `routes/site.tsx` 布局路由；五个
 `/office*` 地址归 `routes/story.tsx` 布局路由；`*` 的 404 页在布局之外。3D
 地址与场景的对应在 `lib/story-route.ts`。长文数据在
 `web/data/.generated/posts.json`（经由 `#posts` 别名与 `web/app/lib/posts.ts`
 读取），个人档案在 `web/data/.generated/profile.json`（经由 `#profile` 与
-`web/app/lib/profile.ts` 读取；关于页仍经 `background.ts`
-适配旧字段）。每篇长文是 `slug`、`title`、
+`web/app/lib/profile.ts` 读取）。每篇长文是 `slug`、`title`、
 `description` 和分节 `sections: [{ id, heading, markdown, subsections? }]`，可选
 `lead`、`publishedAt`、`updatedAt`。`lead` 是第一个标题之前的
 Markdown，不进目录。
 `heading` 渲染成 h2，`subsections` 渲染成 h3；导语与分节 Markdown 由
-`lib/markdown.ts` 渲染成段落、列表、引用、代码与配图。
+`lib/markdown.ts`
+渲染成段落、列表、引用、代码与配图。官网首页、关于页、页头页脚与侧栏快捷入口分别读取
+`codehuan`、`profile`、`business`、`website`、`projects`（`featured`）、`posts`（`featured`）与
+`stats`。
 页内目录不用 `nav`，官网每个页面只有页头一个 `nav` 导航地标；`/office*`
 没有页头，只在 `main` 之前有一个视觉隐藏（读屏可见、键盘聚焦时浮出）的
 「官网导航」`nav`（首页、关于、项目、文章、隐私政策，`layout/site-chrome-shell.ts`
@@ -94,7 +96,7 @@ Markdown，不进目录。
 加固定后缀），其他页是短名（关于、项目、文章、隐私政策、文章标题）。
 首页横幅的手写稿原文是链接里视觉隐藏的 `span`，不是标题。`h2` 只用于主内容的章节
 （首页简介、业务、最新文章；关于页、隐私页各节；文章正文各节）。侧栏小标题（快捷入口、公告、
-联系方式、最近、开源项目、按分类、本页目录、站内入口、分类目录、文章目录）是
+联系方式、最近、开源项目、文章、本页目录、快捷入口、分类目录、文章目录）是
 `div.retro-box-title`，用 `aria-labelledby` 给所在 `section`/`aside` 命名。
 
 ### 视觉
@@ -350,7 +352,9 @@ Sitemap: https://song-zh.com/sitemap.xml
 处理。快照和生成物只含公开仓库的星标、语言、默认分支最近一次代码提交的时间
 （`committedAt`，取该提交的 committer 时间）、描述，以及贡献日历的日期和
 计数（私有贡献只计入数量）。工位副屏与办公室贡献墙的贡献数据取自这里，X
-粉丝数取自 `#social`，校验失败时为 `null`，界面显示「暂无」。
+粉丝数取自 `#social`，校验失败时为
+`null`，界面显示「暂无」。官网首页的热力图、贡献数与 X 粉丝数取自
+`#github-stats` 与 `#x-stats`。
 
 `pnpm run build` 先跑 `build:data`（`web/scripts/fetch-data.ts`）再构建前端：
 

@@ -10,6 +10,7 @@ import {
   type BusinessCatalog,
   type Codehuan,
   type ContentPost,
+  type ContentProjects,
   type ContentSection,
   type Profile,
   parseBusiness,
@@ -299,7 +300,7 @@ function snapshotPost(value: unknown): ContentPost {
     shortDescription: textField(value, 'shortDescription'),
     tags: [],
     draft: false,
-    featured: false,
+    featured: textField(value, 'slug') === 'my-tech-stack',
     ...(lead ? { lead } : {}),
     sections: value.sections.map((item) => snapshotSection(item as Section)),
     images: [],
@@ -402,11 +403,17 @@ function snapshotCodehuan(
     type: '数字空间',
     owner: `${profile.person.legalName}（${profile.person.nickname}）`,
     location: profile.person.location,
-    intro: profile.bio.intro,
+    intro: [
+      `这是${profile.person.legalName}（${profile.person.nickname}）的数字空间——「${typeof site.name === 'string' ? site.name : '代码小桓'}」。`,
+      '小桓独立开源开发者。以前主要写 Go 后端，也做 Linux 运维和云服务部署；现在的开发栈偏 TypeScript，部署偏 Cloudflare。',
+      '小桓在 GitHub 上分享了许多有意思的开源项目，从网络工具、运维工具到几门自己设计的编程语言。另外还发布了若干经验分享文章，内容包括：如何让 Agent 拆模块、开发与部署的技术栈怎么选。',
+      '接待访客的前台员工叫小码，负责在网站回答关于小桓、业务和开源项目的问题。',
+    ].join('\n\n'),
     receptionist: {
       name: '小码',
       role: '前台接待员',
-      intro: '小码是「代码小桓」的前台接待员。',
+      intro:
+        '小码是「代码小桓」的前台接待员，在网站上接待访客，介绍负责人小桓、网站里的业务和开源项目。',
     },
     licensing: { articles: 'CC BY 4.0', code: '以各仓库 LICENSE 为准' },
     contacts: {
@@ -414,21 +421,44 @@ function snapshotCodehuan(
         { name: '邮箱', value: profile.accounts.email.value, link: email },
         { name: 'GitHub', value: profile.accounts.github.value, link: github },
         { name: 'X', value: profile.accounts.x.value, link: x },
+        { name: '公众号 / 知乎', value: '搜索「代码小桓」' },
       ],
-      tips: '合作、勘误和技术交流，请直接发邮件。',
+      tips: '合作、勘误和技术交流，请直接发邮件给宋子桓（小桓）。',
       impersonationNote: '未列在此处的同名账号均非本人。',
     },
-    announcements: [],
-    quickLinks: [],
+    announcements: [{ text: '负责人「小桓」近日外出休假。' }],
+    quickLinks: [
+      { label: '前台小码答疑', url: '/office/chat', badge: '新' },
+      { label: '认识负责人小桓', url: '/about' },
+      { label: '浏览全部项目', url: '/projects' },
+      { label: '阅读文章', url: '/writing' },
+    ],
     headerLinks: [
       { label: 'GitHub', url: github },
       { label: 'X', url: x },
+      { label: '联系方式', url: '/about#contact' },
     ],
     footerLinks: [
       { label: 'GitHub', url: github },
       { label: 'X', url: x },
       { label: '邮箱', url: email },
+      { label: '小桓工具箱', url: 'https://tools.song-zh.com' },
     ],
+  };
+}
+
+function snapshotProjects(webRoot: string): ContentProjects {
+  const parsed = parseProjectsYaml(
+    JSON.stringify(
+      readJson(join(webRoot, 'data/projects.json'), '快照 projects.json'),
+    ),
+  );
+  return {
+    owner: parsed.owner,
+    projects: parsed.projects.map((item, index) => ({
+      ...item,
+      featured: index < 12,
+    })),
   };
 }
 
@@ -440,21 +470,31 @@ function snapshotBusiness(webRoot: string): BusinessCatalog {
   if (!isRecord(data) || !Array.isArray(data.businesses)) {
     fail('快照 businesses.json 无效');
   }
-  return {
-    businesses: data.businesses.map((item, index) => {
-      if (!isRecord(item)) fail(`快照 businesses.json 第 ${index + 1} 项无效`);
-      const role = typeof item.role === 'string' ? item.role : '业务';
-      return {
-        id: textField(item, 'id'),
-        name: textField(item, 'name'),
-        tagline: textField(item, 'tagline'),
-        summary: textField(item, 'description'),
-        url: textField(item, 'url'),
-        status: '已上线',
-        tags: [role],
-      };
-    }),
-  };
+  const businesses = data.businesses.map((item, index) => {
+    if (!isRecord(item)) fail(`快照 businesses.json 第 ${index + 1} 项无效`);
+    const role = typeof item.role === 'string' ? item.role : '业务';
+    return {
+      id: textField(item, 'id'),
+      name: textField(item, 'name'),
+      tagline: textField(item, 'tagline'),
+      summary: textField(item, 'description'),
+      url: textField(item, 'url'),
+      status: '已上线' as const,
+      tags: [role],
+    };
+  });
+  if (!businesses.some((item) => item.id === 'toolbox')) {
+    businesses.push({
+      id: 'toolbox',
+      name: '小桓工具箱',
+      tagline: '图片压缩、JSON 格式化等在浏览器本地完成的小工具，免登录',
+      summary: '图片压缩、JSON 格式化等在浏览器本地完成的小工具，免登录',
+      url: 'https://tools.song-zh.com',
+      status: '已上线',
+      tags: ['在线工具'],
+    });
+  }
+  return { businesses };
 }
 
 function snapshotWebsite(site: Record<string, unknown>): WebsiteCatalog {
@@ -570,11 +610,7 @@ function loadSnapshot(webRoot: string) {
       description: '对话上下文',
       body: background.text.trim(),
     },
-    projects: parseProjectsYaml(
-      JSON.stringify(
-        readJson(join(webRoot, 'data/projects.json'), '快照 projects.json'),
-      ),
-    ),
+    projects: snapshotProjects(webRoot),
     github: parseGithubStats(
       readText(
         join(webRoot, 'data/github-snapshot.json'),

@@ -1,5 +1,6 @@
-import { Link } from 'react-router';
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
+import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
+import { codehuan } from '#/lib/codehuan.ts';
 import { formatChineseDate } from '#/lib/date.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
 import {
@@ -128,25 +129,10 @@ export default function SitePrivacy() {
             </li>
           </ul>
         </section>
-        <section className="retro-box" aria-labelledby="site-h">
-          <div id="site-h" className="retro-box-title">
-            {siteText.aboutSiteLinksHeading}
-          </div>
-          <ul>
-            <li>
-              <Link to="/about">{siteText.aboutHeading}</Link>
-            </li>
-            <li>
-              <Link to="/projects">{siteText.siteLinkProjects}</Link>
-            </li>
-            <li>
-              <Link to="/writing">{siteText.writingHeading}</Link>
-            </li>
-            <li>
-              <a href="/office">{siteText.siteLinkOffice}</a>
-            </li>
-          </ul>
-        </section>
+        <RetroQuickLinks
+          heading={siteText.quickLinksHeading}
+          links={codehuan.quickLinks}
+        />
       </aside>
     </div>
   );
