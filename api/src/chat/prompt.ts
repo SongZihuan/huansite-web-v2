@@ -9,6 +9,9 @@ import chatContext from '../../../web/data/.generated/chat-context.json' with {
 import postData from '../../../web/data/.generated/posts.json' with {
   type: 'json',
 };
+import profileData from '../../../web/data/.generated/profile.json' with {
+  type: 'json',
+};
 import projectData from '../../../web/data/.generated/projects.json' with {
   type: 'json',
 };
@@ -107,6 +110,15 @@ function sectionLines(section: PromptSection, indent: string): string[] {
   ];
 }
 
+function profileLines(): string[] {
+  return [
+    profileData.bio.intro,
+    profileData.bio.focus,
+    ...profileData.timeline.map((item) => `- ${item.period}：${item.summary}`),
+    ...profileData.values.map((item) => `- ${item.title}：${item.detail}`),
+  ];
+}
+
 function postLines(profile: SiteProfile): string[] {
   return profile.posts.flatMap((post) => {
     const lead = plainMarkdown(post.lead);
@@ -131,6 +143,8 @@ export function buildSystemPrompt(profile: SiteProfile = siteProfile): string {
     `- 邮箱：${profile.email}`,
     '',
     `关于${profile.person}的背景资料：`,
+    ...profileLines(),
+    '',
     chatContext.body.trim(),
     '',
     '业务（已上线的产品）：',

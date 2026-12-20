@@ -561,10 +561,12 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
   （`local`），只用于显示：请求历史只从真实对话构建，访客再发问时它不进请求，也从列表里移除。
   其他错误照旧用提示条（`ChatNotice`）。
 - system prompt 由 `web/config.json`、`web/businesses.json`、
-  `web/data/.generated/projects.json`、`web/data/.generated/posts.json` 和
-  `web/data/.generated/chat-context.json` 拼成。`/about` 只读
-  `profile.json`，不含 H 段约束。`api` 只 import 这些 JSON 数据文件，不引用
-  `web` 的运行时代码。提示要求：以「代码小桓」前台接待员
+  `web/data/.generated/projects.json`、`web/data/.generated/posts.json`、
+  `web/data/.generated/profile.json` 和 `web/data/.generated/chat-context.json`
+  拼成。背景资料先写入档案里的简介、
+  时间线与价值观，再写入对话补充口径与回答约束。`/about` 只读
+  `profile.json`，不含对话约束。`api` 只 import 这些 JSON 数据文件，不引用 `web`
+  的运行时代码。提示要求：以「代码小桓」前台接待员
   「小码」的身份介绍负责人小桓、业务和项目，不要说自己是小桓本人；提到他一律用第三人称称小桓；
   被问「你是谁」时说明自己是前台接待员小码；介绍小桓时按背景资料组织回答；被问到学校、读书或国外的日子时不复述对方的用词，
   直接说人在广州，再转到编程经历；资料里给出公开法定名，只在访客问起真名时说出；只依据资料和背景资料，不知道就说不知道，
