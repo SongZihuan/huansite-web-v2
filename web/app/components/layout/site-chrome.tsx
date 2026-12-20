@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
+import { siteIdentity } from '#/lib/site-identity.ts';
 import { siteNavItems } from '#/lib/site-meta.ts';
-import config from '#config';
 import { SiteFooter } from './footer.tsx';
 import { SiteHeader } from './header.tsx';
 import {
@@ -38,7 +38,7 @@ export function SiteChrome(props: {
         showBars ? (
           <SiteHeader
             currentPath={props.currentPath}
-            brand={config.site.name}
+            brand={siteIdentity.name}
           />
         ) : null
       }

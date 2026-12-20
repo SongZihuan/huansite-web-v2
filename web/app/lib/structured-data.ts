@@ -1,5 +1,5 @@
 /**
- * 依赖输入：web/config.json、文章与项目摘要、site-meta 的静态页元信息与规范地址、调用方传入的面包屑。
+ * 依赖输入：site-identity.ts、文章与项目摘要、site-meta 的静态页元信息与规范地址、调用方传入的面包屑。
  * 目标输出：首页（WebSite + Organization + Person）、关于页（ProfilePage，
  *   mainEntity 复用首页 Person）、文章列表（ItemList，指向各文章规范地址）、
  *   文章页（Article，author 与首页 Person 一致）、项目页（ItemList）、
@@ -8,7 +8,6 @@
  * 任务边界：只描述站点、作者、文章、项目列表与面包屑语义，不渲染。
  *   Organization 的 logo 与 Person 的 image 都指向 /icon-512.png，Article 的 image 是书桌图。
  */
-import config from '#config' with { type: 'json' };
 import type { CatalogItem } from './catalog-utils.ts';
 import { BUILD_DATE } from './date.ts';
 import {
@@ -18,6 +17,7 @@ import {
   postPath,
   postSeoTitle,
 } from './post-model.ts';
+import { siteIdentity } from './site-identity.ts';
 import {
   absoluteUrl,
   canonical,
@@ -33,14 +33,10 @@ function homeId(fragment: 'website' | 'organization' | 'person'): string {
   return `${canonical('/')}#${fragment}`;
 }
 
-/** Person 的名字是法定名，别名依次是对外称呼、站名与英文名。 */
-const PERSON_NAME = config.site.legalName;
-const PERSON_ALTERNATE_NAMES = [
-  config.site.person,
-  config.site.name,
-  config.site.englishName,
-];
-const PERSON_SAME_AS = [config.site.x, config.site.github, config.site.zhihu];
+/** Person 的名字是法定名，别名依次是对外称呼与站名。 */
+const PERSON_NAME = siteIdentity.legalName;
+const PERSON_ALTERNATE_NAMES = [siteIdentity.person, siteIdentity.name];
+const PERSON_SAME_AS = [siteIdentity.x, siteIdentity.github];
 
 /** Article 的作者：与首页 Person 同一个 @id、名字、别名与外链。 */
 function personReference() {
@@ -63,7 +59,7 @@ function personStructuredData() {
     name: PERSON_NAME,
     alternateName: PERSON_ALTERNATE_NAMES,
     jobTitle: '独立开发者兼开源程序员',
-    description: `${config.site.legalName}（${config.site.person}），「${config.site.name}」的负责人，独立开发者兼开源程序员，在广州做独立开发与开源项目，主要使用 Go、TypeScript、Python 与 C。`,
+    description: `${siteIdentity.legalName}（${siteIdentity.person}），「${siteIdentity.name}」的负责人，独立开发者兼开源程序员，在广州做独立开发与开源项目，主要使用 Go、TypeScript、Python 与 C。`,
     homeLocation: {
       '@type': 'Place' as const,
       name: '广州',
@@ -86,7 +82,7 @@ export function siteStructuredData() {
       {
         '@type': 'WebSite' as const,
         '@id': websiteId,
-        name: config.site.name,
+        name: siteIdentity.name,
         url,
         inLanguage: 'zh-CN' as const,
         description: requireStaticPage('/').description,
@@ -95,7 +91,7 @@ export function siteStructuredData() {
       {
         '@type': 'Organization' as const,
         '@id': organizationId,
-        name: config.site.name,
+        name: siteIdentity.name,
         url,
         logo,
         founder: { '@id': person['@id'] },
@@ -109,7 +105,7 @@ export function aboutStructuredData(): JsonLdDocument {
   return {
     '@context': 'https://schema.org',
     '@type': 'ProfilePage',
-    name: `关于 - ${config.site.name}`,
+    name: `关于 - ${siteIdentity.name}`,
     url: canonical('/about'),
     mainEntity: personStructuredData(),
   };
@@ -122,7 +118,7 @@ export function writingStructuredData(
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: `文章 - ${config.site.name}`,
+    name: `文章 - ${siteIdentity.name}`,
     url,
     numberOfItems: posts.length,
     itemListElement: posts.map((post, index) => ({
@@ -174,7 +170,7 @@ export function articleStructuredData(
     publisher: {
       '@type': 'Organization',
       '@id': homeId('organization'),
-      name: config.site.name,
+      name: siteIdentity.name,
       url: homeUrl,
       logo: {
         '@type': 'ImageObject',
@@ -191,7 +187,7 @@ export function projectsStructuredData(
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: `项目 - ${config.site.name}`,
+    name: `项目 - ${siteIdentity.name}`,
     url,
     numberOfItems: items.length,
     itemListElement: items.map((item, index) => ({

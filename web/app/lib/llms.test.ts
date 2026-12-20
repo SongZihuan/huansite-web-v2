@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import config from '#config' with { type: 'json' };
 import { businesses } from './businesses.ts';
 import { llmsTxt } from './llms.ts';
 import { canonical, sitemapPages } from './pages.ts';
 import { posts } from './posts.ts';
+import { siteIdentity } from './site-identity.ts';
 
 describe('llms.txt 生成', () => {
   test('包含站名、官网页面、全部文章链接和办公室入口', () => {
     const content = llmsTxt();
-    assert.equal(content.startsWith(`# ${config.site.name}`), true);
+    assert.equal(content.startsWith(`# ${siteIdentity.name}`), true);
     assert.equal(content.includes('https://song-zh.com/about'), true);
     assert.equal(content.includes('https://song-zh.com/projects'), true);
     assert.equal(content.includes('https://song-zh.com/writing'), true);
@@ -43,11 +43,11 @@ describe('llms.txt 生成', () => {
     }
   });
 
-  test('开头的引用段以法定名 config.site.legalName 起句', () => {
+  test('开头的引用段以法定名 profile.person.legalName 起句', () => {
     const summary = llmsTxt()
       .split('\n')
       .find((line) => line.startsWith('> '));
-    assert.equal(summary?.startsWith(`> ${config.site.legalName}`), true);
+    assert.equal(summary?.startsWith(`> ${siteIdentity.legalName}`), true);
   });
 
   test('已上线产品列表包含同步后的业务名称与规范地址', () => {

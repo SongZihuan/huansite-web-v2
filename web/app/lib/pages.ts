@@ -5,7 +5,6 @@
  *   以及带 lastmod 的 sitemap.xml 正文。
  * 任务边界：只做页面元信息与清单计算，不读写文件、不渲染界面。
  */
-import config from '#config' with { type: 'json' };
 import {
   catalog,
   formatDate,
@@ -21,6 +20,7 @@ import {
   postPath,
   sortedPosts,
 } from './posts.ts';
+import { siteIdentity } from './site-identity.ts';
 import {
   absoluteUrl,
   canonical,
@@ -52,7 +52,7 @@ export type Page = StaticPageMeta & {
   readonly lastmod: string;
 };
 
-const siteName = config.site.name;
+const siteName = siteIdentity.name;
 
 export const defaultLastmod: string =
   formatDate(githubData.generatedAt) ?? BUILD_DATE;

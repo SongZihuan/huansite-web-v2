@@ -46,7 +46,7 @@ Worker：
    （history），不刷新页面，3D 画布也不重新挂载。右上角悬浮圆形图标组提供
    镜头切换开关与导航菜单（含办公室、对话、项目、官网与 GitHub/X/邮箱）。
 
-官网与 3D 的外链统一来自 `web/config.json`：
+官网与 3D 的外链统一来自内容仓 `profile.accounts`：
 
 | 图标 / 名称 | 地址                            |
 | ----------- | ------------------------------- |
@@ -92,7 +92,7 @@ Markdown，不进目录。
 生成在 `web/app/lib/llms.ts`（页面清单与 sitemap 同源，页面说明就是长描述）。
 
 标题层级：每页一个 `h1`。官网页面的 `h1` 视觉可见：首页是办公室横幅上方的一行
-「宋子桓的开源项目与技术博客」（`config.site.legalName`
+「宋子桓的开源项目与技术博客」（`profile.person.legalName`
 加固定后缀），其他页是短名（关于、项目、文章、隐私政策、文章标题）。
 首页横幅的手写稿原文是链接里视觉隐藏的 `span`，不是标题。`h2` 只用于主内容的章节
 （首页简介、业务、最新文章；关于页、隐私页各节；文章正文各节）。侧栏小标题（快捷入口、公告、
@@ -254,7 +254,7 @@ Markdown，不进目录。
   文章页可见的导语仍是 `description`，后端 system prompt
   也读它。`seoTitle`（可选）
   只用于文章页 `title` 和分享卡，页面 `h1` 仍是 `title`。
-- `author` 全站都有，取 `config.site.legalName`（宋子桓）。
+- `author` 全站都有，取 `profile.person.legalName`（宋子桓）。
 - `robots` 每页一个：可收录页是
   `index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1`，
   404 与 `index=false` 的页面是 `noindex`。`SITE_NOINDEX` 构建下全部页面都是
@@ -283,8 +283,8 @@ Markdown，不进目录。
 结构化数据（`lib/structured-data.ts`，每段都是带 `@context` 的合法 JSON）：首页
 `WebSite` + `Organization` + `Person`（`name` 是法定名宋子桓，`alternateName`
 是小桓、
-代码小桓与 Zihuan Song，`sameAs` 是 X、GitHub 与知乎）、关于页
-`ProfilePage`（`mainEntity` 复用首页 `Person`）、
+代码小桓，`sameAs` 是 X 与 GitHub）、关于页 `ProfilePage`（`mainEntity` 复用首页
+`Person`）、
 文章列表页 `ItemList`（指向各文章规范地址）、文章页 `Article`（`author` 与首页
 `Person` 一致）、项目页 `ItemList`；`/privacy`、`/office`、`/office/chat` 是
 `WebPage`（用 `@id` 引用首页的 `WebSite` 与
@@ -418,7 +418,7 @@ GitHub 种子快照放在 `web/data/`。代码只经由别名读取。类型检�
   `demand`）、
   错误边界降级，以及只给懒加载 Canvas 用的 WebGL 上下文丢失监听
   （`context-loss-watcher.tsx`，不从 `index.ts` 导出）。
-- `app/lib/`：站点基准地址与是否禁止收录（`site-url.ts`）、静态页元信息（`site-meta.ts`）、页面清单（`pages.ts`）、日期与构建时间（`date.ts`，Asia/Shanghai）、生产域名
+- `app/lib/`：站点基准地址与是否禁止收录（`site-url.ts`）、内容仓个人与品牌字段（`site-identity.ts`）、静态页元信息（`site-meta.ts`）、页面清单（`pages.ts`）、日期与构建时间（`date.ts`，Asia/Shanghai）、生产域名
   GA4 空闲加载调度（`analytics.ts`）、办公室事件上报器与 posthog-js
   配置（`office-analytics.ts`）、posthog-js
   的懒加载入口（`posthog-loader.ts`）、业务读取、项目目录数据（`catalog.ts`）与无数据纯函数（`catalog-utils.ts`）、GitHub
@@ -565,14 +565,15 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
   相同。这条消息标为本地消息
   （`local`），只用于显示：请求历史只从真实对话构建，访客再发问时它不进请求，也从列表里移除。
   其他错误照旧用提示条（`ChatNotice`）。
-- system prompt 由 `web/config.json`、`content-generated/business.json`、
+- system prompt 由 `web/config.json` 的
+  `site.url`、`content-generated/business.json`、
   `content-generated/projects.json`、`content-generated/posts.json`、
-  `content-generated/profile.json` 和 `content-generated/chat-context.json`
-  拼成。背景资料先写入档案里的简介、
+  `content-generated/profile.json`、`content-generated/codehuan.json` 和
+  `content-generated/chat-context.json` 拼成。背景资料先写入档案里的简介、
   时间线与价值观，再写入对话补充口径与回答约束。`/about` 只读
   `profile.json`，不含对话约束。`api` 只经由
   `#business`、`#projects`、`#posts`、
-  `#profile`、`#chat-context` 读取这些 JSON，不引用 `web`
+  `#profile`、`#codehuan`、`#chat-context` 读取这些 JSON，不引用 `web`
   的运行时代码。提示要求：以「代码小桓」前台接待员
   「小码」的身份介绍负责人小桓、业务和项目，不要说自己是小桓本人；提到他一律用第三人称称小桓；
   被问「你是谁」时说明自己是前台接待员小码；介绍小桓时按背景资料组织回答；被问到学校、读书或国外的日子时不复述对方的用词，
@@ -628,7 +629,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  ├─ data/
 │  │  ├─ github-snapshot.json
 │  │  └─ generated/             # 构建前抓取的 GitHub 生成物（git 忽略）
-│  ├─ config.json               # site.url、站名、对外称呼、法定名、英文名、三个外链与知乎、GA4 衡量 ID、PostHog 项目 token
+│  ├─ config.json               # site.url、GA4 衡量 ID、站点验证与 PostHog 项目 token
 │  ├─ businesses.json           # 办公室工位坐标，按业务 id 合并
 │  └─ package.json、vite.config.ts、react-router.config.ts
 ├─ api/                         # 后端 @huansite/api

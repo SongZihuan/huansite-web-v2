@@ -15,12 +15,12 @@ import {
 } from '../scripts/audit/seo-rules.ts';
 import { INDEX_ROBOTS, NOINDEX_ROBOTS, pageMeta } from '../web/app/lib/meta.ts';
 import { sitemapPages } from '../web/app/lib/pages.ts';
-import config from '../web/config.json' with { type: 'json' };
+import { siteIdentity } from '../web/app/lib/site-identity.ts';
 
 const values = {
   indexRobots: INDEX_ROBOTS,
   noindexRobots: NOINDEX_ROBOTS,
-  author: config.site.legalName,
+  author: siteIdentity.legalName,
 };
 
 const siteRules: PageRules = {
@@ -45,7 +45,7 @@ function page(overrides: Partial<RenderedPage> = {}): RenderedPage {
     title: '关于 - 代码小桓',
     metas: [
       { key: 'description', content: '描述' },
-      { key: 'author', content: config.site.legalName },
+      { key: 'author', content: siteIdentity.legalName },
       { key: 'robots', content: INDEX_ROBOTS },
       { key: 'og:title', content: '关于 - 代码小桓' },
     ],

@@ -4,6 +4,7 @@ import config from '#config' with { type: 'json' };
 import { catalog } from './catalog.ts';
 import { postPath } from './post-model.ts';
 import { posts, sortedPostSummaries } from './posts.ts';
+import { siteIdentity } from './site-identity.ts';
 import { canonical, requireStaticPage } from './site-meta.ts';
 import {
   aboutStructuredData,
@@ -21,14 +22,14 @@ describe('结构化数据', () => {
   test('WebSite 的 name 是站名，url 是首页规范地址', () => {
     assert.deepEqual(
       { name: website.name, url: website.url },
-      { name: config.site.name, url: 'https://song-zh.com/' },
+      { name: siteIdentity.name, url: 'https://song-zh.com/' },
     );
   });
 
   test('Organization 的 name 是站名，founder 只指向 Person 的 @id', () => {
     assert.deepEqual(
       { name: organization.name, founder: organization.founder },
-      { name: config.site.name, founder: { '@id': person['@id'] } },
+      { name: siteIdentity.name, founder: { '@id': person['@id'] } },
     );
   });
 
@@ -107,24 +108,19 @@ describe('结构化数据', () => {
     );
   });
 
-  test('Person 的 name 是法定名 config.site.legalName', () => {
-    assert.equal(person.name, config.site.legalName);
+  test('Person 的 name 是法定名 profile.person.legalName', () => {
+    assert.equal(person.name, siteIdentity.legalName);
   });
 
-  test('Person 的 alternateName 是对外称呼、站名与英文名', () => {
+  test('Person 的 alternateName 是对外称呼与站名', () => {
     assert.deepEqual(person.alternateName, [
-      config.site.person,
-      config.site.name,
-      config.site.englishName,
+      siteIdentity.person,
+      siteIdentity.name,
     ]);
   });
 
-  test('Person 的 sameAs 是 X、GitHub 与知乎', () => {
-    assert.deepEqual(person.sameAs, [
-      config.site.x,
-      config.site.github,
-      config.site.zhihu,
-    ]);
+  test('Person 的 sameAs 是 X 与 GitHub', () => {
+    assert.deepEqual(person.sameAs, [siteIdentity.x, siteIdentity.github]);
   });
 
   test('Person 的 jobTitle 是「独立开发者兼开源程序员」', () => {
@@ -133,7 +129,7 @@ describe('结构化数据', () => {
 
   test('Person 的 description 含「宋子桓（小桓）」与「独立开发者兼开源程序员」', () => {
     const expected = [
-      `${config.site.legalName}（${config.site.person}）`,
+      `${siteIdentity.legalName}（${siteIdentity.person}）`,
       '独立开发者兼开源程序员',
     ];
     assert.deepEqual(

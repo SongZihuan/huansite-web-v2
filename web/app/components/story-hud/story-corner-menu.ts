@@ -1,5 +1,5 @@
 /**
- * 依赖输入：当前路径 currentPath、初始展开态（供单测使用）、officeNavItems 与 config.site 外链。
+ * 依赖输入：当前路径 currentPath、初始展开态（供单测使用）、officeNavItems 与内容仓外链。
  * 目标输出：悬浮在 3D 办公室右上角的圆形导航菜单按钮与小面板（含办公室、对话、项目、官网与 GitHub/X/邮箱），
  *   支持键盘打开/关闭、Esc 关闭并归还焦点与点外部关闭。
  * 任务边界：纯界面与菜单开关交互，不持有路由或业务状态；用 createElement 编写以便直接单测。
@@ -12,8 +12,8 @@ import {
   useRef,
   useState,
 } from 'react';
+import { siteIdentity } from '#/lib/site-identity.ts';
 import { officeNavItems } from '#/lib/site-meta.ts';
-import config from '#config' with { type: 'json' };
 import {
   CloseIcon,
   GitHubSvgIcon,
@@ -43,9 +43,9 @@ export function getCornerNavLinks(): readonly CornerMenuLink[] {
 
 export function getCornerSocialLinks(): readonly CornerSocialLink[] {
   return [
-    { id: 'github', href: config.site.github, label: text.github },
-    { id: 'x', href: config.site.x, label: text.x },
-    { id: 'email', href: `mailto:${config.site.email}`, label: text.email },
+    { id: 'github', href: siteIdentity.github, label: text.github },
+    { id: 'x', href: siteIdentity.x, label: text.x },
+    { id: 'email', href: siteIdentity.emailLink, label: text.email },
   ];
 }
 

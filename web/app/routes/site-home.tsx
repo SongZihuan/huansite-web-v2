@@ -17,8 +17,8 @@ import { postPath } from '#/lib/post-model.ts';
 import { featuredPosts, sortedPostSummaries } from '#/lib/posts.ts';
 import { featuredProjects } from '#/lib/projects.ts';
 import { homeBusinessUrl } from '#/lib/referral-url.ts';
+import { siteIdentity } from '#/lib/site-identity.ts';
 import { githubStats, xStats } from '#/lib/stats.ts';
-import config from '#config';
 import type { Route } from './+types/site-home';
 import { siteText } from './site-text.ts';
 
@@ -85,7 +85,7 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
     <div className="retro-cols">
       <main id="content" tabIndex={-1} className="retro-main">
         <h1 className="retro-home-title">
-          {`${config.site.legalName}${siteText.homeHeadingSuffix}`}
+          {`${siteIdentity.legalName}${siteText.homeHeadingSuffix}`}
         </h1>
 
         <RetroHeroBanner

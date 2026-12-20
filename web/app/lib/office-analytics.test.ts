@@ -13,6 +13,7 @@ import {
   POSTHOG_PROXY_PATH,
   POSTHOG_UI_HOST,
 } from './office-analytics.ts';
+import { siteIdentity } from './site-identity.ts';
 
 type Captured = {
   event: string;
@@ -335,11 +336,11 @@ describe('menuLinkId', () => {
   });
 
   test('GitHub 链接返回 github', () => {
-    assert.equal(menuLinkId(config.site.github, origin), 'github');
+    assert.equal(menuLinkId(siteIdentity.github, origin), 'github');
   });
 
   test('X 链接返回 x', () => {
-    assert.equal(menuLinkId(config.site.x, origin), 'x');
+    assert.equal(menuLinkId(siteIdentity.x, origin), 'x');
   });
 
   test('邮箱链接返回 email', () => {

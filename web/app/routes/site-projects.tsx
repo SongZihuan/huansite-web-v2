@@ -5,12 +5,12 @@ import { catalog, catalogCategories } from '#/lib/catalog.ts';
 import { categoryAnchorId } from '#/lib/catalog-utils.ts';
 import { codehuan } from '#/lib/codehuan.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
+import { siteIdentity } from '#/lib/site-identity.ts';
 import {
   type BreadcrumbEntry,
   breadcrumbStructuredData,
   projectsStructuredData,
 } from '#/lib/structured-data.ts';
-import config from '#config';
 import type { Route } from './+types/site-projects';
 import { siteText } from './site-text.ts';
 
@@ -18,7 +18,7 @@ const crumbs: readonly BreadcrumbEntry[] = [
   { label: siteText.crumbHome, to: '/' },
   { label: siteText.crumbProjects, to: '/projects' },
 ];
-const githubOwner = config.site.github.split('/').pop() ?? 'SongZihuan';
+const githubOwner = siteIdentity.githubOwner;
 
 export function loader() {
   return {
@@ -76,7 +76,7 @@ export default function SiteProjects({ loaderData }: Route.ComponentProps) {
           </div>
           <p>
             {siteText.projectsGithubAll}
-            <a href={config.site.github}>{githubOwner}</a>
+            <a href={siteIdentity.github}>{githubOwner}</a>
           </p>
         </section>
         <RetroQuickLinks

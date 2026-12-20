@@ -1,6 +1,6 @@
 /** 官网页面（/、/about、/projects、/writing、/writing/:slug、/privacy、404）的界面文案。 */
 export const siteText = {
-  // 首页 h1 跟在 config.site.legalName 后面：「宋子桓的开源项目与技术博客」。
+  // 首页 h1 跟在法定名后面：「宋子桓的开源项目与技术博客」。
   homeHeadingSuffix: '的开源项目与技术博客',
   // 首页办公室入口的手写原稿文字（含故意写的「肠粉！炒面！！」和「办工室」），视觉隐藏，作为横幅链接的可访问名称。
   heroHandwriting:

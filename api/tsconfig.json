@@ -11,6 +11,7 @@
     "paths": {
       "#business": ["../content-modules/business.d.ts"],
       "#chat-context": ["../content-modules/chat-context.d.ts"],
+      "#codehuan": ["../content-modules/codehuan.d.ts"],
       "#posts": ["../content-modules/posts.d.ts"],
       "#profile": ["../content-modules/profile.d.ts"],
       "#projects": ["../content-modules/projects.d.ts"]

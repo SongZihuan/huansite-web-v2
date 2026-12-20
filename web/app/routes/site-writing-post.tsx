@@ -15,13 +15,13 @@ import {
   tableOfContents,
   toPostSummary,
 } from '#/lib/posts.ts';
+import { siteIdentity } from '#/lib/site-identity.ts';
 import { DEFAULT_OG_IMAGE } from '#/lib/site-meta.ts';
 import {
   articleStructuredData,
   type BreadcrumbEntry,
   breadcrumbStructuredData,
 } from '#/lib/structured-data.ts';
-import config from '#config';
 import type { Route } from './+types/site-writing-post';
 import { siteText } from './site-text.ts';
 
@@ -60,14 +60,14 @@ export function meta({ loaderData }: Route.MetaArgs) {
   const post = loaderData?.post;
   if (!post) {
     return pageMeta({
-      title: `404 ${siteText.notFoundTitle} - ${config.site.name}`,
+      title: `404 ${siteText.notFoundTitle} - ${siteIdentity.name}`,
       description: siteText.notFoundSummary,
       path: '/404',
       index: false,
     });
   }
   return pageMeta({
-    title: postDocumentTitle(post, config.site.name),
+    title: postDocumentTitle(post, siteIdentity.name),
     description: post.metaDescription,
     shortDescription: post.shortDescription,
     path: postPath(post),
@@ -121,7 +121,7 @@ export default function SiteWritingPost({ loaderData }: Route.ComponentProps) {
           </h1>
           <p className="retro-artmeta">
             <span>
-              {config.site.legalName}
+              {siteIdentity.legalName}
               {post.publishedAt && publishedDisplay ? (
                 <>
                   {siteText.articlePublishedPrefix}

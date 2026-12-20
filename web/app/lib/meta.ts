@@ -1,12 +1,12 @@
 /**
- * 依赖输入：#config、site-meta.ts（静态页元信息、canonical 与 OG 图）、structured-data.ts（JSON-LD）、
+ * 依赖输入：site-identity.ts、site-meta.ts（静态页元信息、canonical 与 OG 图）、structured-data.ts（JSON-LD）、
  *   site-url.ts（构建期 SITE_NOINDEX：开启时全部页面的 robots 都是 noindex）。
  * 目标输出：React Router route `meta()` 使用的完整标签数组：title、长描述 description、author、
  *   唯一的 robots、canonical、Open Graph（短描述）、文章发布与修改时间、Twitter Card（短描述）、JSON-LD。
  * 任务边界：纯函数，不访问 DOM 或运行时路由状态。
  */
-import config from '#config' with { type: 'json' };
 import { type PostSummary, postModifiedAt } from './post-model.ts';
+import { siteIdentity } from './site-identity.ts';
 import {
   absoluteUrl,
   canonical,
@@ -97,7 +97,7 @@ export function pageMeta(input: PageMetaInput): MetaDescriptor[] {
   const tags: MetaDescriptor[] = [
     { title: input.title },
     { name: 'description', content: input.description },
-    { name: 'author', content: config.site.legalName },
+    { name: 'author', content: siteIdentity.legalName },
     { name: 'robots', content: robots },
     { tagName: 'link', rel: 'canonical', href: canonicalUrl },
     { property: 'og:title', content: input.title },
@@ -108,7 +108,7 @@ export function pageMeta(input: PageMetaInput): MetaDescriptor[] {
     { property: 'og:image:width', content: OG_IMAGE_WIDTH },
     { property: 'og:image:height', content: OG_IMAGE_HEIGHT },
     { property: 'og:image:alt', content: imageAlt },
-    { property: 'og:site_name', content: config.site.name },
+    { property: 'og:site_name', content: siteIdentity.name },
     { property: 'og:locale', content: 'zh_CN' },
   ];
 

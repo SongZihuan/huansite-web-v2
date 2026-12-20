@@ -17,6 +17,7 @@ import {
   pages,
   sitemapPages,
 } from '../web/app/lib/pages.ts';
+import { siteIdentity } from '../web/app/lib/site-identity.ts';
 import { siteNoindex, siteUrl } from '../web/app/lib/site-url.ts';
 import { siteText } from '../web/app/routes/site-text.ts';
 import { text as storyText } from '../web/app/routes/text.ts';
@@ -70,7 +71,7 @@ async function audit(origin: string): Promise<string[]> {
   const rendered = await auditRendered(renderedTargets(origin), {
     indexRobots: INDEX_ROBOTS,
     noindexRobots: NOINDEX_ROBOTS,
-    author: config.site.legalName,
+    author: siteIdentity.legalName,
   });
   for (const warning of rendered.warnings) console.warn(`警告：${warning}`);
   return [
@@ -245,7 +246,7 @@ function statusProblems(
     }
   }
   if (sitemap.includes('/404')) failures.push('sitemap 含有 404');
-  if (llmsStatus !== 200 || !llmsText.includes(config.site.name)) {
+  if (llmsStatus !== 200 || !llmsText.includes(siteIdentity.name)) {
     failures.push(`llms.txt 异常（状态 ${llmsStatus}）`);
   }
   return failures;
@@ -253,9 +254,9 @@ function statusProblems(
 
 function footerProblems(html: string): string[] {
   const expected = [
-    config.site.github,
-    config.site.x,
-    `mailto:${config.site.email}`,
+    siteIdentity.github,
+    siteIdentity.x,
+    siteIdentity.emailLink,
   ];
   return expected
     .filter((href) => !html.includes(href))
@@ -292,7 +293,7 @@ async function letterProblems(
 }
 
 function missingProfiles(external: string[]): string[] {
-  return [config.site.github, config.site.x]
+  return [siteIdentity.github, siteIdentity.x]
     .filter((href) => !external.includes(href))
     .map((href) => `爬虫未发现 ${href}`);
 }

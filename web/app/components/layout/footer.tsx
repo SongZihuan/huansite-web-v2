@@ -1,11 +1,11 @@
-import config from '#config';
+import { siteIdentity } from '#/lib/site-identity.ts';
 import { GitHubIcon, MailIcon, XIcon } from './icons.tsx';
 import { text } from './text.ts';
 
 const links = [
-  { href: config.site.github, label: text.github, icon: GitHubIcon },
-  { href: config.site.x, label: text.x, icon: XIcon },
-  { href: `mailto:${config.site.email}`, label: text.email, icon: MailIcon },
+  { href: siteIdentity.github, label: text.github, icon: GitHubIcon },
+  { href: siteIdentity.x, label: text.x, icon: XIcon },
+  { href: siteIdentity.emailLink, label: text.email, icon: MailIcon },
 ] as const;
 
 export function SiteFooter() {

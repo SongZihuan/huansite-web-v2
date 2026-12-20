@@ -3,6 +3,7 @@
 // 背景资料放在 JSON 里：node --test 不能加载 *.md?raw。
 import businessData from '#business' with { type: 'json' };
 import chatContext from '#chat-context' with { type: 'json' };
+import codehuanData from '#codehuan' with { type: 'json' };
 import postData from '#posts' with { type: 'json' };
 import profileData from '#profile' with { type: 'json' };
 import projectData from '#projects' with { type: 'json' };
@@ -46,7 +47,13 @@ export type SiteProfile = {
 };
 
 export const siteProfile: SiteProfile = {
-  ...config.site,
+  name: codehuanData.name,
+  person: profileData.person.nickname,
+  legalName: profileData.person.legalName,
+  url: config.site.url,
+  github: profileData.accounts.github.link,
+  x: profileData.accounts.x.link,
+  email: profileData.accounts.email.value,
   businesses: businessData.businesses.map((item) => ({
     name: item.name,
     tagline: item.tagline,

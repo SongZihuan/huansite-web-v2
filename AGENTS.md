@@ -33,7 +33,8 @@ _下列目录都是约定位置。空目录不会入库（除非放
 
 - 不要使用中点 “·”作为文案的分隔符。如果有，移除它。
 - 不要在界面添加冗余的解释性描述文本。
-- 文案用中文，长短适合所在位置。站名、邮箱和三个外链以 `web/config.json` 为准。
+- 文案用中文，长短适合所在位置。站名、邮箱和 GitHub/X 外链以内容仓的 `profile`
+  与 `codehuan` 为准。
 - 页头、导航、主内容和页脚各自只有一个地标。每个页面只有一个 `h1`。
 - 图标链接必须有可访问名称。名称放在该组件的 `text.ts`。
 
@@ -54,7 +55,7 @@ _下列目录都是约定位置。空目录不会入库（除非放
     `_redirects` 是 Static Assets 重定向文件，只把 `/index.html`
     与带尾斜杠的路径 301 到规范地址，不为它写 Worker 代码。
   - `scripts` 只服务于构建、打包和被测试。
-  - `config.json` 站点信息，在 `site` 字段。
+  - `config.json` 技术与统计配置，在 `site` 字段。
 
 模块测试与被测代码放在同一目录。跨页面的路由约束可以放在
 `web/app/routes.test.ts`。
@@ -83,8 +84,9 @@ _下列目录都是约定位置。空目录不会入库（除非放
 
 - 纯静态站。前端构建产物不提供 `/api` 路径。
 - 不 import 后端代码。`fetch` 只写在 `web/app/lib/api.ts` 的 `apiFetch`。
-- 界面文案写在所属目录的 `text.ts`（`as const`）。站点外链和规范地址在
-  `web/config.json`。
+- 界面文案写在所属目录的
+  `text.ts`（`as const`）。站点外链来自内容仓；规范地址默认值在
+  `web/config.json` 的 `site.url`。
 - 站点基准地址与是否禁止收录只从 `lib/site-url.ts` 的 `siteUrl`、`siteNoindex`
   取得（构建期 `SITE_URL`、`SITE_NOINDEX` 覆盖 `config.json`
   默认值），不在代码里
@@ -100,7 +102,8 @@ _下列目录都是约定位置。空目录不会入库（除非放
 - `components` 必须用二级目录区分，严禁平铺。
 - 严禁直接在 `web/app` 顶层新增逻辑文件。
 - 组件的基础文案在目录的 `text.ts`，严禁混入代码。
-- 前端的站点配置在 `web/config.json`，严禁混入代码。
+- 前端的技术与统计配置在
+  `web/config.json`，严禁混入代码。个人与品牌字段从内容仓读取。
 - 办公室埋点（PostHog）：事件名用 `office_` 前缀加 snake_case，类型写在
   `lib/office-analytics.ts` 的 `OfficeEventMap`；不记输入内容和 AI
   问答原文，不逐帧上报；
@@ -191,7 +194,7 @@ api/src/health/
 - 一条用例只断言一条可观察结果。标题写出状态码、字段和比较对象。
 - 断言 HTTP
   状态、返回字段、页面路径、规范地址、工作流是否部署。不锁调用顺序，也不对无关的整份对象做快照。
-- 文案和 `text.ts` 或 `config.json` 的同一来源比较。
+- 文案和 `text.ts`、`config.json` 或内容仓同一来源比较。
 - 工作流和 `wrangler.jsonc`
   只断言语义：触发分支、权限、密钥来源、是否部署、`run_worker_first`、有没有 D1
   和自定义域名。不锁缩进和整文件逐行相等。

@@ -5,7 +5,6 @@ import chatContext from '#chat-context' with { type: 'json' };
 import posts from '#posts' with { type: 'json' };
 import profile from '#profile' with { type: 'json' };
 import projects from '#projects' with { type: 'json' };
-import config from '../../../web/config.json' with { type: 'json' };
 import { buildSystemPrompt } from './prompt.ts';
 
 const prompt = buildSystemPrompt();
@@ -38,7 +37,10 @@ describe('system prompt', () => {
 
   test('自称是前台接待员「小码」，提到他用第三人称，提示里不出现数字分身', () => {
     assert.equal(prompt.includes('前台接待员「小码」'), true);
-    assert.equal(prompt.includes(`第三人称称「${config.site.person}」`), true);
+    assert.equal(
+      prompt.includes(`第三人称称「${profile.person.nickname}」`),
+      true,
+    );
     assert.equal(prompt.includes('数字分身'), false);
   });
 
@@ -67,7 +69,7 @@ describe('system prompt', () => {
   test('资料给出公开法定名，并写明只在问起真名时说出', () => {
     assert.equal(
       prompt.includes(
-        `公开法定名：${config.site.legalName}。只在访客问起真名时说出。`,
+        `公开法定名：${profile.person.legalName}。只在访客问起真名时说出。`,
       ),
       true,
     );
@@ -81,7 +83,7 @@ describe('system prompt', () => {
 
   test('除法定名外不再用「子桓」称呼', () => {
     assert.equal(
-      prompt.replaceAll(config.site.legalName, '').includes('子桓'),
+      prompt.replaceAll(profile.person.legalName, '').includes('子桓'),
       false,
     );
   });

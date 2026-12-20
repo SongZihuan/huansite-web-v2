@@ -6,9 +6,9 @@ import {
   formatChineseDate,
   formatCopyrightYears,
 } from '#/lib/date.ts';
+import { siteIdentity } from '#/lib/site-identity.ts';
 import { siteNavItems } from '#/lib/site-meta.ts';
 import { websiteByDomain } from '#/lib/website.ts';
-import config from '#config';
 import { RetroSiteLink } from './site-link.tsx';
 import { text } from './text.ts';
 
@@ -29,10 +29,10 @@ export function RetroSiteShell(props: {
   currentPath: string;
   children: ReactNode;
 }) {
-  const { name } = config.site;
+  const { name } = siteIdentity;
   const nav = siteNavItems;
   const updatedDate = formatChineseDate(BUILD_DATE);
-  const copyrightName = siteRecord?.copyright.name ?? config.site.legalName;
+  const copyrightName = siteRecord?.copyright.name ?? siteIdentity.legalName;
   const copyrightYears = formatCopyrightYears(
     BUILD_DATE,
     siteRecord?.copyright.startYear,
