@@ -19,9 +19,11 @@ const dataPath = (name: string) =>
 
 const generatedPath = dataPath('generated/github.json');
 const snapshotPath = dataPath('github-snapshot.json');
+const generatedProjects = fileURLToPath(
+  new URL('../../content-generated/projects.json', import.meta.url),
+);
 
 function ensureGeneratedProjects(): string {
-  const generatedProjects = dataPath('.generated/projects.json');
   if (!existsSync(generatedProjects) && process.env.HUANSITE_CONTENT_DIR) {
     syncContent({
       webRoot: fileURLToPath(new URL('..', import.meta.url)),

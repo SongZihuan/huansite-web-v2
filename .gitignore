@@ -35,9 +35,9 @@ dist-assets/
 # 构建时抓取的 GitHub 数据
 /web/data/generated/
 
-/web/data/.generated/
-/web/data/.generated.lock
-/web/data/.generated.*
+/content-generated/
+/content-generated.lock
+/content-generated.*
 /web/public/writing/
 /web/public/writing.*
 

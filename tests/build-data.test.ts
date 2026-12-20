@@ -26,4 +26,9 @@ describe('构建前抓取数据', () => {
     const ignore = readFileSync(new URL('.gitignore', root), 'utf8');
     assert.equal(ignore.split('\n').includes('/web/data/generated/'), true);
   });
+
+  test('内容生成物目录 content-generated/ 被 git 忽略', () => {
+    const ignore = readFileSync(new URL('.gitignore', root), 'utf8');
+    assert.equal(ignore.split('\n').includes('/content-generated/'), true);
+  });
 });

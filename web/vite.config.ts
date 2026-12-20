@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { reactRouter } from '@react-router/dev/vite';
 import { defineConfig, loadEnv } from 'vite';
+import { contentModulesPlugin } from '../content-modules/vite-plugin.ts';
 import { formatShanghaiIsoDate } from './app/lib/date.ts';
 import { siteNoindex, siteUrl } from './app/lib/site-url.ts';
 
@@ -22,7 +23,7 @@ const githubData = existsSync(generatedGithub)
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
-    plugins: [reactRouter()],
+    plugins: [contentModulesPlugin(), reactRouter()],
     define: {
       __BUILD_DATE__: JSON.stringify(buildDate),
       // 导入 site-url.ts 时已按 SITE_URL、SITE_NOINDEX 解析（不合法时构建失败），
@@ -39,6 +40,7 @@ export default defineConfig(({ mode }) => {
       host: env.HOST || '127.0.0.1',
       port: Number(env.PORT || 5173),
       strictPort: true,
+      fs: { allow: [fileURLToPath(new URL('..', import.meta.url))] },
       proxy: {
         '/api': {
           target: env.BACKEND_URL || 'http://127.0.0.1:8788',

@@ -1,5 +1,5 @@
 /**
- * 依赖输入：#codehuan（web/data/.generated/codehuan.json，「代码小桓」品牌资料）。
+ * 依赖输入：#codehuan（content-generated/codehuan.json，「代码小桓」品牌资料）。
  * 目标输出：品牌名称、介绍、接待员、许可、联系方式、公告与链接。
  * 任务边界：只读取生成后的品牌资料，不渲染界面。
  */

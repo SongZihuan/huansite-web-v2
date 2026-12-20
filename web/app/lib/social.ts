@@ -1,5 +1,5 @@
 /**
- * 依赖输入：#x-stats（web/data/.generated/x.json，同步后的 X 粉丝快照）。
+ * 依赖输入：#x-stats（content-generated/x.json，同步后的 X 粉丝快照）。
  * 目标输出：校验后的 X 粉丝信息，数据不对时为 null。
  * 任务边界：只读取和校验静态数据，不抓取 X。
  */

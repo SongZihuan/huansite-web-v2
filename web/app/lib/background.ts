@@ -1,5 +1,5 @@
 /**
- * 依赖输入：#profile（web/data/.generated/profile.json，个人档案）。
+ * 依赖输入：#profile（content-generated/profile.json，个人档案）。
  * 目标输出：现有关于页使用的背景资料（所在地、时间线、价值观），以及兼容字段。
  * 任务边界：只做形状适配，不渲染界面。不读取 chat-context，不含对话约束。
  */

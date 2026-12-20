@@ -1,5 +1,5 @@
 /**
- * 依赖输入：#website（web/data/.generated/website.json，按域名索引的站点数据）。
+ * 依赖输入：#website（content-generated/website.json，按域名索引的站点数据）。
  * 目标输出：版权署名、起始年份与备案号。结束年份由构建时按当前年份生成。
  * 任务边界：只读取同步后的站点数据，不渲染页脚。
  */

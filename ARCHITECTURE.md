@@ -72,8 +72,8 @@ Worker：
 路由在 `web/app/routes.ts`：前六个地址归 `routes/site.tsx` 布局路由；五个
 `/office*` 地址归 `routes/story.tsx` 布局路由；`*` 的 404 页在布局之外。3D
 地址与场景的对应在 `lib/story-route.ts`。长文数据在
-`web/data/.generated/posts.json`（经由 `#posts` 别名与 `web/app/lib/posts.ts`
-读取），个人档案在 `web/data/.generated/profile.json`（经由 `#profile` 与
+`content-generated/posts.json`（经由 `#posts` 别名与 `web/app/lib/posts.ts`
+读取），个人档案在 `content-generated/profile.json`（经由 `#profile` 与
 `web/app/lib/profile.ts` 读取）。每篇长文是 `slug`、`title`、
 `description` 和分节 `sections: [{ id, heading, markdown, subsections? }]`，可选
 `lead`、`publishedAt`、`updatedAt`。`lead` 是第一个标题之前的
@@ -199,7 +199,7 @@ Markdown，不进目录。
 
 #### 办公室与数字员工
 
-业务文案在 `web/data/.generated/business.json`（经由 `#business` 读取）。办公室
+业务文案在 `content-generated/business.json`（经由 `#business` 读取）。办公室
 工位坐标在 `web/businesses.json`（经由 `#businesses`），`lib/businesses.ts`
 按业务 `id` 合并文案与可选 `desk`。后端的 system prompt 读生成后的
 `business.json`。每项业务是 `id`、`name`、`tagline`、
@@ -328,22 +328,25 @@ Sitemap: https://song-zh.com/sitemap.xml
 
 ### 数据
 
-内容生成物放在 `web/data/.generated/`，GitHub 种子快照放在
-`web/data/`，代码只经由别名读取：
+内容生成物放在仓库根级 `content-generated/`，由 `web/` 与 `api/` 共同消费。
+GitHub 种子快照放在 `web/data/`。代码只经由别名读取。类型检查走入库的
+`content-modules/*.d.ts`。Vite 插件与 Node 解析钩子在运行时把别名指到生成物；
+`react-router typegen` 若生成目录还不存在，则回退到 `content-modules/fallback/`
+的空 JSON：
 
-| 文件                                    | 别名            | 内容                                         |
-| --------------------------------------- | --------------- | -------------------------------------------- |
-| `web/data/.generated/projects.json`     | `#projects`     | 同步后的公开仓库白名单                       |
-| `web/data/.generated/posts.json`        | `#posts`        | 同步后的长文（导语与分节 Markdown）          |
-| `web/data/.generated/profile.json`      | `#profile`      | 个人档案（身份、简介、时间线、价值观、账号） |
-| `web/data/.generated/codehuan.json`     | `#codehuan`     | 「代码小桓」品牌资料                         |
-| `web/data/.generated/business.json`     | `#business`     | 业务与已上线产品                             |
-| `web/data/.generated/website.json`      | `#website`      | 按域名索引的版权与备案                       |
-| `web/data/.generated/github.json`       | `#github-stats` | 同步后的 GitHub 统计快照                     |
-| `web/data/.generated/x.json`            | `#x-stats`      | 同步后的 X 粉丝快照                          |
-| `web/data/.generated/chat-context.json` | 无              | 前台小码的对话补充口径与回答约束             |
-| `web/data/github-snapshot.json`         | `#github-data`  | 提交进仓库的 GitHub 种子快照                 |
-| `web/data/generated/github.json`        | `#github-data`  | 构建前抓取的生成物，被 git 忽略              |
+| 文件                                  | 别名            | 内容                                         |
+| ------------------------------------- | --------------- | -------------------------------------------- |
+| `content-generated/projects.json`     | `#projects`     | 同步后的公开仓库白名单                       |
+| `content-generated/posts.json`        | `#posts`        | 同步后的长文（导语与分节 Markdown）          |
+| `content-generated/profile.json`      | `#profile`      | 个人档案（身份、简介、时间线、价值观、账号） |
+| `content-generated/codehuan.json`     | `#codehuan`     | 「代码小桓」品牌资料                         |
+| `content-generated/business.json`     | `#business`     | 业务与已上线产品                             |
+| `content-generated/website.json`      | `#website`      | 按域名索引的版权与备案                       |
+| `content-generated/github.json`       | `#github-stats` | 同步后的 GitHub 统计快照                     |
+| `content-generated/x.json`            | `#x-stats`      | 同步后的 X 粉丝快照                          |
+| `content-generated/chat-context.json` | `#chat-context` | 前台小码的对话补充口径与回答约束             |
+| `web/data/github-snapshot.json`       | `#github-data`  | 提交进仓库的 GitHub 种子快照                 |
+| `web/data/generated/github.json`      | `#github-data`  | 构建前抓取的生成物，被 git 忽略              |
 
 `#github-data` 在 Vite 里解析为生成物，生成物不存在时解析为种子快照；`tsc` 与
 `node --test` 用种子快照。数据形状由 `web/app/lib/github-data.ts`
@@ -562,12 +565,14 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
   相同。这条消息标为本地消息
   （`local`），只用于显示：请求历史只从真实对话构建，访客再发问时它不进请求，也从列表里移除。
   其他错误照旧用提示条（`ChatNotice`）。
-- system prompt 由 `web/config.json`、`web/data/.generated/business.json`、
-  `web/data/.generated/projects.json`、`web/data/.generated/posts.json`、
-  `web/data/.generated/profile.json` 和 `web/data/.generated/chat-context.json`
+- system prompt 由 `web/config.json`、`content-generated/business.json`、
+  `content-generated/projects.json`、`content-generated/posts.json`、
+  `content-generated/profile.json` 和 `content-generated/chat-context.json`
   拼成。背景资料先写入档案里的简介、
   时间线与价值观，再写入对话补充口径与回答约束。`/about` 只读
-  `profile.json`，不含对话约束。`api` 只 import 这些 JSON 数据文件，不引用 `web`
+  `profile.json`，不含对话约束。`api` 只经由
+  `#business`、`#projects`、`#posts`、
+  `#profile`、`#chat-context` 读取这些 JSON，不引用 `web`
   的运行时代码。提示要求：以「代码小桓」前台接待员
   「小码」的身份介绍负责人小桓、业务和项目，不要说自己是小桓本人；提到他一律用第三人称称小桓；
   被问「你是谁」时说明自己是前台接待员小码；介绍小桓时按背景资料组织回答；被问到学校、读书或国外的日子时不复述对方的用词，
@@ -622,8 +627,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  └─ build/                 # 404、_headers、sitemap、llms.txt、robots.txt、内容解析与同步、GitHub 抓取与降级
 │  ├─ data/
 │  │  ├─ github-snapshot.json
-│  │  ├─ generated/             # 构建前抓取的 GitHub 生成物（git 忽略）
-│  │  └─ .generated/            # 构建前同步的内容生成物（git 忽略）
+│  │  └─ generated/             # 构建前抓取的 GitHub 生成物（git 忽略）
 │  ├─ config.json               # site.url、站名、对外称呼、法定名、英文名、三个外链与知乎、GA4 衡量 ID、PostHog 项目 token
 │  ├─ businesses.json           # 办公室工位坐标，按业务 id 合并
 │  └─ package.json、vite.config.ts、react-router.config.ts
@@ -641,6 +645,8 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 ├─ tests/                       # 工作流、wrangler、爬取、渲染后检查规则、OG 图、构建模式检查、_redirects 规则
 │  └─ fixtures/sample-content/  # 脱敏最小示例内容仓，供本地与单测使用
 ├─ .github/workflows/           # test、preview、main-preview、release、rollback、daily-data
+├─ content-modules/             # 内容别名的类型声明、Vite 注入插件与类型检查回退 JSON
+├─ content-generated/           # 构建前同步的内容生成物（git 忽略）
 ├─ huansite-content/            # CI 检出的独立内容仓（git 忽略）
 └─ package.json、wrangler.jsonc、.dev.vars.example
 ```

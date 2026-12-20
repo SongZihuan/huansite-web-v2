@@ -1,22 +1,12 @@
 // 资料与前端共用同一份生成 JSON（只读数据文件，不引用 web 的运行时代码）。
 // Vite 构建时把它们打进 Worker 单文件。
 // 背景资料放在 JSON 里：node --test 不能加载 *.md?raw。
+import businessData from '#business' with { type: 'json' };
+import chatContext from '#chat-context' with { type: 'json' };
+import postData from '#posts' with { type: 'json' };
+import profileData from '#profile' with { type: 'json' };
+import projectData from '#projects' with { type: 'json' };
 import config from '../../../web/config.json' with { type: 'json' };
-import businessData from '../../../web/data/.generated/business.json' with {
-  type: 'json',
-};
-import chatContext from '../../../web/data/.generated/chat-context.json' with {
-  type: 'json',
-};
-import postData from '../../../web/data/.generated/posts.json' with {
-  type: 'json',
-};
-import profileData from '../../../web/data/.generated/profile.json' with {
-  type: 'json',
-};
-import projectData from '../../../web/data/.generated/projects.json' with {
-  type: 'json',
-};
 
 type PromptSection = {
   readonly heading: string;

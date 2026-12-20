@@ -17,7 +17,13 @@
   "triggers": { "crons": [] },
   "build": {
     "command": "pnpm run build",
-    "watch_dir": ["./api/src", "./web/app", "./web/public", "./web/data"]
+    "watch_dir": [
+      "./api/src",
+      "./web/app",
+      "./web/public",
+      "./web/data",
+      "./content-generated"
+    ]
   },
   "assets": {
     "directory": "./web/build/client",

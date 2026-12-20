@@ -1,5 +1,5 @@
 /**
- * 依赖输入：#profile（web/data/.generated/profile.json，个人档案）。
+ * 依赖输入：#profile（content-generated/profile.json，个人档案）。
  * 目标输出：身份、简介、时间线、价值观与个人账号。
  * 任务边界：只读取生成后的个人档案，不渲染界面，不含对话约束。
  */

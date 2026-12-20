@@ -1,5 +1,5 @@
 /**
- * 依赖输入：#projects（web/data/.generated/projects.json 项目白名单）、#github-data（构建前抓取的
+ * 依赖输入：#projects（content-generated/projects.json 项目白名单）、#github-data（构建前抓取的
  * GitHub 数据，缺失时为种子快照）。
  * 目标输出：/projects 使用的开源项目目录 catalog，并重新导出 catalog-utils.ts 的纯函数。
  * 展示顺序就是生成后 projects.json 的数组顺序。
