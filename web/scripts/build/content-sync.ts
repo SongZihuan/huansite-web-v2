@@ -220,18 +220,23 @@ function withSyncLock(webRoot: string, run: () => void): void {
   }
 }
 
-function cleanupSidecars(webRoot: string): void {
-  for (const [dir, prefix] of [
-    [join(webRoot, 'data'), '.generated.'],
-    [join(webRoot, 'public'), 'writing.'],
-  ] as const) {
-    if (!fs.existsSync(dir)) continue;
-    for (const name of fs.readdirSync(dir)) {
-      if (name.startsWith(prefix)) {
-        fs.rmSync(join(dir, name), { recursive: true, force: true });
-      }
+function sidecarName(name: string, prefix: string): boolean {
+  if (name === '.generated.lock' || !name.startsWith(prefix)) return false;
+  return name.endsWith('.tmp') || name.endsWith('.old');
+}
+
+function cleanupDir(dir: string, prefix: string): void {
+  if (!fs.existsSync(dir)) return;
+  for (const name of fs.readdirSync(dir)) {
+    if (sidecarName(name, prefix)) {
+      fs.rmSync(join(dir, name), { recursive: true, force: true });
     }
   }
+}
+
+function cleanupSidecars(webRoot: string): void {
+  cleanupDir(join(webRoot, 'data'), '.generated.');
+  cleanupDir(join(webRoot, 'public'), 'writing.');
 }
 
 function writeJson(path: string, data: unknown): void {
