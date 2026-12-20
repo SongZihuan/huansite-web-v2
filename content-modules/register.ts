@@ -40,6 +40,6 @@ registerHooks({
         shortCircuit: true,
       };
     }
-    return nextResolve(specifier, context);
+    throw new Error(`缺少 ${generated}，请先同步内容`);
   },
 });
