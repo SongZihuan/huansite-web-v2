@@ -322,7 +322,7 @@ Sitemap: https://song-zh.com/sitemap.xml
   与客户端水合拿到同一份值。
 - GA4 与 PostHog 的生产域名判断（`lib/analytics.ts`）写死 `song-zh.com` 与
   `www.song-zh.com`，不跟随 `SITE_URL`，预览站不发统计。
-- 生产构建（`test.yml`、`release.yml`、`daily-data.yml`）不设这两个变量。
+- 生产构建（`test.yml`、`release.yml`）不设这两个变量。
   `preview.yml` 与 `main-preview.yml` 在触发构建的 wrangler 步骤里设 `SITE_URL`
   为各自的预览地址、`SITE_NOINDEX` 为 `1`。
 
@@ -644,7 +644,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  └─ audit/                    # 静态服务、链接爬取、axe、Lighthouse、渲染后 SEO 与标题层级检查、OG 图检查、按构建模式的站点地址与 robots 检查、_redirects 检查
 ├─ tests/                       # 工作流、wrangler、爬取、渲染后检查规则、OG 图、构建模式检查、_redirects 规则
 │  └─ fixtures/sample-content/  # 脱敏最小示例内容仓，供本地与单测使用
-├─ .github/workflows/           # test、preview、main-preview、release、rollback、daily-data
+├─ .github/workflows/           # test、preview、main-preview、release、rollback
 ├─ content-modules/             # 内容别名的类型声明、Vite 注入插件与类型检查空壳 JSON
 ├─ content-generated/           # 构建前同步的内容生成物（git 忽略）
 ├─ huansite-content/            # CI 检出的独立内容仓（git 忽略）
@@ -695,7 +695,7 @@ Worker 名是 `huansite-web-v2`。
   Biome、tsc、`node --test`、构建、对构建产物的审计，以及
   `wrangler deploy --dry-run`。不部署。`main-preview.yml` 与 `release.yml`
   复用它，并用 `secrets: inherit` 传入 `CONTENT_DEPLOY_KEY`。
-  检查、测试、构建、预览上传、生产部署和每日数据作业必须拉取内容仓，缺密钥或拉取失败即失败。
+  检查、测试、构建、预览上传和生产部署作业必须拉取内容仓，缺密钥或拉取失败即失败。
   `rollback.yml` 只回滚已上传的 Worker。
   `release.yml` 里只校验 tag 是否在 `main` 上的作业只检出本仓库。
 - **PR 预览（`preview.yml`）**：目标为 `main` 的同仓库非草稿 PR，由
@@ -722,15 +722,10 @@ Worker 名是 `huansite-web-v2`。
   手动建过的 `chat_daily_quota` 表不会让 `0001` 失败。`rollback.yml`
   只切回上一版 Worker，不撤销已应用的迁移。合入 `main` 不部署生产。打 tag
   前须维护者同意。
-- **每日数据（`daily-data.yml`）**：每天 UTC 20:17 定时和手动运行。用
-  `actions/cache` 恢复上次的生成物，用 Actions 自带的 `secrets.GITHUB_TOKEN`
-  抓数据并保存缓存，再跑检查、测试、构建、审计和
-  `deploy --dry-run`。只有仓库变量 `DAILY_DEPLOY_ENABLED` 为 `true` 且运行在
-  `main` 上时才 `wrangler deploy`，默认
-  关闭，关闭时在 job summary 写明「每日部署未启用」。不打 tag、不新增 Secret。
-  预览构建同样拿到 `secrets.GITHUB_TOKEN`，抓取失败回退到种子快照。
 - **回滚（`rollback.yml`）**：手动运行，输入 `rollback` 才执行
   `wrangler rollback`。
+
+预览构建拿到 `secrets.GITHUB_TOKEN`，抓取失败回退到种子快照。
 
 ## 构建产物检查
 
