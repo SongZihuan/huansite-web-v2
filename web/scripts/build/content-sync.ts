@@ -330,6 +330,13 @@ function snapshotSections(text: string) {
   return { items };
 }
 
+const FEATURED_VALUE_TITLES = new Set([
+  '优雅胜于优化',
+  '不完美的代码也值得分享',
+  '允许带着不完善先上线',
+  '先弄懂再评价',
+]);
+
 function snapshotValue(line: string) {
   const colonIndex = line.indexOf('：');
   const periodIndex = line.indexOf('。');
@@ -376,7 +383,11 @@ function snapshotProfile(text: string, site: Record<string, unknown>): Profile {
           : null;
       })
       .filter((item): item is { period: string; summary: string } => !!item),
-    values: items('D').map(snapshotValue),
+    values: items('D')
+      .map(snapshotValue)
+      .filter((item) =>
+        FEATURED_VALUE_TITLES.has(item.title.replace(/。$/, '')),
+      ),
     accounts: {
       email: { value: email, link: `mailto:${email}` },
       github: {

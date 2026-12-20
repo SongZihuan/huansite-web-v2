@@ -376,6 +376,41 @@ describe('快照回退模式', () => {
     );
   });
 
+  test('快照回退生成的价值观只有 4 条精选', () => {
+    const webRoot = writeWebRoot();
+    syncContent({ webRoot });
+    const profile = readGenerated(webRoot, 'profile.json') as {
+      values: { title: string; detail: string }[];
+    };
+    assert.equal(profile.values.length, 4);
+  });
+
+  test('快照回退生成的价值观不含 内容开放共享', () => {
+    const webRoot = writeWebRoot();
+    syncContent({ webRoot });
+    const profile = readGenerated(webRoot, 'profile.json') as {
+      values: { title: string }[];
+    };
+    assert.equal(
+      profile.values.some((item) => item.title === '内容开放共享'),
+      false,
+    );
+  });
+
+  test('快照回退生成的每条价值观 detail 与 title 不同', () => {
+    const webRoot = writeWebRoot();
+    syncContent({ webRoot });
+    const profile = readGenerated(webRoot, 'profile.json') as {
+      values: { title: string; detail: string }[];
+    };
+    assert.equal(
+      profile.values.every(
+        (item) => item.detail.trim() && item.detail !== item.title,
+      ),
+      true,
+    );
+  });
+
   test('快照回退生成 codehuan.json 的 quickLinks 含 /about', () => {
     const webRoot = writeWebRoot();
     syncContent({ webRoot });

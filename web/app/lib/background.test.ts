@@ -12,7 +12,7 @@ describe('关于页个人介绍', () => {
   });
 
   test('profile.json 提供价值观、身份与技术方向', () => {
-    assert.equal(backgroundProfile.values.length >= 4, true);
+    assert.equal(backgroundProfile.values.length, 4);
     assert.equal(backgroundProfile.identity.length >= 1, true);
     assert.equal(backgroundProfile.techFocus.length >= 1, true);
   });
