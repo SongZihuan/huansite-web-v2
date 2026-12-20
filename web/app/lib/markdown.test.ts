@@ -52,6 +52,12 @@ describe('文章 Markdown 渲染', () => {
     assert.equal(html.includes('<td align="right">2</td>'), true);
   });
 
+  test('表格居中列输出 align=center', () => {
+    const html = renderMarkdown('| 中 |\n| :-: |\n| 值 |', 'demo');
+    assert.equal(html.includes('<th align="center">中</th>'), true);
+    assert.equal(html.includes('<td align="center">值</td>'), true);
+  });
+
   test('有序列表从 3 开始时 ol 带 start=3', () => {
     const html = renderMarkdown('3. 第三\n4. 第四', 'demo');
     assert.equal(html.includes('<ol start="3">'), true);

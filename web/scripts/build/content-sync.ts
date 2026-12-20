@@ -149,10 +149,10 @@ function replaceDir(target: string, fill: (staging: string) => void): void {
   fs.rmSync(previous, { recursive: true, force: true });
 }
 
-function lockOwnerAlive(lockPath: string): boolean {
+function lockOwnerAlive(content: string): boolean {
+  const pid = Number(content.split(':')[0]);
+  if (!Number.isInteger(pid) || pid <= 0) return false;
   try {
-    const pid = Number(fs.readFileSync(lockPath, 'utf8'));
-    if (!Number.isInteger(pid) || pid <= 0) return false;
     process.kill(pid, 0);
     return true;
   } catch {
@@ -160,27 +160,77 @@ function lockOwnerAlive(lockPath: string): boolean {
   }
 }
 
-function withSyncLock(webRoot: string, run: () => void): void {
-  const lockPath = join(webRoot, 'data/.generated.lock');
-  fs.mkdirSync(join(webRoot, 'data'), { recursive: true });
+function staleLock(lockPath: string): string | null {
+  try {
+    const stat = fs.statSync(lockPath);
+    if (Date.now() - stat.mtimeMs < 1000) return null;
+    const content = fs.readFileSync(lockPath, 'utf8');
+    return lockOwnerAlive(content) ? null : content;
+  } catch {
+    return null;
+  }
+}
+
+function releaseLock(lockPath: string, token: string): void {
+  try {
+    if (fs.readFileSync(lockPath, 'utf8') === token) {
+      fs.rmSync(lockPath, { force: true });
+    }
+  } catch {
+    // 锁已被其他进程替换或删除。
+  }
+}
+
+function clearStaleLock(lockPath: string): boolean {
+  const stale = staleLock(lockPath);
+  if (stale == null) return false;
+  try {
+    if (fs.readFileSync(lockPath, 'utf8') === stale) {
+      fs.rmSync(lockPath, { force: true });
+    }
+  } catch {
+    // 锁文件在核对期间消失，下一轮重新抢锁。
+  }
+  return true;
+}
+
+function acquireLock(lockPath: string, token: string): void {
   const started = Date.now();
   while (true) {
     try {
-      fs.writeFileSync(lockPath, String(process.pid), { flag: 'wx' });
-      break;
+      fs.writeFileSync(lockPath, token, { flag: 'wx' });
+      return;
     } catch {
-      if (!lockOwnerAlive(lockPath)) {
-        fs.rmSync(lockPath, { force: true });
-        continue;
-      }
+      if (clearStaleLock(lockPath)) continue;
       if (Date.now() - started > 15000) fail('内容同步锁超时');
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 40);
     }
   }
+}
+
+function withSyncLock(webRoot: string, run: () => void): void {
+  const lockPath = join(webRoot, 'data/.generated.lock');
+  const token = `${process.pid}:${randomBytes(8).toString('hex')}`;
+  fs.mkdirSync(join(webRoot, 'data'), { recursive: true });
+  acquireLock(lockPath, token);
   try {
     run();
   } finally {
-    fs.rmSync(lockPath, { force: true });
+    releaseLock(lockPath, token);
+  }
+}
+
+function cleanupSidecars(webRoot: string): void {
+  for (const [dir, prefix] of [
+    [join(webRoot, 'data'), '.generated.'],
+    [join(webRoot, 'public'), 'writing.'],
+  ] as const) {
+    if (!fs.existsSync(dir)) continue;
+    for (const name of fs.readdirSync(dir)) {
+      if (name.startsWith(prefix)) {
+        fs.rmSync(join(dir, name), { recursive: true, force: true });
+      }
+    }
   }
 }
 
@@ -372,6 +422,7 @@ function copyImages(
 export function syncContent(paths: SyncPaths) {
   let bundle: ReturnType<typeof loadSnapshot> | undefined;
   withSyncLock(paths.webRoot, () => {
+    cleanupSidecars(paths.webRoot);
     const writingDir = join(paths.webRoot, 'public/writing');
     if (paths.contentDir) {
       const loaded = loadContent(paths.contentDir);

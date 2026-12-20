@@ -772,6 +772,24 @@ ul.article-list,
   text-align: left;
 }
 
+.article-body th[align="center"],
+.article-body td[align="center"],
+.article-lead th[align="center"],
+.article-lead td[align="center"],
+.retro-article th[align="center"],
+.retro-article td[align="center"] {
+  text-align: center;
+}
+
+.article-body th[align="right"],
+.article-body td[align="right"],
+.article-lead th[align="right"],
+.article-lead td[align="right"],
+.retro-article th[align="right"],
+.retro-article td[align="right"] {
+  text-align: right;
+}
+
 .retro-article th,
 .retro-article td {
   border-color: var(--retro-line);
