@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -337,7 +338,7 @@ describe('并发内容同步', () => {
     const webRoot = writeWebRoot();
     const script = `
       import { syncContent } from ${JSON.stringify(
-        fileURLToPath(new URL('./content-sync.ts', import.meta.url)),
+        new URL('./content-sync.ts', import.meta.url).href,
       )};
       syncContent({ webRoot: ${JSON.stringify(webRoot)} });
     `;
@@ -359,6 +360,19 @@ describe('并发内容同步', () => {
     assert.equal(
       posts.posts.some((post) => post.slug === 'indie-developer-agent'),
       true,
+    );
+  });
+
+  test('同步开始时清掉残留的 generated 临时目录', () => {
+    const webRoot = writeWebRoot();
+    mkdirSync(join(webRoot, 'data/.generated.leftover.tmp'), {
+      recursive: true,
+    });
+    writeFileSync(join(webRoot, 'data/.generated.leftover.tmp/x'), 'x');
+    syncContent({ webRoot });
+    assert.equal(
+      existsSync(join(webRoot, 'data/.generated.leftover.tmp')),
+      false,
     );
   });
 });
