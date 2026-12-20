@@ -6,6 +6,7 @@
 import { randomBytes } from 'node:crypto';
 import * as fs from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   type ContentPost,
   parseBusiness,
@@ -24,6 +25,7 @@ const FENCE = /^( {0,3})(`{3,}|~{3,})(.*)$/;
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 const CONTENT_HINT =
   '请设置 HUANSITE_CONTENT_DIR，指向 SongZihuan/huansite-content 或仓库内的 tests/fixtures/sample-content。';
+const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 
 export type SyncPaths = {
   readonly webRoot: string;
@@ -50,7 +52,7 @@ export function resolveContentDir(
   if ((eq || at >= 0) && !fromFlag?.trim()) fail('缺少 --content-dir 路径');
   const value = (fromFlag ?? env.HUANSITE_CONTENT_DIR)?.trim();
   if (!value) fail(`未设置 HUANSITE_CONTENT_DIR。${CONTENT_HINT}`);
-  return value;
+  return isAbsolute(value) ? value : resolve(REPO_ROOT, value);
 }
 
 function assertInside(root: string, target: string): string {

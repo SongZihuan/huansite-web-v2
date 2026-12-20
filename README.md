@@ -38,7 +38,7 @@ AI 对话需要 `DEEPSEEK_API_KEY`：本地复制 `.dev.vars.example` 为 `.dev.
 
 本地构建必须设置 `HUANSITE_CONTENT_DIR`。可以指向私有内容仓
 `huansite-content`，也可以指向仓库自带的脱敏示例目录
-`tests/fixtures/sample-content`。未设置、目录不存在或缺少必需文件时，
+`tests/fixtures/sample-content`。相对路径按仓库根目录解析。未设置、目录不存在或缺少必需文件时，
 `web/scripts/sync-content.ts` 会报错并以非 0 退出。
 CI 必须用 Actions Secret `CONTENT_DEPLOY_KEY` 检出该内容仓的 `main`。
 缺少密钥或拉取失败时工作流直接失败。

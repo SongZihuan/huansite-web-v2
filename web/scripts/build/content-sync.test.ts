@@ -95,6 +95,16 @@ describe('内容仓路径解析', () => {
       '/from-flag',
     );
   });
+
+  test('相对路径按仓库根目录解析为绝对路径', () => {
+    assert.equal(
+      resolveContentDir(
+        { HUANSITE_CONTENT_DIR: 'tests/fixtures/sample-content' },
+        [],
+      ),
+      sampleContent,
+    );
+  });
 });
 
 describe('外部内容仓同步', () => {
