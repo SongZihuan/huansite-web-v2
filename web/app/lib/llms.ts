@@ -42,7 +42,6 @@ export function llmsTxt(): string {
       (item) =>
         `- [${item.name}](${item.url}): ${item.tagline}。${item.description}`,
     ),
-    '- [小桓工具箱](https://tools.song-zh.com): 图片压缩、JSON 格式化等在浏览器本地完成的小工具，免登录。',
     '',
     '## 联系与外链',
     '',

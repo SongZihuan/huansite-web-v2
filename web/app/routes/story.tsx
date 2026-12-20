@@ -30,7 +30,7 @@ import {
   type StoryLayerPhase,
   type StoryStage,
 } from '#/components/story-scene/index.ts';
-import { businesses } from '#/lib/businesses.ts';
+import { officeBusinesses as businesses } from '#/lib/businesses.ts';
 import type { RouteSurfaceHandle } from '#/lib/document-surface.ts';
 import { officePostPath, type PostSummary } from '#/lib/post-model.ts';
 import { postSummaries } from '#/lib/posts.ts';

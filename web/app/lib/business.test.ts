@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import generated from '#business' with { type: 'json' };
 import { businessCatalog, businessItemById } from './business.ts';
 
 describe('业务清单', () => {
-  test('invest-path-sim 的 url 是 https://invest.song-zh.com', () => {
-    assert.equal(
-      businessItemById('invest-path-sim')?.url,
-      'https://invest.song-zh.com',
-    );
+  test('第一项业务的 url 与同步后的 business.json 一致', () => {
+    const first = generated.businesses[0];
+    assert.ok(first);
+    assert.equal(businessItemById(first.id)?.url, first.url);
   });
 
   test('每项业务都有非空 tags', () => {

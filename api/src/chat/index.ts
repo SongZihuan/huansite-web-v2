@@ -2,9 +2,9 @@
  * 依赖输入：Worker secret DEEPSEEK_API_KEY（本地放 .dev.vars）；可选的 Workers Rate
  * Limiting 绑定 RL_CHAT、D1 绑定 DB_CHAT（每日全站计数）；可选变量 CHAT_PROVIDER
  * （提供商 id，缺省 deepseek）、CHAT_DAILY_LIMIT（每个 UTC 日期的请求上限，缺省
- * 1500）；以及 web/ 下的 config.json、businesses.json、data/.generated 的
- * projects.json、posts.json、profile.json 与 chat-context.json（只读数据，拼成
- * system prompt）。
+ * 1500）；以及 web/ 下的 config.json 与 data/.generated 的
+ * business.json、projects.json、posts.json、profile.json 与 chat-context.json
+ * （只读数据，拼成 system prompt）。
  * 目标输出：POST /api/chat。请求体是 {"messages":[{"role","content"}]}，成功时返回
  * text/event-stream，每条是 `data: {"type":"delta"|"done"|"error",…}`；失败时返回
  * {"error","message"} JSON：没 key 或 D1 出错 503、每 IP 限流和每日上限 429（error

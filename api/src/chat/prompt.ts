@@ -1,8 +1,10 @@
 // 资料与前端共用同一份生成 JSON（只读数据文件，不引用 web 的运行时代码）。
 // Vite 构建时把它们打进 Worker 单文件。
 // 背景资料放在 JSON 里：node --test 不能加载 *.md?raw。
-import site from '../../../web/businesses.json' with { type: 'json' };
 import config from '../../../web/config.json' with { type: 'json' };
+import businessData from '../../../web/data/.generated/business.json' with {
+  type: 'json',
+};
 import chatContext from '../../../web/data/.generated/chat-context.json' with {
   type: 'json',
 };
@@ -55,7 +57,12 @@ export type SiteProfile = {
 
 export const siteProfile: SiteProfile = {
   ...config.site,
-  businesses: site.businesses,
+  businesses: businessData.businesses.map((item) => ({
+    name: item.name,
+    tagline: item.tagline,
+    description: item.summary ?? item.tagline,
+    url: item.url,
+  })),
   projects: projectData.projects,
   githubOwner: projectData.owner,
   posts: postData.posts,

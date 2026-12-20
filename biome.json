@@ -6,7 +6,13 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!api/worker-configuration.d.ts", "!.vscode", "!.agents"]
+    "includes": [
+      "**",
+      "!api/worker-configuration.d.ts",
+      "!.vscode",
+      "!.agents",
+      "!tests/fixtures"
+    ]
   },
   "formatter": {
     "enabled": true,

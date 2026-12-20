@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { type Business, businesses } from './businesses.ts';
+import { type Business, officeBusinesses as businesses } from './businesses.ts';
 import { projectToFrame, targetsFit } from './office-framing.ts';
 import {
   buildOfficeInteractables,
@@ -43,10 +43,10 @@ describe('办公室布局、碰撞与交互判定', () => {
   test('槽位布局至少保留 4 个工位，已有业务入座且空槽位 business 为 null', () => {
     const slots = resolveOfficeDesks(businesses);
     assert.equal(slots.length, 4);
-    assert.equal(slots[0]?.business?.id, 'invest-path-sim');
-    assert.equal(slots[1]?.business?.id, 'app-launch-kit');
-    assert.equal(slots[2]?.business, null);
-    assert.equal(slots[3]?.business, null);
+    assert.equal(slots[0]?.business?.id, businesses[0]?.id);
+    assert.equal(slots[1]?.business?.id, businesses[1]?.id ?? null);
+    assert.equal(slots[2]?.business, businesses[2] ?? null);
+    assert.equal(slots[3]?.business, businesses[3] ?? null);
   });
 
   test('缺省 desk 字段的业务回退到默认槽位坐标和合法颜色', () => {
@@ -64,8 +64,9 @@ describe('办公室布局、碰撞与交互判定', () => {
   test('可发现物清单包含委托信、全部业务、前台、电脑、咖啡机与轻彩蛋', () => {
     const ids = getDiscoverableIds(businesses);
     assert.equal(ids.includes('letter'), true);
-    assert.equal(ids.includes('business:invest-path-sim'), true);
-    assert.equal(ids.includes('business:app-launch-kit'), true);
+    for (const item of businesses) {
+      assert.equal(ids.includes(`business:${item.id}`), true, item.id);
+    }
     assert.equal(ids.includes('frontdesk'), true);
     assert.equal(ids.includes('computer'), true);
     assert.equal(ids.includes('coffee'), true);

@@ -1,0 +1,11 @@
+song-zh.com:
+  copyright:
+    name: "示例作者"
+    startYear: 2024
+  filing:
+    icp:
+      number: "示例ICP备00000000号"
+      url: "https://beian.example.com/"
+    publicSecurity:
+      number: "示例公网安备00000000000000号"
+      url: "https://beian.example.com/police"

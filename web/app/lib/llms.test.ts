@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import config from '#config' with { type: 'json' };
+import { businesses } from './businesses.ts';
 import { llmsTxt } from './llms.ts';
 import { canonical, sitemapPages } from './pages.ts';
 import { posts } from './posts.ts';
@@ -49,15 +50,12 @@ describe('llms.txt 生成', () => {
     assert.equal(summary?.startsWith(`> ${config.site.legalName}`), true);
   });
 
-  test('已上线产品列表包含不带 UTM 的小桓工具箱链接', () => {
+  test('已上线产品列表包含同步后的业务名称与规范地址', () => {
     const products = llmsTxt().split('## 已上线产品\n\n')[1]?.split('\n\n')[0];
-    assert.equal(
-      products?.includes(
-        '- [小桓工具箱](https://tools.song-zh.com): 图片压缩、JSON 格式化等在浏览器本地完成的小工具，免登录。',
-      ),
-      true,
-    );
-    assert.equal(products?.includes('tools.song-zh.com/?utm_'), false);
+    for (const item of businesses) {
+      assert.equal(products?.includes(`- [${item.name}](${item.url}):`), true);
+    }
+    assert.equal(products?.includes('?utm_'), false);
   });
 
   test('遵守人设与叫法统一口径：不含中点及废弃称呼', () => {

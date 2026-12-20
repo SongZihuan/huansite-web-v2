@@ -11,7 +11,7 @@ import {
   sitemapPages,
   sitemapXml,
 } from './pages.ts';
-import { findPost, posts } from './posts.ts';
+import { findPost, postModifiedAt, posts } from './posts.ts';
 
 describe('页面清单', () => {
   test('规范地址使用 https://song-zh.com', () => {
@@ -28,24 +28,29 @@ describe('页面清单', () => {
       '/projects',
       '/writing',
       '/privacy',
-      '/writing/indie-developer-agent',
-      '/writing/my-tech-stack',
-      '/writing/k8s-declarative-programming',
-      '/writing/programming-languages',
       '/office',
       '/office/floor',
       '/office/chat',
       '/office/projects',
-      '/office/writing/indie-developer-agent',
       '/404',
     ]) {
       assert.equal(paths.includes(expected), true, expected);
+    }
+    for (const post of posts) {
+      assert.equal(paths.includes(`/writing/${post.slug}`), true, post.slug);
+      assert.equal(
+        paths.includes(`/office/writing/${post.slug}`),
+        true,
+        post.slug,
+      );
     }
   });
 
   test('与官网重复的 3D 页 canonical 指向官网对应页', () => {
     const officeProjects = pageByPath('/office/projects');
-    const officePost = pageByPath('/office/writing/programming-languages');
+    const firstPost = posts[0];
+    assert.ok(firstPost);
+    const officePost = pageByPath(`/office/writing/${firstPost.slug}`);
     const officeFloor = pageByPath('/office/floor');
     assert.equal(
       officeProjects ? pageCanonical(officeProjects) : null,
@@ -53,7 +58,7 @@ describe('页面清单', () => {
     );
     assert.equal(
       officePost ? pageCanonical(officePost) : null,
-      'https://song-zh.com/writing/programming-languages',
+      `https://song-zh.com/writing/${firstPost.slug}`,
     );
     assert.equal(
       officeFloor ? pageCanonical(officeFloor) : null,
@@ -61,28 +66,30 @@ describe('页面清单', () => {
     );
   });
 
-  test('sitemap 包含官网页、四篇文章、/office 与 /office/chat 且使用文章发布日期作为 lastmod，不含 404 与重复 3D 页', () => {
+  test('sitemap 包含官网页、全部文章、/office 与 /office/chat 且使用文章发布日期作为 lastmod，不含 404 与重复 3D 页', () => {
     const xml = sitemapXml();
     assert.equal(xml.includes('<loc>https://song-zh.com/</loc>'), true);
     assert.equal(xml.includes('<loc>https://song-zh.com/about</loc>'), true);
     assert.equal(xml.includes('<loc>https://song-zh.com/projects</loc>'), true);
     assert.equal(xml.includes('<loc>https://song-zh.com/writing</loc>'), true);
     assert.equal(xml.includes('<loc>https://song-zh.com/privacy</loc>'), true);
+    for (const post of posts) {
+      assert.equal(
+        xml.includes(
+          `<loc>https://song-zh.com/writing/${post.slug}</loc>\n    <lastmod>${postModifiedAt(post)}</lastmod>`,
+        ),
+        true,
+        post.slug,
+      );
+    }
+    const latest = posts
+      .map((post) => postModifiedAt(post))
+      .filter((value): value is string => !!value)
+      .sort()
+      .at(-1);
     assert.equal(
       xml.includes(
-        '<loc>https://song-zh.com/writing/my-tech-stack</loc>\n    <lastmod>2026-11-30</lastmod>',
-      ),
-      true,
-    );
-    assert.equal(
-      xml.includes(
-        '<loc>https://song-zh.com/writing/k8s-declarative-programming</loc>\n    <lastmod>2024-01-06</lastmod>',
-      ),
-      true,
-    );
-    assert.equal(
-      xml.includes(
-        '<loc>https://song-zh.com/writing</loc>\n    <lastmod>2026-11-30</lastmod>',
+        `<loc>https://song-zh.com/writing</loc>\n    <lastmod>${latest}</lastmod>`,
       ),
       true,
     );
@@ -96,7 +103,7 @@ describe('页面清单', () => {
     assert.equal(xml.includes('/office/projects'), false);
     assert.equal(xml.includes('/office/floor'), false);
     assert.equal(xml.includes('/office/writing/'), false);
-    assert.equal(sitemapPages().length, 11);
+    assert.equal(sitemapPages().length, 7 + posts.length);
   });
 
   test('官网主导航是首页、关于、项目、文章、办公室', () => {
@@ -163,20 +170,21 @@ describe('页面清单', () => {
   });
 
   test('文章页标题以空格连字符接站名', () => {
-    assert.equal(
-      pageByPath('/writing/indie-developer-agent')?.title,
-      `新自由开发者如何适应 Agent 开发？ - ${config.site.name}`,
-    );
+    const post = posts[0];
+    assert.ok(post);
+    const expected = `${post.seoTitle ?? post.title} - ${config.site.name}`;
+    assert.equal(pageByPath(`/writing/${post.slug}`)?.title, expected);
     assert.equal(findPost('missing'), undefined);
   });
 
   test('有 seoTitle 的文章页 title 用 seoTitle 接站名，文章 title 本身不变', () => {
-    const post = findPost('programming-languages');
+    const post = posts.find((item) => item.seoTitle);
     assert.ok(post?.seoTitle);
     assert.equal(
-      pageByPath('/writing/programming-languages')?.title,
+      pageByPath(`/writing/${post.slug}`)?.title,
       `${post.seoTitle} - ${config.site.name}`,
     );
+    assert.equal(post.title === post.seoTitle, false);
   });
 
   test('文章页的 description 是 metaDescription，与页面可见导语 description 分开', () => {

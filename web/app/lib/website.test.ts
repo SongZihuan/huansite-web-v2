@@ -1,16 +1,27 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { websiteByDomain } from './website.ts';
+import generated from '#website' with { type: 'json' };
+import { websiteByDomain, websites } from './website.ts';
 
 describe('站点备案', () => {
-  test('song-zh.com 的 copyright.startYear 是 2025', () => {
-    assert.equal(websiteByDomain('song-zh.com')?.copyright.startYear, 2025);
+  test('生成数据中的第一个域名能读到 copyright.startYear', () => {
+    const domain = Object.keys(generated)[0];
+    assert.ok(domain);
+    assert.equal(
+      websiteByDomain(domain)?.copyright.startYear,
+      generated[domain as keyof typeof generated]?.copyright.startYear,
+    );
   });
 
-  test('song-zh.com 的 icp.number 是 粤ICP备2022108417号', () => {
-    assert.equal(
-      websiteByDomain('song-zh.com')?.filing.icp.number,
-      '粤ICP备2022108417号',
-    );
+  test('每个站点都有非空 icp.number', () => {
+    const domains = Object.keys(websites);
+    assert.equal(domains.length >= 1, true);
+    for (const domain of domains) {
+      assert.equal(
+        (websiteByDomain(domain)?.filing.icp.number.length ?? 0) > 0,
+        true,
+        domain,
+      );
+    }
   });
 });

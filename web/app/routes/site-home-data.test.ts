@@ -6,16 +6,10 @@ import { featuredPosts } from '#/lib/posts.ts';
 import { featuredProjects } from '#/lib/projects.ts';
 
 describe('首页内容数据', () => {
-  test('业务清单含 invest-path-sim', () => {
+  test('业务清单至少有 1 项且每项有 id', () => {
+    assert.equal(businessCatalog.length >= 1, true);
     assert.equal(
-      businessCatalog.some((item) => item.id === 'invest-path-sim'),
-      true,
-    );
-  });
-
-  test('业务清单含 toolbox', () => {
-    assert.equal(
-      businessCatalog.some((item) => item.id === 'toolbox'),
+      businessCatalog.every((item) => item.id.length > 0),
       true,
     );
   });

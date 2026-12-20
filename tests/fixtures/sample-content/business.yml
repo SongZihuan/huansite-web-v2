@@ -1,0 +1,17 @@
+businesses:
+  - id: "sample-notes"
+    name: "示例笔记"
+    tagline: "把示例步骤写成可复现笔记"
+    summary: "整理示例项目的安装、运行和验收步骤，方便本地对照。"
+    url: "https://notes.example.com"
+    status: "已上线"
+    tags:
+      - "文档工具"
+  - id: "sample-tools"
+    name: "示例工具"
+    tagline: "在浏览器里试用示例小工具"
+    summary: "提供格式化和预览等示例能力，数据只留在当前页面。"
+    url: "https://tools.example.com"
+    status: "已上线"
+    tags:
+      - "在线工具"

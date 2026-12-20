@@ -1,0 +1,31 @@
+person:
+  legalName: "示例作者"
+  nickname: "小样"
+  role: "示例开发者"
+  location: "示例城"
+bio:
+  intro: "示例作者是「示例空间」的负责人，公开身份为示例开发者。"
+  focus: |-
+    示例作者平时写示例程序，也整理示例文档。
+
+    兴趣是把示例流程写清楚，方便别人复现。
+timeline:
+  - period: "2020–2022"
+    summary: "开始编写示例项目，并记录开发笔记。"
+  - period: "2023 至今"
+    summary: "维护示例站点，发布示例文章。"
+values:
+  - title: "先写清楚"
+    detail: "先把示例步骤写明白，再考虑优化。"
+  - title: "公开可复现"
+    detail: "示例内容应能被其他人按同样步骤跑通。"
+accounts:
+  email:
+    value: author@example.com
+    link: mailto:author@example.com
+  github:
+    value: example-author
+    link: https://github.com/example-author
+  x:
+    value: "@example_author"
+    link: "https://x.com/example_author"

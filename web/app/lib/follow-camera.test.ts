@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { businesses } from './businesses.ts';
+import { officeBusinesses as businesses } from './businesses.ts';
 import {
   behindYawForFacing,
   clampFollowPitch,
