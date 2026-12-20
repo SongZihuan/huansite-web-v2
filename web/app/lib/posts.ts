@@ -28,7 +28,12 @@ export {
   toPostSummary,
 } from './post-model.ts';
 
-export const posts: readonly Post[] = data.posts as readonly Post[];
+export const posts: readonly Post[] = (data.posts as readonly Post[]).map(
+  (post) => ({
+    ...post,
+    featured: post.featured === true,
+  }),
+);
 
 export const sortedPosts: readonly Post[] = sortPostsByDate(posts);
 

@@ -15,7 +15,8 @@ import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { resolveContentDir, syncContent } from './content-sync.ts';
 
-const webData = fileURLToPath(new URL('../../data', import.meta.url));
+const webRootDir = fileURLToPath(new URL('../..', import.meta.url));
+const webData = join(webRootDir, 'data');
 const postSource = `---
 slug: "demo-post"
 title: "示例文章"
@@ -48,76 +49,97 @@ projects:
     language: "Go"
 `;
 
-const profileSource = `title: "关于小桓"
-description: "对外个人介绍"
-location: "广州"
-identity:
-  id: "A"
-  title: "身份与称呼"
-  items:
-    - "在广州。"
-experience:
-  id: "B"
-  title: "编程经历（只写技术经历）"
-  items:
-    - "2016 前期：接触 Arduino 和 C。"
-techFocus:
-  id: "C"
-  title: "技术方向与兴趣"
-  items:
-    - "喜欢底层。"
+const profileSource = `person:
+  legalName: "宋子桓"
+  nickname: "小桓"
+  role: "独立开发者兼开源程序员"
+  location: "广州"
+bio:
+  intro: "在广州。"
+  focus: "喜欢底层。"
+timeline:
+  - period: "2016 前期"
+    summary: "接触 Arduino 和 C。"
 values:
-  id: "D"
-  title: "价值观（他相信的事）"
-  items:
-    - "优雅胜于优化。"
-methodology:
-  id: "E"
-  title: "方法论与做事理念"
-  items:
-    - "按任务拆模块。"
-works:
-  id: "F"
-  title: "项目与作品线索"
-  items:
-    - "博客系统 HBlog。"
-elsewhere:
-  id: "G"
-  title: "在别处找到他"
-  items:
-    - "GitHub：https://github.com/SongZihuan"
+  - title: "优雅胜于优化"
+    detail: "先写清楚。"
+accounts:
+  email:
+    value: songzh0630@gmail.com
+    link: mailto:songzh0630@gmail.com
+  github:
+    value: SongZihuan
+    link: https://github.com/SongZihuan
+  x:
+    value: "@songzihuan0630"
+    link: "https://x.com/songzihuan0630"
 `;
 
 const chatSource = `---
-title: "前台接待员小码的背景资料与回答约束"
+title: "AI 助手的对话补充口径与回答约束"
 description: "对话上下文"
 ---
 
-# 小桓背景资料
+# 小桓对话补充资料
 
-## A. 身份与称呼
-- 在广州。
-
-## B. 编程经历（只写技术经历）
-- 2016 前期：接触 Arduino 和 C。
-
-## C. 技术方向与兴趣
-- 喜欢底层。
-
-## D. 价值观（他相信的事）
-- 优雅胜于优化。
-
-## E. 方法论与做事理念
-- 按任务拆模块。
-
-## F. 项目与作品线索
-- 博客系统 HBlog。
-
-## G. 在别处找到他
-- GitHub：https://github.com/SongZihuan
-
-## H. 给小码的使用提示
+## 给小码的使用提示
 - 地点只说「广州」。
+`;
+
+const codehuanSource = `name: "代码小桓"
+type: "数字空间"
+owner: "宋子桓（小桓）"
+location: "广州"
+intro: "数字空间。"
+receptionist:
+  name: "小码"
+  role: "前台接待员"
+  intro: "接待访客。"
+licensing:
+  articles: "CC BY 4.0"
+  code: "以各仓库 LICENSE 为准"
+contacts:
+  items:
+    - name: "邮箱"
+      value: "songzh0630@gmail.com"
+      link: "mailto:songzh0630@gmail.com"
+  tips: "请发邮件。"
+  impersonationNote: "未列出的账号非本人。"
+announcements: []
+quickLinks: []
+headerLinks: []
+footerLinks: []
+`;
+
+const businessSource = `businesses:
+  - id: "invest-path-sim"
+    name: "投资路径模拟器"
+    tagline: "算清投入"
+    url: "https://invest.song-zh.com"
+    status: "已上线"
+    tags:
+      - "投资工具"
+`;
+
+const websiteSource = `song-zh.com:
+  copyright:
+    name: "宋子桓"
+    startYear: 2025
+  filing:
+    icp:
+      number: "粤ICP备2022108417号"
+      url: "https://beian.miit.gov.cn/"
+    publicSecurity:
+      number: "粤公网安备44011402000783号"
+      url: "https://beian.mps.gov.cn/#/query/webSearch?code=44011402000783"
+`;
+
+const githubStats = `{
+  "version": 1,
+  "generatedAt": "2026-12-08T00:18:16.262Z",
+  "contributions": { "total": 0, "days": [{ "date": "2026-12-07", "count": 0 }] },
+  "repos": {}
+}
 `;
 
 function tempDir(prefix: string): string {
@@ -139,8 +161,17 @@ function writeContentRepo(options?: {
   writeFileSync(join(root, 'posts/demo-post/cover.png'), 'png-bytes');
   writeFileSync(join(root, 'posts/draft-post/index.md'), draftSource);
   writeFileSync(join(root, 'profile.yml'), profileSource);
+  writeFileSync(join(root, 'codehuan.yml'), codehuanSource);
+  writeFileSync(join(root, 'business.yml'), businessSource);
+  writeFileSync(join(root, 'website.yml'), websiteSource);
   writeFileSync(join(root, 'chat-context.md'), chatSource);
   writeFileSync(join(root, 'projects.yml'), projectsYaml);
+  mkdirSync(join(root, 'stats'), { recursive: true });
+  writeFileSync(join(root, 'stats/github.json'), githubStats);
+  writeFileSync(
+    join(root, 'stats/x.json'),
+    '{"handle":"songzihuan0630","followers":95,"asOf":"2026-12-07"}\n',
+  );
   if (options?.extraFile) {
     writeFileSync(join(root, options.extraFile.path), options.extraFile.body);
   }
@@ -154,6 +185,13 @@ function writeWebRoot(): string {
   cpSync(join(webData, 'posts.json'), join(root, 'data/posts.json'));
   cpSync(join(webData, 'background.json'), join(root, 'data/background.json'));
   cpSync(join(webData, 'projects.json'), join(root, 'data/projects.json'));
+  cpSync(join(webData, 'social.json'), join(root, 'data/social.json'));
+  cpSync(
+    join(webData, 'github-snapshot.json'),
+    join(root, 'data/github-snapshot.json'),
+  );
+  cpSync(join(webRootDir, 'config.json'), join(root, 'config.json'));
+  cpSync(join(webRootDir, 'businesses.json'), join(root, 'businesses.json'));
   return root;
 }
 
@@ -260,13 +298,31 @@ describe('外部内容仓同步', () => {
     assert.equal(posts.posts[0]?.slug, 'demo-post');
   });
 
-  test('生成 profile.json 的 location 是 广州', () => {
+  test('生成 profile.json 的 person.location 是 广州', () => {
     const webRoot = writeWebRoot();
     syncContent({ webRoot, contentDir: writeContentRepo() });
     const profile = readGenerated(webRoot, 'profile.json') as {
-      location: string;
+      person: { location: string };
     };
-    assert.equal(profile.location, '广州');
+    assert.equal(profile.person.location, '广州');
+  });
+
+  test('生成 codehuan.json 的 name 是 代码小桓', () => {
+    const webRoot = writeWebRoot();
+    syncContent({ webRoot, contentDir: writeContentRepo() });
+    const codehuan = readGenerated(webRoot, 'codehuan.json') as {
+      name: string;
+    };
+    assert.equal(codehuan.name, '代码小桓');
+  });
+
+  test('生成 posts.json 的第一篇 featured 是 false', () => {
+    const webRoot = writeWebRoot();
+    syncContent({ webRoot, contentDir: writeContentRepo() });
+    const posts = readGenerated(webRoot, 'posts.json') as {
+      posts: { featured: boolean }[];
+    };
+    assert.equal(posts.posts[0]?.featured, false);
   });
 });
 
@@ -292,25 +348,29 @@ describe('快照回退模式', () => {
     assert.equal(typeof posts.posts[0]?.sections[0]?.markdown, 'string');
   });
 
-  test('快照回退生成 profile.json 的 location 是 广州', () => {
+  test('快照回退生成 profile.json 的 person.location 是 广州', () => {
     const webRoot = writeWebRoot();
     syncContent({ webRoot });
     const profile = readGenerated(webRoot, 'profile.json') as {
-      location: string;
+      person: { location: string };
     };
-    assert.equal(profile.location, '广州');
+    assert.equal(profile.person.location, '广州');
   });
 
-  test('快照回退生成的 profile.json 不含 H 段聊天约束', () => {
+  test('快照回退生成的 profile.json 不含对话约束', () => {
     const webRoot = writeWebRoot();
     syncContent({ webRoot });
-    const profile = readGenerated(webRoot, 'profile.json') as {
-      elsewhere: { items: string[] };
+    const text = JSON.stringify(readGenerated(webRoot, 'profile.json'));
+    assert.equal(text.includes('地点只说'), false);
+  });
+
+  test('快照回退生成 website.json 的 startYear 是 2025', () => {
+    const webRoot = writeWebRoot();
+    syncContent({ webRoot });
+    const website = readGenerated(webRoot, 'website.json') as {
+      'song-zh.com': { copyright: { startYear: number } };
     };
-    assert.equal(
-      profile.elsewhere.items.some((item) => item.includes('地点只说')),
-      false,
-    );
+    assert.equal(website['song-zh.com']?.copyright.startYear, 2025);
   });
 
   test('快照回退生成的 chat-context.json 含 ## H.', () => {

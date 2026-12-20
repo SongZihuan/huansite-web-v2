@@ -1,0 +1,23 @@
+/**
+ * 依赖输入：#business（web/data/.generated/business.json，业务与已上线产品）。
+ * 目标输出：业务清单类型与只读列表。
+ * 任务边界：只读取同步后的业务数据。现有页面仍走 businesses.ts 的工位配置。
+ */
+import data from '#business' with { type: 'json' };
+
+export type BusinessItem = {
+  readonly id: string;
+  readonly name: string;
+  readonly tagline: string;
+  readonly summary?: string;
+  readonly url: string;
+  readonly status: string;
+  readonly tags: readonly string[];
+};
+
+export const businessCatalog: readonly BusinessItem[] =
+  data.businesses as readonly BusinessItem[];
+
+export function businessItemById(id: string): BusinessItem | undefined {
+  return businessCatalog.find((item) => item.id === id);
+}

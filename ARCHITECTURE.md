@@ -73,8 +73,9 @@ Worker：
 `/office*` 地址归 `routes/story.tsx` 布局路由；`*` 的 404 页在布局之外。3D
 地址与场景的对应在 `lib/story-route.ts`。长文数据在
 `web/data/.generated/posts.json`（经由 `#posts` 别名与 `web/app/lib/posts.ts`
-读取），对外介绍在 `web/data/.generated/profile.json`（经由 `#background` 与
-`web/app/lib/background.ts` 读取）。每篇长文是 `slug`、`title`、
+读取），个人档案在 `web/data/.generated/profile.json`（经由 `#profile` 与
+`web/app/lib/profile.ts` 读取；关于页仍经 `background.ts`
+适配旧字段）。每篇长文是 `slug`、`title`、
 `description` 和分节 `sections: [{ id, heading, markdown, subsections? }]`，可选
 `lead`、`publishedAt`、`updatedAt`。`lead` 是第一个标题之前的
 Markdown，不进目录。
@@ -325,18 +326,23 @@ Sitemap: https://song-zh.com/sitemap.xml
 
 手写数据放在 `web/data/`，代码只经由别名读取：
 
-| 文件                                    | 别名           | 内容                                    |
-| --------------------------------------- | -------------- | --------------------------------------- |
-| `web/data/projects.json`                | 无             | 项目白名单快照，构建前同步的回退来源    |
-| `web/data/.generated/projects.json`     | `#projects`    | 同步后的公开仓库白名单                  |
-| `web/data/social.json`                  | `#social`      | 手写的 X 账号、粉丝数与截至日期         |
-| `web/data/posts.json`                   | 无             | 长文快照，构建前同步的回退来源          |
-| `web/data/.generated/posts.json`        | `#posts`       | 同步后的长文（导语与分节 Markdown）     |
-| `web/data/background.json`              | 无             | 背景资料快照，构建前同步的回退来源      |
-| `web/data/.generated/profile.json`      | `#background`  | 对外个人介绍（A–G 节）                  |
-| `web/data/.generated/chat-context.json` | 无             | 前台小码的背景资料与 H 段约束，只给对话 |
-| `web/data/github-snapshot.json`         | `#github-data` | 提交进仓库的 GitHub 种子快照            |
-| `web/data/generated/github.json`        | `#github-data` | 构建前抓取的生成物，被 git 忽略         |
+| 文件                                    | 别名            | 内容                                         |
+| --------------------------------------- | --------------- | -------------------------------------------- |
+| `web/data/projects.json`                | 无              | 项目白名单快照，构建前同步的回退来源         |
+| `web/data/.generated/projects.json`     | `#projects`     | 同步后的公开仓库白名单                       |
+| `web/data/social.json`                  | `#social`       | 手写的 X 账号、粉丝数与截至日期              |
+| `web/data/posts.json`                   | 无              | 长文快照，构建前同步的回退来源               |
+| `web/data/.generated/posts.json`        | `#posts`        | 同步后的长文（导语与分节 Markdown）          |
+| `web/data/background.json`              | 无              | 背景资料快照，构建前同步的回退来源           |
+| `web/data/.generated/profile.json`      | `#profile`      | 个人档案（身份、简介、时间线、价值观、账号） |
+| `web/data/.generated/codehuan.json`     | `#codehuan`     | 「代码小桓」品牌资料                         |
+| `web/data/.generated/business.json`     | `#business`     | 业务与已上线产品                             |
+| `web/data/.generated/website.json`      | `#website`      | 按域名索引的版权与备案                       |
+| `web/data/.generated/github.json`       | `#github-stats` | 同步后的 GitHub 统计快照                     |
+| `web/data/.generated/x.json`            | `#x-stats`      | 同步后的 X 粉丝快照                          |
+| `web/data/.generated/chat-context.json` | 无              | 前台小码的对话补充口径与回答约束             |
+| `web/data/github-snapshot.json`         | `#github-data`  | 提交进仓库的 GitHub 种子快照                 |
+| `web/data/generated/github.json`        | `#github-data`  | 构建前抓取的生成物，被 git 忽略              |
 
 `#github-data` 在 Vite 里解析为生成物，生成物不存在时解析为种子快照；`tsc` 与
 `node --test` 用种子快照。数据形状由 `web/app/lib/github-data.ts`

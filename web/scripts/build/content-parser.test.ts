@@ -2,11 +2,16 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
   collectRelativeImages,
+  parseBusiness,
   parseChatContext,
+  parseCodehuan,
+  parseGithubStats,
   parsePost,
   parseProfile,
   parseProjectsYaml,
   parsePublishedPosts,
+  parseWebsite,
+  parseXStats,
 } from './content-parser.ts';
 
 const fence = '```';
@@ -58,76 +63,89 @@ projects:
     language: "Go"
 `;
 
-const profileSource = `title: "关于小桓"
-description: "对外个人介绍"
-location: "广州"
-identity:
-  id: "A"
-  title: "身份与称呼"
-  items:
-    - "在广州。"
-experience:
-  id: "B"
-  title: "编程经历（只写技术经历）"
-  items:
-    - "2016 前期：接触 Arduino 和 C。"
-techFocus:
-  id: "C"
-  title: "技术方向与兴趣"
-  items:
-    - "喜欢底层。"
+const profileSource = `person:
+  legalName: "宋子桓"
+  nickname: "小桓"
+  role: "独立开发者兼开源程序员"
+  location: "广州"
+bio:
+  intro: "在广州。"
+  focus: "喜欢底层。"
+timeline:
+  - period: "2016 前期"
+    summary: "接触 Arduino 和 C。"
 values:
-  id: "D"
-  title: "价值观（他相信的事）"
-  items:
-    - "优雅胜于优化。"
-methodology:
-  id: "E"
-  title: "方法论与做事理念"
-  items:
-    - "按任务拆模块。"
-works:
-  id: "F"
-  title: "项目与作品线索"
-  items:
-    - "博客系统 HBlog。"
-elsewhere:
-  id: "G"
-  title: "在别处找到他"
-  items:
-    - "GitHub：https://github.com/SongZihuan"
+  - title: "优雅胜于优化"
+    detail: "先写清楚。"
+accounts:
+  email:
+    value: songzh0630@gmail.com
+    link: mailto:songzh0630@gmail.com
+  github:
+    value: SongZihuan
+    link: https://github.com/SongZihuan
+  x:
+    value: "@songzihuan0630"
+    link: "https://x.com/songzihuan0630"
 `;
 
 const chatSource = `---
-title: "前台接待员小码的背景资料与回答约束"
+title: "AI 助手的对话补充口径与回答约束"
 description: "对话上下文"
 ---
 
-# 小桓背景资料
+# 小桓对话补充资料
 
-## A. 身份与称呼
-- 在广州。
-
-## B. 编程经历（只写技术经历）
-- 2016 前期：接触 Arduino 和 C。
-
-## C. 技术方向与兴趣
-- 喜欢底层。
-
-## D. 价值观（他相信的事）
-- 优雅胜于优化。
-
-## E. 方法论与做事理念
-- 按任务拆模块。
-
-## F. 项目与作品线索
-- 博客系统 HBlog。
-
-## G. 在别处找到他
-- GitHub：https://github.com/SongZihuan
-
-## H. 给小码的使用提示
+## 给小码的使用提示
 - 地点只说「广州」。
+`;
+
+const codehuanSource = `name: "代码小桓"
+type: "数字空间"
+owner: "宋子桓（小桓）"
+location: "广州"
+intro: "数字空间。"
+receptionist:
+  name: "小码"
+  role: "前台接待员"
+  intro: "接待访客。"
+licensing:
+  articles: "CC BY 4.0"
+  code: "以各仓库 LICENSE 为准"
+contacts:
+  items:
+    - name: "邮箱"
+      value: "songzh0630@gmail.com"
+      link: "mailto:songzh0630@gmail.com"
+  tips: "请发邮件。"
+  impersonationNote: "未列出的账号非本人。"
+announcements: []
+quickLinks: []
+headerLinks: []
+footerLinks: []
+`;
+
+const businessSource = `businesses:
+  - id: "invest-path-sim"
+    name: "投资路径模拟器"
+    tagline: "算清投入"
+    url: "https://invest.song-zh.com"
+    status: "已上线"
+    tags:
+      - "投资工具"
+`;
+
+const websiteSource = `song-zh.com:
+  copyright:
+    name: "宋子桓"
+    startYear: 2025
+  filing:
+    icp:
+      number: "粤ICP备2022108417号"
+      url: "https://beian.miit.gov.cn/"
+    publicSecurity:
+      number: "粤公网安备44011402000783号"
+      url: "https://beian.mps.gov.cn/#/query/webSearch?code=44011402000783"
 `;
 
 describe('内容仓文章解析', () => {
@@ -149,6 +167,19 @@ describe('内容仓文章解析', () => {
 
   test('frontmatter 的 seoTitle 解析为 示例文章完整标题', () => {
     assert.equal(parsePost(postSource).seoTitle, '示例文章完整标题');
+  });
+
+  test('未写 featured 时 featured 是 false', () => {
+    assert.equal(parsePost(postSource).featured, false);
+  });
+
+  test('featured: true 时 featured 是 true', () => {
+    assert.equal(
+      parsePost(
+        postSource.replace('draft: false', 'draft: false\nfeatured: true'),
+      ).featured,
+      true,
+    );
   });
 
   test('draft: true 的文章不进入 parsePublishedPosts 结果', () => {
@@ -244,6 +275,10 @@ describe('内容仓 projects.yml', () => {
     assert.equal(parseProjectsYaml(projectsYaml).projects[0]?.repo, 'web-301');
   });
 
+  test('未写 featured 时 featured 是 false', () => {
+    assert.equal(parseProjectsYaml(projectsYaml).projects[0]?.featured, false);
+  });
+
   test('缺少 repo 时抛出错误', () => {
     assert.throws(
       () =>
@@ -280,67 +315,104 @@ projects:
 });
 
 describe('内容仓 profile.yml 与 chat-context.md', () => {
-  test('profile.yml 的 title 解析为 关于小桓', () => {
-    assert.equal(parseProfile(profileSource).title, '关于小桓');
+  test('profile.yml 的 person.location 解析为 广州', () => {
+    assert.equal(parseProfile(profileSource).person.location, '广州');
   });
 
-  test('profile.yml 的 location 解析为 广州', () => {
-    assert.equal(parseProfile(profileSource).location, '广州');
-  });
-
-  test('profile.yml 的 identity.id 解析为 A', () => {
-    assert.equal(parseProfile(profileSource).identity.id, 'A');
+  test('profile.yml 的 accounts.github.value 解析为 SongZihuan', () => {
+    assert.equal(
+      parseProfile(profileSource).accounts.github.value,
+      'SongZihuan',
+    );
   });
 
   test('profile.yml 缺少 location 时抛出错误', () => {
     assert.throws(
-      () => parseProfile(profileSource.replace('location: "广州"\n', '')),
-      /location 必须是非空字符串/,
+      () => parseProfile(profileSource.replace('  location: "广州"\n', '')),
+      /缺少 location/,
     );
   });
 
-  test('profile.yml 含未知字段 H 时抛出错误', () => {
+  test('profile.yml 含未知字段 licensing 时抛出错误', () => {
+    assert.throws(
+      () =>
+        parseProfile(`${profileSource}licensing:\n  articles: "CC BY 4.0"\n`),
+      /含未知字段 licensing/,
+    );
+  });
+
+  test('profile.yml 的 timeline 为空时抛出错误', () => {
     assert.throws(
       () =>
         parseProfile(
-          `${profileSource}H:\n  id: "H"\n  title: "约束"\n  items:\n    - "地点只说广州。"\n`,
+          profileSource.replace(
+            'timeline:\n  - period: "2016 前期"\n    summary: "接触 Arduino 和 C。"\n',
+            'timeline: []\n',
+          ),
         ),
-      /含未知字段 H/,
+      /timeline 至少 1 条/,
     );
   });
 
-  test('profile.yml 的 identity.id 不是 A 时抛出错误', () => {
-    assert.throws(
-      () => parseProfile(profileSource.replace('id: "A"', 'id: "Z"')),
-      /identity 的 id 必须是 A/,
-    );
-  });
-
-  test('profile.yml 的 identity.items 为空时抛出错误', () => {
-    assert.throws(
-      () =>
-        parseProfile(
-          profileSource.replace('items:\n    - "在广州。"', 'items: []'),
-        ),
-      /identity 的 items 至少 1 条/,
-    );
-  });
-
-  test('chat-context.md 正文包含 ## H. 给小码的使用提示', () => {
+  test('chat-context.md 正文包含地点只说「广州」', () => {
     assert.equal(
-      parseChatContext(chatSource).body.includes('## H. 给小码的使用提示'),
+      parseChatContext(chatSource).body.includes('地点只说「广州」'),
       true,
     );
   });
 
-  test('chat-context.md 缺少 ## H. 时抛出错误', () => {
+  test('chat-context.md 正文为空时抛出错误', () => {
     assert.throws(
-      () => parseChatContext(chatSource.replace(/## H\.[\s\S]*$/, '')),
-      /缺少 ## H/,
+      () =>
+        parseChatContext(`---
+title: "对话"
+description: "上下文"
+---
+`),
+      /正文不能为空/,
     );
   });
 
   test('profile.yml 无法解析时抛出错误', () => {
-    assert.throws(() => parseProfile('title: [\n'), /profile.yml 无法解析/);
+    assert.throws(() => parseProfile('person: [\n'), /profile.yml 无法解析/);
+  });
+});
+
+describe('内容仓 codehuan.yml、business.yml、website.yml 与 stats', () => {
+  test('codehuan.yml 的 name 解析为 代码小桓', () => {
+    assert.equal(parseCodehuan(codehuanSource).name, '代码小桓');
+  });
+
+  test('business.yml 的第一项 id 解析为 invest-path-sim', () => {
+    assert.equal(
+      parseBusiness(businessSource).businesses[0]?.id,
+      'invest-path-sim',
+    );
+  });
+
+  test('website.yml 的 song-zh.com startYear 解析为 2025', () => {
+    assert.equal(
+      parseWebsite(websiteSource)['song-zh.com']?.copyright.startYear,
+      2025,
+    );
+  });
+
+  test('stats/x.json 的 followers 解析为 95', () => {
+    assert.equal(
+      parseXStats(
+        '{"handle":"songzihuan0630","followers":95,"asOf":"2026-12-07"}',
+      ).followers,
+      95,
+    );
+  });
+
+  test('stats/github.json 的 version 不是 1 时抛出错误', () => {
+    assert.throws(
+      () =>
+        parseGithubStats(
+          '{"version":2,"generatedAt":"2026-12-08T00:18:16.262Z","contributions":{"total":0,"days":[{"date":"2026-12-07","count":0}]},"repos":{}}',
+        ),
+      /version 必须是 1/,
+    );
   });
 });
