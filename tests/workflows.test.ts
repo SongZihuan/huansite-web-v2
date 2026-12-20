@@ -25,9 +25,8 @@ function stringsOf(value: Yaml): string[] {
 }
 
 describe('工作流', () => {
-  test('工作流是 daily-data、main-preview、preview、release、rollback 和 test', () => {
+  test('工作流是 main-preview、preview、release、rollback 和 test', () => {
     assert.deepEqual(names().sort(), [
-      'daily-data.yml',
       'main-preview.yml',
       'preview.yml',
       'release.yml',
@@ -275,8 +274,8 @@ describe('工作流', () => {
     assert.equal(stepEnv(upload, 'versions upload').SITE_NOINDEX, '1');
   });
 
-  test('部署生产的 release.yml、daily-data.yml 与 rollback.yml 不设 SITE_URL、SITE_NOINDEX', () => {
-    for (const name of ['release.yml', 'daily-data.yml', 'rollback.yml']) {
+  test('部署生产的 release.yml 与 rollback.yml 不设 SITE_URL、SITE_NOINDEX', () => {
+    for (const name of ['release.yml', 'rollback.yml']) {
       const source = read(name);
       assert.equal(/SITE_URL|SITE_NOINDEX/.test(source), false, name);
     }
@@ -329,7 +328,6 @@ describe('内容仓检出', () => {
     ['preview.yml', 'deploy'],
     ['main-preview.yml', 'upload'],
     ['release.yml', 'deploy'],
-    ['daily-data.yml', 'daily'],
   ] as const;
 
   test('构建作业用 ssh-key 检出 SongZihuan/huansite-content 的 main', () => {
@@ -426,95 +424,6 @@ describe('内容仓检出', () => {
       ),
       false,
     );
-  });
-});
-
-describe('每日数据工作流', () => {
-  const doc = () => workflow('daily-data.yml');
-  const steps = () => {
-    const job = record(record(doc().jobs).daily);
-    assert.ok(Array.isArray(job.steps));
-    return job.steps.map((step) => record(step));
-  };
-  const deployStep = () =>
-    steps().find((step) => String(step.run ?? '').includes('wrangler deploy'));
-
-  test('由每日 cron 和手动运行触发', () => {
-    assert.deepEqual(Object.keys(record(doc().on)).sort(), [
-      'schedule',
-      'workflow_dispatch',
-    ]);
-  });
-
-  test('schedule 有一条 cron', () => {
-    const schedule = record(doc().on).schedule;
-    assert.ok(Array.isArray(schedule));
-    assert.equal(typeof record(schedule[0]).cron, 'string');
-  });
-
-  test('权限是 contents、packages 只读，actions 可写以便保存缓存', () => {
-    assert.deepEqual(doc().permissions, {
-      contents: 'read',
-      packages: 'read',
-      actions: 'write',
-    });
-  });
-
-  test('作业不提升权限', () => {
-    const jobs = Object.values(record(doc().jobs)).map(record);
-    assert.equal(
-      jobs.some((job) => 'permissions' in job),
-      false,
-    );
-  });
-
-  test('wrangler deploy 只在 DAILY_DEPLOY_ENABLED 为 true 时运行', () => {
-    assert.equal(
-      String(deployStep()?.if).includes("vars.DAILY_DEPLOY_ENABLED == 'true'"),
-      true,
-    );
-  });
-
-  test('wrangler deploy 只在 main 上运行', () => {
-    assert.equal(
-      String(deployStep()?.if).includes("github.ref == 'refs/heads/main'"),
-      true,
-    );
-  });
-
-  test('未启用部署时在 job summary 写明「每日部署未启用」', () => {
-    const note = steps().find((step) =>
-      String(step.if ?? '').includes("vars.DAILY_DEPLOY_ENABLED != 'true'"),
-    );
-    const run = String(note?.run ?? '');
-    assert.equal(
-      run.includes('每日部署未启用') && run.includes('GITHUB_STEP_SUMMARY'),
-      true,
-    );
-  });
-
-  test('抓取数据的 GITHUB_TOKEN 来自 secrets.GITHUB_TOKEN', () => {
-    const fetchStep = steps().find((step) => step.run === 'pnpm run data');
-    assert.equal(
-      record(fetchStep?.env).GITHUB_TOKEN,
-      '$' + '{{ secrets.GITHUB_TOKEN }}',
-    );
-  });
-
-  test('抓取前恢复、抓取后保存 web/data/generated 缓存', () => {
-    const uses = steps().map((step) => String(step.uses ?? step.run ?? ''));
-    const restore = uses.findIndex((item) =>
-      item.startsWith('actions/cache/restore'),
-    );
-    const fetchData = uses.indexOf('pnpm run data');
-    const save = uses.findIndex((item) =>
-      item.startsWith('actions/cache/save'),
-    );
-    assert.equal(restore < fetchData && fetchData < save, true);
-  });
-
-  test('不打 tag', () => {
-    assert.equal(/git (tag|push)/.test(read('daily-data.yml')), false);
   });
 });
 

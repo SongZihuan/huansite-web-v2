@@ -240,8 +240,7 @@ api/src/health/
 - 回滚只走 `rollback.yml`，确认字符串是 `rollback`。
 - 预览构建（`preview.yml` 的 `wrangler preview`、`main-preview.yml` 的
   `versions upload`）设 `SITE_URL` 为各自的预览地址、`SITE_NOINDEX` 为 `1`。
-  生产构建（`test.yml`、`release.yml`、`daily-data.yml`）和 `rollback.yml`
-  不设这两个变量。
+  生产构建（`test.yml`、`release.yml`）和 `rollback.yml` 不设这两个变量。
 - `CLOUDFLARE_API_TOKEN` 只来自
   `secrets.CLOUDFLARE_API_TOKEN`。不要在工作流里写入令牌，也不要改用别的 secret
   名字。
