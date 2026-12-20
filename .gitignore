@@ -34,3 +34,6 @@ dist-assets/
 
 # 构建时抓取的 GitHub 数据
 /web/data/generated/
+
+/web/data/.generated/
+/web/public/writing/
