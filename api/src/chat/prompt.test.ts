@@ -1,21 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import businessData from '#business' with { type: 'json' };
+import chatContext from '#chat-context' with { type: 'json' };
+import posts from '#posts' with { type: 'json' };
+import profile from '#profile' with { type: 'json' };
+import projects from '#projects' with { type: 'json' };
 import config from '../../../web/config.json' with { type: 'json' };
-import businessData from '../../../web/data/.generated/business.json' with {
-  type: 'json',
-};
-import chatContext from '../../../web/data/.generated/chat-context.json' with {
-  type: 'json',
-};
-import posts from '../../../web/data/.generated/posts.json' with {
-  type: 'json',
-};
-import profile from '../../../web/data/.generated/profile.json' with {
-  type: 'json',
-};
-import projects from '../../../web/data/.generated/projects.json' with {
-  type: 'json',
-};
 import { buildSystemPrompt } from './prompt.ts';
 
 const prompt = buildSystemPrompt();

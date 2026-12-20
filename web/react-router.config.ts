@@ -1,4 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Config } from '@react-router/dev/config';
 import { prerenderPaths } from './app/lib/pages.ts';
 import { writeHeaders } from './scripts/build/headers.ts';
@@ -8,9 +10,24 @@ import { placeNotFoundPage } from './scripts/build/not-found-page.ts';
 import { writeRobotsTxt } from './scripts/build/robots.ts';
 import { writeSitemap } from './scripts/build/sitemap.ts';
 
+const repoRoot = fileURLToPath(new URL('..', import.meta.url));
+
+/** 配置打包阶段别名可能落到 fallback，文章预渲染路径改从生成物读取。 */
+function articlePrerenderPaths(): string[] {
+  const generated = join(repoRoot, 'content-generated/posts.json');
+  const fallback = join(repoRoot, 'content-modules/fallback/posts.json');
+  const file = existsSync(generated) ? generated : fallback;
+  const data = JSON.parse(readFileSync(file, 'utf8')) as {
+    posts?: readonly { slug?: string }[];
+  };
+  return (data.posts ?? []).flatMap((post) =>
+    post.slug ? [`/writing/${post.slug}`, `/office/writing/${post.slug}`] : [],
+  );
+}
+
 export default {
   ssr: false,
-  prerender: prerenderPaths(),
+  prerender: [...new Set([...prerenderPaths(), ...articlePrerenderPaths()])],
   async buildEnd({ reactRouterConfig }) {
     const client = join(reactRouterConfig.buildDirectory, 'client');
     placeNotFoundPage(client);

@@ -1,0 +1,16 @@
+{
+  "person": {
+    "legalName": "",
+    "nickname": "",
+    "role": "",
+    "location": ""
+  },
+  "bio": { "intro": "", "focus": "" },
+  "timeline": [],
+  "values": [],
+  "accounts": {
+    "email": { "value": "", "link": "" },
+    "github": { "value": "", "link": "" },
+    "x": { "value": "", "link": "" }
+  }
+}

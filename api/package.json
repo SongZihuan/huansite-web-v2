@@ -3,13 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#business": "../content-modules/fallback/business.json",
+    "#chat-context": "../content-modules/fallback/chat-context.json",
+    "#posts": "../content-modules/fallback/posts.json",
+    "#profile": "../content-modules/fallback/profile.json",
+    "#projects": "../content-modules/fallback/projects.json"
+  },
   "scripts": {
     "predev": "node ../web/scripts/sync-content.ts",
-    "dev": "node src/node.ts",
+    "dev": "NODE_OPTIONS=--import=../content-modules/register.ts node src/node.ts",
     "build": "vite build",
     "pretest": "node ../web/scripts/sync-content.ts",
-    "test": "node --test \"src/**/*.test.ts\" \"tests/**/*.test.ts\"",
-    "pretypecheck": "node ../web/scripts/sync-content.ts",
+    "test": "NODE_OPTIONS=--import=../content-modules/register.ts node --test \"src/**/*.test.ts\" \"tests/**/*.test.ts\"",
     "typecheck:worker": "tsc --noEmit -p tsconfig.json",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
     "typecheck": "run-s -ln typecheck:*"

@@ -1,0 +1,14 @@
+{
+  "name": "",
+  "type": "",
+  "owner": "",
+  "location": "",
+  "intro": "",
+  "receptionist": { "name": "", "role": "", "intro": "" },
+  "licensing": { "articles": "", "code": "" },
+  "contacts": { "items": [], "tips": "", "impersonationNote": "" },
+  "announcements": [],
+  "quickLinks": [],
+  "headerLinks": [],
+  "footerLinks": []
+}

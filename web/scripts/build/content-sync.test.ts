@@ -67,15 +67,27 @@ function writeContentRepo(options?: {
 
 function writeWebRoot(): string {
   const root = tempDir('huansite-web-');
-  mkdirSync(join(root, 'data'), { recursive: true });
   mkdirSync(join(root, 'public'), { recursive: true });
   return root;
 }
 
+function generatedDir(webRoot: string): string {
+  return join(webRoot, 'content-generated');
+}
+
+function syncSample(
+  webRoot: string,
+  contentDir: string,
+): ReturnType<typeof syncContent> {
+  return syncContent({
+    webRoot,
+    contentDir,
+    generatedDir: generatedDir(webRoot),
+  });
+}
+
 function readGenerated(webRoot: string, name: string): unknown {
-  return JSON.parse(
-    readFileSync(join(webRoot, 'data/.generated', name), 'utf8'),
-  );
+  return JSON.parse(readFileSync(join(generatedDir(webRoot), name), 'utf8'));
 }
 
 describe('内容仓路径解析', () => {
@@ -110,7 +122,7 @@ describe('内容仓路径解析', () => {
 describe('外部内容仓同步', () => {
   test('生成 posts.json 的文章 slug 含 demo-post', () => {
     const webRoot = writeWebRoot();
-    syncContent({ webRoot, contentDir: writeContentRepo() });
+    syncSample(webRoot, writeContentRepo());
     const posts = readGenerated(webRoot, 'posts.json') as {
       posts: { slug: string }[];
     };
@@ -122,7 +134,7 @@ describe('外部内容仓同步', () => {
 
   test('draft: true 的文章不进入生成的 posts.json', () => {
     const webRoot = writeWebRoot();
-    syncContent({ webRoot, contentDir: writeContentRepo() });
+    syncSample(webRoot, writeContentRepo());
     const posts = readGenerated(webRoot, 'posts.json') as {
       posts: { slug: string }[];
     };
@@ -134,7 +146,7 @@ describe('外部内容仓同步', () => {
 
   test('相对配图复制到 public/writing/demo-post/cover.png', () => {
     const webRoot = writeWebRoot();
-    syncContent({ webRoot, contentDir: writeContentRepo() });
+    syncSample(webRoot, writeContentRepo());
     assert.equal(
       readFileSync(join(webRoot, 'public/writing/demo-post/cover.png'), 'utf8'),
       'png-bytes',
@@ -147,7 +159,7 @@ describe('外部内容仓同步', () => {
       imageSrc: '../secret.png',
       extraFile: { path: 'posts/secret.png', body: 'nope' },
     });
-    assert.throws(() => syncContent({ webRoot, contentDir }), /配图路径越界/);
+    assert.throws(() => syncSample(webRoot, contentDir), /配图路径越界/);
   });
 
   test('frontmatter 中的未闭合围栏不能掩盖正文 ../secret.png', () => {
@@ -161,7 +173,7 @@ describe('外部内容仓同步', () => {
         .replace('description: "可见摘要"', 'description: |\n  ```')
         .replace('![封面](./cover.png)', '![秘密](../secret.png)'),
     );
-    assert.throws(() => syncContent({ webRoot, contentDir }), /配图路径越界/);
+    assert.throws(() => syncSample(webRoot, contentDir), /配图路径越界/);
   });
 
   test('代码围栏内的 ../example.png 不触发路径越界', () => {
@@ -174,7 +186,7 @@ describe('外部内容仓同步', () => {
         '正文段落。\n\n```md\n![示例](../example.png)\n```',
       ),
     );
-    syncContent({ webRoot, contentDir });
+    syncSample(webRoot, contentDir);
     const posts = readGenerated(webRoot, 'posts.json') as {
       posts: { slug: string }[];
     };
@@ -187,7 +199,7 @@ describe('外部内容仓同步', () => {
   test('生成 profile.json 的 person.location 与内容仓一致', () => {
     const webRoot = writeWebRoot();
     const contentDir = writeContentRepo();
-    syncContent({ webRoot, contentDir });
+    syncSample(webRoot, contentDir);
     const profile = readGenerated(webRoot, 'profile.json') as {
       person: { location: string };
     };
@@ -196,7 +208,7 @@ describe('外部内容仓同步', () => {
 
   test('生成 codehuan.json 的 name 与内容仓一致', () => {
     const webRoot = writeWebRoot();
-    syncContent({ webRoot, contentDir: writeContentRepo() });
+    syncSample(webRoot, writeContentRepo());
     const codehuan = readGenerated(webRoot, 'codehuan.json') as {
       name: string;
     };
@@ -205,7 +217,7 @@ describe('外部内容仓同步', () => {
 
   test('示例内容仓同步后 sample-article 的 featured 是 true', () => {
     const webRoot = writeWebRoot();
-    syncContent({ webRoot, contentDir: sampleContent });
+    syncSample(webRoot, sampleContent);
     const posts = readGenerated(webRoot, 'posts.json') as {
       posts: { slug: string; featured: boolean }[];
     };
@@ -226,6 +238,7 @@ describe('并发内容同步', () => {
       syncContent({
         webRoot: ${JSON.stringify(webRoot)},
         contentDir: ${JSON.stringify(sampleContent)},
+        generatedDir: ${JSON.stringify(generatedDir(webRoot))},
       });
     `;
     const run = () =>
@@ -251,13 +264,13 @@ describe('并发内容同步', () => {
 
   test('同步开始时清掉残留的 generated 临时目录', () => {
     const webRoot = writeWebRoot();
-    mkdirSync(join(webRoot, 'data/.generated.leftover.tmp'), {
+    mkdirSync(join(webRoot, 'content-generated.leftover.tmp'), {
       recursive: true,
     });
-    writeFileSync(join(webRoot, 'data/.generated.leftover.tmp/x'), 'x');
-    syncContent({ webRoot, contentDir: sampleContent });
+    writeFileSync(join(webRoot, 'content-generated.leftover.tmp/x'), 'x');
+    syncSample(webRoot, sampleContent);
     assert.equal(
-      existsSync(join(webRoot, 'data/.generated.leftover.tmp')),
+      existsSync(join(webRoot, 'content-generated.leftover.tmp')),
       false,
     );
   });
@@ -267,11 +280,7 @@ describe('显式内容仓配置错误', () => {
   test('目录不存在时抛出内容仓目录不存在', () => {
     const webRoot = writeWebRoot();
     assert.throws(
-      () =>
-        syncContent({
-          webRoot,
-          contentDir: join(webRoot, 'missing-content'),
-        }),
+      () => syncSample(webRoot, join(webRoot, 'missing-content')),
       /内容仓目录不存在/,
     );
   });
@@ -280,10 +289,7 @@ describe('显式内容仓配置错误', () => {
     const webRoot = writeWebRoot();
     const contentDir = writeContentRepo();
     rmSync(join(contentDir, 'profile.yml'));
-    assert.throws(
-      () => syncContent({ webRoot, contentDir }),
-      /profile.yml 不存在/,
-    );
+    assert.throws(() => syncSample(webRoot, contentDir), /profile.yml 不存在/);
   });
 
   test('未设置 HUANSITE_CONTENT_DIR 时同步脚本以非 0 退出', async () => {

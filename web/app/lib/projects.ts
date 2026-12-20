@@ -1,5 +1,5 @@
 /**
- * 依赖输入：#projects（web/data/.generated/projects.json，开源项目清单）。
+ * 依赖输入：#projects（content-generated/projects.json，开源项目清单）。
  * 目标输出：仓库 owner、项目列表（含 featured）、按 repo 查找，以及项目电脑屏幕用的前若干项名称。
  * 任务边界：只读取同步后的项目白名单。目录合并仍由 catalog.ts 负责。
  */

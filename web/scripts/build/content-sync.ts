@@ -1,6 +1,6 @@
 /**
  * 依赖输入：HUANSITE_CONTENT_DIR 或 --content-dir 指向的内容仓目录。
- * 目标输出：web/data/.generated 的内容 JSON，以及 web/public/writing/<slug>/ 配图。
+ * 目标输出：仓库根级 content-generated 的内容 JSON，以及 web/public/writing/<slug>/ 配图。
  * 任务边界：只做构建期同步；目录缺失或内容仓文件不齐时抛错，不回退仓库内快照。
  */
 import { randomBytes } from 'node:crypto';
@@ -30,7 +30,12 @@ const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 export type SyncPaths = {
   readonly webRoot: string;
   readonly contentDir: string;
+  readonly generatedDir?: string;
 };
+
+function generatedDirOf(paths: SyncPaths): string {
+  return paths.generatedDir ?? join(REPO_ROOT, 'content-generated');
+}
 
 function fail(message: string): never {
   throw new Error(message);
@@ -189,10 +194,10 @@ function acquireLock(lockPath: string, token: string): void {
   }
 }
 
-function withSyncLock(webRoot: string, run: () => void): void {
-  const lockPath = join(webRoot, 'data/.generated.lock');
+function withSyncLock(generatedDir: string, run: () => void): void {
+  const lockPath = `${generatedDir}.lock`;
   const token = `${process.pid}:${randomBytes(8).toString('hex')}`;
-  fs.mkdirSync(join(webRoot, 'data'), { recursive: true });
+  fs.mkdirSync(dirname(generatedDir), { recursive: true });
   acquireLock(lockPath, token);
   try {
     run();
@@ -202,7 +207,9 @@ function withSyncLock(webRoot: string, run: () => void): void {
 }
 
 function sidecarName(name: string, prefix: string): boolean {
-  if (name === '.generated.lock' || !name.startsWith(prefix)) return false;
+  if (name === 'content-generated.lock' || !name.startsWith(prefix)) {
+    return false;
+  }
   return name.endsWith('.tmp') || name.endsWith('.old');
 }
 
@@ -215,8 +222,8 @@ function cleanupDir(dir: string, prefix: string): void {
   }
 }
 
-function cleanupSidecars(webRoot: string): void {
-  cleanupDir(join(webRoot, 'data'), '.generated.');
+function cleanupSidecars(webRoot: string, generatedDir: string): void {
+  cleanupDir(dirname(generatedDir), 'content-generated.');
   cleanupDir(join(webRoot, 'public'), 'writing.');
 }
 
@@ -297,13 +304,14 @@ function copyImages(
 
 export function syncContent(paths: SyncPaths) {
   let bundle: ReturnType<typeof loadContent>['bundle'] | undefined;
-  withSyncLock(paths.webRoot, () => {
-    cleanupSidecars(paths.webRoot);
+  const generatedDir = generatedDirOf(paths);
+  withSyncLock(generatedDir, () => {
+    cleanupSidecars(paths.webRoot, generatedDir);
     const writingDir = join(paths.webRoot, 'public/writing');
     const loaded = loadContent(paths.contentDir);
     copyImages(paths.contentDir, writingDir, loaded.posts);
     bundle = loaded.bundle;
-    replaceDir(join(paths.webRoot, 'data/.generated'), (staging) => {
+    replaceDir(generatedDir, (staging) => {
       writeJson(join(staging, 'posts.json'), bundle?.posts);
       writeJson(join(staging, 'profile.json'), bundle?.profile);
       writeJson(join(staging, 'codehuan.json'), bundle?.codehuan);
