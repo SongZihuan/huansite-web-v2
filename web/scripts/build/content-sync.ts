@@ -1,19 +1,28 @@
 /**
- * 依赖输入：可选外部内容仓目录，以及仓库内 posts/background/projects 快照。
- * 目标输出：web/data/.generated 的四份 JSON，以及 web/public/writing/<slug>/ 配图。
+ * 依赖输入：可选外部内容仓目录，以及仓库内 posts/background/projects/businesses/social/github 快照。
+ * 目标输出：web/data/.generated 的内容 JSON，以及 web/public/writing/<slug>/ 配图。
  * 任务边界：只做构建期同步与快照回退；不覆盖 git 跟踪快照。显式目录无效时抛错。
  */
 import { randomBytes } from 'node:crypto';
 import * as fs from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import {
+  type BusinessCatalog,
+  type Codehuan,
   type ContentPost,
   type ContentSection,
   type Profile,
+  parseBusiness,
   parseChatContext,
+  parseCodehuan,
+  parseGithubStats,
   parseProfile,
   parseProjectsYaml,
   parsePublishedPosts,
+  parseWebsite,
+  parseXStats,
+  type WebsiteCatalog,
+  type XStats,
 } from './content-parser.ts';
 
 const IMAGE = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
@@ -290,50 +299,185 @@ function snapshotPost(value: unknown): ContentPost {
     shortDescription: textField(value, 'shortDescription'),
     tags: [],
     draft: false,
+    featured: false,
     ...(lead ? { lead } : {}),
     sections: value.sections.map((item) => snapshotSection(item as Section)),
     images: [],
   };
 }
 
-function snapshotProfile(text: string): Profile {
-  const sections = new Map<string, { title: string; items: string[] }>();
+function snapshotSections(text: string) {
+  const sections = new Map<string, string[]>();
   let current: string | null = null;
   for (const raw of text.split('\n')) {
     const line = raw.trim();
     const heading = /^##\s+([A-G])\.\s*(.*)$/.exec(line);
     if (heading?.[1]) {
       current = heading[1];
-      sections.set(current, {
-        title: heading[2]?.trim() || heading[1],
-        items: [],
-      });
+      sections.set(current, []);
     } else if (/^##\s+/.test(line)) {
       current = null;
     } else if (current && line.startsWith('- ')) {
-      sections.get(current)?.items.push(line.slice(2).trim());
+      sections.get(current)?.push(line.slice(2).trim());
     }
   }
-  const section = (id: string) => {
+  const items = (id: string) => {
     const found = sections.get(id);
-    if (!found?.items.length) fail(`快照 background.json 缺少 ## ${id}. 节`);
-    return { id, title: found.title, items: found.items };
+    if (!found?.length) fail(`快照 background.json 缺少 ## ${id}. 节`);
+    return found;
   };
-  const identity = section('A');
+  return { items };
+}
+
+function snapshotValue(line: string) {
+  const splitAt = line.indexOf('。');
+  if (splitAt > 0 && splitAt < line.length - 1) {
+    return {
+      title: line.slice(0, splitAt),
+      detail: line.slice(splitAt + 1).trim(),
+    };
+  }
+  return { title: line, detail: line };
+}
+
+function snapshotProfile(text: string, site: Record<string, unknown>): Profile {
+  const { items } = snapshotSections(text);
+  const identity = items('A');
+  const location =
+    identity
+      .map((item) => /^在(.+?)[。.]?$/.exec(item)?.[1]?.trim())
+      .find(Boolean) ?? '广州';
+  const email = typeof site.email === 'string' ? site.email : '';
+  const github = typeof site.github === 'string' ? site.github : '';
+  const x = typeof site.x === 'string' ? site.x : '';
+  if (!email || !github || !x) fail('快照 config.json 缺少账号');
   return {
-    title: '关于小桓',
-    location:
-      identity.items
-        .map((item) => /^在(.+?)[。.]?$/.exec(item)?.[1]?.trim())
-        .find(Boolean) ?? '广州',
-    identity,
-    experience: section('B'),
-    techFocus: section('C'),
-    values: section('D'),
-    methodology: section('E'),
-    works: section('F'),
-    elsewhere: section('G'),
+    person: {
+      legalName: typeof site.legalName === 'string' ? site.legalName : '宋子桓',
+      nickname: typeof site.person === 'string' ? site.person : '小桓',
+      role: '独立开发者兼开源程序员',
+      location,
+    },
+    bio: {
+      intro: identity.join(''),
+      focus: items('C').join('\n\n'),
+    },
+    timeline: items('B')
+      .map((line) => {
+        const match = /^(\d{4}[^：:]*)[：:]\s*(.+)$/.exec(line);
+        return match?.[1] && match[2]
+          ? { period: match[1].trim(), summary: match[2].trim() }
+          : null;
+      })
+      .filter((item): item is { period: string; summary: string } => !!item),
+    values: items('D').map(snapshotValue),
+    accounts: {
+      email: { value: email, link: `mailto:${email}` },
+      github: {
+        value: github.split('/').pop() ?? 'SongZihuan',
+        link: github,
+      },
+      x: {
+        value: `@${x.split('/').pop() ?? 'songzihuan0630'}`,
+        link: x,
+      },
+    },
   };
+}
+
+function snapshotCodehuan(
+  site: Record<string, unknown>,
+  profile: Profile,
+): Codehuan {
+  const github = profile.accounts.github.link;
+  const x = profile.accounts.x.link;
+  const email = profile.accounts.email.link;
+  return {
+    name: typeof site.name === 'string' ? site.name : '代码小桓',
+    type: '数字空间',
+    owner: `${profile.person.legalName}（${profile.person.nickname}）`,
+    location: profile.person.location,
+    intro: profile.bio.intro,
+    receptionist: {
+      name: '小码',
+      role: '前台接待员',
+      intro: '小码是「代码小桓」的前台接待员。',
+    },
+    licensing: { articles: 'CC BY 4.0', code: '以各仓库 LICENSE 为准' },
+    contacts: {
+      items: [
+        { name: '邮箱', value: profile.accounts.email.value, link: email },
+        { name: 'GitHub', value: profile.accounts.github.value, link: github },
+        { name: 'X', value: profile.accounts.x.value, link: x },
+      ],
+      tips: '合作、勘误和技术交流，请直接发邮件。',
+      impersonationNote: '未列在此处的同名账号均非本人。',
+    },
+    announcements: [],
+    quickLinks: [],
+    headerLinks: [
+      { label: 'GitHub', url: github },
+      { label: 'X', url: x },
+    ],
+    footerLinks: [
+      { label: 'GitHub', url: github },
+      { label: 'X', url: x },
+      { label: '邮箱', url: email },
+    ],
+  };
+}
+
+function snapshotBusiness(webRoot: string): BusinessCatalog {
+  const data = readJson(
+    join(webRoot, 'businesses.json'),
+    '快照 businesses.json',
+  );
+  if (!isRecord(data) || !Array.isArray(data.businesses)) {
+    fail('快照 businesses.json 无效');
+  }
+  return {
+    businesses: data.businesses.map((item, index) => {
+      if (!isRecord(item)) fail(`快照 businesses.json 第 ${index + 1} 项无效`);
+      const role = typeof item.role === 'string' ? item.role : '业务';
+      return {
+        id: textField(item, 'id'),
+        name: textField(item, 'name'),
+        tagline: textField(item, 'tagline'),
+        summary: textField(item, 'description'),
+        url: textField(item, 'url'),
+        status: '已上线',
+        tags: [role],
+      };
+    }),
+  };
+}
+
+function snapshotWebsite(site: Record<string, unknown>): WebsiteCatalog {
+  const filings = Array.isArray(site.filings) ? site.filings : [];
+  const icp = filings[0];
+  const police = filings[1];
+  if (!isRecord(icp) || !isRecord(police)) fail('快照 config.json 缺少备案');
+  return {
+    'song-zh.com': {
+      copyright: {
+        name: typeof site.legalName === 'string' ? site.legalName : '宋子桓',
+        startYear: 2025,
+      },
+      filing: {
+        icp: { number: textField(icp, 'label'), url: textField(icp, 'url') },
+        publicSecurity: {
+          number: textField(police, 'label'),
+          url: textField(police, 'url'),
+        },
+      },
+    },
+  };
+}
+
+function snapshotXStats(webRoot: string): XStats {
+  const data = readJson(join(webRoot, 'data/social.json'), '快照 social.json');
+  if (!isRecord(data) || !isRecord(data.x)) fail('快照 social.json 无效');
+  return parseXStats(JSON.stringify(data.x));
 }
 
 function loadContent(contentDir: string) {
@@ -362,11 +506,26 @@ function loadContent(contentDir: string) {
       profile: parseProfile(
         readText(join(contentDir, 'profile.yml'), 'profile.yml'),
       ),
+      codehuan: parseCodehuan(
+        readText(join(contentDir, 'codehuan.yml'), 'codehuan.yml'),
+      ),
+      business: parseBusiness(
+        readText(join(contentDir, 'business.yml'), 'business.yml'),
+      ),
+      website: parseWebsite(
+        readText(join(contentDir, 'website.yml'), 'website.yml'),
+      ),
       chatContext: parseChatContext(
         readText(join(contentDir, 'chat-context.md'), 'chat-context.md'),
       ),
       projects: parseProjectsYaml(
         readText(join(contentDir, 'projects.yml'), 'projects.yml'),
+      ),
+      github: parseGithubStats(
+        readText(join(contentDir, 'stats/github.json'), 'stats/github.json'),
+      ),
+      x: parseXStats(
+        readText(join(contentDir, 'stats/x.json'), 'stats/x.json'),
       ),
     },
   };
@@ -390,9 +549,17 @@ function loadSnapshot(webRoot: string) {
   if (!/^##\s+H\./m.test(background.text)) {
     fail('快照 background.json 缺少 ## H. 节');
   }
+  const config = readJson(join(webRoot, 'config.json'), '快照 config.json');
+  if (!isRecord(config) || !isRecord(config.site))
+    fail('快照 config.json 无效');
+  const profile = snapshotProfile(background.text, config.site);
+  if (profile.timeline.length === 0) fail('快照 background.json 缺少时间线');
   return {
     posts: { posts: postsJson.posts.map(snapshotPost) },
-    profile: snapshotProfile(background.text),
+    profile,
+    codehuan: snapshotCodehuan(config.site, profile),
+    business: snapshotBusiness(webRoot),
+    website: snapshotWebsite(config.site),
     chatContext: {
       title: '前台接待员小码的背景资料与回答约束',
       description: '对话上下文',
@@ -403,6 +570,13 @@ function loadSnapshot(webRoot: string) {
         readJson(join(webRoot, 'data/projects.json'), '快照 projects.json'),
       ),
     ),
+    github: parseGithubStats(
+      readText(
+        join(webRoot, 'data/github-snapshot.json'),
+        '快照 github-snapshot.json',
+      ),
+    ),
+    x: snapshotXStats(webRoot),
   };
 }
 
@@ -440,8 +614,13 @@ export function syncContent(paths: SyncPaths) {
     replaceDir(join(paths.webRoot, 'data/.generated'), (staging) => {
       writeJson(join(staging, 'posts.json'), bundle?.posts);
       writeJson(join(staging, 'profile.json'), bundle?.profile);
+      writeJson(join(staging, 'codehuan.json'), bundle?.codehuan);
+      writeJson(join(staging, 'business.json'), bundle?.business);
+      writeJson(join(staging, 'website.json'), bundle?.website);
       writeJson(join(staging, 'chat-context.json'), bundle?.chatContext);
       writeJson(join(staging, 'projects.json'), bundle?.projects);
+      writeJson(join(staging, 'github.json'), bundle?.github);
+      writeJson(join(staging, 'x.json'), bundle?.x);
     });
   });
   if (!bundle) fail('内容同步失败');

@@ -11,6 +11,12 @@
     "#social": "./data/social.json",
     "#posts": "./data/.generated/posts.json",
     "#background": "./data/.generated/profile.json",
+    "#profile": "./data/.generated/profile.json",
+    "#codehuan": "./data/.generated/codehuan.json",
+    "#business": "./data/.generated/business.json",
+    "#website": "./data/.generated/website.json",
+    "#github-stats": "./data/.generated/github.json",
+    "#x-stats": "./data/.generated/x.json",
     "#github-data": "./data/github-snapshot.json"
   },
   "scripts": {

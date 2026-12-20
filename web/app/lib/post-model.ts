@@ -30,6 +30,7 @@ export type Post = PostSummary & {
   readonly shortDescription: string;
   /** 第一个标题之前的 Markdown，不进目录。 */
   readonly lead?: string;
+  readonly featured: boolean;
   readonly sections: readonly PostSection[];
 };
 

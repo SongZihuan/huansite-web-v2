@@ -1,6 +1,8 @@
 /**
- * 依赖输入：独立内容仓的文本：posts/<slug>/index.md、projects.yml、profile.yml、chat-context.md。
- * 目标输出：文章（导语、##/### 分节、{#id} 锚点、相对配图）、项目白名单、对外介绍与对话上下文。
+ * 依赖输入：独立内容仓的文本：posts/<slug>/index.md、profile.yml、codehuan.yml、
+ *   business.yml、website.yml、projects.yml、chat-context.md、stats/*.json。
+ * 目标输出：文章（含 featured）、个人档案、品牌资料、业务、站点备案、项目白名单、
+ *   对话上下文与统计快照。
  * 任务边界：只做纯解析与校验，不读盘、不拉仓库、不渲染。draft: true 由 parsePublishedPosts 过滤。
  */
 import { parse as parseYaml } from 'yaml';
@@ -10,21 +12,6 @@ const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 const HEADING = /^(#{2,3})\s+(.+?)(?:\s+\{#([A-Za-z0-9._:-]+)\})?\s*$/;
 const IMAGE = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
 const FENCE = /^( {0,3})(`{3,}|~{3,})(.*)$/;
-const PROFILE_SECTIONS = [
-  ['identity', 'A'],
-  ['experience', 'B'],
-  ['techFocus', 'C'],
-  ['values', 'D'],
-  ['methodology', 'E'],
-  ['works', 'F'],
-  ['elsewhere', 'G'],
-] as const;
-const PROFILE_KEYS = [
-  'title',
-  'description',
-  'location',
-  ...PROFILE_SECTIONS.map(([key]) => key),
-];
 const PROJECT_KEYS = ['owner', 'projects'] as const;
 const PROJECT_ITEM_KEYS = [
   'repo',
@@ -32,9 +19,17 @@ const PROJECT_ITEM_KEYS = [
   'summary',
   'category',
   'language',
+  'featured',
 ] as const;
 const REPO_NAME = /^[A-Za-z0-9._-]+$/;
-const CHAT_SECTIONS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] as const;
+const BUSINESS_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const BUSINESS_STATUSES = ['已上线', '开发中', '已下线'] as const;
+const DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+const X_HANDLE = /^[A-Za-z0-9_]{1,15}$/;
+const SITE_LINK = /^(\/|https?:\/\/|mailto:)/;
+const CONTACT_LINK = /^(https?:\/\/|mailto:)/;
+const ANNOUNCE_URL = /^(\/|https?:\/\/)/;
+const HTTPS = /^https:\/\//;
 
 export type ContentSection = {
   readonly id: string;
@@ -53,6 +48,7 @@ export type ContentPost = {
   readonly shortDescription: string;
   readonly tags: readonly string[];
   readonly draft: boolean;
+  readonly featured: boolean;
   readonly lead?: string;
   readonly sections: readonly ContentSection[];
   readonly images: readonly string[];
@@ -62,7 +58,8 @@ export type ContentProject = {
   readonly name: string;
   readonly summary: string;
   readonly category: string;
-  readonly language?: string;
+  readonly language: string;
+  readonly featured: boolean;
 };
 export type ContentProjects = {
   readonly owner: string;
@@ -73,22 +70,115 @@ export type ContentDocument = {
   readonly description: string;
   readonly body: string;
 };
-export type ProfileSection = {
-  readonly id: string;
-  readonly title: string;
-  readonly items: readonly string[];
+export type ProfileAccount = {
+  readonly value: string;
+  readonly link: string;
 };
 export type Profile = {
-  readonly title: string;
-  readonly description?: string;
+  readonly person: {
+    readonly legalName: string;
+    readonly nickname: string;
+    readonly role: string;
+    readonly location: string;
+  };
+  readonly bio: { readonly intro: string; readonly focus: string };
+  readonly timeline: readonly {
+    readonly period: string;
+    readonly summary: string;
+  }[];
+  readonly values: readonly {
+    readonly title: string;
+    readonly detail: string;
+  }[];
+  readonly accounts: {
+    readonly email: ProfileAccount;
+    readonly github: ProfileAccount;
+    readonly x: ProfileAccount;
+  };
+};
+export type CodehuanLink = {
+  readonly label: string;
+  readonly url: string;
+  readonly badge?: string;
+};
+export type Codehuan = {
+  readonly name: string;
+  readonly type: string;
+  readonly owner: string;
   readonly location: string;
-  readonly identity: ProfileSection;
-  readonly experience: ProfileSection;
-  readonly techFocus: ProfileSection;
-  readonly values: ProfileSection;
-  readonly methodology: ProfileSection;
-  readonly works: ProfileSection;
-  readonly elsewhere: ProfileSection;
+  readonly intro: string;
+  readonly receptionist: {
+    readonly name: string;
+    readonly role: string;
+    readonly intro: string;
+  };
+  readonly licensing: { readonly articles: string; readonly code: string };
+  readonly contacts: {
+    readonly items: readonly {
+      readonly name: string;
+      readonly value: string;
+      readonly link?: string;
+    }[];
+    readonly tips: string;
+    readonly impersonationNote: string;
+  };
+  readonly announcements: readonly {
+    readonly text: string;
+    readonly url?: string;
+    readonly linkLabel?: string;
+  }[];
+  readonly quickLinks: readonly CodehuanLink[];
+  readonly headerLinks: readonly {
+    readonly label: string;
+    readonly url: string;
+  }[];
+  readonly footerLinks: readonly {
+    readonly label: string;
+    readonly url: string;
+  }[];
+};
+export type BusinessItem = {
+  readonly id: string;
+  readonly name: string;
+  readonly tagline: string;
+  readonly summary?: string;
+  readonly url: string;
+  readonly status: string;
+  readonly tags: readonly string[];
+};
+export type BusinessCatalog = { readonly businesses: readonly BusinessItem[] };
+export type WebsiteSite = {
+  readonly copyright: { readonly name: string; readonly startYear: number };
+  readonly filing: {
+    readonly icp: { readonly number: string; readonly url: string };
+    readonly publicSecurity: { readonly number: string; readonly url: string };
+  };
+};
+export type WebsiteCatalog = Readonly<Record<string, WebsiteSite>>;
+export type GithubStats = {
+  readonly version: 1;
+  readonly generatedAt: string;
+  readonly contributions: {
+    readonly total: number;
+    readonly days: readonly { readonly date: string; readonly count: number }[];
+  };
+  readonly repos: Readonly<
+    Record<
+      string,
+      {
+        readonly stars: number;
+        readonly language: string | null;
+        readonly committedAt: string;
+        readonly description: string | null;
+        readonly url: string;
+      }
+    >
+  >;
+};
+export type XStats = {
+  readonly handle: string;
+  readonly followers: number;
+  readonly asOf: string;
 };
 export type PostSource = { readonly slug: string; readonly source: string };
 type BodyWalk = {
@@ -147,6 +237,35 @@ function parseYamlMap(source: string, label: string): MapData {
   }
   if (!isRecord(parsed)) fail(`${label} 顶层必须是映射`);
   return parsed;
+}
+function parseJsonMap(source: string, label: string): MapData {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(source);
+  } catch {
+    fail(`${label} 无法解析`);
+  }
+  if (!isRecord(parsed)) fail(`${label} 顶层必须是映射`);
+  return parsed;
+}
+function requiredMap(data: MapData, key: string, label: string): MapData {
+  const value = data[key];
+  if (!isRecord(value)) fail(`${label} 缺少 ${key}`);
+  return value;
+}
+function requiredList(value: unknown, label: string): unknown[] {
+  if (!Array.isArray(value) || value.length === 0) fail(`${label} 至少 1 条`);
+  return value;
+}
+function optionalBool(data: MapData, key: string, label: string): boolean {
+  if (data[key] == null) return false;
+  if (typeof data[key] !== 'boolean') fail(`${label} 的 ${key} 必须是布尔值`);
+  return data[key];
+}
+function matchText(value: unknown, pattern: RegExp, label: string): string {
+  const text = nonEmptyText(value, label).trim();
+  if (!pattern.test(text)) fail(`${label} 格式无效`);
+  return text;
 }
 function splitFrontmatter(source: string, label: string) {
   const match = FRONTMATTER.exec(source.replace(/^\uFEFF/, ''));
@@ -316,6 +435,7 @@ export function parsePost(source: string, expectedSlug?: string): ContentPost {
     shortDescription: requiredText(data, 'shortDescription', '文章'),
     tags: parseTags(data.tags),
     draft: data.draft === true,
+    featured: optionalBool(data, 'featured', '文章'),
     ...(parsed.lead ? { lead: parsed.lead } : {}),
     sections: parsed.sections,
     images: collectRelativeImages(parsed.masked),
@@ -334,13 +454,13 @@ function parseProject(item: unknown, index: number): ContentProject {
   rejectUnknown(item, PROJECT_ITEM_KEYS, label);
   const repo = requiredText(item, 'repo', label);
   if (!REPO_NAME.test(repo)) fail(`${label} 的 repo 只能含字母、数字、.、_、-`);
-  const language = optionalText(item, 'language', label);
   return {
     repo,
     name: requiredText(item, 'name', label),
     summary: requiredText(item, 'summary', label),
     category: requiredText(item, 'category', label),
-    ...(language ? { language } : {}),
+    language: requiredText(item, 'language', label),
+    featured: optionalBool(item, 'featured', label),
   };
 }
 
@@ -355,55 +475,454 @@ export function parseProjectsYaml(source: string): ContentProjects {
   return { owner: requiredText(data, 'owner', 'projects.yml'), projects };
 }
 
-function parseProfileSection(
+function parseAccount(
   value: unknown,
-  key: string,
-  id: string,
-): ProfileSection {
-  const label = `profile.yml 的 ${key}`;
+  label: string,
+  linkPattern: RegExp,
+): ProfileAccount {
   if (!isRecord(value)) fail(`${label} 必须是映射`);
-  rejectUnknown(value, ['id', 'title', 'items'], label);
-  if (value.id !== id) fail(`${label} 的 id 必须是 ${id}`);
-  if (!Array.isArray(value.items) || value.items.length === 0)
-    fail(`${label} 的 items 至少 1 条`);
+  rejectUnknown(value, ['value', 'link'], label);
   return {
-    id,
-    title: nonEmptyText(value.title, `${label} 的 title`),
-    items: value.items.map((item, index) =>
-      nonEmptyText(item, `${label} 的 items[${index}]`),
-    ),
+    value: requiredText(value, 'value', label),
+    link: matchText(value.link, linkPattern, `${label} 的 link`),
   };
 }
 
 export function parseProfile(source: string): Profile {
   const data = parseYamlMap(source, 'profile.yml');
-  rejectUnknown(data, PROFILE_KEYS, 'profile.yml');
-  const description =
-    data.description == null
-      ? undefined
-      : nonEmptyText(data.description, 'profile.yml 的 description');
+  rejectUnknown(
+    data,
+    ['person', 'bio', 'timeline', 'values', 'accounts'],
+    'profile.yml',
+  );
+  const person = requiredMap(data, 'person', 'profile.yml');
+  rejectUnknown(
+    person,
+    ['legalName', 'nickname', 'role', 'location'],
+    'profile.yml 的 person',
+  );
+  const bio = requiredMap(data, 'bio', 'profile.yml');
+  rejectUnknown(bio, ['intro', 'focus'], 'profile.yml 的 bio');
+  const accounts = requiredMap(data, 'accounts', 'profile.yml');
+  rejectUnknown(accounts, ['email', 'github', 'x'], 'profile.yml 的 accounts');
   return {
-    title: nonEmptyText(data.title, 'profile.yml 的 title'),
-    ...(description ? { description } : {}),
-    location: nonEmptyText(data.location, 'profile.yml 的 location'),
-    identity: parseProfileSection(data.identity, 'identity', 'A'),
-    experience: parseProfileSection(data.experience, 'experience', 'B'),
-    techFocus: parseProfileSection(data.techFocus, 'techFocus', 'C'),
-    values: parseProfileSection(data.values, 'values', 'D'),
-    methodology: parseProfileSection(data.methodology, 'methodology', 'E'),
-    works: parseProfileSection(data.works, 'works', 'F'),
-    elsewhere: parseProfileSection(data.elsewhere, 'elsewhere', 'G'),
+    person: {
+      legalName: requiredText(person, 'legalName', 'profile.yml 的 person'),
+      nickname: requiredText(person, 'nickname', 'profile.yml 的 person'),
+      role: requiredText(person, 'role', 'profile.yml 的 person'),
+      location: requiredText(person, 'location', 'profile.yml 的 person'),
+    },
+    bio: {
+      intro: requiredText(bio, 'intro', 'profile.yml 的 bio'),
+      focus: requiredText(bio, 'focus', 'profile.yml 的 bio'),
+    },
+    timeline: requiredList(data.timeline, 'profile.yml 的 timeline').map(
+      (item, index) => {
+        const label = `profile.yml 的 timeline[${index}]`;
+        if (!isRecord(item)) fail(`${label} 必须是映射`);
+        rejectUnknown(item, ['period', 'summary'], label);
+        return {
+          period: requiredText(item, 'period', label),
+          summary: requiredText(item, 'summary', label),
+        };
+      },
+    ),
+    values: requiredList(data.values, 'profile.yml 的 values').map(
+      (item, index) => {
+        const label = `profile.yml 的 values[${index}]`;
+        if (!isRecord(item)) fail(`${label} 必须是映射`);
+        rejectUnknown(item, ['title', 'detail'], label);
+        return {
+          title: requiredText(item, 'title', label),
+          detail: requiredText(item, 'detail', label),
+        };
+      },
+    ),
+    accounts: {
+      email: parseAccount(accounts.email, 'profile.yml 的 email', /^mailto:/),
+      github: parseAccount(
+        accounts.github,
+        'profile.yml 的 github',
+        /^https?:\/\//,
+      ),
+      x: parseAccount(accounts.x, 'profile.yml 的 x', /^https?:\/\//),
+    },
   };
+}
+
+function parseAnnouncement(item: unknown, index: number) {
+  const label = `codehuan.yml 的 announcements[${index}]`;
+  if (!isRecord(item)) fail(`${label} 必须是映射`);
+  rejectUnknown(item, ['text', 'url', 'linkLabel'], label);
+  const url =
+    item.url == null
+      ? undefined
+      : matchText(item.url, ANNOUNCE_URL, `${label} 的 url`);
+  const linkLabel = optionalText(item, 'linkLabel', label);
+  if (linkLabel && !url) fail(`${label} 填写 linkLabel 时必须有 url`);
+  return {
+    text: requiredText(item, 'text', label),
+    ...(url ? { url } : {}),
+    ...(linkLabel ? { linkLabel } : {}),
+  };
+}
+
+function parseNamedLink(
+  item: unknown,
+  label: string,
+  extra: readonly string[] = [],
+): CodehuanLink {
+  if (!isRecord(item)) fail(`${label} 必须是映射`);
+  rejectUnknown(item, ['label', 'url', ...extra], label);
+  const badge = extra.includes('badge')
+    ? optionalText(item, 'badge', label)
+    : undefined;
+  return {
+    label: requiredText(item, 'label', label),
+    url: matchText(item.url, SITE_LINK, `${label} 的 url`),
+    ...(badge ? { badge } : {}),
+  };
+}
+
+export function parseCodehuan(source: string): Codehuan {
+  const data = parseYamlMap(source, 'codehuan.yml');
+  rejectUnknown(
+    data,
+    [
+      'name',
+      'type',
+      'owner',
+      'location',
+      'intro',
+      'receptionist',
+      'licensing',
+      'contacts',
+      'announcements',
+      'quickLinks',
+      'headerLinks',
+      'footerLinks',
+    ],
+    'codehuan.yml',
+  );
+  const receptionist = requiredMap(data, 'receptionist', 'codehuan.yml');
+  rejectUnknown(
+    receptionist,
+    ['name', 'role', 'intro'],
+    'codehuan.yml 的 receptionist',
+  );
+  const licensing = requiredMap(data, 'licensing', 'codehuan.yml');
+  rejectUnknown(licensing, ['articles', 'code'], 'codehuan.yml 的 licensing');
+  const contacts = requiredMap(data, 'contacts', 'codehuan.yml');
+  rejectUnknown(
+    contacts,
+    ['items', 'tips', 'impersonationNote'],
+    'codehuan.yml 的 contacts',
+  );
+  if (!Array.isArray(data.announcements))
+    fail('codehuan.yml 缺少 announcements');
+  if (!Array.isArray(data.quickLinks)) fail('codehuan.yml 缺少 quickLinks');
+  if (!Array.isArray(data.headerLinks)) fail('codehuan.yml 缺少 headerLinks');
+  if (!Array.isArray(data.footerLinks)) fail('codehuan.yml 缺少 footerLinks');
+  return {
+    name: requiredText(data, 'name', 'codehuan.yml'),
+    type: requiredText(data, 'type', 'codehuan.yml'),
+    owner: requiredText(data, 'owner', 'codehuan.yml'),
+    location: requiredText(data, 'location', 'codehuan.yml'),
+    intro: requiredText(data, 'intro', 'codehuan.yml'),
+    receptionist: {
+      name: requiredText(receptionist, 'name', 'codehuan.yml 的 receptionist'),
+      role: requiredText(receptionist, 'role', 'codehuan.yml 的 receptionist'),
+      intro: requiredText(
+        receptionist,
+        'intro',
+        'codehuan.yml 的 receptionist',
+      ),
+    },
+    licensing: {
+      articles: requiredText(
+        licensing,
+        'articles',
+        'codehuan.yml 的 licensing',
+      ),
+      code: requiredText(licensing, 'code', 'codehuan.yml 的 licensing'),
+    },
+    contacts: {
+      items: requiredList(contacts.items, 'codehuan.yml 的 contacts.items').map(
+        (item, index) => {
+          const label = `codehuan.yml 的 contacts.items[${index}]`;
+          if (!isRecord(item)) fail(`${label} 必须是映射`);
+          rejectUnknown(item, ['name', 'value', 'link'], label);
+          const link =
+            item.link == null
+              ? undefined
+              : matchText(item.link, CONTACT_LINK, `${label} 的 link`);
+          return {
+            name: requiredText(item, 'name', label),
+            value: requiredText(item, 'value', label),
+            ...(link ? { link } : {}),
+          };
+        },
+      ),
+      tips: requiredText(contacts, 'tips', 'codehuan.yml 的 contacts'),
+      impersonationNote: requiredText(
+        contacts,
+        'impersonationNote',
+        'codehuan.yml 的 contacts',
+      ),
+    },
+    announcements: data.announcements.map((item, index) =>
+      parseAnnouncement(item, index),
+    ),
+    quickLinks: data.quickLinks.map((item, index) =>
+      parseNamedLink(item, `codehuan.yml 的 quickLinks[${index}]`, ['badge']),
+    ),
+    headerLinks: data.headerLinks.map((item, index) =>
+      parseNamedLink(item, `codehuan.yml 的 headerLinks[${index}]`),
+    ),
+    footerLinks: data.footerLinks.map((item, index) =>
+      parseNamedLink(item, `codehuan.yml 的 footerLinks[${index}]`),
+    ),
+  };
+}
+
+export function parseBusiness(source: string): BusinessCatalog {
+  const data = parseYamlMap(source, 'business.yml');
+  rejectUnknown(data, ['businesses'], 'business.yml');
+  const businesses = requiredList(
+    data.businesses,
+    'business.yml 的 businesses',
+  ).map((item, index) => {
+    const label = `business.yml 第 ${index + 1} 项`;
+    if (!isRecord(item)) fail(`${label} 必须是映射`);
+    rejectUnknown(
+      item,
+      [
+        'id',
+        'name',
+        'tagline',
+        'summary',
+        'url',
+        'status',
+        'tags',
+        'note',
+        'pricing',
+      ],
+      label,
+    );
+    const id = requiredText(item, 'id', label);
+    if (!BUSINESS_ID.test(id))
+      fail(`${label} 的 id 只能含小写字母、数字和连字符`);
+    const status = requiredText(item, 'status', label);
+    if (
+      !BUSINESS_STATUSES.includes(status as (typeof BUSINESS_STATUSES)[number])
+    )
+      fail(`${label} 的 status 无效`);
+    const tags = requiredList(item.tags, `${label} 的 tags`).map(
+      (tag, tagIndex) =>
+        nonEmptyText(tag, `${label} 的 tags[${tagIndex}]`).trim(),
+    );
+    if (new Set(tags).size !== tags.length) fail(`${label} 的 tags 不能重复`);
+    const summary = optionalText(item, 'summary', label);
+    return {
+      id,
+      name: requiredText(item, 'name', label),
+      tagline: requiredText(item, 'tagline', label),
+      ...(summary ? { summary } : {}),
+      url: matchText(item.url, HTTPS, `${label} 的 url`),
+      status,
+      tags,
+    };
+  });
+  if (new Set(businesses.map((item) => item.id)).size !== businesses.length)
+    fail('business.yml 的 id 不能重复');
+  return { businesses };
+}
+
+function parseFilingLink(value: unknown, label: string) {
+  if (!isRecord(value)) fail(`${label} 必须是映射`);
+  rejectUnknown(value, ['number', 'url'], label);
+  return {
+    number: requiredText(value, 'number', label),
+    url: matchText(value.url, HTTPS, `${label} 的 url`),
+  };
+}
+
+export function parseWebsite(source: string): WebsiteCatalog {
+  const data = parseYamlMap(source, 'website.yml');
+  const sites: Record<string, WebsiteSite> = {};
+  for (const [domain, value] of Object.entries(data)) {
+    if (!DOMAIN.test(domain)) fail(`website.yml 的域名无效：${domain}`);
+    if (!isRecord(value)) fail(`website.yml 的 ${domain} 必须是映射`);
+    rejectUnknown(value, ['copyright', 'filing'], `website.yml 的 ${domain}`);
+    const copyright = requiredMap(
+      value,
+      'copyright',
+      `website.yml 的 ${domain}`,
+    );
+    rejectUnknown(
+      copyright,
+      ['name', 'startYear'],
+      `website.yml 的 ${domain} copyright`,
+    );
+    if (
+      typeof copyright.startYear !== 'number' ||
+      !Number.isInteger(copyright.startYear) ||
+      copyright.startYear < 1900
+    ) {
+      fail(`website.yml 的 ${domain} startYear 必须是年份`);
+    }
+    const filing = requiredMap(value, 'filing', `website.yml 的 ${domain}`);
+    rejectUnknown(
+      filing,
+      ['icp', 'publicSecurity'],
+      `website.yml 的 ${domain} filing`,
+    );
+    sites[domain] = {
+      copyright: {
+        name: requiredText(
+          copyright,
+          'name',
+          `website.yml 的 ${domain} copyright`,
+        ),
+        startYear: copyright.startYear,
+      },
+      filing: {
+        icp: parseFilingLink(filing.icp, `website.yml 的 ${domain} icp`),
+        publicSecurity: parseFilingLink(
+          filing.publicSecurity,
+          `website.yml 的 ${domain} publicSecurity`,
+        ),
+      },
+    };
+  }
+  if (Object.keys(sites).length === 0) fail('website.yml 至少 1 个站点');
+  return sites;
+}
+
+function parseGithubDay(item: unknown, index: number) {
+  const label = `stats/github.json 的 days[${index}]`;
+  if (!isRecord(item)) fail(`${label} 必须是映射`);
+  rejectUnknown(item, ['date', 'count'], label);
+  if (typeof item.date !== 'string' || !DATE.test(item.date))
+    fail(`${label} 的 date 必须是 YYYY-MM-DD`);
+  if (
+    typeof item.count !== 'number' ||
+    !Number.isInteger(item.count) ||
+    item.count < 0
+  )
+    fail(`${label} 的 count 无效`);
+  return { date: item.date, count: item.count };
+}
+
+function optionalStatText(value: unknown, label: string): string | null {
+  if (value == null) return null;
+  if (typeof value !== 'string') fail(`${label} 无效`);
+  return value;
+}
+
+function parseGithubRepo(key: string, item: unknown) {
+  if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(key))
+    fail(`stats/github.json 的仓库键无效：${key}`);
+  if (!isRecord(item)) fail(`stats/github.json 的 ${key} 必须是映射`);
+  rejectUnknown(
+    item,
+    ['stars', 'language', 'committedAt', 'description', 'url'],
+    `stats/github.json 的 ${key}`,
+  );
+  if (
+    typeof item.stars !== 'number' ||
+    !Number.isInteger(item.stars) ||
+    item.stars < 0
+  )
+    fail(`stats/github.json 的 ${key} stars 无效`);
+  const committedAt = requiredText(
+    item,
+    'committedAt',
+    `stats/github.json 的 ${key}`,
+  );
+  if (Number.isNaN(Date.parse(committedAt)))
+    fail(`stats/github.json 的 ${key} committedAt 无效`);
+  return {
+    stars: item.stars,
+    language: optionalStatText(
+      item.language,
+      `stats/github.json 的 ${key} language`,
+    ),
+    committedAt,
+    description: optionalStatText(
+      item.description,
+      `stats/github.json 的 ${key} description`,
+    ),
+    url: matchText(
+      item.url,
+      /^https:\/\/github\.com\//,
+      `stats/github.json 的 ${key} url`,
+    ),
+  };
+}
+
+export function parseGithubStats(source: string): GithubStats {
+  const data = parseJsonMap(source, 'stats/github.json');
+  rejectUnknown(
+    data,
+    ['version', 'generatedAt', 'contributions', 'repos'],
+    'stats/github.json',
+  );
+  if (data.version !== 1) fail('stats/github.json 的 version 必须是 1');
+  const generatedAt = requiredText(data, 'generatedAt', 'stats/github.json');
+  if (Number.isNaN(Date.parse(generatedAt)))
+    fail('stats/github.json 的 generatedAt 无效');
+  const contributions = requiredMap(data, 'contributions', 'stats/github.json');
+  rejectUnknown(
+    contributions,
+    ['total', 'days'],
+    'stats/github.json 的 contributions',
+  );
+  if (
+    typeof contributions.total !== 'number' ||
+    !Number.isInteger(contributions.total) ||
+    contributions.total < 0
+  ) {
+    fail('stats/github.json 的 contributions.total 无效');
+  }
+  const days = requiredList(
+    contributions.days,
+    'stats/github.json 的 contributions.days',
+  ).map(parseGithubDay);
+  const reposRaw = requiredMap(data, 'repos', 'stats/github.json');
+  const repos: Record<string, GithubStats['repos'][string]> = {};
+  for (const [key, item] of Object.entries(reposRaw)) {
+    repos[key] = parseGithubRepo(key, item);
+  }
+  return {
+    version: 1,
+    generatedAt,
+    contributions: { total: contributions.total, days },
+    repos,
+  };
+}
+
+export function parseXStats(source: string): XStats {
+  const data = parseJsonMap(source, 'stats/x.json');
+  rejectUnknown(data, ['handle', 'followers', 'asOf'], 'stats/x.json');
+  const handle = requiredText(data, 'handle', 'stats/x.json');
+  if (!X_HANDLE.test(handle)) fail('stats/x.json 的 handle 无效');
+  if (
+    typeof data.followers !== 'number' ||
+    !Number.isInteger(data.followers) ||
+    data.followers < 0
+  ) {
+    fail('stats/x.json 的 followers 无效');
+  }
+  const asOf = requiredText(data, 'asOf', 'stats/x.json');
+  if (!DATE.test(asOf)) fail('stats/x.json 的 asOf 必须是 YYYY-MM-DD');
+  return { handle, followers: data.followers, asOf };
 }
 
 export function parseChatContext(source: string): ContentDocument {
   const { data, body } = splitFrontmatter(source, 'chat-context.md');
   const text = body.trim();
-  for (const letter of CHAT_SECTIONS) {
-    if (!new RegExp(`^##\\s+${letter}\\.`, 'm').test(text)) {
-      fail(`chat-context.md 缺少 ## ${letter}. 节`);
-    }
-  }
+  if (!text) fail('chat-context.md 正文不能为空');
   return {
     title: requiredText(data, 'title', 'chat-context.md'),
     description: requiredText(data, 'description', 'chat-context.md'),

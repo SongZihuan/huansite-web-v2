@@ -76,6 +76,12 @@ describe('文章', () => {
     assert.equal(latestPostDate(posts), '2026-11-30');
   });
 
+  test('每篇文章都带 featured 布尔值', () => {
+    for (const post of posts) {
+      assert.equal(typeof post.featured, 'boolean', post.slug);
+    }
+  });
+
   test('postNeighbors 按发布日期降序给出上下篇', () => {
     const mid = postNeighbors('indie-developer-agent');
     assert.equal(mid.prev?.slug, 'my-tech-stack');
