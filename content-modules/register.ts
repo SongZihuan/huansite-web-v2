@@ -1,5 +1,5 @@
 /**
- * 依赖输入：内容别名与仓库根级 content-generated；缺失时回退到 fallback JSON。
+ * 依赖输入：内容别名与仓库根级 content-generated；缺失时改用 stubs 空壳 JSON。
  * 目标输出：让 Node 在 typegen、测试和本地入口里解析 #posts 等内容别名。
  * 任务边界：只注册模块解析钩子，不跑同步脚本。
  */
@@ -24,7 +24,7 @@ const MODULES: Readonly<Record<string, string>> = {
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GENERATED = join(ROOT, 'content-generated');
-const FALLBACK = join(ROOT, 'content-modules/fallback');
+const STUBS = join(ROOT, 'content-modules/stubs');
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -34,9 +34,9 @@ registerHooks({
     if (existsSync(generated)) {
       return { url: pathToFileURL(generated).href, shortCircuit: true };
     }
-    if (process.env.CONTENT_ALLOW_FALLBACK === '1') {
+    if (process.env.CONTENT_ALLOW_STUBS === '1') {
       return {
-        url: pathToFileURL(join(FALLBACK, file)).href,
+        url: pathToFileURL(join(STUBS, file)).href,
         shortCircuit: true,
       };
     }

@@ -331,8 +331,8 @@ Sitemap: https://song-zh.com/sitemap.xml
 内容生成物放在仓库根级 `content-generated/`，由 `web/` 与 `api/` 共同消费。
 GitHub 种子快照放在 `web/data/`。代码只经由别名读取。类型检查走入库的
 `content-modules/*.d.ts`。Vite 插件与 Node 解析钩子在运行时把别名指到生成物；
-`react-router typegen` 若生成目录还不存在，则回退到 `content-modules/fallback/`
-的空 JSON：
+`react-router typegen` 若生成目录还不存在，则改用 `content-modules/stubs/`
+的空壳 JSON：
 
 | 文件                                  | 别名            | 内容                                         |
 | ------------------------------------- | --------------- | -------------------------------------------- |
@@ -645,7 +645,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 ├─ tests/                       # 工作流、wrangler、爬取、渲染后检查规则、OG 图、构建模式检查、_redirects 规则
 │  └─ fixtures/sample-content/  # 脱敏最小示例内容仓，供本地与单测使用
 ├─ .github/workflows/           # test、preview、main-preview、release、rollback、daily-data
-├─ content-modules/             # 内容别名的类型声明、Vite 注入插件与类型检查回退 JSON
+├─ content-modules/             # 内容别名的类型声明、Vite 注入插件与类型检查空壳 JSON
 ├─ content-generated/           # 构建前同步的内容生成物（git 忽略）
 ├─ huansite-content/            # CI 检出的独立内容仓（git 忽略）
 └─ package.json、wrangler.jsonc、.dev.vars.example
