@@ -364,6 +364,18 @@ describe('快照回退模式', () => {
     assert.equal(text.includes('地点只说'), false);
   });
 
+  test('快照回退生成的价值观标题含 允许带着不完善先上线', () => {
+    const webRoot = writeWebRoot();
+    syncContent({ webRoot });
+    const profile = readGenerated(webRoot, 'profile.json') as {
+      values: { title: string }[];
+    };
+    assert.equal(
+      profile.values.some((item) => item.title === '允许带着不完善先上线'),
+      true,
+    );
+  });
+
   test('快照回退生成 website.json 的 startYear 是 2025', () => {
     const webRoot = writeWebRoot();
     syncContent({ webRoot });

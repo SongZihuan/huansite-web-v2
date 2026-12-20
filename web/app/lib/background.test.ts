@@ -17,6 +17,13 @@ describe('关于页个人介绍', () => {
     assert.equal(backgroundProfile.techFocus.length >= 1, true);
   });
 
+  test('关于页精选价值观标题含 先弄懂再评价。', () => {
+    assert.equal(
+      backgroundProfile.values.some((item) => item.title === '先弄懂再评价。'),
+      true,
+    );
+  });
+
   test('profile.json 不含对话约束', () => {
     const text = JSON.stringify(profile);
     assert.equal(text.includes('地点只说'), false);
