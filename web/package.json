@@ -16,15 +16,13 @@
     "#business": "../content-modules/stubs/business.json",
     "#website": "../content-modules/stubs/website.json",
     "#github-stats": "../content-modules/stubs/github.json",
-    "#x-stats": "../content-modules/stubs/x.json",
-    "#github-data": "./data/github-snapshot.json"
+    "#x-stats": "../content-modules/stubs/x.json"
   },
   "scripts": {
     "typegen": "react-router typegen",
     "predev": "node scripts/sync-content.ts",
     "dev": "NODE_OPTIONS=--import=../content-modules/register.ts react-router dev --mode development",
     "data": "node scripts/fetch-data.ts",
-    "data:snapshot": "node scripts/fetch-data.ts --snapshot",
     "prebuild": "node scripts/sync-content.ts",
     "build": "NODE_OPTIONS=--import=../content-modules/register.ts react-router build",
     "test:app": "NODE_OPTIONS=--import=../content-modules/register.ts node --test \"app/**/*.test.ts\"",

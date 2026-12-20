@@ -29,8 +29,7 @@
       "#business": ["../content-modules/business.d.ts"],
       "#website": ["../content-modules/website.d.ts"],
       "#github-stats": ["../content-modules/github-stats.d.ts"],
-      "#x-stats": ["../content-modules/x-stats.d.ts"],
-      "#github-data": ["./data/github-snapshot.json"]
+      "#x-stats": ["../content-modules/x-stats.d.ts"]
     }
   }
 }
