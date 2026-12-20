@@ -9,6 +9,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 const HEADING = /^(#{2,3})\s+(.+?)(?:\s+\{#([A-Za-z0-9._:-]+)\})?\s*$/;
 const IMAGE = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+const FENCE = /^( {0,3})(`{3,}|~{3,})(.*)$/;
 const PROFILE_SECTIONS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
 
 export type ContentSection = {
@@ -116,12 +117,10 @@ export function collectRelativeImages(markdown: string): string[] {
   const found: string[] = [];
   for (const match of markdown.matchAll(IMAGE)) {
     const src = match[1] ?? '';
-    const relative =
-      !!src &&
-      !src.startsWith('/') &&
-      !/^[a-z][a-z0-9+.-]*:/i.test(src) &&
-      !src.split(/[\\/]/).includes('..');
-    if (relative && !found.includes(src)) found.push(src);
+    if (!src || src.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(src))
+      continue;
+    if (src.split(/[\\/]/).includes('..') || found.includes(src)) continue;
+    found.push(src);
   }
   return found;
 }
@@ -135,24 +134,45 @@ function headingOf(line: string) {
     id: match[3],
   };
 }
-function restoreFences(text: string, fences: readonly string[]): string {
-  return text.replace(/\0FENCE(\d+)\0/g, (_, i) => fences[Number(i)] ?? '');
-}
 function takeId(id: string, seen: Set<string>): string {
   if (seen.has(id)) fail(`文章 分节锚点重复：${id}`);
   seen.add(id);
   return id;
 }
+function fenceOpen(line: string): string | null {
+  const match = FENCE.exec(line);
+  if (!match?.[2] || (match[2][0] === '`' && (match[3] ?? '').includes('`')))
+    return null;
+  return match[2];
+}
+function fenceClose(line: string, open: string): boolean {
+  const match = FENCE.exec(line);
+  return (
+    !!match?.[2] &&
+    match[2][0] === open[0] &&
+    match[2].length >= open.length &&
+    !(match[3] ?? '').trim()
+  );
+}
 function maskFences(body: string): { masked: string; fences: string[] } {
   const fences: string[] = [];
-  const masked = body
-    .replace(/\r\n/g, '\n')
-    .replace(/^```[\s\S]*?^```[^\n]*/gm, (block) => {
-      fences.push(block);
-      return `\0FENCE${fences.length - 1}\0`;
-    });
-  if (/^```/m.test(masked)) fail('文章 代码块没有结束');
-  return { masked, fences };
+  const lines = body.replace(/\r\n/g, '\n').split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    const open = fenceOpen(lines[i] ?? '');
+    if (!open) continue;
+    let end = i + 1;
+    while (end < lines.length && !fenceClose(lines[end] ?? '', open)) end += 1;
+    if (end >= lines.length) fail('文章 代码块没有结束');
+    fences.push(lines.slice(i, end + 1).join('\n'));
+    lines.splice(i, end - i + 1, `\0FENCE${fences.length - 1}\0`);
+  }
+  return { masked: lines.join('\n'), fences };
+}
+function cleanMarkdown(text: string, fences: readonly string[]): string {
+  return text
+    .replace(/\0FENCE(\d+)\0/g, (_, i) => fences[Number(i)] ?? '')
+    .replace(/^\n+/, '')
+    .replace(/\n+$/, '');
 }
 function flushSection(
   current: OpenSection | null,
@@ -163,7 +183,7 @@ function flushSection(
   sections.push({
     id: current.id,
     heading: current.heading,
-    markdown: restoreFences(current.markdown, fences).trim(),
+    markdown: cleanMarkdown(current.markdown, fences),
     ...(current.subsections.length ? { subsections: current.subsections } : {}),
   });
 }
@@ -172,16 +192,21 @@ function parseBody(body: string, slug: string) {
   const { masked, fences } = maskFences(body);
   const sections: ContentSection[] = [];
   const seen = new Set<string>();
-  let lead = '';
-  let current: OpenSection | null = null;
-  const state = { slug, seen, fences, sections, current, h2: 0, h3: 0, lead };
-  for (const chunk of masked.split(/(?=^#{2,3}\s)/m)) {
-    Object.assign(state, consumeChunk(chunk, state));
-  }
-  ({ current, lead } = state);
-  flushSection(current, sections, fences);
-  const leadText = restoreFences(lead, fences).trim();
-  return { ...(leadText ? { lead: leadText } : {}), sections };
+  const state = {
+    slug,
+    seen,
+    fences,
+    sections,
+    current: null as OpenSection | null,
+    h2: 0,
+    h3: 0,
+    lead: '',
+  };
+  for (const chunk of masked.split(/(?=^#{2,3}\s)/m))
+    consumeChunk(chunk, state);
+  flushSection(state.current, sections, fences);
+  const leadText = cleanMarkdown(state.lead, fences);
+  return { ...(leadText ? { lead: leadText } : {}), sections, masked };
 }
 
 function consumeChunk(chunk: string, state: BodyWalk) {
@@ -189,29 +214,29 @@ function consumeChunk(chunk: string, state: BodyWalk) {
   const first = (breakAt < 0 ? chunk : chunk.slice(0, breakAt)).trimEnd();
   const rest = breakAt < 0 ? '' : chunk.slice(breakAt + 1);
   const heading = headingOf(first);
-  if (!heading) return { lead: state.lead + chunk };
+  if (!heading) {
+    state.lead += chunk;
+    return;
+  }
   if (heading.level === 2) {
     flushSection(state.current, state.sections, state.fences);
-    const h2 = state.h2 + 1;
-    return {
-      h2,
-      h3: 0,
-      current: {
-        id: takeId(heading.id ?? `${state.slug}-${h2}`, state.seen),
-        heading: heading.heading,
-        markdown: rest,
-        subsections: [] as ContentSection[],
-      },
+    state.h2 += 1;
+    state.h3 = 0;
+    state.current = {
+      id: takeId(heading.id ?? `${state.slug}-${state.h2}`, state.seen),
+      heading: heading.heading,
+      markdown: rest,
+      subsections: [],
     };
+    return;
   }
   if (!state.current) fail('文章 ### 小节必须位于 ## 之下');
-  const h3 = state.h3 + 1;
+  state.h3 += 1;
   state.current.subsections.push({
-    id: takeId(heading.id ?? `${state.current.id}-${h3}`, state.seen),
+    id: takeId(heading.id ?? `${state.current.id}-${state.h3}`, state.seen),
     heading: heading.heading,
-    markdown: restoreFences(rest, state.fences).trim(),
+    markdown: cleanMarkdown(rest, state.fences),
   });
-  return { h3 };
 }
 
 export function parsePost(source: string, expectedSlug?: string): ContentPost {
@@ -224,6 +249,7 @@ export function parsePost(source: string, expectedSlug?: string): ContentPost {
   if (data.draft != null && typeof data.draft !== 'boolean')
     fail('文章 的 draft 必须是布尔值');
   const seoTitle = optionalText(data, 'seoTitle', '文章');
+  const parsed = parseBody(body, slug);
   return {
     slug,
     title: requiredText(data, 'title', '文章'),
@@ -235,8 +261,9 @@ export function parsePost(source: string, expectedSlug?: string): ContentPost {
     shortDescription: requiredText(data, 'shortDescription', '文章'),
     tags: parseTags(data.tags),
     draft: data.draft === true,
-    ...parseBody(body, slug),
-    images: collectRelativeImages(body),
+    ...(parsed.lead ? { lead: parsed.lead } : {}),
+    sections: parsed.sections,
+    images: collectRelativeImages(parsed.masked),
   };
 }
 
