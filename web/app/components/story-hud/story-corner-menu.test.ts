@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { siteIdentity } from '#/lib/site-identity.ts';
 import { officeNavItems } from '#/lib/site-meta.ts';
-import config from '#config' with { type: 'json' };
 import {
   getCornerNavLinks,
   getCornerSocialLinks,
@@ -43,20 +43,20 @@ describe('StoryCornerMenu 角落圆形导航菜单', () => {
     );
   });
 
-  test('展开后的菜单包含来自 config.json 的 GitHub、X 和邮箱外链及中文无障碍名称', () => {
+  test('展开后的菜单包含来自内容仓的 GitHub、X 和邮箱外链及中文无障碍名称', () => {
     const html = renderMenu('/office', true);
     assert.equal(
-      html.includes(`href="${config.site.github}"`) &&
+      html.includes(`href="${siteIdentity.github}"`) &&
         html.includes(`aria-label="${text.github}"`),
       true,
     );
     assert.equal(
-      html.includes(`href="${config.site.x}"`) &&
+      html.includes(`href="${siteIdentity.x}"`) &&
         html.includes(`aria-label="${text.x}"`),
       true,
     );
     assert.equal(
-      html.includes(`href="mailto:${config.site.email}"`) &&
+      html.includes(`href="${siteIdentity.emailLink}"`) &&
         html.includes(`aria-label="${text.email}"`),
       true,
     );
@@ -75,7 +75,7 @@ describe('StoryCornerMenu 角落圆形导航菜单', () => {
     assert.equal(getCornerNavLinks().length, officeNavItems.length + 1);
     assert.deepEqual(
       getCornerSocialLinks().map((item) => item.href),
-      [config.site.github, config.site.x, `mailto:${config.site.email}`],
+      [siteIdentity.github, siteIdentity.x, siteIdentity.emailLink],
     );
   });
 });

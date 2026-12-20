@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import config from '#config' with { type: 'json' };
 import {
   articleTimes,
   INDEX_ROBOTS,
@@ -13,6 +12,7 @@ import {
 } from './meta.ts';
 import { pageByPath, pages } from './pages.ts';
 import { findPost, posts } from './posts.ts';
+import { siteIdentity } from './site-identity.ts';
 import {
   DEFAULT_OG_IMAGE,
   OFFICE_OG_IMAGE,
@@ -76,7 +76,7 @@ describe('页面 meta', () => {
     );
     assert.equal(propContent(tags, 'og:image:width'), OG_IMAGE_WIDTH);
     assert.equal(propContent(tags, 'og:image:height'), OG_IMAGE_HEIGHT);
-    assert.equal(propContent(tags, 'og:site_name'), config.site.name);
+    assert.equal(propContent(tags, 'og:site_name'), siteIdentity.name);
     assert.equal(propContent(tags, 'og:locale'), 'zh_CN');
     assert.equal(nameContent(tags, 'twitter:card'), 'summary_large_image');
     assert.equal(nameContent(tags, 'twitter:title'), page?.title);
@@ -240,16 +240,16 @@ describe('页面 meta', () => {
     assert.equal(robotsContent(undefined, false), INDEX_ROBOTS);
   });
 
-  test('每个页面都有 author，值是 config.site.legalName', () => {
+  test('每个页面都有 author，值是 profile.person.legalName', () => {
     for (const path of ['/', '/about', '/office', '/office/chat']) {
       assert.deepEqual(
         nameContents(staticPageMeta(path), 'author'),
-        [config.site.legalName],
+        [siteIdentity.legalName],
         path,
       );
     }
     assert.deepEqual(nameContents(articleTags, 'author'), [
-      config.site.legalName,
+      siteIdentity.legalName,
     ]);
   });
 

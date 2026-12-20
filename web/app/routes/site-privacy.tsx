@@ -3,12 +3,12 @@ import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
 import { codehuan } from '#/lib/codehuan.ts';
 import { formatChineseDate } from '#/lib/date.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
+import { siteIdentity } from '#/lib/site-identity.ts';
 import {
   type BreadcrumbEntry,
   breadcrumbStructuredData,
   webPageStructuredData,
 } from '#/lib/structured-data.ts';
-import config from '#config';
 import { siteText } from './site-text.ts';
 
 const crumbs: readonly BreadcrumbEntry[] = [
@@ -26,7 +26,7 @@ export function meta() {
 }
 
 export default function SitePrivacy() {
-  const { email } = config.site;
+  const { email } = siteIdentity;
   const updatedDisplay = formatChineseDate(siteText.privacyUpdatedAt);
 
   return (

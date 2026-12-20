@@ -6,8 +6,8 @@ import {
 import { articleTimes, pageMeta } from '#/lib/meta.ts';
 import { officePostPath, postPath } from '#/lib/post-model.ts';
 import { findPost, tableOfContents } from '#/lib/posts.ts';
+import { siteIdentity } from '#/lib/site-identity.ts';
 import { DEFAULT_OG_IMAGE } from '#/lib/site-meta.ts';
-import config from '#config';
 import type { Route } from './+types/office-writing';
 import { useStoryContext } from './story-context.ts';
 import { text } from './text.ts';
@@ -22,14 +22,14 @@ export function meta({ loaderData }: Route.MetaArgs) {
   const post = loaderData?.post;
   if (!post) {
     return pageMeta({
-      title: `${text.notFoundTitle} - ${config.site.name}`,
+      title: `${text.notFoundTitle} - ${siteIdentity.name}`,
       description: text.notFoundSummary,
       path: '/404',
       index: false,
     });
   }
   return pageMeta({
-    title: `${post.title} - 办公室 - ${config.site.name}`,
+    title: `${post.title} - 办公室 - ${siteIdentity.name}`,
     description: post.metaDescription,
     shortDescription: post.shortDescription,
     path: officePostPath(post),

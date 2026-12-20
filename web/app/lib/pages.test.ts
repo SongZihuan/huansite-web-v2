@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import config from '#config' with { type: 'json' };
 import {
   canonical,
   navPages,
@@ -12,6 +11,7 @@ import {
   sitemapXml,
 } from './pages.ts';
 import { findPost, postModifiedAt, posts } from './posts.ts';
+import { siteIdentity } from './site-identity.ts';
 
 describe('页面清单', () => {
   test('规范地址使用 https://song-zh.com', () => {
@@ -153,7 +153,7 @@ describe('页面清单', () => {
   test('首页 title 是「代码小桓 - 独立开发者宋子桓的数字空间」', () => {
     assert.equal(
       pageByPath('/')?.title,
-      `${config.site.name} - 独立开发者${config.site.legalName}的数字空间`,
+      `${siteIdentity.name} - 独立开发者${siteIdentity.legalName}的数字空间`,
     );
   });
 
@@ -172,7 +172,7 @@ describe('页面清单', () => {
   test('文章页标题以空格连字符接站名', () => {
     const post = posts[0];
     assert.ok(post);
-    const expected = `${post.seoTitle ?? post.title} - ${config.site.name}`;
+    const expected = `${post.seoTitle ?? post.title} - ${siteIdentity.name}`;
     assert.equal(pageByPath(`/writing/${post.slug}`)?.title, expected);
     assert.equal(findPost('missing'), undefined);
   });
@@ -182,7 +182,7 @@ describe('页面清单', () => {
     assert.ok(post?.seoTitle);
     assert.equal(
       pageByPath(`/writing/${post.slug}`)?.title,
-      `${post.seoTitle} - ${config.site.name}`,
+      `${post.seoTitle} - ${siteIdentity.name}`,
     );
     assert.equal(post.title === post.seoTitle, false);
   });

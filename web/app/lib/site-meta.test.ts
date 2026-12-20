@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import config from '#config' with { type: 'json' };
 import { navPages, pages } from './pages.ts';
 import { sortedPostSummaries, sortedPosts } from './posts.ts';
+import { siteIdentity } from './site-identity.ts';
 import {
   requireStaticPage,
   siteNavItems,
@@ -47,7 +47,7 @@ describe('轻量页面元信息与文章摘要一致性', () => {
   test('/office 的 title 是「办公室 - 站名」', () => {
     assert.equal(
       requireStaticPage('/office').title,
-      `办公室 - ${config.site.name}`,
+      `办公室 - ${siteIdentity.name}`,
     );
   });
 

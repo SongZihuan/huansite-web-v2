@@ -2,12 +2,12 @@ import { Link } from 'react-router';
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { RetroSiteShell } from '#/components/site/site-shell.tsx';
 import { pageMeta } from '#/lib/meta.ts';
-import config from '#config';
+import { siteIdentity } from '#/lib/site-identity.ts';
 import { siteText } from './site-text.ts';
 
 export const meta = () =>
   pageMeta({
-    title: `404 ${siteText.notFoundTitle} - ${config.site.name}`,
+    title: `404 ${siteText.notFoundTitle} - ${siteIdentity.name}`,
     description: siteText.notFoundSummary,
     path: '/404',
     index: false,
