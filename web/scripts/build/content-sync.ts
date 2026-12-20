@@ -3,6 +3,7 @@
  * 目标输出：web/data/.generated 的四份 JSON，以及 web/public/writing/<slug>/ 配图。
  * 任务边界：只做构建期同步与快照回退；不覆盖 git 跟踪快照。显式目录无效时抛错。
  */
+import { randomBytes } from 'node:crypto';
 import * as fs from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import {
@@ -138,12 +139,49 @@ function rejectEscapingImages(source: string): void {
 }
 
 function replaceDir(target: string, fill: (staging: string) => void): void {
-  const staging = `${target}.tmp`;
+  const staging = `${target}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
   fs.rmSync(staging, { recursive: true, force: true });
   fs.mkdirSync(staging, { recursive: true });
   fill(staging);
-  fs.rmSync(target, { recursive: true, force: true });
+  const previous = `${target}.${process.pid}.${randomBytes(6).toString('hex')}.old`;
+  if (fs.existsSync(target)) fs.renameSync(target, previous);
   fs.renameSync(staging, target);
+  fs.rmSync(previous, { recursive: true, force: true });
+}
+
+function lockOwnerAlive(lockPath: string): boolean {
+  try {
+    const pid = Number(fs.readFileSync(lockPath, 'utf8'));
+    if (!Number.isInteger(pid) || pid <= 0) return false;
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function withSyncLock(webRoot: string, run: () => void): void {
+  const lockPath = join(webRoot, 'data/.generated.lock');
+  fs.mkdirSync(join(webRoot, 'data'), { recursive: true });
+  const started = Date.now();
+  while (true) {
+    try {
+      fs.writeFileSync(lockPath, String(process.pid), { flag: 'wx' });
+      break;
+    } catch {
+      if (!lockOwnerAlive(lockPath)) {
+        fs.rmSync(lockPath, { force: true });
+        continue;
+      }
+      if (Date.now() - started > 15000) fail('内容同步锁超时');
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 40);
+    }
+  }
+  try {
+    run();
+  } finally {
+    fs.rmSync(lockPath, { force: true });
+  }
 }
 
 function writeJson(path: string, data: unknown): void {
@@ -332,21 +370,24 @@ function copyImages(
 }
 
 export function syncContent(paths: SyncPaths) {
-  const writingDir = join(paths.webRoot, 'public/writing');
-  let bundle: ReturnType<typeof loadSnapshot>;
-  if (paths.contentDir) {
-    const loaded = loadContent(paths.contentDir);
-    copyImages(paths.contentDir, writingDir, loaded.posts);
-    bundle = loaded.bundle;
-  } else {
-    fs.rmSync(writingDir, { recursive: true, force: true });
-    bundle = loadSnapshot(paths.webRoot);
-  }
-  replaceDir(join(paths.webRoot, 'data/.generated'), (staging) => {
-    writeJson(join(staging, 'posts.json'), bundle.posts);
-    writeJson(join(staging, 'profile.json'), bundle.profile);
-    writeJson(join(staging, 'chat-context.json'), bundle.chatContext);
-    writeJson(join(staging, 'projects.json'), bundle.projects);
+  let bundle: ReturnType<typeof loadSnapshot> | undefined;
+  withSyncLock(paths.webRoot, () => {
+    const writingDir = join(paths.webRoot, 'public/writing');
+    if (paths.contentDir) {
+      const loaded = loadContent(paths.contentDir);
+      copyImages(paths.contentDir, writingDir, loaded.posts);
+      bundle = loaded.bundle;
+    } else {
+      fs.rmSync(writingDir, { recursive: true, force: true });
+      bundle = loadSnapshot(paths.webRoot);
+    }
+    replaceDir(join(paths.webRoot, 'data/.generated'), (staging) => {
+      writeJson(join(staging, 'posts.json'), bundle?.posts);
+      writeJson(join(staging, 'profile.json'), bundle?.profile);
+      writeJson(join(staging, 'chat-context.json'), bundle?.chatContext);
+      writeJson(join(staging, 'projects.json'), bundle?.projects);
+    });
   });
+  if (!bundle) fail('内容同步失败');
   return bundle;
 }

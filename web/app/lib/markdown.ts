@@ -16,15 +16,24 @@ const BLOCK = new Set([
   'hr',
   'space',
   'html',
+  'table',
 ]);
+const NAMED_ENTITY: Record<string, string> = {
+  quot: '"',
+  apos: "'",
+  lt: '<',
+  gt: '>',
+  amp: '&',
+};
 
 export type MdNode =
-  | { readonly kind: 'text'; readonly text: string }
+  | { readonly kind: 'text'; readonly text: string; readonly key?: string }
   | {
       readonly kind: 'el';
       readonly tag: string;
       readonly props: Readonly<Record<string, string>>;
       readonly children: readonly MdNode[];
+      readonly key?: string;
     };
 
 function escapeHtml(text: string): string {
@@ -36,12 +45,16 @@ function escapeHtml(text: string): string {
 }
 
 function decodeHtml(text: string): string {
-  return text
-    .replaceAll('&quot;', '"')
-    .replaceAll('&#39;', "'")
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&amp;', '&');
+  return text.replace(
+    /&(#x[0-9a-fA-F]+|#\d+|quot|apos|lt|gt|amp);/g,
+    (entity, body: string) => {
+      if (body[0] !== '#') return NAMED_ENTITY[body] ?? entity;
+      const hex = body[1] === 'x';
+      const code = Number.parseInt(body.slice(hex ? 2 : 1), hex ? 16 : 10);
+      if (!Number.isFinite(code) || code < 0 || code > 0x10ffff) return entity;
+      return String.fromCodePoint(code);
+    },
+  );
 }
 
 function assetUrl(href: string, slug: string): string | null {
@@ -90,7 +103,11 @@ function highlightNodes(text: string, lang?: string): MdNode[] {
       tags.pop();
       continue;
     }
-    stack[stack.length - 1]?.push({ kind: 'text', text: decodeHtml(part) });
+    stack[stack.length - 1]?.push({
+      kind: 'text',
+      text: decodeHtml(part),
+      key: '',
+    });
   }
   return root;
 }
@@ -111,7 +128,7 @@ function markedInline(
 function fallbackInline(token: Token, slug: string): MdNode[] {
   if ('tokens' in token && token.tokens) return inline(token.tokens, slug);
   if ('text' in token && typeof token.text === 'string') {
-    return [{ kind: 'text', text: token.text }];
+    return [{ kind: 'text', text: token.text, key: '' }];
   }
   return [];
 }
@@ -143,7 +160,7 @@ function inlineToken(token: Token, slug: string): MdNode[] {
         kind: 'el',
         tag: 'code',
         props: {},
-        children: [{ kind: 'text', text: token.text }],
+        children: [{ kind: 'text', text: token.text, key: '' }],
       },
     ];
   }
@@ -152,7 +169,7 @@ function inlineToken(token: Token, slug: string): MdNode[] {
 
 function imageNode(token: Tokens.Image, slug: string): MdNode {
   const src = assetUrl(token.href, slug);
-  if (!src) return { kind: 'text', text: token.text };
+  if (!src) return { kind: 'text', text: token.text, key: '' };
   return {
     kind: 'el',
     tag: 'img',
@@ -191,7 +208,7 @@ function headingNode(token: Tokens.Heading, slug: string): MdNode {
   );
   return {
     kind: 'el',
-    tag: `h${token.depth}`,
+    tag: `h${Math.min(6, Math.max(2, token.depth))}`,
     props: match?.[2] ? { id: match[2] } : {},
     children: match ? children : inline(token.tokens, slug),
   };
@@ -201,7 +218,10 @@ function listNode(token: Tokens.List, slug: string): MdNode {
   return {
     kind: 'el',
     tag: token.ordered ? 'ol' : 'ul',
-    props: {},
+    props:
+      token.ordered && typeof token.start === 'number' && token.start !== 1
+        ? { start: String(token.start) }
+        : {},
     children: token.items.map((item) => ({
       kind: 'el' as const,
       tag: 'li',
@@ -242,6 +262,9 @@ function knownBlock(token: Token, slug: string): MdNode[] | null {
   if (token.type === 'list' && 'items' in token) {
     return [listNode(token as Tokens.List, slug)];
   }
+  if (token.type === 'table' && 'header' in token) {
+    return [tableNode(token as Tokens.Table, slug)];
+  }
   return null;
 }
 
@@ -275,9 +298,73 @@ function blockNode(token: Token, slug: string): MdNode[] {
   return knownBlock(token, slug) ?? inlineToken(token, slug);
 }
 
+function cellNode(
+  tag: 'th' | 'td',
+  cell: Tokens.TableCell,
+  slug: string,
+): MdNode {
+  return {
+    kind: 'el',
+    tag,
+    props: cell.align ? { align: cell.align } : {},
+    children: inline(cell.tokens, slug),
+    key: '',
+  };
+}
+
+function tableNode(token: Tokens.Table, slug: string): MdNode {
+  return {
+    kind: 'el',
+    tag: 'table',
+    props: {},
+    children: [
+      {
+        kind: 'el',
+        tag: 'thead',
+        props: {},
+        children: [
+          {
+            kind: 'el',
+            tag: 'tr',
+            props: {},
+            children: token.header.map((cell) => cellNode('th', cell, slug)),
+            key: '',
+          },
+        ],
+        key: '',
+      },
+      {
+        kind: 'el',
+        tag: 'tbody',
+        props: {},
+        children: token.rows.map((row) => ({
+          kind: 'el' as const,
+          tag: 'tr',
+          props: {},
+          children: row.map((cell) => cellNode('td', cell, slug)),
+          key: '',
+        })),
+        key: '',
+      },
+    ],
+    key: '',
+  };
+}
+
+function stampKeys(nodes: readonly MdNode[], prefix: string): MdNode[] {
+  return nodes.map((node, index) => {
+    const key = `${prefix}${index}`;
+    if (node.kind === 'text') return { ...node, key };
+    return { ...node, key, children: stampKeys(node.children, `${key}.`) };
+  });
+}
+
 /** 把 Markdown 解析成可渲染的安全节点。 */
 export function parseMarkdown(markdown: string, slug: string): MdNode[] {
-  return marked.lexer(markdown).flatMap((token) => blockNode(token, slug));
+  return stampKeys(
+    marked.lexer(markdown).flatMap((token) => blockNode(token, slug)),
+    'n',
+  );
 }
 
 function serialize(nodes: readonly MdNode[]): string {

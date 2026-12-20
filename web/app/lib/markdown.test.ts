@@ -34,4 +34,32 @@ describe('文章 Markdown 渲染', () => {
     assert.equal(html.includes('{#stable-anchor}'), false);
     assert.equal(html.includes('死扣代码边界'), true);
   });
+
+  test('高亮代码里的单引号显示为字符而不是 &#x27;', () => {
+    const html = renderMarkdown("```js\nconst s = 'x';\n```", 'demo');
+    assert.equal(html.includes("'x'"), true);
+    assert.equal(html.includes('&#x27;'), false);
+  });
+
+  test('Markdown 表格渲染出表头和单元格', () => {
+    const html = renderMarkdown(
+      '| 名称 | 数量 |\n| --- | ---: |\n| 甲 | 2 |',
+      'demo',
+    );
+    assert.equal(html.includes('<table>'), true);
+    assert.equal(html.includes('<th>名称</th>'), true);
+    assert.equal(html.includes('align="right"'), true);
+    assert.equal(html.includes('<td align="right">2</td>'), true);
+  });
+
+  test('有序列表从 3 开始时 ol 带 start=3', () => {
+    const html = renderMarkdown('3. 第三\n4. 第四', 'demo');
+    assert.equal(html.includes('<ol start="3">'), true);
+  });
+
+  test('正文一级标题降为 h2，避免出现第二个 h1', () => {
+    const html = renderMarkdown('# 不应成为页面标题', 'demo');
+    assert.equal(html.includes('<h1>'), false);
+    assert.equal(html.includes('<h2>不应成为页面标题</h2>'), true);
+  });
 });

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import {
   cpSync,
   mkdirSync,
@@ -327,6 +328,37 @@ describe('快照回退模式', () => {
     assert.equal(
       readFileSync(join(webRoot, 'data/background.json'), 'utf8'),
       before,
+    );
+  });
+});
+
+describe('并发内容同步', () => {
+  test('两个同步进程同时完成后 posts.json 仍可解析', async () => {
+    const webRoot = writeWebRoot();
+    const script = `
+      import { syncContent } from ${JSON.stringify(
+        fileURLToPath(new URL('./content-sync.ts', import.meta.url)),
+      )};
+      syncContent({ webRoot: ${JSON.stringify(webRoot)} });
+    `;
+    const run = () =>
+      new Promise<void>((resolve, reject) => {
+        const child = spawn(
+          process.execPath,
+          ['--experimental-strip-types', '--input-type=module', '-e', script],
+          { stdio: 'pipe' },
+        );
+        child.on('exit', (code) =>
+          code === 0 ? resolve() : reject(new Error(`sync exit ${code}`)),
+        );
+      });
+    await Promise.all([run(), run()]);
+    const posts = readGenerated(webRoot, 'posts.json') as {
+      posts: { slug: string }[];
+    };
+    assert.equal(
+      posts.posts.some((post) => post.slug === 'indie-developer-agent'),
+      true,
     );
   });
 });
