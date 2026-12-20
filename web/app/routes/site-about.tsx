@@ -6,6 +6,10 @@ import { staticPageMeta } from '#/lib/meta.ts';
 import { splitParagraphs } from '#/lib/paragraphs.ts';
 import { profile } from '#/lib/profile.ts';
 import {
+  displayValueTitle,
+  shouldShowValueDetail,
+} from '#/lib/profile-values.ts';
+import {
   aboutStructuredData,
   type BreadcrumbEntry,
   breadcrumbStructuredData,
@@ -17,10 +21,6 @@ const crumbs: readonly BreadcrumbEntry[] = [
   { label: siteText.crumbHome, to: '/' },
   { label: siteText.crumbAbout, to: '/about' },
 ];
-
-function valueTitle(title: string): string {
-  return title.endsWith('。') ? title : `${title}。`;
-}
 
 export function loader() {
   return {
@@ -95,8 +95,10 @@ export default function SiteAbout({ loaderData }: Route.ComponentProps) {
           <ul className="retro-bul">
             {values.map((item) => (
               <li key={item.title}>
-                <strong>{valueTitle(item.title)}</strong>
-                {item.detail}
+                <strong>{displayValueTitle(item.title)}</strong>
+                {shouldShowValueDetail(item.title, item.detail)
+                  ? item.detail
+                  : null}
               </li>
             ))}
           </ul>

@@ -16,6 +16,7 @@ import { splitParagraphs } from '#/lib/paragraphs.ts';
 import { postPath } from '#/lib/post-model.ts';
 import { featuredPosts, sortedPostSummaries } from '#/lib/posts.ts';
 import { featuredProjects } from '#/lib/projects.ts';
+import { homeBusinessUrl } from '#/lib/referral-url.ts';
 import { githubStats, xStats } from '#/lib/stats.ts';
 import config from '#config';
 import type { Route } from './+types/site-home';
@@ -41,7 +42,7 @@ export function loader() {
       id: item.id,
       name: item.name,
       tagline: item.tagline,
-      url: item.url,
+      url: homeBusinessUrl(item.id, item.url),
     })),
     posts: sortedPostSummaries,
     featuredProjects: featuredProjects.map((item) => ({
