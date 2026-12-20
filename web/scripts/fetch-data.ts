@@ -4,6 +4,7 @@
 // 加 --snapshot 时用本次解析结果覆盖种子快照。失败的部分沿用上一次的数据。
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { resolveContentDir, syncContent } from './build/content-sync.ts';
 import {
   loadPrevious,
   parseWhitelist,
@@ -19,8 +20,19 @@ const dataPath = (name: string) =>
 const generatedPath = dataPath('generated/github.json');
 const snapshotPath = dataPath('github-snapshot.json');
 
-async function main(): Promise<void> {
+function ensureGeneratedProjects(): string {
   const generatedProjects = dataPath('.generated/projects.json');
+  if (!existsSync(generatedProjects) && process.env.HUANSITE_CONTENT_DIR) {
+    syncContent({
+      webRoot: fileURLToPath(new URL('..', import.meta.url)),
+      contentDir: resolveContentDir(process.env, []),
+    });
+  }
+  return generatedProjects;
+}
+
+async function main(): Promise<void> {
+  const generatedProjects = ensureGeneratedProjects();
   const whitelist = parseWhitelist(
     existsSync(generatedProjects) ? readJsonFile(generatedProjects) : null,
   );
