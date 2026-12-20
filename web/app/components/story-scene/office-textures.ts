@@ -1,5 +1,5 @@
 /**
- * 依赖输入：业务条目、天色光照参数、GitHub 贡献数据与同目录文案。
+ * 依赖输入：业务条目、天色光照参数、GitHub 贡献数据、项目清单展示名与同目录文案。
  * 目标输出：办公室场景与首页委托信所需的纯本地 CanvasTexture（橡木地板、360° 无缝天色与城市天际线、
  *   悬浮底板柔影、公司灯牌、业务屏幕、即将开张桌牌、项目电脑屏、GitHub 墙屏、白板、委托信信封与全息扫描条纹）。
  * 任务边界：环绕天空贴图最大 2048×512（低档 1024×512），其余纹理不超过 1024px。公司灯牌头像只读本站 `/brand/logo-256.png`，不请求外站。调用方负责 dispose。
@@ -14,6 +14,7 @@ import {
   recentContributionWeeks,
 } from '#/lib/contributions.ts';
 import type { Contributions } from '#/lib/github-data.ts';
+import { projectsScreenLabels } from '#/lib/projects.ts';
 import type { OfficeLightingSpec } from '#/lib/story-time.ts';
 import { text } from './text.ts';
 
@@ -408,8 +409,10 @@ export function createComingSoonTexture(accent: string): THREE.CanvasTexture {
   });
 }
 
-/** 前台旁项目电脑 Finder 预览屏贴图。 */
-export function createProjectsScreenTexture(): THREE.CanvasTexture {
+/** 前台旁项目电脑 Finder 预览屏贴图。条目来自同步后的项目清单，清单为空时只画窗口框。 */
+export function createProjectsScreenTexture(
+  rows: readonly string[] = projectsScreenLabels(),
+): THREE.CanvasTexture {
   return makeCanvas(512, 320, (ctx, w, h) => {
     const grad = ctx.createLinearGradient(0, 0, w, h);
     grad.addColorStop(0, '#1d3c8c');
@@ -440,7 +443,7 @@ export function createProjectsScreenTexture(): THREE.CanvasTexture {
     ctx.fillText(text.projectsScreenSub, w - 140, 43);
 
     // 文件行
-    text.projectsScreenRows.forEach((row, idx) => {
+    rows.forEach((row, idx) => {
       const y = 78 + idx * 50;
       ctx.fillStyle =
         idx === 0 ? 'rgba(56, 189, 248, 0.28)' : 'rgba(255, 255, 255, 0.06)';
@@ -449,7 +452,7 @@ export function createProjectsScreenTexture(): THREE.CanvasTexture {
       ctx.fillRect(54, y + 10, 18, 16);
       ctx.fillStyle = '#f8fafc';
       ctx.font = `600 16px ${FONT_MONO}`;
-      ctx.fillText(row, 84, y + 25);
+      ctx.fillText(row, 84, y + 25, w - 108);
     });
   });
 }
