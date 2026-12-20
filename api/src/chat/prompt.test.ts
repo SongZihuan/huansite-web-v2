@@ -2,8 +2,15 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import businesses from '../../../web/businesses.json' with { type: 'json' };
 import config from '../../../web/config.json' with { type: 'json' };
-import posts from '../../../web/data/posts.json' with { type: 'json' };
-import projects from '../../../web/data/projects.json' with { type: 'json' };
+import chatContext from '../../../web/data/.generated/chat-context.json' with {
+  type: 'json',
+};
+import posts from '../../../web/data/.generated/posts.json' with {
+  type: 'json',
+};
+import projects from '../../../web/data/.generated/projects.json' with {
+  type: 'json',
+};
 import { buildSystemPrompt } from './prompt.ts';
 
 const prompt = buildSystemPrompt();
@@ -50,6 +57,11 @@ describe('system prompt', () => {
 
   test('包含背景资料里的「优雅胜于优化」', () => {
     assert.equal(prompt.includes('优雅胜于优化'), true);
+  });
+
+  test('chat-context.json 的地点约束进入 system prompt', () => {
+    assert.equal(chatContext.body.includes('地点只说「广州」'), true);
+    assert.equal(prompt.includes('地点只说「广州」'), true);
   });
 
   test('资料给出公开法定名，并写明只在问起真名时说出', () => {

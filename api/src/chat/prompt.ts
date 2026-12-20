@@ -1,23 +1,21 @@
-// 资料与前端共用同一份 JSON（只读数据文件，不引用 web 的运行时代码）。
+// 资料与前端共用同一份生成 JSON（只读数据文件，不引用 web 的运行时代码）。
 // Vite 构建时把它们打进 Worker 单文件。
 // 背景资料放在 JSON 里：node --test 不能加载 *.md?raw。
 import site from '../../../web/businesses.json' with { type: 'json' };
 import config from '../../../web/config.json' with { type: 'json' };
-import background from '../../../web/data/background.json' with {
+import chatContext from '../../../web/data/.generated/chat-context.json' with {
   type: 'json',
 };
-import postData from '../../../web/data/posts.json' with { type: 'json' };
-import projectData from '../../../web/data/projects.json' with { type: 'json' };
-
-type ArticleBlock = {
-  readonly type: string;
-  readonly text?: string;
-  readonly items?: readonly string[];
+import postData from '../../../web/data/.generated/posts.json' with {
+  type: 'json',
+};
+import projectData from '../../../web/data/.generated/projects.json' with {
+  type: 'json',
 };
 
 type PromptSection = {
   readonly heading: string;
-  readonly blocks: readonly ArticleBlock[];
+  readonly markdown: string;
   readonly subsections?: readonly PromptSection[];
 };
 
@@ -47,7 +45,7 @@ export type SiteProfile = {
     readonly slug: string;
     readonly title: string;
     readonly description: string;
-    readonly lead?: readonly ArticleBlock[];
+    readonly lead?: string;
     readonly sections: readonly PromptSection[];
   }[];
 };
@@ -96,18 +94,13 @@ function projectLines(profile: SiteProfile): string[] {
   });
 }
 
-function blockText(blocks: readonly ArticleBlock[] | undefined): string {
-  if (!blocks) return '';
-  return blocks
-    .map((block) =>
-      block.type === 'list' ? (block.items ?? []).join('') : (block.text ?? ''),
-    )
-    .join('');
+function plainMarkdown(text: string | undefined): string {
+  return (text ?? '').replace(/\s+/g, ' ').trim();
 }
 
 function sectionLines(section: PromptSection, indent: string): string[] {
   return [
-    `${indent}- ${section.heading}：${blockText(section.blocks)}`,
+    `${indent}- ${section.heading}：${plainMarkdown(section.markdown)}`,
     ...(section.subsections ?? []).flatMap((sub) =>
       sectionLines(sub, `${indent}  `),
     ),
@@ -116,7 +109,7 @@ function sectionLines(section: PromptSection, indent: string): string[] {
 
 function postLines(profile: SiteProfile): string[] {
   return profile.posts.flatMap((post) => {
-    const lead = blockText(post.lead);
+    const lead = plainMarkdown(post.lead);
     return [
       `- 《${post.title}》 /writing/${post.slug}：${post.description}`,
       ...(lead ? [`  - ${lead}`] : []),
@@ -138,7 +131,7 @@ export function buildSystemPrompt(profile: SiteProfile = siteProfile): string {
     `- 邮箱：${profile.email}`,
     '',
     `关于${profile.person}的背景资料：`,
-    background.text.trim(),
+    chatContext.body.trim(),
     '',
     '业务（已上线的产品）：',
     ...businessLines(profile),

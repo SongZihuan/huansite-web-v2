@@ -104,7 +104,7 @@ describe('项目目录', () => {
     );
   });
 
-  test('目录顺序与 projects.json 的数组顺序一致', () => {
+  test('目录顺序与生成后 projects.json 的数组顺序一致', () => {
     assert.deepEqual(
       catalog.map((item) => item.id),
       projectsData.projects.map((item) => `${projectsData.owner}/${item.repo}`),

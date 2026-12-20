@@ -4,23 +4,10 @@
  *   最新日期与页内目录纯函数。
  * 任务边界：纯逻辑与类型模块，不导入 #posts，供客户端路由与组件复用。
  */
-export type ArticleParagraph = {
-  readonly type: 'paragraph';
-  readonly text: string;
-};
-
-export type ArticleList = {
-  readonly type: 'list';
-  readonly ordered: boolean;
-  readonly items: readonly string[];
-};
-
-export type ArticleBlock = ArticleParagraph | ArticleList;
-
 export type PostSection = {
   readonly id: string;
   readonly heading: string;
-  readonly blocks: readonly ArticleBlock[];
+  readonly markdown: string;
   /** 可选的 h3 小节。 */
   readonly subsections?: readonly PostSection[];
 };
@@ -41,8 +28,8 @@ export type Post = PostSummary & {
   readonly metaDescription: string;
   /** 短描述：og:description 与 twitter:description。 */
   readonly shortDescription: string;
-  /** 第一个标题之前的段落和列表，不进目录。 */
-  readonly lead?: readonly ArticleBlock[];
+  /** 第一个标题之前的 Markdown，不进目录。 */
+  readonly lead?: string;
   readonly sections: readonly PostSection[];
 };
 

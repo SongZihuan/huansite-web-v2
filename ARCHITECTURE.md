@@ -71,16 +71,15 @@ Worker：
 
 路由在 `web/app/routes.ts`：前六个地址归 `routes/site.tsx` 布局路由；五个
 `/office*` 地址归 `routes/story.tsx` 布局路由；`*` 的 404 页在布局之外。3D
-地址与场景的对应在 `lib/story-route.ts`。长文数据在 `web/data/posts.json`（经由
-`#posts` 别名与 `web/app/lib/posts.ts` 读取），背景资料在
-`web/data/background.json`（经由 `#background` 与 `web/app/lib/background.ts`
-读取）。每篇长文是 `slug`、`title`、
-`description` 和分节 `sections: [{ id, heading, blocks, subsections? }]`，可选
-`lead`、`publishedAt`、`updatedAt`。`lead`
-是第一个标题之前的段落和列表，不进目录。
-`blocks` 是段落 `{ type: "paragraph", text }` 或列表
-`{ type: "list", ordered, items }`。
-`heading` 渲染成 h2，`subsections` 渲染成 h3，有序列表用 `ol`，无序列表用 `ul`。
+地址与场景的对应在 `lib/story-route.ts`。长文数据在
+`web/data/.generated/posts.json`（经由 `#posts` 别名与 `web/app/lib/posts.ts`
+读取），对外介绍在 `web/data/.generated/profile.json`（经由 `#background` 与
+`web/app/lib/background.ts` 读取）。每篇长文是 `slug`、`title`、
+`description` 和分节 `sections: [{ id, heading, markdown, subsections? }]`，可选
+`lead`、`publishedAt`、`updatedAt`。`lead` 是第一个标题之前的
+Markdown，不进目录。
+`heading` 渲染成 h2，`subsections` 渲染成 h3；导语与分节 Markdown 由
+`lib/markdown.ts` 渲染成段落、列表、引用、代码与配图。
 页内目录不用 `nav`，官网每个页面只有页头一个 `nav` 导航地标；`/office*`
 没有页头，只在 `main` 之前有一个视觉隐藏（读屏可见、键盘聚焦时浮出）的
 「官网导航」`nav`（首页、关于、项目、文章、隐私政策，`layout/site-chrome-shell.ts`
@@ -246,8 +245,7 @@ Worker：
 - `title`，与 `og:title`、`twitter:title` 相同。分隔只用「 - 」，
   不用「·」或「|」。
 - `description` 是长描述；`og:description` 与 `twitter:description` 是短描述。
-  文章的长短描述是 `web/data/posts.json` 的
-  `metaDescription`、`shortDescription`；
+  文章的长短描述是生成后文章数据里的 `metaDescription`、`shortDescription`；
   文章页可见的导语仍是 `description`，后端 system prompt
   也读它。`seoTitle`（可选）
   只用于文章页 `title` 和分享卡，页面 `h1` 仍是 `title`。
@@ -327,14 +325,18 @@ Sitemap: https://song-zh.com/sitemap.xml
 
 手写数据放在 `web/data/`，代码只经由别名读取：
 
-| 文件                             | 别名           | 内容                                         |
-| -------------------------------- | -------------- | -------------------------------------------- |
-| `web/data/projects.json`         | `#projects`    | 公开仓库白名单：仓库名、中文名、一句话、分类 |
-| `web/data/social.json`           | `#social`      | 手写的 X 账号、粉丝数与截至日期              |
-| `web/data/posts.json`            | `#posts`       | 长文（导语、分节正文、列表）                 |
-| `web/data/background.json`       | 无             | 前台小码的背景资料，只给对话 system prompt   |
-| `web/data/github-snapshot.json`  | `#github-data` | 提交进仓库的 GitHub 种子快照                 |
-| `web/data/generated/github.json` | `#github-data` | 构建前抓取的生成物，被 git 忽略              |
+| 文件                                    | 别名           | 内容                                    |
+| --------------------------------------- | -------------- | --------------------------------------- |
+| `web/data/projects.json`                | 无             | 项目白名单快照，构建前同步的回退来源    |
+| `web/data/.generated/projects.json`     | `#projects`    | 同步后的公开仓库白名单                  |
+| `web/data/social.json`                  | `#social`      | 手写的 X 账号、粉丝数与截至日期         |
+| `web/data/posts.json`                   | 无             | 长文快照，构建前同步的回退来源          |
+| `web/data/.generated/posts.json`        | `#posts`       | 同步后的长文（导语与分节 Markdown）     |
+| `web/data/background.json`              | 无             | 背景资料快照，构建前同步的回退来源      |
+| `web/data/.generated/profile.json`      | `#background`  | 对外个人介绍（A–G 节）                  |
+| `web/data/.generated/chat-context.json` | 无             | 前台小码的背景资料与 H 段约束，只给对话 |
+| `web/data/github-snapshot.json`         | `#github-data` | 提交进仓库的 GitHub 种子快照            |
+| `web/data/generated/github.json`        | `#github-data` | 构建前抓取的生成物，被 git 忽略         |
 
 `#github-data` 在 Vite 里解析为生成物，生成物不存在时解析为种子快照；`tsc` 与
 `node --test` 用种子快照。数据形状由 `web/app/lib/github-data.ts`
@@ -387,7 +389,7 @@ Sitemap: https://song-zh.com/sitemap.xml
   列表（`role="log"`，流式输出期间 `aria-busy`）、底部输入框（Enter 发送，
   Shift+Enter 换行，输入法组字时不发送，发送中变为停止）、建议问题、错误提示与
   一篇只显示标题的精选文章入口。
-- `app/components/article/`：长文正文（导语、h2/h3 分节、有序与无序列表，h2
+- `app/components/article/`：长文正文（导语、h2/h3 分节与 Markdown 渲染，h2
   前有等宽序号）与页内目录。
 - `app/components/scene-host/`：3D 按需挂载判断、视口外暂停
   （`IntersectionObserver`）、慢设备自适应降级（`full` → `reduced` →
@@ -399,7 +401,8 @@ Sitemap: https://song-zh.com/sitemap.xml
   配置（`office-analytics.ts`）、posthog-js
   的懒加载入口（`posthog-loader.ts`）、业务读取、项目目录数据（`catalog.ts`）与无数据纯函数（`catalog-utils.ts`）、GitHub
   数据校验（`github-data.ts`）、贡献热力图分组与色阶（`contributions.ts`）、X
-  粉丝数读取与校验（`social.ts`）、文章数据（`posts.ts`）与无数据纯函数（`post-model.ts`）、对话请求与消息列表
+  粉丝数读取与校验（`social.ts`）、文章数据（`posts.ts`）与无数据纯函数（`post-model.ts`）、文章
+  Markdown 安全渲染（`markdown.ts`）、对话请求与消息列表
   纯函数（`chat.ts`、`chat-format.ts`）、对话事件流解析（`chat-stream.ts`）、meta、3D
   运行时与
   低档设备判断（`scene-runtime.ts`）、性能档位（`scene-performance.ts`）、开场
@@ -541,9 +544,10 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
   （`local`），只用于显示：请求历史只从真实对话构建，访客再发问时它不进请求，也从列表里移除。
   其他错误照旧用提示条（`ChatNotice`）。
 - system prompt 由 `web/config.json`、`web/businesses.json`、
-  `web/data/projects.json`、`web/data/posts.json` 和 `web/data/background.json`
-  拼成，与前端共用同一份数据。`api` 只 import 这些 JSON 数据文件，不引用 `web`
-  的运行时代码。提示要求：以「代码小桓」前台接待员
+  `web/data/.generated/projects.json`、`web/data/.generated/posts.json` 和
+  `web/data/.generated/chat-context.json` 拼成。`/about` 只读
+  `profile.json`，不含 H 段约束。`api` 只 import 这些 JSON 数据文件，不引用
+  `web` 的运行时代码。提示要求：以「代码小桓」前台接待员
   「小码」的身份介绍负责人小桓、业务和项目，不要说自己是小桓本人；提到他一律用第三人称称小桓；
   被问「你是谁」时说明自己是前台接待员小码；介绍小桓时按背景资料组织回答；被问到学校、读书或国外的日子时不复述对方的用词，
   直接说人在广州，再转到编程经历；资料里给出公开法定名，只在访客问起真名时说出；只依据资料和背景资料，不知道就说不知道，
@@ -596,7 +600,8 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  └─ build/                 # 404、_headers、sitemap、llms.txt、robots.txt、GitHub 抓取与降级
 │  ├─ data/
 │  │  ├─ projects.json、social.json、posts.json、background.json、github-snapshot.json
-│  │  └─ generated/             # 构建前抓取的生成物（git 忽略）
+│  │  ├─ generated/             # 构建前抓取的 GitHub 生成物（git 忽略）
+│  │  └─ .generated/            # 构建前同步的内容生成物（git 忽略）
 │  ├─ config.json               # site.url、站名、对外称呼、法定名、英文名、三个外链与知乎、GA4 衡量 ID、PostHog 项目 token
 │  ├─ businesses.json           # 业务清单与工位配置
 │  └─ package.json、vite.config.ts、react-router.config.ts

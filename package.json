@@ -17,12 +17,13 @@
     "build:data": "pnpm run data",
     "build:web": "pnpm --filter @huansite/web run build",
     "build:api": "pnpm --filter @huansite/api run build",
+    "prebuild": "node web/scripts/sync-content.ts",
     "build": "run-s -ln build:*",
     "preview": "wrangler dev",
     "test:web": "pnpm --filter @huansite/web run test",
     "test:api": "pnpm --filter @huansite/api run test",
     "test:tests": "node --test \"tests/**/*.test.ts\"",
-    "test": "run-s -ln test:*",
+    "test": "node web/scripts/sync-content.ts && run-s -ln test:*",
     "typecheck:api": "pnpm --filter @huansite/api run typecheck",
     "typecheck:web": "pnpm --filter @huansite/web run typecheck",
     "typecheck:tests": "tsc --noEmit -p tsconfig.tests.json",
@@ -31,7 +32,7 @@
     "biome:fix": "biome check --write .",
     "audit": "node scripts/audit-build.ts",
     "deploy:dry-run": "wrangler deploy --dry-run --env=\"\"",
-    "check": "run-s -ln biome typecheck",
+    "check": "node web/scripts/sync-content.ts && run-s -ln biome typecheck",
     "test-all": "run-s -ln check test build audit deploy:dry-run"
   },
   "devDependencies": {

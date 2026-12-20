@@ -1,34 +1,18 @@
-import type { ArticleBlock, PostSection, TocEntry } from '#/lib/post-model.ts';
+import { MarkdownView } from '#/components/article/markdown-view.tsx';
+import type { PostSection, TocEntry } from '#/lib/post-model.ts';
 import { text } from './text.ts';
-
-function RetroBlocks(props: { blocks: readonly ArticleBlock[] }) {
-  return (
-    <>
-      {props.blocks.map((block) => {
-        if (block.type === 'paragraph') {
-          return <p key={`p:${block.text}`}>{block.text}</p>;
-        }
-        const ListTag = block.ordered ? 'ol' : 'ul';
-        return (
-          <ListTag key={`list:${block.items.join('\n')}`}>
-            {block.items.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ListTag>
-        );
-      })}
-    </>
-  );
-}
 
 /** 官网文章正文：导语、h2 大节与 h3 小节（div.retro-subsec 避免重名地标）。 */
 export function RetroArticleBody(props: {
-  lead?: readonly ArticleBlock[];
+  slug: string;
+  lead?: string;
   sections: readonly PostSection[];
 }) {
   return (
     <>
-      {props.lead ? <RetroBlocks blocks={props.lead} /> : null}
+      {props.lead ? (
+        <MarkdownView slug={props.slug} markdown={props.lead} />
+      ) : null}
       {props.sections.map((section) => (
         <section
           key={section.id}
@@ -36,11 +20,15 @@ export function RetroArticleBody(props: {
           aria-labelledby={`${section.id}-h`}
         >
           <h2 id={`${section.id}-h`}>{section.heading}</h2>
-          <RetroBlocks blocks={section.blocks} />
+          {section.markdown ? (
+            <MarkdownView slug={props.slug} markdown={section.markdown} />
+          ) : null}
           {section.subsections?.map((sub) => (
             <div key={sub.id} className="retro-subsec" id={sub.id}>
               <h3 id={`${sub.id}-h`}>{sub.heading}</h3>
-              <RetroBlocks blocks={sub.blocks} />
+              {sub.markdown ? (
+                <MarkdownView slug={props.slug} markdown={sub.markdown} />
+              ) : null}
             </div>
           ))}
         </section>

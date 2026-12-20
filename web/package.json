@@ -7,14 +7,15 @@
     "#/*": "./app/*",
     "#config": "./config.json",
     "#businesses": "./businesses.json",
-    "#projects": "./data/projects.json",
+    "#projects": "./data/.generated/projects.json",
     "#social": "./data/social.json",
-    "#posts": "./data/posts.json",
-    "#background": "./data/background.json",
+    "#posts": "./data/.generated/posts.json",
+    "#background": "./data/.generated/profile.json",
     "#github-data": "./data/github-snapshot.json"
   },
   "scripts": {
     "typegen": "react-router typegen",
+    "predev": "node scripts/sync-content.ts",
     "dev": "react-router dev --mode development",
     "data": "node scripts/fetch-data.ts",
     "data:snapshot": "node scripts/fetch-data.ts --snapshot",
@@ -22,8 +23,9 @@
     "build": "react-router build",
     "test:app": "node --test \"app/**/*.test.ts\"",
     "test:scripts": "node --test \"scripts/**/*.test.ts\"",
+    "pretest": "node scripts/sync-content.ts",
     "test": "run-s -ln test:*",
-    "pretypecheck": "pnpm run typegen",
+    "pretypecheck": "node scripts/sync-content.ts && pnpm run typegen",
     "typecheck:app": "tsc --noEmit -p tsconfig.json",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
     "typecheck": "run-s -ln typecheck:*"
@@ -31,6 +33,8 @@
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "highlight.js": "^11.13.0",
+    "marked": "^18.4.2",
     "posthog-js": "^1.458.0",
     "react": "^19",
     "react-dom": "^19",

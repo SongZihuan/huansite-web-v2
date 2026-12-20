@@ -681,32 +681,90 @@ html[data-surface="office"] body {
   color: var(--text);
 }
 
-.article-p {
+.article-p,
+.article-body p,
+.article-lead p {
   margin: 0 0 1.1em;
   color: var(--text-soft);
 }
 
-.article-list {
+.article-list,
+.article-body ul,
+.article-body ol,
+.article-lead ul,
+.article-lead ol {
   margin: 0 0 1.1em;
   padding-left: 1.5rem;
   color: var(--text-soft);
 }
 
-ol.article-list {
+ol.article-list,
+.article-body ol,
+.article-lead ol {
   list-style: decimal;
 }
 
-ul.article-list {
+ul.article-list,
+.article-body ul,
+.article-lead ul {
   list-style: disc;
 }
 
-.article-list li {
+.article-list li,
+.article-body li,
+.article-lead li {
   margin: 0.35em 0;
   padding-left: 0.25rem;
 }
 
-.article-list li::marker {
+.article-list li::marker,
+.article-body li::marker,
+.article-lead li::marker {
   color: var(--amber-soft);
+}
+
+.article-body blockquote,
+.article-lead blockquote {
+  margin: 0 0 1.1em;
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--amber);
+  color: var(--text-soft);
+}
+
+.article-body pre,
+.article-lead pre,
+.retro-article pre {
+  margin: 0 0 1.1em;
+  padding: var(--space-3);
+  overflow: auto;
+}
+
+.article-body code,
+.article-lead code,
+.retro-article code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+
+.article-body img,
+.article-lead img,
+.retro-article img {
+  max-width: 100%;
+  height: auto;
+}
+
+.hljs-keyword,
+.hljs-selector-tag {
+  color: var(--cyan);
+}
+
+.hljs-string,
+.hljs-attr {
+  color: var(--amber-soft);
+}
+
+.hljs-comment {
+  color: var(--muted);
 }
 
 /* ==========================================================================
@@ -4268,6 +4326,12 @@ table.retro-dl .retro-gh {
 .retro-article article ul {
   margin-top: 8px;
   padding-left: 1.8em;
+}
+
+.retro-article blockquote {
+  margin: 10px 0 0;
+  padding-left: 0.9em;
+  border-left: 3px solid var(--retro-navy);
 }
 
 .retro-article article ol {
