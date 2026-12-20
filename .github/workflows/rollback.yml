@@ -15,7 +15,7 @@ permissions:
   packages: read
 
 env:
-  CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '0456c60bd8af48fee4d99b3a98b88552' }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
 
 defaults:
   run:
@@ -44,6 +44,14 @@ jobs:
         run: pnpm install --frozen-lockfile
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: 确认 Cloudflare 账号
+        env:
+          HAS_CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: |
+          if [ "$HAS_CLOUDFLARE_ACCOUNT_ID" != 'true' ]; then
+            echo '::error::缺少仓库变量 CLOUDFLARE_ACCOUNT_ID'
+            exit 1
+          fi
       - name: 回滚到上一版本
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

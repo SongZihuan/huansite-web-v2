@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 env:
-  CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '0456c60bd8af48fee4d99b3a98b88552' }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
   WORKER_NAME: huansite-web-v2
   PR_NUMBER: ${{ github.event.pull_request.number }}
   PREVIEW_NAME: pr-${{ github.event.pull_request.number }}
@@ -126,6 +126,15 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: 确认 Cloudflare 账号
+        if: steps.state.outputs.proceed == 'true'
+        env:
+          HAS_CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: |
+          if [ "$HAS_CLOUDFLARE_ACCOUNT_ID" != 'true' ]; then
+            echo '::error::缺少仓库变量 CLOUDFLARE_ACCOUNT_ID'
+            exit 1
+          fi
       - name: 上传预览
         id: preview
         if: steps.state.outputs.proceed == 'true'
@@ -276,6 +285,15 @@ jobs:
         with:
           node-version: 24
 
+      - name: 确认 Cloudflare 账号
+        if: steps.state.outputs.proceed == 'true'
+        env:
+          HAS_CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: |
+          if [ "$HAS_CLOUDFLARE_ACCOUNT_ID" != 'true' ]; then
+            echo '::error::缺少仓库变量 CLOUDFLARE_ACCOUNT_ID'
+            exit 1
+          fi
       - name: 删除预览
         if: steps.state.outputs.proceed == 'true'
         working-directory: ${{ runner.temp }}
