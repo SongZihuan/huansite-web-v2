@@ -38,8 +38,8 @@ AI 对话需要 `DEEPSEEK_API_KEY`：本地复制 `.dev.vars.example` 为 `.dev.
 
 本地构建可设 `HUANSITE_CONTENT_DIR` 指向 `huansite-content`
 目录；未设置时使用仓库内快照。
-CI 在有 Actions Secret `CONTENT_DEPLOY_KEY` 时检出该内容仓的
-`main`，没有密钥时同样回退快照。
+CI 必须用 Actions Secret `CONTENT_DEPLOY_KEY` 检出该内容仓的 `main`。
+缺少密钥或拉取失败时工作流直接失败。
 
 发布：Pull Request 可以有预览；合入 `main` 会先跑检查并上传 Worker
 版本到固定预览地址

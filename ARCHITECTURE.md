@@ -357,10 +357,10 @@ Sitemap: https://song-zh.com/sitemap.xml
 `#github-stats` 与 `#x-stats`。
 
 构建前由 `web/scripts/sync-content.ts` 同步内容：设置了 `HUANSITE_CONTENT_DIR`
-时读取该目录，否则回退仓库内快照。CI 在有 `secrets.CONTENT_DEPLOY_KEY` 时用
+时读取该目录，否则回退仓库内快照。CI 必须用 `secrets.CONTENT_DEPLOY_KEY` 通过
 `actions/checkout` 把 `SongZihuan/huansite-content` 的 `main` 检到工作区
-`huansite-content/`（已忽略），并设置 `HUANSITE_CONTENT_DIR`。没有该密钥时跳过
-检出，构建回退快照。`actions/checkout`
+`huansite-content/`（已忽略），并设置 `HUANSITE_CONTENT_DIR`。缺少密钥、拉取失败
+或内容无效时工作流直接失败。`actions/checkout`
 要求路径位于工作区内，内容仓放在该忽略目录。
 
 `pnpm run build` 先跑 `build:data`（`web/scripts/fetch-data.ts`）再构建前端：
@@ -685,7 +685,7 @@ Worker 名是 `huansite-web-v2`。
   Biome、tsc、`node --test`、构建、对构建产物的审计，以及
   `wrangler deploy --dry-run`。不部署。`main-preview.yml` 与 `release.yml`
   复用它，并用 `secrets: inherit` 传入 `CONTENT_DEPLOY_KEY`。
-  检查、测试、构建、预览上传、生产部署和每日数据作业在有该密钥时拉取内容仓。
+  检查、测试、构建、预览上传、生产部署和每日数据作业必须拉取内容仓，缺密钥或拉取失败即失败。
   `rollback.yml` 只回滚已上传的 Worker。
   `release.yml` 里只校验 tag 是否在 `main` 上的作业只检出本仓库。
 - **PR 预览（`preview.yml`）**：目标为 `main` 的同仓库非草稿 PR，由
