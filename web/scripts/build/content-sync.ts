@@ -16,6 +16,7 @@ import {
 } from './content-parser.ts';
 
 const IMAGE = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+const FENCE = /^( {0,3})(`{3,}|~{3,})(.*)$/;
 
 export type SyncPaths = {
   readonly webRoot: string;
@@ -91,8 +92,39 @@ function safeImagePath(postDir: string, src: string): string {
   return assertInside(fs.realpathSync(postDir), fs.realpathSync(resolved));
 }
 
+function fenceOpen(line: string): string | null {
+  const match = FENCE.exec(line);
+  if (!match?.[2] || (match[2][0] === '`' && (match[3] ?? '').includes('`'))) {
+    return null;
+  }
+  return match[2];
+}
+
+function fenceClose(line: string, open: string): boolean {
+  const match = FENCE.exec(line);
+  return (
+    !!match?.[2] &&
+    match[2][0] === open[0] &&
+    match[2].length >= open.length &&
+    !(match[3] ?? '').trim()
+  );
+}
+
+function withoutFences(markdown: string): string {
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    const open = fenceOpen(lines[i] ?? '');
+    if (!open) continue;
+    let end = i + 1;
+    while (end < lines.length && !fenceClose(lines[end] ?? '', open)) end += 1;
+    lines.splice(i, Math.min(end, lines.length - 1) - i + 1);
+    i -= 1;
+  }
+  return lines.join('\n');
+}
+
 function rejectEscapingImages(markdown: string): void {
-  for (const match of markdown.matchAll(IMAGE)) {
+  for (const match of withoutFences(markdown).matchAll(IMAGE)) {
     const src = match[1] ?? '';
     if (src.split(/[\\/]/).includes('..')) fail(`配图路径越界：${src}`);
   }
@@ -176,6 +208,8 @@ function snapshotProfile(text: string): Profile {
         title: heading[2]?.trim() || heading[1],
         items: [],
       });
+    } else if (/^##\s+/.test(line)) {
+      current = null;
     } else if (current && line.startsWith('- ')) {
       sections.get(current)?.items.push(line.slice(2).trim());
     }

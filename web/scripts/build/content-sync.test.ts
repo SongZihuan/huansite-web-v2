@@ -227,6 +227,23 @@ describe('外部内容仓同步', () => {
     assert.throws(() => syncContent({ webRoot, contentDir }), /配图路径越界/);
   });
 
+  test('代码围栏内的 ../example.png 不触发路径越界', () => {
+    const webRoot = writeWebRoot();
+    const contentDir = writeContentRepo();
+    writeFileSync(
+      join(contentDir, 'posts/demo-post/index.md'),
+      postSource.replace(
+        '正文段落。',
+        '正文段落。\n\n```md\n![示例](../example.png)\n```',
+      ),
+    );
+    syncContent({ webRoot, contentDir });
+    const posts = readGenerated(webRoot, 'posts.json') as {
+      posts: { slug: string }[];
+    };
+    assert.equal(posts.posts[0]?.slug, 'demo-post');
+  });
+
   test('生成 profile.json 的 location 是 广州', () => {
     const webRoot = writeWebRoot();
     syncContent({ webRoot, contentDir: writeContentRepo() });
@@ -266,6 +283,18 @@ describe('快照回退模式', () => {
       location: string;
     };
     assert.equal(profile.location, '广州');
+  });
+
+  test('快照回退生成的 profile.json 不含 H 段聊天约束', () => {
+    const webRoot = writeWebRoot();
+    syncContent({ webRoot });
+    const profile = readGenerated(webRoot, 'profile.json') as {
+      elsewhere: { items: string[] };
+    };
+    assert.equal(
+      profile.elsewhere.items.some((item) => item.includes('地点只说')),
+      false,
+    );
   });
 
   test('快照回退生成的 chat-context.json 含 ## H.', () => {
