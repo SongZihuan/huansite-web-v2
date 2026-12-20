@@ -2,6 +2,7 @@
 // 由 node 直接执行。token 只从环境变量 GITHUB_TOKEN 读取，不打印。
 // 抓取失败时回退到缓存、种子快照或空状态，任何情况下退出码都是 0。
 // 加 --snapshot 时用本次解析结果覆盖种子快照。失败的部分沿用上一次的数据。
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   loadPrevious,
@@ -19,10 +20,17 @@ const generatedPath = dataPath('generated/github.json');
 const snapshotPath = dataPath('github-snapshot.json');
 
 async function main(): Promise<void> {
-  const whitelist = parseWhitelist(readJsonFile(dataPath('projects.json')));
+  const generatedProjects = dataPath('.generated/projects.json');
+  const whitelist = parseWhitelist(
+    readJsonFile(
+      existsSync(generatedProjects)
+        ? generatedProjects
+        : dataPath('projects.json'),
+    ),
+  );
   const previous = loadPrevious([generatedPath, snapshotPath]);
   if (!whitelist) {
-    console.warn('[data] web/data/projects.json 无效，使用上一次的数据');
+    console.warn('[data] 项目白名单无效，使用上一次的数据');
     writeGithubData(generatedPath, previous);
     return;
   }

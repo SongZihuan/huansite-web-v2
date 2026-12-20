@@ -4,9 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node ../web/scripts/sync-content.ts",
     "dev": "node src/node.ts",
     "build": "vite build",
+    "pretest": "node ../web/scripts/sync-content.ts",
     "test": "node --test \"src/**/*.test.ts\" \"tests/**/*.test.ts\"",
+    "pretypecheck": "node ../web/scripts/sync-content.ts",
     "typecheck:worker": "tsc --noEmit -p tsconfig.json",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
     "typecheck": "run-s -ln typecheck:*"

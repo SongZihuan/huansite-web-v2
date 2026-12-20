@@ -550,7 +550,7 @@ export function loadPrevious(paths: readonly string[]): GithubData {
   return emptyGithubData;
 }
 
-/** 从 web/data/projects.json 的内容里取 owner 和仓库名，坏数据返回 null。 */
+/** 从项目白名单 JSON 的内容里取 owner 和仓库名，坏数据返回 null。 */
 export function parseWhitelist(value: unknown): Whitelist | null {
   const owner = readPath(value, ['owner']);
   const projects = readPath(value, ['projects']);

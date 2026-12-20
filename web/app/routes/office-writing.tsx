@@ -83,7 +83,11 @@ export default function OfficeWriting({ loaderData }: Route.ComponentProps) {
         </div>
         <ArticleToc entries={toc} />
         <div className="article-body">
-          <ArticleBody lead={post.lead} sections={post.sections} />
+          <ArticleBody
+            slug={post.slug}
+            lead={post.lead}
+            sections={post.sections}
+          />
         </div>
       </article>
     </StoryPanel>

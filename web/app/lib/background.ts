@@ -1,7 +1,7 @@
 /**
- * 依赖输入：#background（web/data/background.json，与前台小码共用的背景资料）。
- * 目标输出：解析后的结构化背景资料（身份、技术经历时间线、技术方向、价值观、方法论与所在地）。
- * 任务边界：只解析静态 Markdown 文本，不做界面渲染。地理只输出「广州」，不输出学历或海外经历。
+ * 依赖输入：#background（web/data/.generated/profile.json，对外个人介绍 A–G 节）。
+ * 目标输出：结构化背景资料（身份、技术经历时间线、技术方向、价值观、方法论与所在地）。
+ * 任务边界：只读取公开介绍，不做界面渲染。不读取 chat-context，不含 H 段约束。
  */
 import data from '#background' with { type: 'json' };
 
@@ -15,6 +15,21 @@ export type ValueItem = {
   readonly detail: string;
 };
 
+export type ProfileSection = {
+  readonly id: string;
+  readonly title: string;
+  readonly items: readonly string[];
+};
+
+export type GeneratedProfile = {
+  readonly location: string;
+  readonly identity: ProfileSection;
+  readonly experience: ProfileSection;
+  readonly techFocus: ProfileSection;
+  readonly values: ProfileSection;
+  readonly methodology: ProfileSection;
+};
+
 export type BackgroundProfile = {
   readonly location: string;
   readonly identity: readonly string[];
@@ -23,24 +38,6 @@ export type BackgroundProfile = {
   readonly values: readonly ValueItem[];
   readonly methodology: readonly string[];
 };
-
-function splitSections(markdown: string): Map<string, string[]> {
-  const sections = new Map<string, string[]>();
-  let current: string | null = null;
-  for (const rawLine of markdown.split('\n')) {
-    const line = rawLine.trim();
-    const heading = /^##\s+([A-Z])\./.exec(line);
-    if (heading?.[1]) {
-      current = heading[1];
-      sections.set(current, []);
-      continue;
-    }
-    if (current && line.startsWith('- ')) {
-      sections.get(current)?.push(line.slice(2).trim());
-    }
-  }
-  return sections;
-}
 
 function parseTimeline(lines: readonly string[]): TimelineEntry[] {
   const items: TimelineEntry[] = [];
@@ -71,30 +68,19 @@ function parseValues(lines: readonly string[]): ValueItem[] {
   });
 }
 
-function extractLocation(lines: readonly string[]): string {
-  for (const line of lines) {
-    const match = /^在(.+?)[。.]?$/.exec(line);
-    if (match?.[1]) return match[1].trim();
-  }
-  return '广州';
-}
-
-export function parseBackground(markdown: string): BackgroundProfile {
-  const sections = splitSections(markdown);
-  const identity = sections.get('A') ?? [];
-  const experience = sections.get('B') ?? [];
-  const techFocus = sections.get('C') ?? [];
-  const values = parseValues(sections.get('D') ?? []);
-  const methodology = sections.get('E') ?? [];
-
+export function profileFromGenerated(
+  profile: GeneratedProfile,
+): BackgroundProfile {
   return {
-    location: extractLocation(identity),
-    identity,
-    timeline: parseTimeline(experience),
-    techFocus,
-    values,
-    methodology,
+    location: profile.location,
+    identity: profile.identity.items,
+    timeline: parseTimeline(profile.experience.items),
+    techFocus: profile.techFocus.items,
+    values: parseValues(profile.values.items),
+    methodology: profile.methodology.items,
   };
 }
 
-export const backgroundProfile: BackgroundProfile = parseBackground(data.text);
+export const backgroundProfile: BackgroundProfile = profileFromGenerated(
+  data as GeneratedProfile,
+);

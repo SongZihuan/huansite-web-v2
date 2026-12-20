@@ -52,11 +52,15 @@ describe('文章', () => {
     const points = lisp?.subsections?.find(
       (section) => section.heading === '特点',
     );
-    const list = points?.blocks.find((block) => block.type === 'list');
-    assert.equal(
-      list?.type === 'list' && list.ordered && list.items.length === 4,
-      true,
-    );
+    const items = (points?.markdown ?? '')
+      .split('\n')
+      .filter((line) => /^\d+\.\s+/.test(line));
+    assert.equal(items.length, 4);
+  });
+
+  test('indie-developer-agent 保留原章节锚点 indie-developer-agent-2', () => {
+    const post = findPost('indie-developer-agent');
+    assert.equal(post?.sections[0]?.id, 'indie-developer-agent-2');
   });
 
   test('四篇文章都带发布日期，且 sortedPosts 按发布日期降序排列', () => {
@@ -84,10 +88,10 @@ describe('文章', () => {
         {
           id: 'a',
           heading: '甲',
-          blocks: [],
-          subsections: [{ id: 'a-1', heading: '甲一', blocks: [] }],
+          markdown: '',
+          subsections: [{ id: 'a-1', heading: '甲一', markdown: '' }],
         },
-        { id: 'b', heading: '乙', blocks: [] },
+        { id: 'b', heading: '乙', markdown: '' },
       ],
     });
     assert.deepEqual(

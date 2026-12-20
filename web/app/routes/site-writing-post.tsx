@@ -129,7 +129,11 @@ export default function SiteWritingPost({ loaderData }: Route.ComponentProps) {
             </span>
           </p>
           <p className="retro-lead">{post.description}</p>
-          <RetroArticleBody lead={post.lead} sections={post.sections} />
+          <RetroArticleBody
+            slug={post.slug}
+            lead={post.lead}
+            sections={post.sections}
+          />
           <p className="retro-artlicense">{siteText.articleLicenseNote}</p>
         </article>
 
