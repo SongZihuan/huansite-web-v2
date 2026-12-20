@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
 const root = new URL('../', import.meta.url);
@@ -30,5 +30,12 @@ describe('构建前抓取数据', () => {
   test('内容生成物目录 content-generated/ 被 git 忽略', () => {
     const ignore = readFileSync(new URL('.gitignore', root), 'utf8');
     assert.equal(ignore.split('\n').includes('/content-generated/'), true);
+  });
+
+  test('仓库里没有 web/data/github-snapshot.json', () => {
+    assert.equal(
+      existsSync(new URL('web/data/github-snapshot.json', root)),
+      false,
+    );
   });
 });

@@ -41,7 +41,7 @@ import {
 } from '#/lib/story-office-layout.ts';
 import { computeOfficeLighting } from '#/lib/story-time.ts';
 import { computeStudioFraming } from '#/lib/studio-framing.ts';
-import githubRaw from '#github-data' with { type: 'json' };
+import githubRaw from '#github-stats' with { type: 'json' };
 import type { DeskFocusTarget } from './desk-sr-actions.ts';
 import { PointerGestureGuard } from './pointer-guard.tsx';
 import { type DeskSubPhase, StoryDeskScene } from './story-desk-scene.tsx';

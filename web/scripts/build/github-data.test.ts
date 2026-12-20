@@ -312,11 +312,11 @@ describe('上一次的数据', () => {
   writeFileSync(bad, '{"version": 1, "repos": "坏数据"');
   writeFileSync(good, JSON.stringify(previous));
 
-  test('缓存是坏数据时读种子快照', () => {
+  test('第一份是坏数据时读第二份', () => {
     assert.deepEqual(loadPrevious([bad, good]), previous);
   });
 
-  test('缓存和快照都不存在时返回空状态', () => {
+  test('路径都不存在时返回空状态', () => {
     assert.deepEqual(
       loadPrevious([join(dir, 'a.json'), join(dir, 'b.json')]),
       emptyGithubData,

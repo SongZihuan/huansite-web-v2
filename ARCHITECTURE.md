@@ -183,7 +183,8 @@ Markdown，不进目录。
 `story-desk-scene` 复用 `studio-scene` 的桌面硬件。左侧副屏是遥测屏：X 粉丝数与
 近一年 GitHub 贡献热力图（`lib/contributions.ts` 按周分组、按平方根分 0 到 4
 档；窄屏竖屏下自动切到放大字号的紧凑单段排版 `studio-scene/screen-layout.ts`），
-数据由布局路由从 `#github-data` 与 `#x-stats` 读出后传入，缺数据时显示「暂无」。
+数据由布局路由从 `#github-stats` 与 `#x-stats`
+读出后传入，缺数据时显示「暂无」。
 主屏是共享常驻办公室场景的实时离屏画面，点主屏、Enter
 或空格触发穿屏过渡（`lib/portal-transition.ts`）：硬件 3D
 下主屏提示条先淡出，镜头沿加速曲线穿过主屏平面（越过 `z=-0.36` 至
@@ -329,8 +330,8 @@ Sitemap: https://song-zh.com/sitemap.xml
 ### 数据
 
 内容生成物放在仓库根级 `content-generated/`，由 `web/` 与 `api/` 共同消费。
-GitHub 种子快照放在 `web/data/`。代码只经由别名读取。类型检查走入库的
-`content-modules/*.d.ts`。Vite 插件与 Node 解析钩子在运行时把别名指到生成物；
+代码只经由别名读取。类型检查走入库的 `content-modules/*.d.ts`。Vite 插件与 Node
+解析钩子在运行时把别名指到生成物；
 `react-router typegen` 若生成目录还不存在，则改用 `content-modules/stubs/`
 的空壳 JSON：
 
@@ -345,18 +346,14 @@ GitHub 种子快照放在 `web/data/`。代码只经由别名读取。类型检�
 | `content-generated/github.json`       | `#github-stats` | 同步后的 GitHub 统计快照                     |
 | `content-generated/x.json`            | `#x-stats`      | 同步后的 X 粉丝快照                          |
 | `content-generated/chat-context.json` | `#chat-context` | 前台小码的对话补充口径与回答约束             |
-| `web/data/github-snapshot.json`       | `#github-data`  | 提交进仓库的 GitHub 种子快照                 |
-| `web/data/generated/github.json`      | `#github-data`  | 构建前抓取的生成物，被 git 忽略              |
 
-`#github-data` 在 Vite 里解析为生成物，生成物不存在时解析为种子快照；`tsc` 与
-`node --test` 用种子快照。数据形状由 `web/app/lib/github-data.ts`
-校验，坏数据按空
-处理。快照和生成物只含公开仓库的星标、语言、默认分支最近一次代码提交的时间
-（`committedAt`，取该提交的 committer 时间）、描述，以及贡献日历的日期和
-计数（私有贡献只计入数量）。工位副屏与办公室贡献墙的贡献数据取自这里，X
-粉丝数取自 `#x-stats`，校验失败时为
-`null`，界面显示「暂无」。官网首页的热力图、贡献数与 X 粉丝数取自
-`#github-stats` 与 `#x-stats`。
+GitHub 统计以内容仓 `stats/github.json` 同步后的 `content-generated/github.json`
+为准，经由 `#github-stats` 读取。数据形状由 `web/app/lib/github-data.ts`
+校验，坏数据按空处理。快照只含公开仓库的星标、语言、
+默认分支最近一次代码提交的时间（`committedAt`，取该提交的 committer
+时间）、描述，以及贡献日历的日期和计数（私有贡献只计入数量）。工位副屏、办公室贡献墙、
+官网首页热力图与贡献数、项目目录的星标与提交日期都取自 `#github-stats`。X
+粉丝数取自 `#x-stats`，校验失败时为 `null`，界面显示「暂无」。
 
 构建前由 `web/scripts/sync-content.ts` 同步内容，必须设置
 `HUANSITE_CONTENT_DIR`（或传入 `--content-dir`）。本地可指向私有内容仓，也可指向
@@ -375,10 +372,9 @@ GitHub 种子快照放在 `web/data/`。代码只经由别名读取。类型检�
   `committedAt`。有 token 就带上，并按仓库逐个请求。没有 token
   时先读公开仓库列表，再取默认分支最新提交；额度用尽或遇到速率限制就停止后面的仓库。
 - 每一部分独立降级：抓到用新的，失败或缺 token
-  时用上一次的数据（先找生成物，再找
-  种子快照），都没有就留空。退出码总是 0，失败只打一行不含 token 的告警。
-- `pnpm run data:snapshot`
-  用本次解析结果覆盖种子快照。某一部分抓取失败时保留上一次的同一部分。
+  时用上一次的生成物，都没有就留空。退出码总是 0，失败只打一行不含 token
+  的告警。站点展示的 GitHub 统计仍以同步后的 `content-generated/github.json`
+  为准。
 
 ### 前端模块
 
@@ -627,7 +623,6 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  ├─ sync-content.ts        # 构建前同步内容仓，缺目录时失败
 │  │  └─ build/                 # 404、_headers、sitemap、llms.txt、robots.txt、内容解析与同步、GitHub 抓取与降级
 │  ├─ data/
-│  │  ├─ github-snapshot.json
 │  │  └─ generated/             # 构建前抓取的 GitHub 生成物（git 忽略）
 │  ├─ config.json               # site.url、GA4 衡量 ID、站点验证与 PostHog 项目 token
 │  ├─ businesses.json           # 办公室工位坐标，按业务 id 合并
@@ -726,7 +721,7 @@ Worker 名是 `huansite-web-v2`。
 - **回滚（`rollback.yml`）**：手动运行，输入 `rollback` 才执行
   `wrangler rollback`。
 
-预览构建拿到 `secrets.GITHUB_TOKEN`，抓取失败回退到种子快照。
+预览与发布构建的站点 GitHub 统计均以内容仓同步后的 `github.json` 为准。
 
 ## 构建产物检查
 

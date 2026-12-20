@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { reactRouter } from '@react-router/dev/vite';
 import { defineConfig, loadEnv } from 'vite';
@@ -8,17 +7,6 @@ import { siteNoindex, siteUrl } from './app/lib/site-url.ts';
 
 // 构建期固定当天日期（Asia/Shanghai），保证预渲染 HTML 与客户端水合一致。
 const buildDate = formatShanghaiIsoDate(new Date()) ?? '2026-01-01';
-
-// 构建前抓取的 GitHub 数据。还没生成时读仓库里提交的种子快照。
-const generatedGithub = fileURLToPath(
-  new URL('./data/generated/github.json', import.meta.url),
-);
-const snapshotGithub = fileURLToPath(
-  new URL('./data/github-snapshot.json', import.meta.url),
-);
-const githubData = existsSync(generatedGithub)
-  ? generatedGithub
-  : snapshotGithub;
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -33,7 +21,6 @@ export default defineConfig(({ mode }) => {
     },
     resolve: {
       dedupe: ['react', 'react-dom'],
-      alias: { '#github-data': githubData },
     },
     build: { assetsInlineLimit: 0 },
     server: {

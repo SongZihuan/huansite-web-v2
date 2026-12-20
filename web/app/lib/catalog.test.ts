@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import githubGenerated from '#github-stats' with { type: 'json' };
 import projectsData from '#projects' with { type: 'json' };
 import {
   buildCatalog,
@@ -7,6 +8,7 @@ import {
   catalogCategories,
   filterCatalog,
   formatDate,
+  githubData,
   languageSlug,
   latestCommitDate,
   projectItem,
@@ -82,6 +84,10 @@ describe('项目目录', () => {
   test('没有抓取数据时 stars 是 null', () => {
     const item = projectItem('SongZihuan', entry, emptyGithubData);
     assert.equal(item.stars, null);
+  });
+
+  test('githubData.generatedAt 与同步后的 github.json 一致', () => {
+    assert.equal(githubData.generatedAt, githubGenerated.generatedAt);
   });
 
   test('目录只含白名单里的开源项目', () => {
