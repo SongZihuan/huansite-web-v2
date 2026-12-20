@@ -58,12 +58,52 @@ projects:
     language: "Go"
 `;
 
-const profileSource = `---
-title: "关于小桓"
+const profileSource = `title: "关于小桓"
 description: "对外个人介绍"
+location: "广州"
+identity:
+  id: "A"
+  title: "身份与称呼"
+  items:
+    - "在广州。"
+experience:
+  id: "B"
+  title: "编程经历（只写技术经历）"
+  items:
+    - "2016 前期：接触 Arduino 和 C。"
+techFocus:
+  id: "C"
+  title: "技术方向与兴趣"
+  items:
+    - "喜欢底层。"
+values:
+  id: "D"
+  title: "价值观（他相信的事）"
+  items:
+    - "优雅胜于优化。"
+methodology:
+  id: "E"
+  title: "方法论与做事理念"
+  items:
+    - "按任务拆模块。"
+works:
+  id: "F"
+  title: "项目与作品线索"
+  items:
+    - "博客系统 HBlog。"
+elsewhere:
+  id: "G"
+  title: "在别处找到他"
+  items:
+    - "GitHub：https://github.com/SongZihuan"
+`;
+
+const chatSource = `---
+title: "前台接待员小码的背景资料与回答约束"
+description: "对话上下文"
 ---
 
-# 关于小桓
+# 小桓背景资料
 
 ## A. 身份与称呼
 - 在广州。
@@ -85,9 +125,7 @@ description: "对外个人介绍"
 
 ## G. 在别处找到他
 - GitHub：https://github.com/SongZihuan
-`;
 
-const chatSource = `${profileSource.replace('对外个人介绍', '对话上下文')}
 ## H. 给小码的使用提示
 - 地点只说「广州」。
 `;
@@ -225,27 +263,66 @@ projects:
       /projects.yml 无法解析/,
     );
   });
-});
 
-describe('内容仓 profile.md 与 chat-context.md', () => {
-  test('profile.md 的 title 解析为 关于小桓', () => {
-    assert.equal(parseProfile(profileSource).title, '关于小桓');
-  });
-
-  test('profile.md 正文包含 ## A. 身份与称呼', () => {
-    assert.equal(
-      parseProfile(profileSource).body.includes('## A. 身份与称呼'),
-      true,
+  test('repo 含非法字符时抛出错误', () => {
+    assert.throws(
+      () => parseProjectsYaml(projectsYaml.replace('web-301', 'web/301')),
+      /repo 只能含字母、数字/,
     );
   });
 
-  test('profile.md 含 ## H. 时抛出错误', () => {
+  test('项目含未知字段时抛出错误', () => {
+    assert.throws(
+      () => parseProjectsYaml(`${projectsYaml}    extra: "no"\n`),
+      /含未知字段 extra/,
+    );
+  });
+});
+
+describe('内容仓 profile.yml 与 chat-context.md', () => {
+  test('profile.yml 的 title 解析为 关于小桓', () => {
+    assert.equal(parseProfile(profileSource).title, '关于小桓');
+  });
+
+  test('profile.yml 的 location 解析为 广州', () => {
+    assert.equal(parseProfile(profileSource).location, '广州');
+  });
+
+  test('profile.yml 的 identity.id 解析为 A', () => {
+    assert.equal(parseProfile(profileSource).identity.id, 'A');
+  });
+
+  test('profile.yml 缺少 location 时抛出错误', () => {
+    assert.throws(
+      () => parseProfile(profileSource.replace('location: "广州"\n', '')),
+      /location 必须是非空字符串/,
+    );
+  });
+
+  test('profile.yml 含未知字段 H 时抛出错误', () => {
     assert.throws(
       () =>
         parseProfile(
-          `${profileSource}\n## H. 给小码的使用提示\n- 地点只说广州。\n`,
+          `${profileSource}H:\n  id: "H"\n  title: "约束"\n  items:\n    - "地点只说广州。"\n`,
         ),
-      /不能包含 ## H/,
+      /含未知字段 H/,
+    );
+  });
+
+  test('profile.yml 的 identity.id 不是 A 时抛出错误', () => {
+    assert.throws(
+      () => parseProfile(profileSource.replace('id: "A"', 'id: "Z"')),
+      /identity 的 id 必须是 A/,
+    );
+  });
+
+  test('profile.yml 的 identity.items 为空时抛出错误', () => {
+    assert.throws(
+      () =>
+        parseProfile(
+          profileSource.replace('items:\n    - "在广州。"', 'items: []'),
+        ),
+      /identity 的 items 至少 1 条/,
     );
   });
 
@@ -257,10 +334,13 @@ describe('内容仓 profile.md 与 chat-context.md', () => {
   });
 
   test('chat-context.md 缺少 ## H. 时抛出错误', () => {
-    assert.throws(() => parseChatContext(profileSource), /缺少 ## H/);
+    assert.throws(
+      () => parseChatContext(chatSource.replace(/## H\.[\s\S]*$/, '')),
+      /缺少 ## H/,
+    );
   });
 
-  test('profile.md 缺少 frontmatter 时抛出错误', () => {
-    assert.throws(() => parseProfile('# 关于小桓\n'), /缺少 YAML frontmatter/);
+  test('profile.yml 无法解析时抛出错误', () => {
+    assert.throws(() => parseProfile('title: [\n'), /profile.yml 无法解析/);
   });
 });
