@@ -1,5 +1,5 @@
 /**
- * 依赖输入：独立内容仓的文本：posts/<slug>/index.md、projects.yml、profile.md、chat-context.md。
+ * 依赖输入：独立内容仓的文本：posts/<slug>/index.md、projects.yml、profile.yml、chat-context.md。
  * 目标输出：文章（导语、##/### 分节、{#id} 锚点、相对配图）、项目白名单、对外介绍与对话上下文。
  * 任务边界：只做纯解析与校验，不读盘、不拉仓库、不渲染。draft: true 由 parsePublishedPosts 过滤。
  */
@@ -10,7 +10,31 @@ const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 const HEADING = /^(#{2,3})\s+(.+?)(?:\s+\{#([A-Za-z0-9._:-]+)\})?\s*$/;
 const IMAGE = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
 const FENCE = /^( {0,3})(`{3,}|~{3,})(.*)$/;
-const PROFILE_SECTIONS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
+const PROFILE_SECTIONS = [
+  ['identity', 'A'],
+  ['experience', 'B'],
+  ['techFocus', 'C'],
+  ['values', 'D'],
+  ['methodology', 'E'],
+  ['works', 'F'],
+  ['elsewhere', 'G'],
+] as const;
+const PROFILE_KEYS = [
+  'title',
+  'description',
+  'location',
+  ...PROFILE_SECTIONS.map(([key]) => key),
+];
+const PROJECT_KEYS = ['owner', 'projects'] as const;
+const PROJECT_ITEM_KEYS = [
+  'repo',
+  'name',
+  'summary',
+  'category',
+  'language',
+] as const;
+const REPO_NAME = /^[A-Za-z0-9._-]+$/;
+const CHAT_SECTIONS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] as const;
 
 export type ContentSection = {
   readonly id: string;
@@ -49,6 +73,23 @@ export type ContentDocument = {
   readonly description: string;
   readonly body: string;
 };
+export type ProfileSection = {
+  readonly id: string;
+  readonly title: string;
+  readonly items: readonly string[];
+};
+export type Profile = {
+  readonly title: string;
+  readonly description?: string;
+  readonly location: string;
+  readonly identity: ProfileSection;
+  readonly experience: ProfileSection;
+  readonly techFocus: ProfileSection;
+  readonly values: ProfileSection;
+  readonly methodology: ProfileSection;
+  readonly works: ProfileSection;
+  readonly elsewhere: ProfileSection;
+};
 export type PostSource = { readonly slug: string; readonly source: string };
 type BodyWalk = {
   slug: string;
@@ -82,6 +123,20 @@ function requiredText(data: MapData, key: string, label: string): string {
 }
 function optionalText(data: MapData, key: string, label: string) {
   return data[key] == null ? undefined : requiredText(data, key, label);
+}
+function nonEmptyText(value: unknown, label: string): string {
+  if (typeof value !== 'string' || !value.trim())
+    fail(`${label} 必须是非空字符串`);
+  return value;
+}
+function rejectUnknown(
+  data: MapData,
+  allowed: readonly string[],
+  label: string,
+) {
+  for (const key of Object.keys(data)) {
+    if (!allowed.includes(key)) fail(`${label} 含未知字段 ${key}`);
+  }
 }
 function parseYamlMap(source: string, label: string): MapData {
   let parsed: unknown;
@@ -276,9 +331,12 @@ export function parsePublishedPosts(sources: readonly PostSource[]) {
 function parseProject(item: unknown, index: number): ContentProject {
   const label = `projects.yml 第 ${index + 1} 项`;
   if (!isRecord(item)) fail(`${label} 必须是映射`);
+  rejectUnknown(item, PROJECT_ITEM_KEYS, label);
+  const repo = requiredText(item, 'repo', label);
+  if (!REPO_NAME.test(repo)) fail(`${label} 的 repo 只能含字母、数字、.、_、-`);
   const language = optionalText(item, 'language', label);
   return {
-    repo: requiredText(item, 'repo', label),
+    repo,
     name: requiredText(item, 'name', label),
     summary: requiredText(item, 'summary', label),
     category: requiredText(item, 'category', label),
@@ -288,6 +346,7 @@ function parseProject(item: unknown, index: number): ContentProject {
 
 export function parseProjectsYaml(source: string): ContentProjects {
   const data = parseYamlMap(source, 'projects.yml');
+  rejectUnknown(data, PROJECT_KEYS, 'projects.yml');
   if (!Array.isArray(data.projects) || data.projects.length === 0)
     fail('projects.yml 缺少 projects');
   const projects = data.projects.map(parseProject);
@@ -296,32 +355,58 @@ export function parseProjectsYaml(source: string): ContentProjects {
   return { owner: requiredText(data, 'owner', 'projects.yml'), projects };
 }
 
-function parseDocument(
-  source: string,
-  label: string,
-  letters: readonly string[],
-) {
-  const { data, body } = splitFrontmatter(source, label);
-  const text = body.trim();
-  for (const letter of letters) {
-    if (!new RegExp(`^##\\s+${letter}\\.`, 'm').test(text)) {
-      fail(`${label} 缺少 ## ${letter}. 节`);
-    }
-  }
+function parseProfileSection(
+  value: unknown,
+  key: string,
+  id: string,
+): ProfileSection {
+  const label = `profile.yml 的 ${key}`;
+  if (!isRecord(value)) fail(`${label} 必须是映射`);
+  rejectUnknown(value, ['id', 'title', 'items'], label);
+  if (value.id !== id) fail(`${label} 的 id 必须是 ${id}`);
+  if (!Array.isArray(value.items) || value.items.length === 0)
+    fail(`${label} 的 items 至少 1 条`);
   return {
-    title: requiredText(data, 'title', label),
-    description: requiredText(data, 'description', label),
-    body: text,
+    id,
+    title: nonEmptyText(value.title, `${label} 的 title`),
+    items: value.items.map((item, index) =>
+      nonEmptyText(item, `${label} 的 items[${index}]`),
+    ),
   };
 }
 
-export function parseProfile(source: string): ContentDocument {
-  const document = parseDocument(source, 'profile.md', PROFILE_SECTIONS);
-  if (/^##\s+H\./m.test(document.body))
-    fail('profile.md 不能包含 ## H. 回答约束');
-  return document;
+export function parseProfile(source: string): Profile {
+  const data = parseYamlMap(source, 'profile.yml');
+  rejectUnknown(data, PROFILE_KEYS, 'profile.yml');
+  const description =
+    data.description == null
+      ? undefined
+      : nonEmptyText(data.description, 'profile.yml 的 description');
+  return {
+    title: nonEmptyText(data.title, 'profile.yml 的 title'),
+    ...(description ? { description } : {}),
+    location: nonEmptyText(data.location, 'profile.yml 的 location'),
+    identity: parseProfileSection(data.identity, 'identity', 'A'),
+    experience: parseProfileSection(data.experience, 'experience', 'B'),
+    techFocus: parseProfileSection(data.techFocus, 'techFocus', 'C'),
+    values: parseProfileSection(data.values, 'values', 'D'),
+    methodology: parseProfileSection(data.methodology, 'methodology', 'E'),
+    works: parseProfileSection(data.works, 'works', 'F'),
+    elsewhere: parseProfileSection(data.elsewhere, 'elsewhere', 'G'),
+  };
 }
 
 export function parseChatContext(source: string): ContentDocument {
-  return parseDocument(source, 'chat-context.md', [...PROFILE_SECTIONS, 'H']);
+  const { data, body } = splitFrontmatter(source, 'chat-context.md');
+  const text = body.trim();
+  for (const letter of CHAT_SECTIONS) {
+    if (!new RegExp(`^##\\s+${letter}\\.`, 'm').test(text)) {
+      fail(`chat-context.md 缺少 ## ${letter}. 节`);
+    }
+  }
+  return {
+    title: requiredText(data, 'title', 'chat-context.md'),
+    description: requiredText(data, 'description', 'chat-context.md'),
+    body: text,
+  };
 }
