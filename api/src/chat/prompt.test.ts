@@ -8,6 +8,9 @@ import chatContext from '../../../web/data/.generated/chat-context.json' with {
 import posts from '../../../web/data/.generated/posts.json' with {
   type: 'json',
 };
+import profile from '../../../web/data/.generated/profile.json' with {
+  type: 'json',
+};
 import projects from '../../../web/data/.generated/projects.json' with {
   type: 'json',
 };
@@ -55,7 +58,17 @@ describe('system prompt', () => {
     assert.equal(prompt.includes('直接说人在广州，再把话题转到编程经历'), true);
   });
 
-  test('包含背景资料里的「优雅胜于优化」', () => {
+  test('chat-context.json 的正文进入 system prompt', () => {
+    assert.equal(prompt.includes(chatContext.body.trim()), true);
+  });
+
+  test('profile.json 的价值观标题进入 system prompt', () => {
+    for (const item of profile.values) {
+      assert.equal(prompt.includes(item.title), true, item.title);
+    }
+  });
+
+  test('system prompt 包含 profile.values 里的「优雅胜于优化」', () => {
     assert.equal(prompt.includes('优雅胜于优化'), true);
   });
 
