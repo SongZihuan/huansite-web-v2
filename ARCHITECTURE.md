@@ -356,6 +356,13 @@ Sitemap: https://song-zh.com/sitemap.xml
 `null`，界面显示「暂无」。官网首页的热力图、贡献数与 X 粉丝数取自
 `#github-stats` 与 `#x-stats`。
 
+构建前由 `web/scripts/sync-content.ts` 同步内容：设置了 `HUANSITE_CONTENT_DIR`
+时读取该目录，否则回退仓库内快照。CI 在有 `secrets.CONTENT_DEPLOY_KEY` 时用
+`actions/checkout` 把 `SongZihuan/huansite-content` 的 `main` 检到工作区
+`huansite-content/`（已忽略），并设置 `HUANSITE_CONTENT_DIR`。没有该密钥时跳过
+检出，构建回退快照。`actions/checkout`
+要求路径位于工作区内，内容仓放在该忽略目录。
+
 `pnpm run build` 先跑 `build:data`（`web/scripts/fetch-data.ts`）再构建前端：
 
 - 有 `GITHUB_TOKEN` 时用 GraphQL 抓近一年贡献日历；没有就跳过日历。白名单仓库用
@@ -628,6 +635,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  └─ audit/                    # 静态服务、链接爬取、axe、Lighthouse、渲染后 SEO 与标题层级检查、OG 图检查、按构建模式的站点地址与 robots 检查、_redirects 检查
 ├─ tests/                       # 工作流、wrangler、爬取、渲染后检查规则、OG 图、构建模式检查、_redirects 规则
 ├─ .github/workflows/           # test、preview、main-preview、release、rollback、daily-data
+├─ huansite-content/            # CI 检出的独立内容仓（git 忽略）
 └─ package.json、wrangler.jsonc、.dev.vars.example
 ```
 
@@ -674,7 +682,10 @@ Worker 名是 `huansite-web-v2`。
 - **测试（`test.yml`）**：目标为 `main` 的 PR（含草稿）以及推送到 `main`。运行
   Biome、tsc、`node --test`、构建、对构建产物的审计，以及
   `wrangler deploy --dry-run`。不部署。`main-preview.yml` 与 `release.yml`
-  复用它。
+  复用它，并用 `secrets: inherit` 传入 `CONTENT_DEPLOY_KEY`。
+  检查、测试、构建、预览上传、生产部署和每日数据作业在有该密钥时拉取内容仓。
+  `rollback.yml` 只回滚已上传的 Worker。
+  `release.yml` 里只校验 tag 是否在 `main` 上的作业只检出本仓库。
 - **PR 预览（`preview.yml`）**：目标为 `main` 的同仓库非草稿 PR，由
   `pull_request` 部署为 Workers Previews `pr-<PR 号>`，把地址和 `/api/health`
   探活结果写进 PR 评论。关闭、合并或转回草稿时执行 `wrangler preview delete`。

@@ -27,6 +27,7 @@ jobs:
   test:
     name: 代码检查和测试
     uses: ./.github/workflows/test.yml
+    secrets: inherit
 
   upload:
     name: 上传主分支预览版本
@@ -37,6 +38,30 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: 确认内容仓密钥
+        id: content-key
+        env:
+          HAS_CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY != '' }}
+        run: |
+          if [ "$HAS_CONTENT_DEPLOY_KEY" = 'true' ]; then
+            echo 'available=true' >> "$GITHUB_OUTPUT"
+            echo '[content] 使用内容仓'
+          else
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+            echo '[content] 回退快照'
+          fi
+      - name: 检出内容仓
+        if: steps.content-key.outputs.available == 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: SongZihuan/huansite-content
+          ref: main
+          ssh-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
+          path: huansite-content
+          persist-credentials: false
+      - name: 设置内容仓目录
+        if: steps.content-key.outputs.available == 'true'
+        run: echo "HUANSITE_CONTENT_DIR=${GITHUB_WORKSPACE}/huansite-content" >> "$GITHUB_ENV"
       - name: 设置 pnpm
         uses: pnpm/action-setup@v6
       - name: 设置 Node.js

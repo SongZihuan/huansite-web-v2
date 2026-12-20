@@ -314,12 +314,110 @@ describe('工作流', () => {
 
   test('检出步骤关闭持久化凭据', () => {
     for (const name of names()) {
+      const steps = checkoutSteps(workflow(name));
+      assert.equal(steps.length > 0, true, name);
+      for (const step of steps) {
+        assert.equal(record(step.with)['persist-credentials'], false, name);
+      }
+    }
+  });
+});
+
+describe('内容仓检出', () => {
+  const contentJobs = [
+    ['test.yml', 'test'],
+    ['preview.yml', 'deploy'],
+    ['main-preview.yml', 'upload'],
+    ['release.yml', 'deploy'],
+    ['daily-data.yml', 'daily'],
+  ] as const;
+
+  test('构建作业用 ssh-key 检出 SongZihuan/huansite-content 的 main', () => {
+    for (const [file, job] of contentJobs) {
+      const checkout = contentCheckout(workflow(file), job);
       assert.equal(
-        read(name).includes('persist-credentials: false'),
-        true,
-        name,
+        record(checkout.with).repository,
+        'SongZihuan/huansite-content',
+        file,
       );
     }
+  });
+
+  test('内容仓检出的 ref 是 main', () => {
+    for (const [file, job] of contentJobs) {
+      const checkout = contentCheckout(workflow(file), job);
+      assert.equal(record(checkout.with).ref, 'main', file);
+    }
+  });
+
+  test('内容仓检出的 ssh-key 来自 secrets.CONTENT_DEPLOY_KEY', () => {
+    for (const [file, job] of contentJobs) {
+      const checkout = contentCheckout(workflow(file), job);
+      assert.equal(
+        record(checkout.with)['ssh-key'],
+        '$' + '{{ secrets.CONTENT_DEPLOY_KEY }}',
+        file,
+      );
+    }
+  });
+
+  test('内容仓检出到工作区 huansite-content', () => {
+    for (const [file, job] of contentJobs) {
+      const checkout = contentCheckout(workflow(file), job);
+      assert.equal(record(checkout.with).path, 'huansite-content', file);
+    }
+  });
+
+  test('没有 CONTENT_DEPLOY_KEY 时跳过内容仓检出', () => {
+    for (const [file, job] of contentJobs) {
+      const checkout = contentCheckout(workflow(file), job);
+      assert.equal(
+        String(checkout.if).includes(
+          "steps.content-key.outputs.available == 'true'",
+        ),
+        true,
+        file,
+      );
+    }
+  });
+
+  test('检出内容仓后把 HUANSITE_CONTENT_DIR 写入 GITHUB_ENV', () => {
+    for (const [file, job] of contentJobs) {
+      const steps = jobSteps(workflow(file), job);
+      const setDir = steps.find((step) =>
+        String(step.run ?? '').includes('HUANSITE_CONTENT_DIR='),
+      );
+      assert.equal(
+        String(setDir?.run ?? '').includes('GITHUB_ENV'),
+        true,
+        file,
+      );
+    }
+  });
+
+  test('main-preview.yml 调用 test.yml 时继承 secrets', () => {
+    const testJob = record(record(workflow('main-preview.yml').jobs).test);
+    assert.equal(testJob.secrets, 'inherit');
+  });
+
+  test('release.yml 调用 test.yml 时继承 secrets', () => {
+    const testJob = record(record(workflow('release.yml').jobs).test);
+    assert.equal(testJob.secrets, 'inherit');
+  });
+
+  test('rollback.yml 不引用 CONTENT_DEPLOY_KEY', () => {
+    assert.equal(read('rollback.yml').includes('CONTENT_DEPLOY_KEY'), false);
+  });
+
+  test('release.yml 校验 tag 的作业不检出内容仓', () => {
+    const steps = jobSteps(workflow('release.yml'), 'on-main');
+    assert.equal(
+      steps.some(
+        (step) =>
+          record(step.with ?? {}).repository === 'SongZihuan/huansite-content',
+      ),
+      false,
+    );
   });
 });
 
@@ -413,7 +511,7 @@ describe('每日数据工作流', () => {
 });
 
 describe('Secret 引用', () => {
-  test('工作流只引用 GITHUB_TOKEN 和 CLOUDFLARE_API_TOKEN', () => {
+  test('工作流只引用 CONTENT_DEPLOY_KEY、GITHUB_TOKEN 和 CLOUDFLARE_API_TOKEN', () => {
     const used = names().flatMap((name) =>
       [...read(name).matchAll(/secrets\.([A-Za-z0-9_]+)/g)].map(
         (match) => match[1],
@@ -421,6 +519,7 @@ describe('Secret 引用', () => {
     );
     assert.deepEqual([...new Set(used)].sort(), [
       'CLOUDFLARE_API_TOKEN',
+      'CONTENT_DEPLOY_KEY',
       'GITHUB_TOKEN',
     ]);
   });
@@ -438,6 +537,39 @@ function valuesOf(value: Yaml, name: string): string[] {
 
 function tokenValues(value: Yaml): string[] {
   return valuesOf(value, 'CLOUDFLARE_API_TOKEN');
+}
+
+function jobSteps(
+  doc: { [key: string]: Yaml },
+  job: string,
+): { [key: string]: Yaml }[] {
+  const steps = record(record(doc.jobs)[job]).steps;
+  assert.ok(Array.isArray(steps));
+  return steps.map((step) => record(step));
+}
+
+function checkoutSteps(doc: {
+  [key: string]: Yaml;
+}): { [key: string]: Yaml }[] {
+  return Object.values(record(doc.jobs)).flatMap((job) => {
+    const steps = record(job).steps;
+    if (!Array.isArray(steps)) return [];
+    return steps
+      .map((step) => record(step))
+      .filter((step) => String(step.uses ?? '').startsWith('actions/checkout'));
+  });
+}
+
+function contentCheckout(
+  doc: { [key: string]: Yaml },
+  job: string,
+): { [key: string]: Yaml } {
+  const checkout = jobSteps(doc, job).find(
+    (step) =>
+      record(step.with ?? {}).repository === 'SongZihuan/huansite-content',
+  );
+  assert.ok(checkout, `${job} 没有检出内容仓`);
+  return checkout;
 }
 
 /** 作业里 run 含 command 的那一步的 env。 */
