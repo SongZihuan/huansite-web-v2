@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#business": "../content-modules/fallback/business.json",
-    "#chat-context": "../content-modules/fallback/chat-context.json",
-    "#posts": "../content-modules/fallback/posts.json",
-    "#profile": "../content-modules/fallback/profile.json",
-    "#projects": "../content-modules/fallback/projects.json"
+    "#business": "../content-modules/stubs/business.json",
+    "#chat-context": "../content-modules/stubs/chat-context.json",
+    "#posts": "../content-modules/stubs/posts.json",
+    "#profile": "../content-modules/stubs/profile.json",
+    "#projects": "../content-modules/stubs/projects.json"
   },
   "scripts": {
     "predev": "node ../web/scripts/sync-content.ts",

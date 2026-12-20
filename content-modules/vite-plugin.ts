@@ -1,6 +1,6 @@
 /**
- * 依赖输入：仓库根级 content-generated 下的内容 JSON；缺失时按命令决定是否回退。
- * 目标输出：把 #posts 等内容别名解析到生成物或类型检查用的空回退 JSON。
+ * 依赖输入：仓库根级 content-generated 下的内容 JSON；缺失时按命令决定是否改用空壳占位。
+ * 目标输出：把 #posts 等内容别名解析到生成物或类型检查用的空壳 JSON。
  * 任务边界：只做 Vite 解析，不跑同步脚本，不改 JSON 内容。
  */
 import { existsSync } from 'node:fs';
@@ -33,25 +33,25 @@ const MODULES: Readonly<Record<string, string>> = {
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GENERATED = join(ROOT, 'content-generated');
-const FALLBACK = join(ROOT, 'content-modules/fallback');
+const STUBS = join(ROOT, 'content-modules/stubs');
 
 export function contentModulesPlugin(): ContentPlugin {
-  let allowFallback = true;
+  let allowStubs = true;
   return {
     name: 'content-modules',
     enforce: 'pre',
     configResolved(config) {
-      allowFallback = config.command !== 'build';
+      allowStubs = config.command !== 'build';
     },
     resolveId(id) {
       const file = MODULES[id];
       if (!file) return;
       const generated = join(GENERATED, file);
       if (existsSync(generated)) return generated;
-      if (!allowFallback) {
+      if (!allowStubs) {
         this.error(`缺少 ${generated}，请先运行内容同步`);
       }
-      return join(FALLBACK, file);
+      return join(STUBS, file);
     },
   };
 }

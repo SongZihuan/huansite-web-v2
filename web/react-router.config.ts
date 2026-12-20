@@ -11,11 +11,11 @@ import { writeRobotsTxt } from './scripts/build/robots.ts';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 
-/** 配置打包阶段别名可能落到 fallback，文章预渲染路径改从生成物读取。 */
+/** 配置打包阶段别名可能落到 stubs，文章预渲染路径改从生成物读取。 */
 function articlePrerenderPaths(): string[] {
   const generated = join(repoRoot, 'content-generated/posts.json');
-  const fallback = join(repoRoot, 'content-modules/fallback/posts.json');
-  const file = existsSync(generated) ? generated : fallback;
+  const stubs = join(repoRoot, 'content-modules/stubs/posts.json');
+  const file = existsSync(generated) ? generated : stubs;
   const data = JSON.parse(readFileSync(file, 'utf8')) as {
     posts?: readonly { slug?: string }[];
   };
