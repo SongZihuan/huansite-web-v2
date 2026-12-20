@@ -753,6 +753,30 @@ ul.article-list,
   height: auto;
 }
 
+.article-body table,
+.article-lead table,
+.retro-article table {
+  width: 100%;
+  margin: 0 0 1.1em;
+  border-collapse: collapse;
+}
+
+.article-body th,
+.article-body td,
+.article-lead th,
+.article-lead td,
+.retro-article th,
+.retro-article td {
+  padding: 0.35em 0.6em;
+  border: 1px solid var(--line-soft);
+  text-align: left;
+}
+
+.retro-article th,
+.retro-article td {
+  border-color: var(--retro-line);
+}
+
 .hljs-keyword,
 .hljs-selector-tag {
   color: var(--cyan);

@@ -13,23 +13,24 @@ type MdTag =
   | 'strong'
   | 'em'
   | 'del'
-  | 'h1'
   | 'h2'
   | 'h3'
   | 'h4'
   | 'h5'
-  | 'h6';
+  | 'h6'
+  | 'table'
+  | 'thead'
+  | 'tbody'
+  | 'tr'
+  | 'th'
+  | 'td';
 
-function Element(props: {
-  node: Extract<MdNode, { kind: 'el' }>;
-  id: string;
-}): ReactNode {
-  const { node, id } = props;
+function Element(props: { node: Extract<MdNode, { kind: 'el' }> }): ReactNode {
+  const { node } = props;
   const children = <Nodes nodes={node.children} />;
   if (node.tag === 'img') {
     return (
       <img
-        key={id}
         src={node.props.src}
         alt={node.props.alt ?? ''}
         title={node.props.title}
@@ -38,16 +39,29 @@ function Element(props: {
   }
   if (node.tag === 'a') {
     return (
-      <a key={id} href={node.props.href} title={node.props.title}>
+      <a href={node.props.href} title={node.props.title}>
         {children}
       </a>
     );
   }
-  if (node.tag === 'br') return <br key={id} />;
-  if (node.tag === 'hr') return <hr key={id} />;
+  if (node.tag === 'br') return <br />;
+  if (node.tag === 'hr') return <hr />;
+  if (node.tag === 'ol') {
+    return (
+      <ol start={node.props.start ? Number(node.props.start) : undefined}>
+        {children}
+      </ol>
+    );
+  }
   const Tag = node.tag as MdTag;
   return (
-    <Tag key={id} id={node.props.id} className={node.props.class}>
+    <Tag
+      id={node.props.id}
+      className={node.props.class}
+      {...(node.props.align
+        ? { align: node.props.align as 'left' | 'center' | 'right' }
+        : {})}
+    >
       {children}
     </Tag>
   );
@@ -55,15 +69,7 @@ function Element(props: {
 
 function Nodes(props: { nodes: readonly MdNode[] }): ReactNode {
   return props.nodes.map((node) =>
-    node.kind === 'text' ? (
-      node.text
-    ) : (
-      <Element
-        key={JSON.stringify(node)}
-        node={node}
-        id={JSON.stringify(node)}
-      />
-    ),
+    node.kind === 'text' ? node.text : <Element key={node.key} node={node} />,
   );
 }
 

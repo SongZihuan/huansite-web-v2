@@ -11,6 +11,7 @@
   "scripts": {
     "dev:web": "pnpm --filter @huansite/web run dev",
     "dev:api": "pnpm --filter @huansite/api run dev",
+    "predev": "node web/scripts/sync-content.ts",
     "dev": "run-p -rln dev:*",
     "data": "pnpm --filter @huansite/web run data",
     "data:snapshot": "pnpm --filter @huansite/web run data:snapshot",

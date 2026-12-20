@@ -36,4 +36,5 @@ dist-assets/
 /web/data/generated/
 
 /web/data/.generated/
+/web/data/.generated.lock
 /web/public/writing/
