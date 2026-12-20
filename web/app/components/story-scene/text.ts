@@ -24,12 +24,6 @@ export const text = {
   comingSoonSub: 'NEW SLOT',
   projectsScreenTitle: 'PROJECTS',
   projectsScreenSub: '开源项目访达',
-  projectsScreenRows: [
-    'huansite-web-v2',
-    'invest-path-sim',
-    'app-launch-kit',
-    'mcp-toolkit',
-  ],
   githubWallTitle: 'GITHUB 活跃记录',
   githubWallUnit: '次贡献',
   githubWallEmpty: '暂无贡献数据',
