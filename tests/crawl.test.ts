@@ -12,7 +12,7 @@ describe('链接分类', () => {
       kind: 'internal',
       path: '/office',
     });
-    assert.deepEqual(classifyHref('/', 'mailto:songzh0630@gmail.com'), {
+    assert.deepEqual(classifyHref('/', 'mailto:test@example.com'), {
       kind: 'skip',
     });
     assert.equal(

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import config from '#config' with { type: 'json' };
 import {
   resolveSiteVerification,
   SiteVerificationMetas,
@@ -11,20 +12,15 @@ function render(props: { baidu?: unknown; yandex?: unknown } = {}): string {
   return renderToStaticMarkup(createElement(SiteVerificationMetas, props));
 }
 
-const BAIDU =
-  '<meta name="baidu-site-verification" content="codeva-qnCTtKVEZc"/>';
-const YANDEX = '<meta name="yandex-verification" content="50bb2c463b1d0248"/>';
+const BAIDU_TOKEN = 'test-baidu-verify-token';
+const YANDEX_TOKEN = 'test-yandex-verify-token';
+const BAIDU = `<meta name="baidu-site-verification" content="${BAIDU_TOKEN}"/>`;
+const YANDEX = `<meta name="yandex-verification" content="${YANDEX_TOKEN}"/>`;
 
 describe('站长平台验证码解析', () => {
   test('有配置时返回验证码', () => {
-    assert.equal(
-      resolveSiteVerification('codeva-qnCTtKVEZc'),
-      'codeva-qnCTtKVEZc',
-    );
-    assert.equal(
-      resolveSiteVerification('50bb2c463b1d0248'),
-      '50bb2c463b1d0248',
-    );
+    assert.equal(resolveSiteVerification(BAIDU_TOKEN), BAIDU_TOKEN);
+    assert.equal(resolveSiteVerification(YANDEX_TOKEN), YANDEX_TOKEN);
   });
 
   test('未配置、非字符串、空字符串或只有空白时不返回验证码', () => {
@@ -39,23 +35,17 @@ describe('站长平台验证码解析', () => {
 describe('站长平台验证标签', () => {
   test('两项都有配置时输出百度和 Yandex 验证 meta', () => {
     assert.equal(
-      render({ baidu: 'codeva-qnCTtKVEZc', yandex: '50bb2c463b1d0248' }),
+      render({ baidu: BAIDU_TOKEN, yandex: YANDEX_TOKEN }),
       BAIDU + YANDEX,
     );
   });
 
   test('只有百度配置时只输出百度验证 meta', () => {
-    assert.equal(
-      render({ baidu: 'codeva-qnCTtKVEZc', yandex: undefined }),
-      BAIDU,
-    );
+    assert.equal(render({ baidu: BAIDU_TOKEN, yandex: undefined }), BAIDU);
   });
 
   test('只有 Yandex 配置时只输出 Yandex 验证 meta', () => {
-    assert.equal(
-      render({ baidu: undefined, yandex: '50bb2c463b1d0248' }),
-      YANDEX,
-    );
+    assert.equal(render({ baidu: undefined, yandex: YANDEX_TOKEN }), YANDEX);
   });
 
   test('未配置时不输出标签', () => {
@@ -68,6 +58,12 @@ describe('站长平台验证标签', () => {
   });
 
   test('默认读取站点配置，输出百度和 Yandex 给的验证码', () => {
-    assert.equal(render(), BAIDU + YANDEX);
+    const baidu = config.site.baiduSiteVerification;
+    const yandex = config.site.yandexVerification;
+    assert.equal(
+      render(),
+      `<meta name="baidu-site-verification" content="${baidu}"/>` +
+        `<meta name="yandex-verification" content="${yandex}"/>`,
+    );
   });
 });
