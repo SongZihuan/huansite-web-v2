@@ -7,5 +7,7 @@ export { type CrumbItem, RetroBreadcrumb } from './breadcrumb.tsx';
 export { RetroContributionHeatmap } from './contribution-heatmap.tsx';
 export { RetroHeroBanner } from './hero-banner.tsx';
 export { RetroProjectTable } from './project-table.tsx';
+export { type QuickLinkItem, RetroQuickLinks } from './quick-links.tsx';
 export { RetroArticleBody, RetroArticleToc } from './retro-article.tsx';
+export { RetroSiteLink } from './site-link.tsx';
 export { RetroSiteShell } from './site-shell.tsx';

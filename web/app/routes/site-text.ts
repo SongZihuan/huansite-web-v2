@@ -8,52 +8,30 @@ export const siteText = {
   heroSrSuffix: '（进入办公室）',
 
   introHeading: '简介',
-  introParagraph1: '这是宋子桓（小桓）的数字空间——「代码小桓」。',
-  introParagraph2:
-    '小桓独立开源开发者。以前主要写 Go 后端，也做 Linux 运维和云服务部署；现在的开发栈偏 TypeScript，部署偏 Cloudflare。',
-  introParagraph3:
-    '小桓在 GitHub 上分享了许多有意思的开源项目，从网络工具、运维工具到几门自己设计的编程语言。另外还发布了若干经验分享文章，内容包括：如何让 Agent 拆模块、开发与部署的技术栈怎么选。',
-  introParagraph4:
-    '接待访客的前台员工叫小码，负责在网站回答关于小桓、业务和开源项目的问题。',
 
   factSpace: '数字空间',
   factLead: '负责人',
   factFrontdesk: '前台',
-  factFrontdeskValue: '小码',
-  factLeadValue: '宋子桓（小桓）',
   factLocation: '所在地',
 
   businessHeading: '业务',
-  toolboxName: '小桓工具箱',
-  toolboxTagline: '图片压缩、JSON 格式化等在浏览器本地完成的小工具，免登录',
   externalNewWindow: '（在新窗口打开）',
 
   latestWritingHeading: '最新文章',
   badgeNew: '新',
   allWritingMore: '全部文章 »',
 
-  leftProjectsLabel: '项目目录',
+  leftProjectsLabel: '项目与文章',
   leftProjectsHeading: '开源项目',
   allProjectsMore: '全部项目 »',
-  leftCategoryHeading: '按分类',
+  leftWritingHeading: '文章',
 
   rightAsideLabel: '公告与快捷链接',
   quickLinksHeading: '快捷入口',
-  quickChat: '前台小码答疑',
-  quickAbout: '认识负责人小桓',
-  quickProjects: '浏览全部项目',
-  quickWriting: '阅读文章',
 
   noticeHeading: '公告',
-  noticeVacation: '负责人「小桓」近日外出休假。',
 
   contactHeading: '联系方式',
-  contactEmail: '邮箱',
-  contactGithub: 'GitHub',
-  contactX: 'X',
-  contactWechat: '公众号 / 知乎',
-  contactWechatValue: '搜索「代码小桓」',
-  contactNote: '合作、勘误和技术交流，请直接发邮件给宋子桓（小桓）。',
 
   recentHeading: '最近',
   recentFollowers: '粉丝',
@@ -73,28 +51,20 @@ export const siteText = {
   aboutHeading: '关于',
   aboutTocLabel: '本页目录',
   aboutTocHeading: '本页目录',
-  aboutSiteLinksHeading: '站内入口',
   aboutWhoHeading: '宋子桓',
   aboutWhoTocLabel: '负责人介绍',
-  aboutWhoBody:
-    '宋子桓是「代码小桓」的负责人——独立开发者兼开源程序员，也可以叫他「小桓」。现在，小桓的工作不只产出代码，同时关心产品运营、收入和用户反馈。',
   aboutDoesHeading: '业务与能力',
-  aboutDoesP1: '在以前，小桓主要写 Go 后端，也做 Linux 运维和云服务部署。',
-  aboutDoesP2:
-    '现在更倾向于 TypeScript 开发、Cloudflare 部署以及 GitHub + Actions 的自动化流程。',
-  aboutDoesP3:
-    '在休闲的时候，小桓喜欢底层研究点编译器和操作系统内核，早期的学习阶段尝试过 GWARF、VirtualMath 两门编程语言。他也喜欢数学，早期用 Pygame 做数学和物理模型的可视化模拟。',
   aboutTimelineHeading: '个人经历',
   aboutValuesHeading: '技术信仰',
   aboutXiaomaHeading: '关于小码',
-  aboutXiaomaP1:
-    '小码是「代码小桓」的前台接待员，在网站上接待访客，介绍负责人小桓、网站里的业务和开源项目。',
   aboutXiaomaBeforeLink: '可以在 ',
   aboutXiaomaLink: '办公室',
   aboutXiaomaAfterLink: ' 找到小码。',
+  aboutLicensingHeading: '内容授权',
+  aboutLicensingArticles: '文章：',
+  aboutLicensingCode: '代码：',
 
   siteLinkProjects: '开源项目',
-  siteLinkOffice: '办公室',
 
   projectsHeading: '项目',
   projectsCaption: '开源项目列表',
@@ -104,10 +74,11 @@ export const siteText = {
   projectsGithubAll: '全部仓库：',
 
   writingHeading: '文章',
-  writingSidebarLabel: '站内入口',
+  writingSidebarLabel: '快捷入口',
   // 前导空格把署名与「发布于」隔开：「宋子桓 发布于 2026 年 11 月 30 日」。
   articlePublishedPrefix: ' 发布于 ',
-  articleLicenseNote: '本文采用 CC BY 4.0 许可',
+  articleLicensePrefix: '本文采用 ',
+  articleLicenseSuffix: ' 许可',
   articlePrevLabel: '上一篇：',
   articleNextLabel: '下一篇：',
   articleBackList: '« 返回文章列表',

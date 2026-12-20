@@ -42,6 +42,10 @@ export const postSummaries: readonly PostSummary[] = posts.map(toPostSummary);
 export const sortedPostSummaries: readonly PostSummary[] =
   sortedPosts.map(toPostSummary);
 
+export const featuredPosts: readonly Post[] = sortedPosts.filter(
+  (post) => post.featured,
+);
+
 export function findPost(slug: string | undefined): Post | undefined {
   return posts.find((post) => post.slug === slug);
 }

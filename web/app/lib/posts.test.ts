@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
+  featuredPosts,
   findPost,
   latestPostDate,
   postNeighbors,
@@ -80,6 +81,13 @@ describe('文章', () => {
     for (const post of posts) {
       assert.equal(typeof post.featured, 'boolean', post.slug);
     }
+  });
+
+  test('featuredPosts 只含 featured 为 true 的文章', () => {
+    assert.equal(
+      featuredPosts.every((post) => post.featured),
+      true,
+    );
   });
 
   test('postNeighbors 按发布日期降序给出上下篇', () => {

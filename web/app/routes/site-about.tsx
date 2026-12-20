@@ -1,14 +1,15 @@
-import { Link } from 'react-router';
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
-import { backgroundProfile } from '#/lib/background.ts';
+import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
+import { RetroSiteLink } from '#/components/site/site-link.tsx';
+import { codehuan } from '#/lib/codehuan.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
-import { xFollowers } from '#/lib/social.ts';
+import { splitParagraphs } from '#/lib/paragraphs.ts';
+import { profile } from '#/lib/profile.ts';
 import {
   aboutStructuredData,
   type BreadcrumbEntry,
   breadcrumbStructuredData,
 } from '#/lib/structured-data.ts';
-import config from '#config';
 import type { Route } from './+types/site-about';
 import { siteText } from './site-text.ts';
 
@@ -16,24 +17,21 @@ const crumbs: readonly BreadcrumbEntry[] = [
   { label: siteText.crumbHome, to: '/' },
   { label: siteText.crumbAbout, to: '/about' },
 ];
-const githubOwner = config.site.github.split('/').pop() ?? 'SongZihuan';
-const xHandle = xFollowers
-  ? `@${xFollowers.handle}`
-  : `@${config.site.x.split('/').pop() ?? 'songzihuan0630'}`;
 
-const FEATURED_VALUES = new Set([
-  '优雅胜于优化。',
-  '不完美的代码也值得分享。',
-  '允许带着不完善先上线。',
-  '先弄懂再评价。',
-]);
+function valueTitle(title: string): string {
+  return title.endsWith('。') ? title : `${title}。`;
+}
 
 export function loader() {
   return {
-    timeline: backgroundProfile.timeline,
-    displayedValues: backgroundProfile.values.filter((item) =>
-      FEATURED_VALUES.has(item.title),
-    ),
+    introParagraphs: splitParagraphs(profile.bio.intro),
+    focusParagraphs: splitParagraphs(profile.bio.focus),
+    timeline: profile.timeline,
+    values: profile.values,
+    licensing: codehuan.licensing,
+    receptionistIntro: codehuan.receptionist.intro,
+    contacts: codehuan.contacts,
+    quickLinks: codehuan.quickLinks,
     structuredData: [aboutStructuredData(), breadcrumbStructuredData(crumbs)],
   };
 }
@@ -45,8 +43,16 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function SiteAbout({ loaderData }: Route.ComponentProps) {
-  const { email, github, x } = config.site;
-  const { timeline, displayedValues } = loaderData;
+  const {
+    introParagraphs,
+    focusParagraphs,
+    timeline,
+    values,
+    licensing,
+    receptionistIntro,
+    contacts,
+    quickLinks,
+  } = loaderData;
 
   return (
     <div className="retro-cols retro-cols-2">
@@ -56,14 +62,16 @@ export default function SiteAbout({ loaderData }: Route.ComponentProps) {
 
         <section className="retro-sec" id="who" aria-labelledby="who-h">
           <h2 id="who-h">{siteText.aboutWhoHeading}</h2>
-          <p>{siteText.aboutWhoBody}</p>
+          {introParagraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
         </section>
 
         <section className="retro-sec" id="does" aria-labelledby="does-h">
           <h2 id="does-h">{siteText.aboutDoesHeading}</h2>
-          <p>{siteText.aboutDoesP1}</p>
-          <p>{siteText.aboutDoesP2}</p>
-          <p>{siteText.aboutDoesP3}</p>
+          {focusParagraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
         </section>
 
         <section
@@ -76,7 +84,7 @@ export default function SiteAbout({ loaderData }: Route.ComponentProps) {
             {timeline.map((item) => (
               <div key={item.period} className="retro-timeline-row">
                 <dt>{item.period}</dt>
-                <dd>{item.detail}</dd>
+                <dd>{item.summary}</dd>
               </div>
             ))}
           </dl>
@@ -85,9 +93,9 @@ export default function SiteAbout({ loaderData }: Route.ComponentProps) {
         <section className="retro-sec" id="values" aria-labelledby="values-h">
           <h2 id="values-h">{siteText.aboutValuesHeading}</h2>
           <ul className="retro-bul">
-            {displayedValues.map((item) => (
+            {values.map((item) => (
               <li key={item.title}>
-                <strong>{item.title}</strong>
+                <strong>{valueTitle(item.title)}</strong>
                 {item.detail}
               </li>
             ))}
@@ -96,11 +104,27 @@ export default function SiteAbout({ loaderData }: Route.ComponentProps) {
 
         <section className="retro-sec" id="xiaoma" aria-labelledby="xiaoma-h">
           <h2 id="xiaoma-h">{siteText.aboutXiaomaHeading}</h2>
-          <p>{siteText.aboutXiaomaP1}</p>
+          <p>{receptionistIntro}</p>
           <p>
             {siteText.aboutXiaomaBeforeLink}
             <a href="/office">{siteText.aboutXiaomaLink}</a>
             {siteText.aboutXiaomaAfterLink}
+          </p>
+        </section>
+
+        <section
+          className="retro-sec"
+          id="licensing"
+          aria-labelledby="licensing-h"
+        >
+          <h2 id="licensing-h">{siteText.aboutLicensingHeading}</h2>
+          <p>
+            {siteText.aboutLicensingArticles}
+            {licensing.articles}
+          </p>
+          <p>
+            {siteText.aboutLicensingCode}
+            {licensing.code}
           </p>
         </section>
 
@@ -111,31 +135,23 @@ export default function SiteAbout({ loaderData }: Route.ComponentProps) {
               {siteText.contactHeading}
             </caption>
             <tbody>
-              <tr>
-                <th scope="row">{siteText.contactEmail}</th>
-                <td>
-                  <a href={`mailto:${email}`}>{email}</a>
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">{siteText.contactGithub}</th>
-                <td>
-                  <a href={github}>github.com/{githubOwner}</a>
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">{siteText.contactX}</th>
-                <td>
-                  <a href={x}>{xHandle}</a>
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">{siteText.contactWechat}</th>
-                <td>{siteText.contactWechatValue}</td>
-              </tr>
+              {contacts.items.map((item) => (
+                <tr key={item.name}>
+                  <th scope="row">{item.name}</th>
+                  <td>
+                    {item.link ? (
+                      <RetroSiteLink href={item.link}>
+                        {item.value}
+                      </RetroSiteLink>
+                    ) : (
+                      item.value
+                    )}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
-          <p>{siteText.contactNote}</p>
+          <p>{contacts.tips}</p>
         </section>
       </main>
 
@@ -161,26 +177,17 @@ export default function SiteAbout({ loaderData }: Route.ComponentProps) {
               <a href="#xiaoma">{siteText.aboutXiaomaHeading}</a>
             </li>
             <li>
+              <a href="#licensing">{siteText.aboutLicensingHeading}</a>
+            </li>
+            <li>
               <a href="#contact">{siteText.contactHeading}</a>
             </li>
           </ul>
         </section>
-        <section className="retro-box" aria-labelledby="site-h">
-          <div id="site-h" className="retro-box-title">
-            {siteText.aboutSiteLinksHeading}
-          </div>
-          <ul>
-            <li>
-              <Link to="/projects">{siteText.siteLinkProjects}</Link>
-            </li>
-            <li>
-              <Link to="/writing">{siteText.writingHeading}</Link>
-            </li>
-            <li>
-              <a href="/office">{siteText.siteLinkOffice}</a>
-            </li>
-          </ul>
-        </section>
+        <RetroQuickLinks
+          heading={siteText.quickLinksHeading}
+          links={quickLinks}
+        />
       </aside>
     </div>
   );

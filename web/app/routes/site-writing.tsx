@@ -1,5 +1,7 @@
 import { Link } from 'react-router';
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
+import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
+import { codehuan } from '#/lib/codehuan.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
 import { postPath } from '#/lib/post-model.ts';
 import { sortedPostSummaries } from '#/lib/posts.ts';
@@ -19,6 +21,7 @@ const crumbs: readonly BreadcrumbEntry[] = [
 export function loader() {
   return {
     posts: sortedPostSummaries,
+    quickLinks: codehuan.quickLinks,
     structuredData: [
       writingStructuredData(sortedPostSummaries),
       breadcrumbStructuredData(crumbs),
@@ -33,7 +36,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function SiteWriting({ loaderData }: Route.ComponentProps) {
-  const { posts } = loaderData;
+  const { posts, quickLinks } = loaderData;
 
   return (
     <div className="retro-cols retro-cols-2">
@@ -64,22 +67,10 @@ export default function SiteWriting({ loaderData }: Route.ComponentProps) {
       </main>
 
       <aside className="retro-left" aria-label={siteText.writingSidebarLabel}>
-        <section className="retro-box" aria-labelledby="site-h">
-          <div id="site-h" className="retro-box-title">
-            {siteText.aboutSiteLinksHeading}
-          </div>
-          <ul>
-            <li>
-              <Link to="/about">{siteText.aboutHeading}</Link>
-            </li>
-            <li>
-              <Link to="/projects">{siteText.siteLinkProjects}</Link>
-            </li>
-            <li>
-              <a href="/office">{siteText.siteLinkOffice}</a>
-            </li>
-          </ul>
-        </section>
+        <RetroQuickLinks
+          heading={siteText.quickLinksHeading}
+          links={quickLinks}
+        />
       </aside>
     </div>
   );

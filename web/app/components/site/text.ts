@@ -1,12 +1,7 @@
 export const text = {
   skip: '跳到正文',
   stripUpdateSuffix: ' 更新',
-  contactLink: '联系方式',
   mainNavLabel: '主导航',
-  github: 'GitHub',
-  x: 'X',
-  email: '邮箱',
-  toolbox: '小桓工具箱',
   privacy: '隐私政策',
   footerCopyrightSymbol: '© ',
   colName: '名称',

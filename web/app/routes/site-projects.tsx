@@ -1,7 +1,9 @@
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { RetroProjectTable } from '#/components/site/project-table.tsx';
+import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
 import { catalog, catalogCategories } from '#/lib/catalog.ts';
 import { categoryAnchorId } from '#/lib/catalog-utils.ts';
+import { codehuan } from '#/lib/codehuan.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
 import {
   type BreadcrumbEntry,
@@ -22,6 +24,7 @@ export function loader() {
   return {
     catalog,
     categories: catalogCategories(catalog),
+    quickLinks: codehuan.quickLinks,
     structuredData: [
       projectsStructuredData(catalog),
       breadcrumbStructuredData(crumbs),
@@ -36,7 +39,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function SiteProjects({ loaderData }: Route.ComponentProps) {
-  const { catalog: items, categories } = loaderData;
+  const { catalog: items, categories, quickLinks } = loaderData;
 
   return (
     <div className="retro-cols retro-cols-2 retro-wide-main">
@@ -76,6 +79,10 @@ export default function SiteProjects({ loaderData }: Route.ComponentProps) {
             <a href={config.site.github}>{githubOwner}</a>
           </p>
         </section>
+        <RetroQuickLinks
+          heading={siteText.quickLinksHeading}
+          links={quickLinks}
+        />
       </aside>
     </div>
   );

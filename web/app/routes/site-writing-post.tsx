@@ -1,9 +1,11 @@
 import { Link } from 'react-router';
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
+import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
 import {
   RetroArticleBody,
   RetroArticleToc,
 } from '#/components/site/retro-article.tsx';
+import { codehuan } from '#/lib/codehuan.ts';
 import { formatChineseDate } from '#/lib/date.ts';
 import { articleTimes, pageMeta } from '#/lib/meta.ts';
 import { postDocumentTitle, postPath } from '#/lib/post-model.ts';
@@ -134,7 +136,11 @@ export default function SiteWritingPost({ loaderData }: Route.ComponentProps) {
             lead={post.lead}
             sections={post.sections}
           />
-          <p className="retro-artlicense">{siteText.articleLicenseNote}</p>
+          <p className="retro-artlicense">
+            {siteText.articleLicensePrefix}
+            {codehuan.licensing.articles}
+            {siteText.articleLicenseSuffix}
+          </p>
         </article>
 
         <div className="retro-postnav">
@@ -160,7 +166,15 @@ export default function SiteWritingPost({ loaderData }: Route.ComponentProps) {
         </div>
       </main>
 
-      <RetroArticleToc entries={toc} />
+      <RetroArticleToc
+        entries={toc}
+        extra={
+          <RetroQuickLinks
+            heading={siteText.quickLinksHeading}
+            links={codehuan.quickLinks}
+          />
+        }
+      />
     </div>
   );
 }

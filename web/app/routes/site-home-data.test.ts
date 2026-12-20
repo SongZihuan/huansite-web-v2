@@ -1,36 +1,43 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { businesses } from '#/lib/businesses.ts';
-import { homeBusinesses } from './site-home-data.ts';
+import { businessCatalog } from '#/lib/business.ts';
+import { codehuan } from '#/lib/codehuan.ts';
+import { featuredPosts } from '#/lib/posts.ts';
+import { featuredProjects } from '#/lib/projects.ts';
 
-describe('首页业务入口数据', () => {
-  const homepageBusinesses = homeBusinesses(
-    '小桓工具箱',
-    '图片压缩、JSON 格式化等在浏览器本地完成的小工具，免登录',
-  );
-
-  test('App 官网生成器只在首页链接带 referral UTM', () => {
-    const appLaunch = homepageBusinesses.find(
-      (item) => item.id === 'app-launch-kit',
-    );
+describe('首页内容数据', () => {
+  test('业务清单含 invest-path-sim', () => {
     assert.equal(
-      appLaunch?.url,
-      'https://applaunch.song-zh.com/?utm_source=song-zh&utm_medium=referral',
-    );
-    assert.equal(appLaunch?.name, 'App 官网生成器');
-    assert.equal(appLaunch?.tagline, '上架要的官网，粘贴链接就有');
-    assert.equal(
-      businesses.find((item) => item.id === 'app-launch-kit')?.url,
-      'https://applaunch.song-zh.com',
+      businessCatalog.some((item) => item.id === 'invest-path-sim'),
+      true,
     );
   });
 
-  test('小桓工具箱位于首页业务列表末尾并带 referral UTM', () => {
-    assert.deepEqual(homepageBusinesses.at(-1), {
-      id: 'toolbox',
-      name: '小桓工具箱',
-      tagline: '图片压缩、JSON 格式化等在浏览器本地完成的小工具，免登录',
-      url: 'https://tools.song-zh.com/?utm_source=song-zh&utm_medium=referral',
-    });
+  test('业务清单含 toolbox', () => {
+    assert.equal(
+      businessCatalog.some((item) => item.id === 'toolbox'),
+      true,
+    );
+  });
+
+  test('精选项目全部带 featured', () => {
+    assert.equal(
+      featuredProjects.every((item) => item.featured),
+      true,
+    );
+  });
+
+  test('精选文章全部带 featured', () => {
+    assert.equal(
+      featuredPosts.every((post) => post.featured),
+      true,
+    );
+  });
+
+  test('快捷入口含 /about', () => {
+    assert.equal(
+      codehuan.quickLinks.some((item) => item.url === '/about'),
+      true,
+    );
   });
 });
