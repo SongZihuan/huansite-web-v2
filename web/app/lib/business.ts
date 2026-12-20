@@ -1,7 +1,7 @@
 /**
  * 依赖输入：#business（web/data/.generated/business.json，业务与已上线产品）。
  * 目标输出：业务清单类型与只读列表。
- * 任务边界：只读取同步后的业务数据。现有页面仍走 businesses.ts 的工位配置。
+ * 任务边界：只读取同步后的业务数据。办公室工位由 businesses.ts 合并 desk 配置。
  */
 import data from '#business' with { type: 'json' };
 

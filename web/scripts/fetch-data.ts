@@ -22,11 +22,7 @@ const snapshotPath = dataPath('github-snapshot.json');
 async function main(): Promise<void> {
   const generatedProjects = dataPath('.generated/projects.json');
   const whitelist = parseWhitelist(
-    readJsonFile(
-      existsSync(generatedProjects)
-        ? generatedProjects
-        : dataPath('projects.json'),
-    ),
+    existsSync(generatedProjects) ? readJsonFile(generatedProjects) : null,
   );
   const previous = loadPrevious([generatedPath, snapshotPath]);
   if (!whitelist) {

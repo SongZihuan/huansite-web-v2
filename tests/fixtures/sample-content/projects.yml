@@ -1,0 +1,14 @@
+owner: "example-author"
+projects:
+  - repo: "sample-notes"
+    name: "示例笔记仓库"
+    summary: "存放示例笔记与示例文档的公开仓库。"
+    category: "示例工具"
+    language: "TypeScript"
+    featured: true
+  - repo: "sample-cli"
+    name: "示例命令行"
+    summary: "用命令行生成示例清单的小工具。"
+    category: "示例工具"
+    language: "Go"
+    featured: false

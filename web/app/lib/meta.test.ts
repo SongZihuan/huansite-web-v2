@@ -51,16 +51,16 @@ function jsonLdCount(tags: Tags): number {
   return tags.filter((tag) => 'script:ld+json' in tag).length;
 }
 
-const programmingLanguages = findPost('programming-languages');
-assert.ok(programmingLanguages);
+const articlePost = findPost(posts[0]?.slug);
+assert.ok(articlePost);
 const articleTags = pageMeta({
   title: '文章',
-  description: programmingLanguages.metaDescription,
-  shortDescription: programmingLanguages.shortDescription,
-  path: `/writing/${programmingLanguages.slug}`,
+  description: articlePost.metaDescription,
+  shortDescription: articlePost.shortDescription,
+  path: `/writing/${articlePost.slug}`,
   type: 'article',
-  article: articleTimes(programmingLanguages),
-  structuredData: articleStructuredData(programmingLanguages),
+  article: articleTimes(articlePost),
+  structuredData: articleStructuredData(articlePost),
 });
 
 describe('页面 meta', () => {
@@ -256,16 +256,18 @@ describe('页面 meta', () => {
   test('文章页 article:published_time 是 publishedAt', () => {
     assert.equal(
       propContent(articleTags, 'article:published_time'),
-      programmingLanguages.publishedAt,
+      articlePost.publishedAt,
     );
   });
 
   test('文章没有 updatedAt 时 article:modified_time 等于 publishedAt', () => {
-    assert.equal(programmingLanguages.updatedAt, undefined);
-    assert.equal(
-      propContent(articleTags, 'article:modified_time'),
-      programmingLanguages.publishedAt,
-    );
+    const unmodified = posts.find((post) => !post.updatedAt) ?? {
+      publishedAt: '2026-01-01',
+    };
+    assert.deepEqual(articleTimes(unmodified), {
+      publishedTime: unmodified.publishedAt,
+      modifiedTime: unmodified.publishedAt,
+    });
   });
 
   test('文章有 updatedAt 时 modifiedTime 用 updatedAt', () => {

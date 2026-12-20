@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 import config from '#config' with { type: 'json' };
 import { catalog } from './catalog.ts';
 import { postPath } from './post-model.ts';
-import { findPost, posts, sortedPostSummaries } from './posts.ts';
+import { posts, sortedPostSummaries } from './posts.ts';
 import { canonical, requireStaticPage } from './site-meta.ts';
 import {
   aboutStructuredData,
@@ -52,13 +52,13 @@ describe('结构化数据', () => {
   });
 
   test('Article 结构化数据使用文章 publishedAt 作为 datePublished 与 dateModified', () => {
-    const post = posts.find((item) => item.slug === 'my-tech-stack');
+    const post = posts[0];
     assert.ok(post);
     const ld = articleStructuredData(post);
     assert.equal(ld['@type'], 'Article');
-    assert.equal(ld.headline, post.title);
-    assert.equal(ld.datePublished, '2026-11-30');
-    assert.equal(ld.dateModified, '2026-11-30');
+    assert.equal(ld.headline, post.seoTitle ?? post.title);
+    assert.equal(ld.datePublished, post.publishedAt);
+    assert.equal(ld.dateModified, post.updatedAt ?? post.publishedAt);
     assert.deepEqual(ld.author, {
       '@type': 'Person',
       '@id': person['@id'],
@@ -153,7 +153,7 @@ describe('结构化数据', () => {
   });
 
   test('有 seoTitle 的文章 Article headline 用 seoTitle', () => {
-    const post = findPost('programming-languages');
+    const post = posts.find((item) => item.seoTitle);
     assert.ok(post?.seoTitle);
     assert.equal(articleStructuredData(post).headline, post.seoTitle);
   });
@@ -189,7 +189,10 @@ describe('结构化数据', () => {
     const ld = breadcrumbStructuredData([
       { label: '首页', to: '/' },
       { label: '文章', to: '/writing' },
-      { label: '编程语言', to: '/writing/programming-languages' },
+      {
+        label: '示例文章',
+        to: `/writing/${posts[0]?.slug ?? 'sample-article'}`,
+      },
     ]);
     assert.deepEqual(ld.itemListElement, [
       { '@type': 'ListItem', position: 1, name: '首页', item: canonical('/') },
@@ -202,8 +205,8 @@ describe('结构化数据', () => {
       {
         '@type': 'ListItem',
         position: 3,
-        name: '编程语言',
-        item: canonical('/writing/programming-languages'),
+        name: '示例文章',
+        item: canonical(`/writing/${posts[0]?.slug ?? 'sample-article'}`),
       },
     ]);
   });

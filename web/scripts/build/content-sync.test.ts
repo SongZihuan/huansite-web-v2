@@ -15,8 +15,8 @@ import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { resolveContentDir, syncContent } from './content-sync.ts';
 
-const webRootDir = fileURLToPath(new URL('../..', import.meta.url));
-const webData = join(webRootDir, 'data');
+const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
+const sampleContent = join(repoRoot, 'tests/fixtures/sample-content');
 const postSource = `---
 slug: "demo-post"
 title: "示例文章"
@@ -40,108 +40,6 @@ const draftSource = postSource
   .replace('slug: "demo-post"', 'slug: "draft-post"')
   .replace('draft: false', 'draft: true');
 
-const projectsYaml = `owner: "SongZihuan"
-projects:
-  - repo: "web-301"
-    name: "域名跳转服务"
-    summary: "零依赖的 Go 域名级跳转。"
-    category: "网络工具"
-    language: "Go"
-`;
-
-const profileSource = `person:
-  legalName: "宋子桓"
-  nickname: "小桓"
-  role: "独立开发者兼开源程序员"
-  location: "广州"
-bio:
-  intro: "在广州。"
-  focus: "喜欢底层。"
-timeline:
-  - period: "2016 前期"
-    summary: "接触 Arduino 和 C。"
-values:
-  - title: "优雅胜于优化"
-    detail: "先写清楚。"
-accounts:
-  email:
-    value: songzh0630@gmail.com
-    link: mailto:songzh0630@gmail.com
-  github:
-    value: SongZihuan
-    link: https://github.com/SongZihuan
-  x:
-    value: "@songzihuan0630"
-    link: "https://x.com/songzihuan0630"
-`;
-
-const chatSource = `---
-title: "AI 助手的对话补充口径与回答约束"
-description: "对话上下文"
----
-
-# 小桓对话补充资料
-
-## 给小码的使用提示
-- 地点只说「广州」。
-`;
-
-const codehuanSource = `name: "代码小桓"
-type: "数字空间"
-owner: "宋子桓（小桓）"
-location: "广州"
-intro: "数字空间。"
-receptionist:
-  name: "小码"
-  role: "前台接待员"
-  intro: "接待访客。"
-licensing:
-  articles: "CC BY 4.0"
-  code: "以各仓库 LICENSE 为准"
-contacts:
-  items:
-    - name: "邮箱"
-      value: "songzh0630@gmail.com"
-      link: "mailto:songzh0630@gmail.com"
-  tips: "请发邮件。"
-  impersonationNote: "未列出的账号非本人。"
-announcements: []
-quickLinks: []
-headerLinks: []
-footerLinks: []
-`;
-
-const businessSource = `businesses:
-  - id: "invest-path-sim"
-    name: "投资路径模拟器"
-    tagline: "算清投入"
-    url: "https://invest.song-zh.com"
-    status: "已上线"
-    tags:
-      - "投资工具"
-`;
-
-const websiteSource = `song-zh.com:
-  copyright:
-    name: "宋子桓"
-    startYear: 2025
-  filing:
-    icp:
-      number: "粤ICP备2022108417号"
-      url: "https://beian.miit.gov.cn/"
-    publicSecurity:
-      number: "粤公网安备44011402000783号"
-      url: "https://beian.mps.gov.cn/#/query/webSearch?code=44011402000783"
-`;
-
-const githubStats = `{
-  "version": 1,
-  "generatedAt": "2026-12-08T00:18:16.262Z",
-  "contributions": { "total": 0, "days": [{ "date": "2026-12-07", "count": 0 }] },
-  "repos": {}
-}
-`;
-
 function tempDir(prefix: string): string {
   return mkdtempSync(join(tmpdir(), prefix));
 }
@@ -151,6 +49,7 @@ function writeContentRepo(options?: {
   extraFile?: { path: string; body: string };
 }): string {
   const root = tempDir('huansite-content-');
+  cpSync(sampleContent, root, { recursive: true });
   mkdirSync(join(root, 'posts/demo-post'), { recursive: true });
   mkdirSync(join(root, 'posts/draft-post'), { recursive: true });
   const image = options?.imageSrc ?? './cover.png';
@@ -160,18 +59,6 @@ function writeContentRepo(options?: {
   );
   writeFileSync(join(root, 'posts/demo-post/cover.png'), 'png-bytes');
   writeFileSync(join(root, 'posts/draft-post/index.md'), draftSource);
-  writeFileSync(join(root, 'profile.yml'), profileSource);
-  writeFileSync(join(root, 'codehuan.yml'), codehuanSource);
-  writeFileSync(join(root, 'business.yml'), businessSource);
-  writeFileSync(join(root, 'website.yml'), websiteSource);
-  writeFileSync(join(root, 'chat-context.md'), chatSource);
-  writeFileSync(join(root, 'projects.yml'), projectsYaml);
-  mkdirSync(join(root, 'stats'), { recursive: true });
-  writeFileSync(join(root, 'stats/github.json'), githubStats);
-  writeFileSync(
-    join(root, 'stats/x.json'),
-    '{"handle":"songzihuan0630","followers":95,"asOf":"2026-12-07"}\n',
-  );
   if (options?.extraFile) {
     writeFileSync(join(root, options.extraFile.path), options.extraFile.body);
   }
@@ -182,16 +69,6 @@ function writeWebRoot(): string {
   const root = tempDir('huansite-web-');
   mkdirSync(join(root, 'data'), { recursive: true });
   mkdirSync(join(root, 'public'), { recursive: true });
-  cpSync(join(webData, 'posts.json'), join(root, 'data/posts.json'));
-  cpSync(join(webData, 'background.json'), join(root, 'data/background.json'));
-  cpSync(join(webData, 'projects.json'), join(root, 'data/projects.json'));
-  cpSync(join(webData, 'social.json'), join(root, 'data/social.json'));
-  cpSync(
-    join(webData, 'github-snapshot.json'),
-    join(root, 'data/github-snapshot.json'),
-  );
-  cpSync(join(webRootDir, 'config.json'), join(root, 'config.json'));
-  cpSync(join(webRootDir, 'businesses.json'), join(root, 'businesses.json'));
   return root;
 }
 
@@ -202,8 +79,11 @@ function readGenerated(webRoot: string, name: string): unknown {
 }
 
 describe('内容仓路径解析', () => {
-  test('未设置环境变量与参数时返回 undefined', () => {
-    assert.equal(resolveContentDir({}, []), undefined);
+  test('未设置环境变量与参数时抛出未设置 HUANSITE_CONTENT_DIR', () => {
+    assert.throws(
+      () => resolveContentDir({}, []),
+      /未设置 HUANSITE_CONTENT_DIR/,
+    );
   });
 
   test('--content-dir 优先于 HUANSITE_CONTENT_DIR', () => {
@@ -218,13 +98,16 @@ describe('内容仓路径解析', () => {
 });
 
 describe('外部内容仓同步', () => {
-  test('生成 posts.json 的第一篇 slug 是 demo-post', () => {
+  test('生成 posts.json 的文章 slug 含 demo-post', () => {
     const webRoot = writeWebRoot();
     syncContent({ webRoot, contentDir: writeContentRepo() });
     const posts = readGenerated(webRoot, 'posts.json') as {
       posts: { slug: string }[];
     };
-    assert.equal(posts.posts[0]?.slug, 'demo-post');
+    assert.equal(
+      posts.posts.some((post) => post.slug === 'demo-post'),
+      true,
+    );
   });
 
   test('draft: true 的文章不进入生成的 posts.json', () => {
@@ -233,9 +116,9 @@ describe('外部内容仓同步', () => {
     const posts = readGenerated(webRoot, 'posts.json') as {
       posts: { slug: string }[];
     };
-    assert.deepEqual(
-      posts.posts.map((post) => post.slug),
-      ['demo-post'],
+    assert.equal(
+      posts.posts.some((post) => post.slug === 'draft-post'),
+      false,
     );
   });
 
@@ -245,16 +128,6 @@ describe('外部内容仓同步', () => {
     assert.equal(
       readFileSync(join(webRoot, 'public/writing/demo-post/cover.png'), 'utf8'),
       'png-bytes',
-    );
-  });
-
-  test('同步后仍保留 git 跟踪的 data/posts.json', () => {
-    const webRoot = writeWebRoot();
-    const before = readFileSync(join(webRoot, 'data/posts.json'), 'utf8');
-    syncContent({ webRoot, contentDir: writeContentRepo() });
-    assert.equal(
-      readFileSync(join(webRoot, 'data/posts.json'), 'utf8'),
-      before,
     );
   });
 
@@ -295,159 +168,40 @@ describe('外部内容仓同步', () => {
     const posts = readGenerated(webRoot, 'posts.json') as {
       posts: { slug: string }[];
     };
-    assert.equal(posts.posts[0]?.slug, 'demo-post');
+    assert.equal(
+      posts.posts.some((post) => post.slug === 'demo-post'),
+      true,
+    );
   });
 
-  test('生成 profile.json 的 person.location 是 广州', () => {
+  test('生成 profile.json 的 person.location 与内容仓一致', () => {
     const webRoot = writeWebRoot();
-    syncContent({ webRoot, contentDir: writeContentRepo() });
+    const contentDir = writeContentRepo();
+    syncContent({ webRoot, contentDir });
     const profile = readGenerated(webRoot, 'profile.json') as {
       person: { location: string };
     };
-    assert.equal(profile.person.location, '广州');
+    assert.equal(profile.person.location, '示例城');
   });
 
-  test('生成 codehuan.json 的 name 是 代码小桓', () => {
+  test('生成 codehuan.json 的 name 与内容仓一致', () => {
     const webRoot = writeWebRoot();
     syncContent({ webRoot, contentDir: writeContentRepo() });
     const codehuan = readGenerated(webRoot, 'codehuan.json') as {
       name: string;
     };
-    assert.equal(codehuan.name, '代码小桓');
+    assert.equal(codehuan.name, '示例空间');
   });
 
-  test('生成 posts.json 的第一篇 featured 是 false', () => {
+  test('示例内容仓同步后 sample-article 的 featured 是 true', () => {
     const webRoot = writeWebRoot();
-    syncContent({ webRoot, contentDir: writeContentRepo() });
+    syncContent({ webRoot, contentDir: sampleContent });
     const posts = readGenerated(webRoot, 'posts.json') as {
-      posts: { featured: boolean }[];
-    };
-    assert.equal(posts.posts[0]?.featured, false);
-  });
-});
-
-describe('快照回退模式', () => {
-  test('未指定内容仓时生成 posts.json 含 indie-developer-agent', () => {
-    const webRoot = writeWebRoot();
-    syncContent({ webRoot });
-    const posts = readGenerated(webRoot, 'posts.json') as {
-      posts: { slug: string }[];
+      posts: { slug: string; featured: boolean }[];
     };
     assert.equal(
-      posts.posts.some((post) => post.slug === 'indie-developer-agent'),
+      posts.posts.find((post) => post.slug === 'sample-article')?.featured,
       true,
-    );
-  });
-
-  test('快照回退生成的文章含 markdown 字段', () => {
-    const webRoot = writeWebRoot();
-    syncContent({ webRoot });
-    const posts = readGenerated(webRoot, 'posts.json') as {
-      posts: { sections: { markdown: string }[] }[];
-    };
-    assert.equal(typeof posts.posts[0]?.sections[0]?.markdown, 'string');
-  });
-
-  test('快照回退生成 profile.json 的 person.location 是 广州', () => {
-    const webRoot = writeWebRoot();
-    syncContent({ webRoot });
-    const profile = readGenerated(webRoot, 'profile.json') as {
-      person: { location: string };
-    };
-    assert.equal(profile.person.location, '广州');
-  });
-
-  test('快照回退生成的 profile.json 不含对话约束', () => {
-    const webRoot = writeWebRoot();
-    syncContent({ webRoot });
-    const text = JSON.stringify(readGenerated(webRoot, 'profile.json'));
-    assert.equal(text.includes('地点只说'), false);
-  });
-
-  test('快照回退生成的价值观标题含 允许带着不完善先上线', () => {
-    const webRoot = writeWebRoot();
-    syncContent({ webRoot });
-    const profile = readGenerated(webRoot, 'profile.json') as {
-      values: { title: string }[];
-    };
-    assert.equal(
-      profile.values.some((item) => item.title === '允许带着不完善先上线'),
-      true,
-    );
-  });
-
-  test('快照回退生成的价值观只有 4 条精选', () => {
-    const webRoot = writeWebRoot();
-    syncContent({ webRoot });
-    const profile = readGenerated(webRoot, 'profile.json') as {
-      values: { title: string; detail: string }[];
-    };
-    assert.equal(profile.values.length, 4);
-  });
-
-  test('快照回退生成的价值观不含 内容开放共享', () => {
-    const webRoot = writeWebRoot();
-    syncContent({ webRoot });
-    const profile = readGenerated(webRoot, 'profile.json') as {
-      values: { title: string }[];
-    };
-    assert.equal(
-      profile.values.some((item) => item.title === '内容开放共享'),
-      false,
-    );
-  });
-
-  test('快照回退生成的每条价值观 detail 与 title 不同', () => {
-    const webRoot = writeWebRoot();
-    syncContent({ webRoot });
-    const profile = readGenerated(webRoot, 'profile.json') as {
-      values: { title: string; detail: string }[];
-    };
-    assert.equal(
-      profile.values.every(
-        (item) => item.detail.trim() && item.detail !== item.title,
-      ),
-      true,
-    );
-  });
-
-  test('快照回退生成 codehuan.json 的 quickLinks 含 /about', () => {
-    const webRoot = writeWebRoot();
-    syncContent({ webRoot });
-    const codehuan = readGenerated(webRoot, 'codehuan.json') as {
-      quickLinks: { url: string }[];
-    };
-    assert.equal(
-      codehuan.quickLinks.some((item) => item.url === '/about'),
-      true,
-    );
-  });
-
-  test('快照回退生成 website.json 的 startYear 是 2025', () => {
-    const webRoot = writeWebRoot();
-    syncContent({ webRoot });
-    const website = readGenerated(webRoot, 'website.json') as {
-      'song-zh.com': { copyright: { startYear: number } };
-    };
-    assert.equal(website['song-zh.com']?.copyright.startYear, 2025);
-  });
-
-  test('快照回退生成的 chat-context.json 含 ## H.', () => {
-    const webRoot = writeWebRoot();
-    syncContent({ webRoot });
-    const chat = readGenerated(webRoot, 'chat-context.json') as {
-      body: string;
-    };
-    assert.equal(chat.body.includes('## H.'), true);
-  });
-
-  test('快照回退不改写 data/background.json', () => {
-    const webRoot = writeWebRoot();
-    const before = readFileSync(join(webRoot, 'data/background.json'), 'utf8');
-    syncContent({ webRoot });
-    assert.equal(
-      readFileSync(join(webRoot, 'data/background.json'), 'utf8'),
-      before,
     );
   });
 });
@@ -459,7 +213,10 @@ describe('并发内容同步', () => {
       import { syncContent } from ${JSON.stringify(
         new URL('./content-sync.ts', import.meta.url).href,
       )};
-      syncContent({ webRoot: ${JSON.stringify(webRoot)} });
+      syncContent({
+        webRoot: ${JSON.stringify(webRoot)},
+        contentDir: ${JSON.stringify(sampleContent)},
+      });
     `;
     const run = () =>
       new Promise<void>((resolve, reject) => {
@@ -477,7 +234,7 @@ describe('并发内容同步', () => {
       posts: { slug: string }[];
     };
     assert.equal(
-      posts.posts.some((post) => post.slug === 'indie-developer-agent'),
+      posts.posts.some((post) => post.slug === 'sample-article'),
       true,
     );
   });
@@ -488,7 +245,7 @@ describe('并发内容同步', () => {
       recursive: true,
     });
     writeFileSync(join(webRoot, 'data/.generated.leftover.tmp/x'), 'x');
-    syncContent({ webRoot });
+    syncContent({ webRoot, contentDir: sampleContent });
     assert.equal(
       existsSync(join(webRoot, 'data/.generated.leftover.tmp')),
       false,
@@ -512,11 +269,33 @@ describe('显式内容仓配置错误', () => {
   test('缺少 profile.yml 时抛出 profile.yml 不存在', () => {
     const webRoot = writeWebRoot();
     const contentDir = writeContentRepo();
-    writeFileSync(join(contentDir, 'projects.yml'), projectsYaml);
     rmSync(join(contentDir, 'profile.yml'));
     assert.throws(
       () => syncContent({ webRoot, contentDir }),
       /profile.yml 不存在/,
     );
+  });
+
+  test('未设置 HUANSITE_CONTENT_DIR 时同步脚本以非 0 退出', async () => {
+    const script = fileURLToPath(
+      new URL('../sync-content.ts', import.meta.url),
+    );
+    const result = await new Promise<{
+      code: number | null;
+      stderr: string;
+    }>((resolve, reject) => {
+      const child = spawn(process.execPath, [script], {
+        env: { ...process.env, HUANSITE_CONTENT_DIR: '' },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      let stderr = '';
+      child.stderr.on('data', (chunk) => {
+        stderr += String(chunk);
+      });
+      child.on('error', reject);
+      child.on('exit', (code) => resolve({ code, stderr }));
+    });
+    assert.equal(result.code === 0, false);
+    assert.equal(result.stderr.includes('未设置 HUANSITE_CONTENT_DIR'), true);
   });
 });

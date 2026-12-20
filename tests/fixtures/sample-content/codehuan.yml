@@ -1,0 +1,54 @@
+name: "示例空间"
+type: "数字空间"
+owner: "示例作者（小样）"
+location: "示例城"
+intro: |-
+  这是示例作者（小样）的数字空间——「示例空间」。
+
+  示例空间用来展示示例项目、示例业务和示例文章。前台接待员叫小样助手。
+receptionist:
+  name: "小样助手"
+  role: "前台接待员"
+  intro: "小样助手在示例空间接待访客，介绍示例作者、示例业务和示例项目。"
+licensing:
+  articles: "CC BY 4.0"
+  code: "以各仓库 LICENSE 为准"
+contacts:
+  items:
+    - name: "邮箱"
+      value: "author@example.com"
+      link: "mailto:author@example.com"
+    - name: "GitHub"
+      value: "example-author"
+      link: "https://github.com/example-author"
+    - name: "X"
+      value: "@example_author"
+      link: "https://x.com/example_author"
+  tips: "合作与勘误请发邮件给示例作者。"
+  impersonationNote: "未列在此处的同名账号均非示例作者。"
+announcements:
+  - text: "示例空间正在展示脱敏示例内容。"
+quickLinks:
+  - label: "前台答疑"
+    url: "/office/chat"
+    badge: "新"
+  - label: "认识负责人"
+    url: "/about"
+  - label: "浏览全部项目"
+    url: "/projects"
+  - label: "阅读文章"
+    url: "/writing"
+headerLinks:
+  - label: "GitHub"
+    url: "https://github.com/example-author"
+  - label: "X"
+    url: "https://x.com/example_author"
+  - label: "联系方式"
+    url: "/about#contact"
+footerLinks:
+  - label: "GitHub"
+    url: "https://github.com/example-author"
+  - label: "X"
+    url: "https://x.com/example_author"
+  - label: "邮箱"
+    url: "mailto:author@example.com"

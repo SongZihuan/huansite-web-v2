@@ -54,59 +54,59 @@ const draftSource = postSource
   .replace('slug: "demo-post"', 'slug: "draft-post"')
   .replace('draft: false', 'draft: true');
 
-const projectsYaml = `owner: "SongZihuan"
+const projectsYaml = `owner: "example-author"
 projects:
-  - repo: "web-301"
-    name: "域名跳转服务"
-    summary: "零依赖的 Go 域名级跳转。"
-    category: "网络工具"
-    language: "Go"
+  - repo: "sample-notes"
+    name: "示例笔记仓库"
+    summary: "存放示例笔记的公开仓库。"
+    category: "示例工具"
+    language: "TypeScript"
 `;
 
 const profileSource = `person:
-  legalName: "宋子桓"
-  nickname: "小桓"
-  role: "独立开发者兼开源程序员"
-  location: "广州"
+  legalName: "示例作者"
+  nickname: "小样"
+  role: "示例开发者"
+  location: "示例城"
 bio:
-  intro: "在广州。"
-  focus: "喜欢底层。"
+  intro: "在示例城。"
+  focus: "喜欢示例程序。"
 timeline:
-  - period: "2016 前期"
-    summary: "接触 Arduino 和 C。"
+  - period: "2020–2022"
+    summary: "开始编写示例项目。"
 values:
-  - title: "优雅胜于优化"
-    detail: "先写清楚。"
+  - title: "先写清楚"
+    detail: "先把步骤写明白。"
 accounts:
   email:
-    value: songzh0630@gmail.com
-    link: mailto:songzh0630@gmail.com
+    value: author@example.com
+    link: mailto:author@example.com
   github:
-    value: SongZihuan
-    link: https://github.com/SongZihuan
+    value: example-author
+    link: https://github.com/example-author
   x:
-    value: "@songzihuan0630"
-    link: "https://x.com/songzihuan0630"
+    value: "@example_author"
+    link: "https://x.com/example_author"
 `;
 
 const chatSource = `---
-title: "AI 助手的对话补充口径与回答约束"
+title: "示例对话补充口径与回答约束"
 description: "对话上下文"
 ---
 
-# 小桓对话补充资料
+# 示例对话补充资料
 
-## 给小码的使用提示
-- 地点只说「广州」。
+## 给前台的使用提示
+- 地点只说「示例城」。
 `;
 
-const codehuanSource = `name: "代码小桓"
+const codehuanSource = `name: "示例空间"
 type: "数字空间"
-owner: "宋子桓（小桓）"
-location: "广州"
+owner: "示例作者（小样）"
+location: "示例城"
 intro: "数字空间。"
 receptionist:
-  name: "小码"
+  name: "小样助手"
   role: "前台接待员"
   intro: "接待访客。"
 licensing:
@@ -115,8 +115,8 @@ licensing:
 contacts:
   items:
     - name: "邮箱"
-      value: "songzh0630@gmail.com"
-      link: "mailto:songzh0630@gmail.com"
+      value: "author@example.com"
+      link: "mailto:author@example.com"
   tips: "请发邮件。"
   impersonationNote: "未列出的账号非本人。"
 announcements: []
@@ -126,26 +126,26 @@ footerLinks: []
 `;
 
 const businessSource = `businesses:
-  - id: "invest-path-sim"
-    name: "投资路径模拟器"
-    tagline: "算清投入"
-    url: "https://invest.song-zh.com"
+  - id: "sample-notes"
+    name: "示例笔记"
+    tagline: "写成可复现笔记"
+    url: "https://notes.example.com"
     status: "已上线"
     tags:
-      - "投资工具"
+      - "文档工具"
 `;
 
-const websiteSource = `song-zh.com:
+const websiteSource = `example.com:
   copyright:
-    name: "宋子桓"
-    startYear: 2025
+    name: "示例作者"
+    startYear: 2024
   filing:
     icp:
-      number: "粤ICP备2022108417号"
-      url: "https://beian.miit.gov.cn/"
+      number: "示例ICP备00000000号"
+      url: "https://beian.example.com/"
     publicSecurity:
-      number: "粤公网安备44011402000783号"
-      url: "https://beian.mps.gov.cn/#/query/webSearch?code=44011402000783"
+      number: "示例公网安备00000000000000号"
+      url: "https://beian.example.com/police"
 `;
 
 describe('内容仓文章解析', () => {
@@ -267,12 +267,15 @@ describe('内容仓文章解析', () => {
 });
 
 describe('内容仓 projects.yml', () => {
-  test('owner 解析为 SongZihuan', () => {
-    assert.equal(parseProjectsYaml(projectsYaml).owner, 'SongZihuan');
+  test('owner 解析为 example-author', () => {
+    assert.equal(parseProjectsYaml(projectsYaml).owner, 'example-author');
   });
 
-  test('第一项 repo 解析为 web-301', () => {
-    assert.equal(parseProjectsYaml(projectsYaml).projects[0]?.repo, 'web-301');
+  test('第一项 repo 解析为 sample-notes', () => {
+    assert.equal(
+      parseProjectsYaml(projectsYaml).projects[0]?.repo,
+      'sample-notes',
+    );
   });
 
   test('未写 featured 时 featured 是 false', () => {
@@ -282,11 +285,11 @@ describe('内容仓 projects.yml', () => {
   test('缺少 repo 时抛出错误', () => {
     assert.throws(
       () =>
-        parseProjectsYaml(`owner: "SongZihuan"
+        parseProjectsYaml(`owner: "example-author"
 projects:
-  - name: "域名跳转服务"
+  - name: "示例笔记仓库"
     summary: "一句话"
-    category: "网络工具"
+    category: "示例工具"
 `),
       /缺少 repo/,
     );
@@ -301,7 +304,8 @@ projects:
 
   test('repo 含非法字符时抛出错误', () => {
     assert.throws(
-      () => parseProjectsYaml(projectsYaml.replace('web-301', 'web/301')),
+      () =>
+        parseProjectsYaml(projectsYaml.replace('sample-notes', 'sample/notes')),
       /repo 只能含字母、数字/,
     );
   });
@@ -315,20 +319,20 @@ projects:
 });
 
 describe('内容仓 profile.yml 与 chat-context.md', () => {
-  test('profile.yml 的 person.location 解析为 广州', () => {
-    assert.equal(parseProfile(profileSource).person.location, '广州');
+  test('profile.yml 的 person.location 解析为 示例城', () => {
+    assert.equal(parseProfile(profileSource).person.location, '示例城');
   });
 
-  test('profile.yml 的 accounts.github.value 解析为 SongZihuan', () => {
+  test('profile.yml 的 accounts.github.value 解析为 example-author', () => {
     assert.equal(
       parseProfile(profileSource).accounts.github.value,
-      'SongZihuan',
+      'example-author',
     );
   });
 
   test('profile.yml 缺少 location 时抛出错误', () => {
     assert.throws(
-      () => parseProfile(profileSource.replace('  location: "广州"\n', '')),
+      () => parseProfile(profileSource.replace('  location: "示例城"\n', '')),
       /缺少 location/,
     );
   });
@@ -346,7 +350,7 @@ describe('内容仓 profile.yml 与 chat-context.md', () => {
       () =>
         parseProfile(
           profileSource.replace(
-            'timeline:\n  - period: "2016 前期"\n    summary: "接触 Arduino 和 C。"\n',
+            'timeline:\n  - period: "2020–2022"\n    summary: "开始编写示例项目。"\n',
             'timeline: []\n',
           ),
         ),
@@ -354,9 +358,9 @@ describe('内容仓 profile.yml 与 chat-context.md', () => {
     );
   });
 
-  test('chat-context.md 正文包含地点只说「广州」', () => {
+  test('chat-context.md 正文包含地点只说「示例城」', () => {
     assert.equal(
-      parseChatContext(chatSource).body.includes('地点只说「广州」'),
+      parseChatContext(chatSource).body.includes('地点只说「示例城」'),
       true,
     );
   });
@@ -379,30 +383,30 @@ description: "上下文"
 });
 
 describe('内容仓 codehuan.yml、business.yml、website.yml 与 stats', () => {
-  test('codehuan.yml 的 name 解析为 代码小桓', () => {
-    assert.equal(parseCodehuan(codehuanSource).name, '代码小桓');
+  test('codehuan.yml 的 name 解析为 示例空间', () => {
+    assert.equal(parseCodehuan(codehuanSource).name, '示例空间');
   });
 
-  test('business.yml 的第一项 id 解析为 invest-path-sim', () => {
+  test('business.yml 的第一项 id 解析为 sample-notes', () => {
     assert.equal(
       parseBusiness(businessSource).businesses[0]?.id,
-      'invest-path-sim',
+      'sample-notes',
     );
   });
 
-  test('website.yml 的 song-zh.com startYear 解析为 2025', () => {
+  test('website.yml 的 example.com startYear 解析为 2024', () => {
     assert.equal(
-      parseWebsite(websiteSource)['song-zh.com']?.copyright.startYear,
-      2025,
+      parseWebsite(websiteSource)['example.com']?.copyright.startYear,
+      2024,
     );
   });
 
-  test('stats/x.json 的 followers 解析为 95', () => {
+  test('stats/x.json 的 followers 解析为 12', () => {
     assert.equal(
       parseXStats(
-        '{"handle":"songzihuan0630","followers":95,"asOf":"2026-12-07"}',
+        '{"handle":"example_author","followers":12,"asOf":"2026-12-01"}',
       ).followers,
-      95,
+      12,
     );
   });
 

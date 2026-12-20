@@ -1,9 +1,9 @@
 /**
- * 依赖输入：#social（web/data/social.json，手写的 X 账号与粉丝数）。
+ * 依赖输入：#x-stats（web/data/.generated/x.json，同步后的 X 粉丝快照）。
  * 目标输出：校验后的 X 粉丝信息，数据不对时为 null。
  * 任务边界：只读取和校验静态数据，不抓取 X。
  */
-import data from '#social' with { type: 'json' };
+import data from '#x-stats' with { type: 'json' };
 
 export type XFollowers = {
   readonly handle: string;
@@ -13,9 +13,7 @@ export type XFollowers = {
 
 export function parseXFollowers(value: unknown): XFollowers | null {
   if (!value || typeof value !== 'object') return null;
-  const x = (value as { x?: unknown }).x;
-  if (!x || typeof x !== 'object') return null;
-  const { handle, followers, asOf } = x as Record<string, unknown>;
+  const { handle, followers, asOf } = value as Record<string, unknown>;
   if (typeof handle !== 'string' || !handle) return null;
   if (
     typeof followers !== 'number' ||

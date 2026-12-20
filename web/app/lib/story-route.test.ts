@@ -41,10 +41,8 @@ describe('3D 体验的 URL 与场景（/office 前缀）', () => {
     assert.equal(stageForPath('/about', knownPostSlugs), null);
     assert.equal(stageForPath('/projects', knownPostSlugs), null);
     assert.equal(stageForPath('/writing', knownPostSlugs), null);
-    assert.equal(
-      stageForPath('/writing/indie-developer-agent', knownPostSlugs),
-      null,
-    );
+    const slug = posts[0]?.slug ?? 'missing-post';
+    assert.equal(stageForPath(`/writing/${slug}`, knownPostSlugs), null);
     assert.equal(stageForPath('/office/writing/nope', knownPostSlugs), null);
     assert.equal(stageForPath('/nope', knownPostSlugs), null);
   });
@@ -55,12 +53,10 @@ describe('3D 体验的 URL 与场景（/office 前缀）', () => {
     }
   });
 
-  test('writingSlug 取出 /office/writing/indie-developer-agent 的 slug', () => {
-    assert.equal(
-      writingSlug('/office/writing/indie-developer-agent'),
-      'indie-developer-agent',
-    );
-    assert.equal(writingSlug('/writing/indie-developer-agent'), null);
+  test('writingSlug 取出 /office/writing/<slug> 的 slug', () => {
+    const slug = posts[0]?.slug ?? 'sample-article';
+    assert.equal(writingSlug(`/office/writing/${slug}`), slug);
+    assert.equal(writingSlug(`/writing/${slug}`), null);
     assert.equal(writingSlug('/office/chat'), null);
   });
 

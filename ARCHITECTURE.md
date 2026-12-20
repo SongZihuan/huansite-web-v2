@@ -183,7 +183,7 @@ Markdown，不进目录。
 `story-desk-scene` 复用 `studio-scene` 的桌面硬件。左侧副屏是遥测屏：X 粉丝数与
 近一年 GitHub 贡献热力图（`lib/contributions.ts` 按周分组、按平方根分 0 到 4
 档；窄屏竖屏下自动切到放大字号的紧凑单段排版 `studio-scene/screen-layout.ts`），
-数据由布局路由从 `#github-data` 与 `#social` 读出后传入，缺数据时显示「暂无」。
+数据由布局路由从 `#github-data` 与 `#x-stats` 读出后传入，缺数据时显示「暂无」。
 主屏是共享常驻办公室场景的实时离屏画面，点主屏、Enter
 或空格触发穿屏过渡（`lib/portal-transition.ts`）：硬件 3D
 下主屏提示条先淡出，镜头沿加速曲线穿过主屏平面（越过 `z=-0.36` 至
@@ -199,8 +199,10 @@ Markdown，不进目录。
 
 #### 办公室与数字员工
 
-业务数据在 `web/businesses.json`（经由 `#businesses` 别名与 `lib/businesses.ts`
-读取），后端的 system prompt 也读这份文件。每项业务是 `id`、`name`、`tagline`、
+业务文案在 `web/data/.generated/business.json`（经由 `#business` 读取）。办公室
+工位坐标在 `web/businesses.json`（经由 `#businesses`），`lib/businesses.ts`
+按业务 `id` 合并文案与可选 `desk`。后端的 system prompt 读生成后的
+`business.json`。每项业务是 `id`、`name`、`tagline`、
 `description`、`url`、`role` 和可选的 `desk`：
 
 ```json
@@ -326,16 +328,13 @@ Sitemap: https://song-zh.com/sitemap.xml
 
 ### 数据
 
-手写数据放在 `web/data/`，代码只经由别名读取：
+内容生成物放在 `web/data/.generated/`，GitHub 种子快照放在
+`web/data/`，代码只经由别名读取：
 
 | 文件                                    | 别名            | 内容                                         |
 | --------------------------------------- | --------------- | -------------------------------------------- |
-| `web/data/projects.json`                | 无              | 项目白名单快照，构建前同步的回退来源         |
 | `web/data/.generated/projects.json`     | `#projects`     | 同步后的公开仓库白名单                       |
-| `web/data/social.json`                  | `#social`       | 手写的 X 账号、粉丝数与截至日期              |
-| `web/data/posts.json`                   | 无              | 长文快照，构建前同步的回退来源               |
 | `web/data/.generated/posts.json`        | `#posts`        | 同步后的长文（导语与分节 Markdown）          |
-| `web/data/background.json`              | 无              | 背景资料快照，构建前同步的回退来源           |
 | `web/data/.generated/profile.json`      | `#profile`      | 个人档案（身份、简介、时间线、价值观、账号） |
 | `web/data/.generated/codehuan.json`     | `#codehuan`     | 「代码小桓」品牌资料                         |
 | `web/data/.generated/business.json`     | `#business`     | 业务与已上线产品                             |
@@ -352,13 +351,16 @@ Sitemap: https://song-zh.com/sitemap.xml
 处理。快照和生成物只含公开仓库的星标、语言、默认分支最近一次代码提交的时间
 （`committedAt`，取该提交的 committer 时间）、描述，以及贡献日历的日期和
 计数（私有贡献只计入数量）。工位副屏与办公室贡献墙的贡献数据取自这里，X
-粉丝数取自 `#social`，校验失败时为
+粉丝数取自 `#x-stats`，校验失败时为
 `null`，界面显示「暂无」。官网首页的热力图、贡献数与 X 粉丝数取自
 `#github-stats` 与 `#x-stats`。
 
-构建前由 `web/scripts/sync-content.ts` 同步内容：设置了 `HUANSITE_CONTENT_DIR`
-时读取该目录，否则回退仓库内快照。CI 必须用 `secrets.CONTENT_DEPLOY_KEY` 通过
-`actions/checkout` 把 `SongZihuan/huansite-content` 的 `main` 检到工作区
+构建前由 `web/scripts/sync-content.ts` 同步内容，必须设置
+`HUANSITE_CONTENT_DIR`（或传入 `--content-dir`）。本地可指向私有内容仓，也可指向
+仓库内脱敏示例目录 `tests/fixtures/sample-content`。未设置、目录不存在或缺少
+必需文件时，脚本输出中文错误并以非 0 退出。CI 必须用
+`secrets.CONTENT_DEPLOY_KEY` 通过 `actions/checkout` 把
+`SongZihuan/huansite-content` 的 `main` 检到工作区
 `huansite-content/`（已忽略），并设置 `HUANSITE_CONTENT_DIR`。缺少密钥、拉取失败
 或内容无效时工作流直接失败。`actions/checkout`
 要求路径位于工作区内，内容仓放在该忽略目录。
@@ -560,7 +562,7 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
   相同。这条消息标为本地消息
   （`local`），只用于显示：请求历史只从真实对话构建，访客再发问时它不进请求，也从列表里移除。
   其他错误照旧用提示条（`ChatNotice`）。
-- system prompt 由 `web/config.json`、`web/businesses.json`、
+- system prompt 由 `web/config.json`、`web/data/.generated/business.json`、
   `web/data/.generated/projects.json`、`web/data/.generated/posts.json`、
   `web/data/.generated/profile.json` 和 `web/data/.generated/chat-context.json`
   拼成。背景资料先写入档案里的简介、
@@ -616,13 +618,14 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  └─ favicon.ico、图标、site.webmanifest、brand/、banner/
 │  ├─ scripts/
 │  │  ├─ fetch-data.ts          # 构建前抓取 GitHub 数据的入口
-│  │  └─ build/                 # 404、_headers、sitemap、llms.txt、robots.txt、GitHub 抓取与降级
+│  │  ├─ sync-content.ts        # 构建前同步内容仓，缺目录时失败
+│  │  └─ build/                 # 404、_headers、sitemap、llms.txt、robots.txt、内容解析与同步、GitHub 抓取与降级
 │  ├─ data/
-│  │  ├─ projects.json、social.json、posts.json、background.json、github-snapshot.json
+│  │  ├─ github-snapshot.json
 │  │  ├─ generated/             # 构建前抓取的 GitHub 生成物（git 忽略）
 │  │  └─ .generated/            # 构建前同步的内容生成物（git 忽略）
 │  ├─ config.json               # site.url、站名、对外称呼、法定名、英文名、三个外链与知乎、GA4 衡量 ID、PostHog 项目 token
-│  ├─ businesses.json           # 业务清单与工位配置
+│  ├─ businesses.json           # 办公室工位坐标，按业务 id 合并
 │  └─ package.json、vite.config.ts、react-router.config.ts
 ├─ api/                         # 后端 @huansite/api
 │  ├─ src/
@@ -636,6 +639,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 ├─ scripts/                     # 对构建产物的审计
 │  └─ audit/                    # 静态服务、链接爬取、axe、Lighthouse、渲染后 SEO 与标题层级检查、OG 图检查、按构建模式的站点地址与 robots 检查、_redirects 检查
 ├─ tests/                       # 工作流、wrangler、爬取、渲染后检查规则、OG 图、构建模式检查、_redirects 规则
+│  └─ fixtures/sample-content/  # 脱敏最小示例内容仓，供本地与单测使用
 ├─ .github/workflows/           # test、preview、main-preview、release、rollback、daily-data
 ├─ huansite-content/            # CI 检出的独立内容仓（git 忽略）
 └─ package.json、wrangler.jsonc、.dev.vars.example

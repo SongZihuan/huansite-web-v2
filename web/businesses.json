@@ -1,32 +1,18 @@
 {
-  "businesses": [
+  "desks": [
     {
       "id": "invest-path-sim",
-      "name": "投资路径模拟器",
-      "tagline": "算清每月投多少、多久能到目标",
-      "description": "输入本金、每月投入、预期年化、年限和目标金额，按月复利算出资产路径、达成时间和差额。",
-      "url": "https://invest.song-zh.com",
-      "role": "投资工具",
-      "desk": {
-        "x": -4.4,
-        "z": -1.6,
-        "rotationY": 1.32,
-        "color": "#12b5a6"
-      }
+      "x": -4.4,
+      "z": -1.6,
+      "rotationY": 1.32,
+      "color": "#12b5a6"
     },
     {
       "id": "app-launch-kit",
-      "name": "App 官网生成器",
-      "tagline": "上架要的官网，粘贴链接就有",
-      "description": "贴一个 App Store 链接，生成 iOS App 的官网、隐私政策和支持页，中英文都有。先免费预览，满意再付。",
-      "url": "https://applaunch.song-zh.com",
-      "role": "建站工具",
-      "desk": {
-        "x": -1.8,
-        "z": -0.4,
-        "rotationY": 1.28,
-        "color": "#7a5cff"
-      }
+      "x": -1.8,
+      "z": -0.4,
+      "rotationY": 1.28,
+      "color": "#7a5cff"
     }
   ]
 }

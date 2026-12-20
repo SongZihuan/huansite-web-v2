@@ -22,59 +22,37 @@ describe('文章', () => {
     }
   });
 
-  test('indie-developer-agent 的地址是 /writing/indie-developer-agent', () => {
-    const post = findPost('indie-developer-agent');
+  test('第一篇文章的地址是 /writing/<slug>', () => {
+    const post = posts[0];
     assert.ok(post);
-    assert.equal(postPath(post), '/writing/indie-developer-agent');
+    assert.equal(findPost(post.slug), post);
+    assert.equal(postPath(post), `/writing/${post.slug}`);
   });
 
-  test('有导语的长文目录不包含「开头」', () => {
-    for (const slug of [
-      'indie-developer-agent',
-      'my-tech-stack',
-      'k8s-declarative-programming',
-    ]) {
-      const post = findPost(slug);
+  test('有导语的文章目录不包含「开头」', () => {
+    for (const post of posts) {
+      if (!post.lead) continue;
       assert.equal(
-        tableOfContents(post ?? { sections: [] }).some(
-          (entry) => entry.heading === '开头',
-        ),
+        tableOfContents(post).some((entry) => entry.heading === '开头'),
         false,
-        slug,
+        post.slug,
       );
     }
   });
 
-  test('Lisp 的特点是 4 项有序列表', () => {
-    const post = findPost('programming-languages');
-    const lisp = post?.sections.find((section) =>
-      section.heading.startsWith('Lisp'),
-    );
-    const points = lisp?.subsections?.find(
-      (section) => section.heading === '特点',
-    );
-    const items = (points?.markdown ?? '')
-      .split('\n')
-      .filter((line) => /^\d+\.\s+/.test(line));
-    assert.equal(items.length, 4);
+  test('每篇文章至少有一个分节，且分节含 markdown', () => {
+    assert.equal(posts.length >= 1, true);
+    for (const post of posts) {
+      assert.equal(post.sections.length >= 1, true, post.slug);
+      assert.equal(typeof post.sections[0]?.markdown, 'string', post.slug);
+    }
   });
 
-  test('indie-developer-agent 保留原章节锚点 indie-developer-agent-2', () => {
-    const post = findPost('indie-developer-agent');
-    assert.equal(post?.sections[0]?.id, 'indie-developer-agent-2');
-  });
-
-  test('四篇文章都带发布日期，且 sortedPosts 按发布日期降序排列', () => {
-    assert.deepEqual(
-      sortedPosts.map((post) => [post.slug, post.publishedAt]),
-      [
-        ['my-tech-stack', '2026-11-30'],
-        ['indie-developer-agent', '2026-11-25'],
-        ['programming-languages', '2026-06-25'],
-        ['k8s-declarative-programming', '2024-01-06'],
-      ],
-    );
-    assert.equal(latestPostDate(posts), '2026-11-30');
+  test('sortedPosts 按发布日期降序排列', () => {
+    const dates = sortedPosts.map((post) => post.publishedAt ?? '');
+    assert.deepEqual(dates, [...dates].sort().reverse());
+    const latest = latestPostDate(posts);
+    assert.equal(latest === null || /^\d{4}-\d{2}-\d{2}$/.test(latest), true);
   });
 
   test('每篇文章都带 featured 布尔值', () => {
@@ -91,9 +69,11 @@ describe('文章', () => {
   });
 
   test('postNeighbors 按发布日期降序给出上下篇', () => {
-    const mid = postNeighbors('indie-developer-agent');
-    assert.equal(mid.prev?.slug, 'my-tech-stack');
-    assert.equal(mid.next?.slug, 'programming-languages');
+    const current = sortedPosts[0];
+    assert.ok(current);
+    const neighbors = postNeighbors(current.slug);
+    assert.equal(neighbors.prev, null);
+    assert.equal(neighbors.next?.slug ?? null, sortedPosts[1]?.slug ?? null);
   });
 
   test('目录把 h3 小节放在所属 h2 的 children 里', () => {

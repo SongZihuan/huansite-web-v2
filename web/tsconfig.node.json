@@ -18,7 +18,7 @@
       "#config": ["./config.json"],
       "#businesses": ["./businesses.json"],
       "#projects": ["./data/.generated/projects.json"],
-      "#social": ["./data/social.json"],
+      "#social": ["./data/.generated/x.json"],
       "#posts": ["./data/.generated/posts.json"],
       "#background": ["./data/.generated/profile.json"],
       "#profile": ["./data/.generated/profile.json"],
