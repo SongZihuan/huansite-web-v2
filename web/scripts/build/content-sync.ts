@@ -330,14 +330,19 @@ function snapshotSections(text: string) {
 }
 
 function snapshotValue(line: string) {
-  const splitAt = line.indexOf('。');
+  const colonIndex = line.indexOf('：');
+  const periodIndex = line.indexOf('。');
+  const splitAt =
+    colonIndex > 0 && (periodIndex < 0 || colonIndex < periodIndex)
+      ? colonIndex
+      : periodIndex;
   if (splitAt > 0 && splitAt < line.length - 1) {
     return {
       title: line.slice(0, splitAt),
       detail: line.slice(splitAt + 1).trim(),
     };
   }
-  return { title: line, detail: line };
+  return { title: line.replace(/[。：]$/, ''), detail: line };
 }
 
 function snapshotProfile(text: string, site: Record<string, unknown>): Profile {
