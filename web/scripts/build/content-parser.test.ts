@@ -158,6 +158,30 @@ describe('内容仓文章解析', () => {
     assert.equal(parsePost(postSource).sections.length, 1);
   });
 
+  test('波浪线代码块内的 ## 行不拆成新分节', () => {
+    const source = postSource.replace(
+      `${fence}ts\n## 这不是标题 {#ignored}\nconst n = 1;\n${fence}`,
+      `~~~md\n## 这不是标题\n~~~`,
+    );
+    assert.equal(parsePost(source).sections.length, 1);
+  });
+
+  test('代码块内的相对配图不进入 images', () => {
+    const source = postSource.replace(
+      '![封面](./cover.png)',
+      `${fence}md\n![示例](./example.png)\n${fence}\n\n![封面](./cover.png)`,
+    );
+    assert.deepEqual(parsePost(source).images, ['./cover.png']);
+  });
+
+  test('分节首行缩进代码保留四个空格', () => {
+    const source = postSource.replace('正文段落。', '    const n = 1;');
+    assert.equal(
+      parsePost(source).sections[0]?.markdown.startsWith('    const n = 1;'),
+      true,
+    );
+  });
+
   test('缺少 title 时抛出 文章 缺少 title', () => {
     assert.throws(
       () => parsePost(postSource.replace('title: "示例文章"\n', '')),
