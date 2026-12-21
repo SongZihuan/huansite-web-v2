@@ -6,6 +6,7 @@
   "imports": {
     "#business": "../content-modules/stubs/business.json",
     "#chat-context": "../content-modules/stubs/chat-context.json",
+    "#chat-persona": "../content-modules/stubs/chat-persona.json",
     "#codehuan": "../content-modules/stubs/codehuan.json",
     "#posts": "../content-modules/stubs/posts.json",
     "#profile": "../content-modules/stubs/profile.json",

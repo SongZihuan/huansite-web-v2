@@ -4,6 +4,7 @@ import {
   collectRelativeImages,
   parseBusiness,
   parseChatContext,
+  parseChatPersona,
   parseCodehuan,
   parseGithubStats,
   parsePost,
@@ -90,14 +91,22 @@ accounts:
 `;
 
 const chatSource = `---
-title: "示例对话补充口径与回答约束"
+title: "示例对话补充资料"
 description: "对话上下文"
 ---
 
 # 示例对话补充资料
 
 ## 给前台的使用提示
-- 地点只说「示例城」。
+- 只根据示例资料回答。
+`;
+
+const personaSource = `name: "小样助手"
+role: "前台接待员"
+intro: "小样助手是「{name}」的前台接待员。"
+rules:
+  - "你是「{name}」的前台接待员「小样助手」。"
+  - "提到{person}时一律用第三人称称「{person}」。"
 `;
 
 const codehuanSource = `name: "示例空间"
@@ -318,7 +327,7 @@ projects:
   });
 });
 
-describe('内容仓 profile.yml 与 chat-context.md', () => {
+describe('内容仓 profile.yml、chat/context.md 与 chat/persona.yml', () => {
   test('profile.yml 的 person.location 解析为 示例城', () => {
     assert.equal(parseProfile(profileSource).person.location, '示例城');
   });
@@ -358,14 +367,14 @@ describe('内容仓 profile.yml 与 chat-context.md', () => {
     );
   });
 
-  test('chat-context.md 正文包含地点只说「示例城」', () => {
+  test('chat/context.md 正文包含示例对话补充资料', () => {
     assert.equal(
-      parseChatContext(chatSource).body.includes('地点只说「示例城」'),
+      parseChatContext(chatSource).body.includes('示例对话补充资料'),
       true,
     );
   });
 
-  test('chat-context.md 正文为空时抛出错误', () => {
+  test('chat/context.md 正文为空时抛出错误', () => {
     assert.throws(
       () =>
         parseChatContext(`---
@@ -374,6 +383,30 @@ description: "上下文"
 ---
 `),
       /正文不能为空/,
+    );
+  });
+
+  test('chat/persona.yml 的 name 解析为 小样助手', () => {
+    assert.equal(parseChatPersona(personaSource).name, '小样助手');
+  });
+
+  test('chat/persona.yml 的 rules 含 {person} 占位', () => {
+    assert.equal(
+      parseChatPersona(personaSource).rules.some((rule) =>
+        rule.includes('{person}'),
+      ),
+      true,
+    );
+  });
+
+  test('chat/persona.yml 缺少 rules 时抛出错误', () => {
+    assert.throws(
+      () =>
+        parseChatPersona(`name: "小样助手"
+role: "前台接待员"
+intro: "接待访客。"
+`),
+      /rules 至少 1 条/,
     );
   });
 

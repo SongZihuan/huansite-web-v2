@@ -11,6 +11,7 @@ import {
   type ContentPost,
   parseBusiness,
   parseChatContext,
+  parseChatPersona,
   parseCodehuan,
   parseGithubStats,
   parseProfile,
@@ -269,7 +270,10 @@ function loadContent(contentDir: string) {
         readText(join(contentDir, 'website.yml'), 'website.yml'),
       ),
       chatContext: parseChatContext(
-        readText(join(contentDir, 'chat-context.md'), 'chat-context.md'),
+        readText(join(contentDir, 'chat/context.md'), 'chat/context.md'),
+      ),
+      chatPersona: parseChatPersona(
+        readText(join(contentDir, 'chat/persona.yml'), 'chat/persona.yml'),
       ),
       projects: parseProjectsYaml(
         readText(join(contentDir, 'projects.yml'), 'projects.yml'),
@@ -318,6 +322,7 @@ export function syncContent(paths: SyncPaths) {
       writeJson(join(staging, 'business.json'), bundle?.business);
       writeJson(join(staging, 'website.json'), bundle?.website);
       writeJson(join(staging, 'chat-context.json'), bundle?.chatContext);
+      writeJson(join(staging, 'chat-persona.json'), bundle?.chatPersona);
       writeJson(join(staging, 'projects.json'), bundle?.projects);
       writeJson(join(staging, 'github.json'), bundle?.github);
       writeJson(join(staging, 'x.json'), bundle?.x);

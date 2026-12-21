@@ -17,7 +17,9 @@
     "#business": "../content-modules/stubs/business.json",
     "#website": "../content-modules/stubs/website.json",
     "#github-stats": "../content-modules/stubs/github.json",
-    "#x-stats": "../content-modules/stubs/x.json"
+    "#x-stats": "../content-modules/stubs/x.json",
+    "#chat-context": "../content-modules/stubs/chat-context.json",
+    "#chat-persona": "../content-modules/stubs/chat-persona.json"
   },
   "scripts": {
     "typegen": "react-router typegen",
