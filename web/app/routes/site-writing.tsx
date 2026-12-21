@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
 import { codehuan } from '#/lib/codehuan.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
 import {
+  activeWritingCategory,
   filterPostsByCategory,
   type PostCategorySummary,
   postCategorySummaries,
@@ -80,11 +82,16 @@ function CategoryLinks(props: {
 export default function SiteWriting({ loaderData }: Route.ComponentProps) {
   const { posts, categories, quickLinks } = loaderData;
   const [searchParams] = useSearchParams();
-  const requested = searchParams.get('category');
-  const current =
-    requested && categories.some((item) => item.category === requested)
-      ? requested
-      : null;
+  // /writing 预渲染时没有查询参数，首次水合前保持「全部」，挂载后再应用 ?category=。
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
+  const current = activeWritingCategory(
+    searchParams.get('category'),
+    categories,
+    hydrated,
+  );
   const visible = filterPostsByCategory(posts, current);
   const showCategories = categories.length > 0;
 

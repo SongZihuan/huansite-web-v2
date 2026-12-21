@@ -161,6 +161,21 @@ export function filterPostsByCategory<T extends PostSummary>(
   return posts.filter((post) => categoryOf(post) === category);
 }
 
+/**
+ * 当前选中的文章分类：预渲染与首次水合时 hydrated 为 false，一律返回 null（全部），
+ * 与预渲染 HTML 保持一致；挂载后再按查询参数筛选。
+ */
+export function activeWritingCategory(
+  requested: string | null,
+  categories: readonly PostCategorySummary[],
+  hydrated: boolean,
+): string | null {
+  if (!hydrated || !requested) return null;
+  return categories.some((item) => item.category === requested)
+    ? requested
+    : null;
+}
+
 /** 分类目录链接：全部指向 /writing，其余带 ?category= 查询参数。 */
 export function writingCategoryPath(category: string | null): string {
   return category

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
+  activeWritingCategory,
   filterPostsByCategory,
   postCategorySummaries,
   writingCategoryPath,
@@ -51,5 +52,28 @@ describe('文章分类目录', () => {
       writingCategoryPath('编程与开发'),
       `/writing?category=${encodeURIComponent('编程与开发')}`,
     );
+  });
+});
+
+describe('文章分类当前选中项', () => {
+  const categories = [
+    { category: '编程与开发', count: 2 },
+    { category: '网络与运维', count: 1 },
+  ];
+
+  test('挂载前忽略查询参数，保持全部', () => {
+    assert.equal(activeWritingCategory('编程与开发', categories, false), null);
+  });
+
+  test('挂载后按查询参数选中已有分类', () => {
+    assert.equal(
+      activeWritingCategory('编程与开发', categories, true),
+      '编程与开发',
+    );
+  });
+
+  test('挂载后查询参数为空或不存在的分类时显示全部', () => {
+    assert.equal(activeWritingCategory(null, categories, true), null);
+    assert.equal(activeWritingCategory('不存在', categories, true), null);
   });
 });
