@@ -32,6 +32,16 @@ function pageCacheUrl(urlString) {
   return `${url.origin}${path}`;
 }
 
+function canonicalNavigateUrl(urlString) {
+  const url = new URL(urlString);
+  return `${pageCacheUrl(urlString)}${url.search}`;
+}
+
+function needsCanonicalRedirect(urlString) {
+  const url = new URL(urlString);
+  return pageCacheUrl(urlString) !== `${url.origin}${url.pathname}`;
+}
+
 function dataCacheUrl(urlString) {
   const url = new URL(urlString);
   return `${url.origin}${url.pathname}`;
@@ -167,6 +177,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (request.mode === 'navigate' || isPagePath(path)) {
+    if (needsCanonicalRedirect(request.url)) {
+      event.respondWith(
+        Response.redirect(canonicalNavigateUrl(request.url), 301),
+      );
+      return;
+    }
     const key = pageCacheUrl(request.url);
     event.respondWith(networkFirst(request, key, key));
   }
