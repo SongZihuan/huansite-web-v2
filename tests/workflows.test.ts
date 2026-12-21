@@ -504,8 +504,17 @@ describe('concurrency 与超时', () => {
   });
 
   test('rollback.yml 与 release.yml 共用 release-production 组且不取消进行中的运行', () => {
-    for (const name of ['rollback.yml', 'release.yml']) {
-      const concurrency = record(workflow(name).concurrency);
+    // 回滚的并发放在作业级，确认字符串不匹配被跳过的运行不进入并发组。
+    assert.equal(workflow('rollback.yml').concurrency, undefined);
+    for (const [name, concurrency] of [
+      [
+        'rollback.yml',
+        record(
+          record(record(workflow('rollback.yml').jobs).rollback).concurrency,
+        ),
+      ],
+      ['release.yml', record(workflow('release.yml').concurrency)],
+    ] as const) {
       assert.equal(concurrency.group, 'release-production', name);
       assert.equal(concurrency['cancel-in-progress'], false, name);
     }
