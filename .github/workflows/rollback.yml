@@ -14,11 +14,6 @@ permissions:
   contents: read
   packages: read
 
-# 与 release.yml 共用同一 concurrency 组，回滚与生产发布不会同时进行。
-concurrency:
-  group: release-production
-  cancel-in-progress: false
-
 env:
   CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
 
@@ -31,6 +26,11 @@ jobs:
     name: 回滚生产
     if: inputs.confirm == 'rollback'
     runs-on: ubuntu-latest
+    # 放在作业级：确认字符串不匹配时作业被跳过，不会进入并发组，
+    # 也就不会顶掉排队中的生产发布或回滚。
+    concurrency:
+      group: release-production
+      cancel-in-progress: false
     steps:
       - name: 检出代码仓库
         uses: actions/checkout@v7
