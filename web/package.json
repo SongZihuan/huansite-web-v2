@@ -7,6 +7,7 @@
     "#/*": "./app/*",
     "#config": "./config.json",
     "#businesses": "./businesses.json",
+    "#privacy": "./privacy.json",
     "#projects": "../content-modules/stubs/projects.json",
     "#social": "../content-modules/stubs/x.json",
     "#posts": "../content-modules/stubs/posts.json",

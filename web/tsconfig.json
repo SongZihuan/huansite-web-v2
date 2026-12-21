@@ -4,6 +4,7 @@
     "app",
     "config.json",
     "businesses.json",
+    "privacy.json",
     "data/*.json",
     "../content-modules/*.d.ts",
     ".react-router/types/**/*"
@@ -22,6 +23,7 @@
       "#/*": ["./app/*"],
       "#config": ["./config.json"],
       "#businesses": ["./businesses.json"],
+      "#privacy": ["./privacy.json"],
       "#projects": ["../content-modules/projects.d.ts"],
       "#social": ["../content-modules/x-stats.d.ts"],
       "#posts": ["../content-modules/posts.d.ts"],
