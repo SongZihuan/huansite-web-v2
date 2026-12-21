@@ -460,6 +460,34 @@ describe('内容仓检出', () => {
   });
 });
 
+describe('生产 environment', () => {
+  test('生产部署、生产库迁移与回滚作业使用 production environment', () => {
+    assert.equal(
+      record(record(workflow('release.yml').jobs).deploy).environment,
+      'production',
+    );
+    assert.equal(
+      record(record(workflow('rollback.yml').jobs).rollback).environment,
+      'production',
+    );
+  });
+
+  test('测试与预览作业不使用 environment', () => {
+    for (const [file, job] of [
+      ['test.yml', 'test'],
+      ['preview.yml', 'deploy'],
+      ['main-preview.yml', 'upload'],
+      ['release.yml', 'test'],
+    ] as const) {
+      assert.equal(
+        record(record(workflow(file).jobs)[job]).environment,
+        undefined,
+        file,
+      );
+    }
+  });
+});
+
 describe('Secret 引用', () => {
   test('工作流只引用 CONTENT_DEPLOY_KEY、GITHUB_TOKEN 和 CLOUDFLARE_API_TOKEN', () => {
     const used = names().flatMap((name) =>
