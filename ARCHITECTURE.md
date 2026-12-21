@@ -201,10 +201,11 @@ Markdown，不进目录。
 #### 办公室与数字员工
 
 业务文案在 `content-generated/business.json`（经由 `#business` 读取）。办公室
-工位坐标在 `web/businesses.json`（经由 `#businesses`），`lib/businesses.ts`
-按业务 `id` 合并文案与可选 `desk`。后端的 system prompt 读生成后的
-`business.json`。每项业务是 `id`、`name`、`tagline`、
-`description`、`url`、`role` 和可选的 `desk`：
+工位坐标在 `web/businesses.json`（经由 `#businesses`）：`desks` 使用通用槽位编号
+（`desk-1`、`desk-2`），`slotToBusiness` 维护「槽位编号 → 内容仓业务 id」。
+`lib/businesses.ts` 按该映射合并文案与可选 `desk`。后端的 system prompt
+读生成后的 `business.json`。每项业务是 `id`、`name`、`tagline`、
+`description`、`url`、`role` 和可选的 `slotId` 与 `desk`：
 
 ```json
 "desk": { "x": -4.4, "z": -1.6, "rotationY": 1.32, "color": "#12b5a6" }
@@ -625,7 +626,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  ├─ data/
 │  │  └─ generated/             # 构建前抓取的 GitHub 生成物（git 忽略）
 │  ├─ config.json               # site.url、GA4 衡量 ID、站点验证与 PostHog 项目 token
-│  ├─ businesses.json           # 办公室工位坐标，按业务 id 合并
+│  ├─ businesses.json           # 办公室工位槽位坐标与槽位到业务 id 的映射
 │  ├─ privacy.json              # 隐私政策全文，联系邮箱由站点身份填入
 │  └─ package.json、vite.config.ts、react-router.config.ts
 ├─ api/                         # 后端 @huansite/api

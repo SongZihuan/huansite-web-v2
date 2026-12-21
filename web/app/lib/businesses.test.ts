@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import deskConfig from '#businesses' with { type: 'json' };
 import { businessCatalog } from './business.ts';
-import { businessById, businesses, officeBusinesses } from './businesses.ts';
+import {
+  businessById,
+  businessBySlotId,
+  businesses,
+  businessForInteractId,
+  officeBusinesses,
+} from './businesses.ts';
 
 describe('业务数据', () => {
   test('业务列表与同步后的 business.json 条目一致', () => {
@@ -31,5 +38,30 @@ describe('业务数据', () => {
 
   test('办公室入座列表非空', () => {
     assert.equal(officeBusinesses.length >= 1, true);
+  });
+
+  test('工位配置使用 desk-n 槽位编号', () => {
+    assert.equal(deskConfig.desks.length >= 1, true);
+    for (const desk of deskConfig.desks) {
+      assert.equal(/^desk-\d+$/.test(desk.id), true, desk.id);
+    }
+  });
+
+  test('槽位映射指向的业务若在清单中则带上对应工位坐标', () => {
+    const mapping = deskConfig.slotToBusiness as Record<string, string>;
+    for (const desk of deskConfig.desks) {
+      const businessId = mapping[desk.id];
+      assert.equal(typeof businessId, 'string', desk.id);
+      const found = businessById(businessId);
+      if (!found) continue;
+      assert.equal(found.slotId, desk.id);
+      assert.equal(found.desk?.x, desk.x);
+      assert.equal(found.desk?.z, desk.z);
+      assert.equal(found.desk?.rotationY, desk.rotationY);
+      assert.equal(found.desk?.color, desk.color);
+      assert.equal(businessBySlotId(desk.id)?.id, found.id);
+      assert.equal(businessForInteractId(desk.id)?.id, found.id);
+      assert.equal(businessForInteractId(found.id)?.slotId, desk.id);
+    }
   });
 });

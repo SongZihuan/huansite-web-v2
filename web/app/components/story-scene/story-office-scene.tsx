@@ -484,7 +484,9 @@ function resolveTargetCameraPose(params: {
   if (params.controlMode === 'fixed') {
     if (params.focus?.startsWith('business:')) {
       const bizId = params.focus.slice('business:'.length);
-      const slot = params.desks.find((d) => d.business?.id === bizId);
+      const slot = params.desks.find(
+        (d) => d.business?.id === bizId || d.slotId === bizId,
+      );
       if (slot) return computeBusinessFocusPose(slot);
     }
     return computeOfficePresetPose(params.preset, params.aspect, params.desks);

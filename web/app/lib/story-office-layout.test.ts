@@ -47,6 +47,8 @@ describe('办公室布局、碰撞与交互判定', () => {
     assert.equal(slots[1]?.business?.id, businesses[1]?.id ?? null);
     assert.equal(slots[2]?.business, businesses[2] ?? null);
     assert.equal(slots[3]?.business, businesses[3] ?? null);
+    assert.equal(slots[0]?.slotId, businesses[0]?.slotId ?? 'desk-1');
+    assert.equal(slots[1]?.slotId, businesses[1]?.slotId ?? 'desk-2');
   });
 
   test('缺省 desk 字段的业务回退到默认槽位坐标和合法颜色', () => {

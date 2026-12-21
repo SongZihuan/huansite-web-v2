@@ -1,5 +1,5 @@
 /**
- * 依赖输入：业务清单（#businesses）、玩家位置、移动输入或目标点、视口纵横比与视口宽度。
+ * 依赖输入：业务清单（含槽位映射后的 desk）、玩家位置、移动输入或目标点、视口纵横比与视口宽度。
  * 目标输出：办公室工位槽位布局、AABB 碰撞体与碰撞修正、可发现物清单、近距交互判定、
  *   按纵横比与布局断点自适应的固定机位、跟随机位与推近机位，以及相机阻尼收敛与步行动力学纯函数。
  * 任务边界：纯几何与状态逻辑，不依赖 React、DOM 或 Three.js。
@@ -61,6 +61,7 @@ export type Aabb2D = {
 
 export type OfficeDeskSlot = {
   readonly slotIndex: number;
+  readonly slotId: string;
   readonly x: number;
   readonly z: number;
   readonly rotationY: number;
@@ -172,6 +173,17 @@ function validDesk(
   return ok ? desk : fallback;
 }
 
+function deskSlotId(index: number, business: Business | null): string {
+  return business?.slotId ?? `desk-${index + 1}`;
+}
+
+function slotMatchesBusinessTarget(
+  slot: OfficeDeskSlot,
+  targetId: string,
+): boolean {
+  return slot.business?.id === targetId || slot.slotId === targetId;
+}
+
 /** 按业务列表生成 4–6 个工位槽位，缺省 desk 字段时回退到默认槽位，无业务的槽位保留为空。 */
 export function resolveOfficeDesks(
   businesses: readonly Business[],
@@ -190,6 +202,7 @@ export function resolveOfficeDesks(
     const uz = Math.cos(cfg.rotationY);
     slots.push({
       slotIndex: i,
+      slotId: deskSlotId(i, biz),
       x: cfg.x,
       z: cfg.z,
       rotationY: cfg.rotationY,
@@ -464,7 +477,7 @@ export function interactableAnchor3D(
 ): Vec3Tuple | null {
   if (target.startsWith('business:')) {
     const bizId = target.slice('business:'.length);
-    const slot = desks.find((d) => d.business?.id === bizId);
+    const slot = desks.find((d) => slotMatchesBusinessTarget(d, bizId));
     return slot ? [slot.x, 1.92, slot.z] : null;
   }
   return STATIC_BEACON_ANCHORS[target]?.position ?? null;
