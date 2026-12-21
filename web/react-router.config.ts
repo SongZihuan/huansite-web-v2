@@ -49,7 +49,7 @@ export default {
     placeNotFoundPage(client);
     writeSeoFiles(client);
     writeRobotsTxt(client);
-    // 404 已归位后再扫描。外置脚本落在 /assets，writeHeaders 才能给它们一年缓存。
+    // 404 已归位后再扫描。外置脚本落在 /_h，writeHeaders 才能给它们一年缓存。
     externalizeInlineScripts(client);
     writeHeaders(client);
   },

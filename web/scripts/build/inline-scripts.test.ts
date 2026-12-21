@@ -36,10 +36,10 @@ describe('外置可执行内联脚本', () => {
     withClient({ 'index.html': `<script>${body}</script>` }, (dir) => {
       externalizeInlineScripts(dir);
       const html = readFileSync(join(dir, 'index.html'), 'utf8');
-      const name = readdirSync(join(dir, 'assets'))[0];
-      assert.equal(html, `<script src="/assets/${name}"></script>`);
+      const name = readdirSync(join(dir, '_h'))[0];
+      assert.equal(html, `<script src="/_h/${name}"></script>`);
       assert.equal(/\basync\b|\bdefer\b/.test(html), false);
-      assert.equal(readFileSync(join(dir, 'assets', name ?? ''), 'utf8'), body);
+      assert.equal(readFileSync(join(dir, '_h', name ?? ''), 'utf8'), body);
     });
   });
 
@@ -51,15 +51,9 @@ describe('外置可执行内联脚本', () => {
       (dir) => {
         externalizeInlineScripts(dir);
         const html = readFileSync(join(dir, 'index.html'), 'utf8');
-        const name = readdirSync(join(dir, 'assets'))[0] ?? '';
-        assert.equal(
-          html,
-          `<script type="module" src="/assets/${name}"></script>`,
-        );
-        assert.equal(
-          readFileSync(join(dir, 'assets', name), 'utf8'),
-          MODULE_BODY,
-        );
+        const name = readdirSync(join(dir, '_h'))[0] ?? '';
+        assert.equal(html, `<script type="module" src="/_h/${name}"></script>`);
+        assert.equal(readFileSync(join(dir, '_h', name), 'utf8'), MODULE_BODY);
       },
     );
   });
@@ -84,7 +78,7 @@ describe('外置可执行内联脚本', () => {
 
   test('application/ld+json 与 importmap 仍内联，带 src 的脚本保持不变', () => {
     const html = [
-      '<script src="/assets/app.js"></script>',
+      '<script src="/_h/app.js"></script>',
       '<script type="application/ld+json">{"@type":"WebSite"}</script>',
       '<script type="importmap">{"imports":{}}</script>',
       '<script type="application/json">{"ok":true}</script>',
@@ -104,7 +98,7 @@ describe('外置可执行内联脚本', () => {
         /<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/i.test(html),
         false,
       );
-      assert.equal(html.includes('src="/assets/inline-'), true);
+      assert.equal(html.includes('src="/_h/inline-'), true);
     });
   });
 
@@ -115,9 +109,10 @@ describe('外置可执行内联脚本', () => {
       const headers = readFileSync(join(dir, '_headers'), 'utf8');
       const path = written[0]?.path ?? '';
       assert.equal(contentHashedAsset(path), true);
+      assert.equal(path.startsWith('/_h/inline-'), true);
       assert.equal(
         headers.includes(
-          `${path}\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable`,
+          '/_h/*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable',
         ),
         true,
       );

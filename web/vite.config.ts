@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => {
     resolve: {
       dedupe: ['react', 'react-dom'],
     },
-    build: { assetsInlineLimit: 0 },
+    build: { assetsInlineLimit: 0, assetsDir: '_h' },
     server: {
       host: env.HOST || '127.0.0.1',
       port: Number(env.PORT || 5173),
