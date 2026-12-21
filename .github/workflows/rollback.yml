@@ -14,6 +14,11 @@ permissions:
   contents: read
   packages: read
 
+# 与 release.yml 共用同一 concurrency 组，回滚与生产发布不会同时进行。
+concurrency:
+  group: release-production
+  cancel-in-progress: false
+
 env:
   CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
 

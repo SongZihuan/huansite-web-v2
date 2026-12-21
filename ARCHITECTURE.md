@@ -708,7 +708,8 @@ Worker 名是 `huansite-web-v2`。
 D1 迁移在 `release.yml` 的部署作业中运行，该作业接入 `production`
 environment，使用该 environment 的 `CLOUDFLARE_API_TOKEN`。
 
-- **测试（`test.yml`）**：目标为 `main` 的 PR（含草稿）以及推送到 `main`。运行
+- **测试（`test.yml`）**：目标为 `main` 的 PR（含草稿）直接触发；推送到 `main`
+  不直接触发，由 `main-preview.yml` 复用。运行
   Biome、tsc、`node --test`、构建、对构建产物的审计，以及
   `wrangler deploy --dry-run`。不部署。`main-preview.yml` 与 `release.yml`
   复用它，并用 `secrets: inherit` 传入 `CONTENT_DEPLOY_KEY`。`test.yml` 未配置
