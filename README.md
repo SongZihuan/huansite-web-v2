@@ -1,4 +1,4 @@
-# huansite-web-v2
+# Huansite Web v2
 
 代码小桓，小桓的个人网站。规范地址是 `https://song-zh.com`。架构见
 [ARCHITECTURE.md](ARCHITECTURE.md)。
