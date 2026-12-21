@@ -366,8 +366,10 @@ describe('内容仓检出', () => {
     }
   });
 
-  test('缺少 CONTENT_DEPLOY_KEY 时以非 0 退出', () => {
-    for (const [file, job] of contentJobs) {
+  test('预览与发布缺少 CONTENT_DEPLOY_KEY 时以非 0 退出', () => {
+    for (const [file, job] of contentJobs.filter(
+      ([file]) => file !== 'test.yml',
+    )) {
       const steps = jobSteps(workflow(file), job);
       const check = steps.find((step) =>
         String(step.run ?? '').includes('缺少 CONTENT_DEPLOY_KEY'),
@@ -376,8 +378,10 @@ describe('内容仓检出', () => {
     }
   });
 
-  test('内容仓检出步骤不因缺少密钥而跳过', () => {
-    for (const [file, job] of contentJobs) {
+  test('预览与发布的内容仓检出步骤不因缺少密钥而跳过', () => {
+    for (const [file, job] of contentJobs.filter(
+      ([file]) => file !== 'test.yml',
+    )) {
       const checkout = contentCheckout(workflow(file), job);
       assert.equal(
         String(checkout.if ?? '').includes('CONTENT_DEPLOY_KEY'),
@@ -399,6 +403,35 @@ describe('内容仓检出', () => {
         file,
       );
     }
+  });
+
+  test('test.yml 没有密钥时回退到仓内示例内容', () => {
+    const steps = jobSteps(workflow('test.yml'), 'test');
+    const source = steps.find((step) => step.id === 'content');
+    assert.ok(source);
+    assert.equal(
+      record(source.env).HAS_CONTENT_DEPLOY_KEY,
+      '$' + "{{ secrets.CONTENT_DEPLOY_KEY != '' }}",
+    );
+    const run = String(source.run ?? '');
+    assert.equal(run.includes('source=sample'), true);
+    assert.equal(run.includes('source=repo'), true);
+    assert.equal(run.includes('exit 1'), false);
+
+    const checkout = contentCheckout(workflow('test.yml'), 'test');
+    assert.equal(checkout.if, "steps.content.outputs.source == 'repo'");
+
+    const setDir = steps.find((step) =>
+      String(step.run ?? '').includes('HUANSITE_CONTENT_DIR='),
+    );
+    assert.equal(
+      record(setDir?.env).CONTENT_SOURCE,
+      '$' + '{{ steps.content.outputs.source }}',
+    );
+    assert.equal(
+      String(setDir?.run ?? '').includes('tests/fixtures/sample-content'),
+      true,
+    );
   });
 
   test('main-preview.yml 调用 test.yml 时继承 secrets', () => {

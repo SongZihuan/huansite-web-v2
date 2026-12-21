@@ -22,16 +22,22 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: 确认内容仓密钥
+      # 外部 fork 的 PR 拿不到 CONTENT_DEPLOY_KEY。这里只把「是否有密钥」的布尔结果放进
+      # 环境变量判断，不把密钥本身写进命令或日志。没有密钥时改用仓内示例内容。
+      - name: 确认内容来源
+        id: content
         env:
           HAS_CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY != '' }}
         run: |
           if [ "$HAS_CONTENT_DEPLOY_KEY" != 'true' ]; then
-            echo '::error::缺少 CONTENT_DEPLOY_KEY，无法拉取 SongZihuan/huansite-content'
-            exit 1
+            echo '::notice::没有 CONTENT_DEPLOY_KEY，改用仓内示例内容 tests/fixtures/sample-content'
+            echo 'source=sample' >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           echo '[content] 使用内容仓'
+          echo 'source=repo' >> "$GITHUB_OUTPUT"
       - name: 检出内容仓
+        if: steps.content.outputs.source == 'repo'
         uses: actions/checkout@v7
         with:
           repository: SongZihuan/huansite-content
@@ -40,7 +46,18 @@ jobs:
           path: huansite-content
           persist-credentials: false
       - name: 设置内容仓目录
+        env:
+          CONTENT_SOURCE: ${{ steps.content.outputs.source }}
         run: |
+          if [ "$CONTENT_SOURCE" = 'sample' ]; then
+            sample="${GITHUB_WORKSPACE}/tests/fixtures/sample-content"
+            if [ ! -d "${sample}/posts" ]; then
+              echo '::error::示例内容目录无效，缺少 posts'
+              exit 1
+            fi
+            echo "HUANSITE_CONTENT_DIR=${sample}" >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [ ! -d "${GITHUB_WORKSPACE}/huansite-content/posts" ]; then
             echo '::error::内容仓目录无效，缺少 posts'
             exit 1
