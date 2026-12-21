@@ -4,6 +4,7 @@ import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
 import { catalog, catalogCategories } from '#/lib/catalog.ts';
 import { categoryAnchorId } from '#/lib/catalog-utils.ts';
 import { codehuan } from '#/lib/codehuan.ts';
+import { featuredFirst } from '#/lib/featured-order.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
 import { siteIdentity } from '#/lib/site-identity.ts';
 import {
@@ -21,9 +22,10 @@ const crumbs: readonly BreadcrumbEntry[] = [
 const githubOwner = siteIdentity.githubOwner;
 
 export function loader() {
+  const items = featuredFirst(catalog);
   return {
-    catalog,
-    categories: catalogCategories(catalog),
+    catalog: items,
+    categories: catalogCategories(items),
     quickLinks: codehuan.quickLinks,
     structuredData: [
       projectsStructuredData(catalog),

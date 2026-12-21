@@ -87,6 +87,8 @@ export const siteText = {
 
   writingHeading: '文章',
   writingSidebarLabel: '快捷入口',
+  writingCategoryHeading: '分类目录',
+  writingCategoryAll: '全部',
   // 前导空格把署名与「发布于」隔开：「宋子桓 发布于 2026 年 11 月 30 日」。
   articlePublishedPrefix: ' 发布于 ',
   articleLicensePrefix: '本文采用 ',

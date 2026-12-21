@@ -1,9 +1,15 @@
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
 import { codehuan } from '#/lib/codehuan.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
-import { postPath } from '#/lib/post-model.ts';
+import {
+  filterPostsByCategory,
+  type PostCategorySummary,
+  postCategorySummaries,
+  postPath,
+  writingCategoryPath,
+} from '#/lib/post-model.ts';
 import { sortedPostSummaries } from '#/lib/posts.ts';
 import {
   type BreadcrumbEntry,
@@ -21,6 +27,7 @@ const crumbs: readonly BreadcrumbEntry[] = [
 export function loader() {
   return {
     posts: sortedPostSummaries,
+    categories: postCategorySummaries(sortedPostSummaries),
     quickLinks: codehuan.quickLinks,
     structuredData: [
       writingStructuredData(sortedPostSummaries),
@@ -35,8 +42,51 @@ export function meta({ loaderData }: Route.MetaArgs) {
   });
 }
 
+/** 分类目录条目：全部与各分类及篇数，当前分类用 aria-current 标记。 */
+function CategoryLinks(props: {
+  categories: readonly PostCategorySummary[];
+  total: number;
+  current: string | null;
+}) {
+  const entries = [
+    {
+      category: null,
+      label: siteText.writingCategoryAll,
+      count: props.total,
+    },
+    ...props.categories.map((item) => ({
+      category: item.category as string | null,
+      label: item.category,
+      count: item.count,
+    })),
+  ];
+  return (
+    <ul>
+      {entries.map((entry) => (
+        <li key={entry.label}>
+          <Link
+            to={writingCategoryPath(entry.category)}
+            aria-current={entry.category === props.current ? 'page' : undefined}
+          >
+            {entry.label}
+          </Link>{' '}
+          <span className="retro-count">（{entry.count}）</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function SiteWriting({ loaderData }: Route.ComponentProps) {
-  const { posts, quickLinks } = loaderData;
+  const { posts, categories, quickLinks } = loaderData;
+  const [searchParams] = useSearchParams();
+  const requested = searchParams.get('category');
+  const current =
+    requested && categories.some((item) => item.category === requested)
+      ? requested
+      : null;
+  const visible = filterPostsByCategory(posts, current);
+  const showCategories = categories.length > 0;
 
   return (
     <div className="retro-cols retro-cols-2">
@@ -44,8 +94,24 @@ export default function SiteWriting({ loaderData }: Route.ComponentProps) {
         <RetroBreadcrumb items={crumbs} />
         <h1 className="retro-pagetitle">{siteText.writingHeading}</h1>
 
+        {showCategories ? (
+          <nav
+            className="retro-catbar"
+            aria-label={siteText.writingCategoryHeading}
+          >
+            <span className="retro-catbar-label">
+              {siteText.writingCategoryHeading}
+            </span>
+            <CategoryLinks
+              categories={categories}
+              total={posts.length}
+              current={current}
+            />
+          </nav>
+        ) : null}
+
         <ol className="retro-postlist">
-          {posts.map((post) => (
+          {visible.map((post) => (
             <li key={post.slug}>
               <div className="retro-postlist-head">
                 <Link className="retro-postlist-t" to={postPath(post)}>
@@ -67,6 +133,18 @@ export default function SiteWriting({ loaderData }: Route.ComponentProps) {
       </main>
 
       <aside className="retro-left" aria-label={siteText.writingSidebarLabel}>
+        {showCategories ? (
+          <section className="retro-box" aria-labelledby="writing-cat-h">
+            <div id="writing-cat-h" className="retro-box-title">
+              {siteText.writingCategoryHeading}
+            </div>
+            <CategoryLinks
+              categories={categories}
+              total={posts.length}
+              current={current}
+            />
+          </section>
+        ) : null}
         <RetroQuickLinks
           heading={siteText.quickLinksHeading}
           links={quickLinks}

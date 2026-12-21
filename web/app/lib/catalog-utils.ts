@@ -21,6 +21,8 @@ export type CatalogItem = {
   readonly stars: number | null;
   /** 默认分支最新一次代码提交的时间。 */
   readonly committedAt: string | null;
+  /** 内容仓 projects.yml 的 featured 标记。 */
+  readonly featured: boolean;
 };
 
 export type ProjectEntry = {
@@ -29,6 +31,7 @@ export type ProjectEntry = {
   readonly summary: string;
   readonly category: string;
   readonly language?: string;
+  readonly featured?: boolean;
 };
 
 export type CatalogFilter = 'all' | CatalogKind | `lang:${string}`;
@@ -66,6 +69,7 @@ export function projectItem(
     language: stats?.language ?? entry.language ?? null,
     stars: stats?.stars ?? null,
     committedAt: stats?.committedAt ?? null,
+    featured: entry.featured === true,
   };
 }
 

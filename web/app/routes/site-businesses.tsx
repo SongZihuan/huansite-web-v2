@@ -4,6 +4,7 @@ import { businessVisibleCopy } from '#/lib/business-copy.ts';
 import { businessAnchorId, businessTagAnchorId } from '#/lib/business-utils.ts';
 import { businesses, businessTagSummaries } from '#/lib/businesses.ts';
 import { codehuan } from '#/lib/codehuan.ts';
+import { featuredFirst } from '#/lib/featured-order.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
 import {
   type BreadcrumbEntry,
@@ -18,9 +19,11 @@ const crumbs: readonly BreadcrumbEntry[] = [
   { label: siteText.crumbBusinesses, to: '/businesses' },
 ];
 
+const orderedBusinesses = featuredFirst(businesses);
+
 export function loader() {
   return {
-    businesses: businesses.map((item) => ({
+    businesses: orderedBusinesses.map((item) => ({
       id: item.id,
       name: item.name,
       tagline: item.tagline,
@@ -31,10 +34,10 @@ export function loader() {
       ...(item.pricing ? { pricing: item.pricing } : {}),
       ...(item.note ? { note: item.note } : {}),
     })),
-    tags: businessTagSummaries(businesses),
+    tags: businessTagSummaries(orderedBusinesses),
     quickLinks: codehuan.quickLinks,
     structuredData: [
-      businessesStructuredData(businesses),
+      businessesStructuredData(orderedBusinesses),
       breadcrumbStructuredData(crumbs),
     ],
   };
