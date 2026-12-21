@@ -28,7 +28,7 @@ export function loader() {
     categories: catalogCategories(items),
     quickLinks: codehuan.quickLinks,
     structuredData: [
-      projectsStructuredData(catalog),
+      projectsStructuredData(items),
       breadcrumbStructuredData(crumbs),
     ],
   };

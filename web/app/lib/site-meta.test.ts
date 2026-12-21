@@ -95,6 +95,7 @@ describe('轻量页面元信息与文章摘要一致性', () => {
         description: post.description,
         ...(post.publishedAt ? { publishedAt: post.publishedAt } : {}),
         ...(post.updatedAt ? { updatedAt: post.updatedAt } : {}),
+        ...(post.category ? { category: post.category } : {}),
       })),
     );
   });
