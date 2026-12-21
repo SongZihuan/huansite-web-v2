@@ -11,6 +11,11 @@ _下列目录都是约定位置。空目录不会入库（除非放
 - `.github`、`.vscode` 为共享的开发文件，本地的私有配置应被 .gitignore 忽略。
 - `api` 后端服务。
 - `web` 前端服务。
+- `config` 共享配置包 `@huansite/config`：`config.json` 技术与统计配置（`site`
+  字段），`privacy.json` 隐私政策全文（联系邮箱由站点身份填入）。
+- `content` 内容加载层包 `@huansite/content`：内容别名的类型声明、Vite
+  插件、Node 解析钩子与本地占位数据；`scripts/`
+  放构建前同步内容仓的脚本。实际内容在独立内容仓。
 - `tests` 项目级测试：工作流、wrangler 配置、构建产物的链接爬取。
 - `scripts` 项目脚本（只服务于构建产物检查）。`scripts/audit-build.ts`
   直接执行；`scripts/audit/` 只导出函数。
@@ -55,8 +60,6 @@ _下列目录都是约定位置。空目录不会入库（除非放
     `_redirects` 是 Static Assets 重定向文件，只把 `/index.html`
     与带尾斜杠的路径 301 到规范地址，不为它写 Worker 代码。
   - `scripts` 只服务于构建、打包和被测试。
-  - `config.json` 技术与统计配置，在 `site` 字段。
-  - `privacy.json` 隐私政策全文。联系邮箱由站点身份填入。
 
 模块测试与被测代码放在同一目录。跨页面的路由约束可以放在
 `web/app/routes.test.ts`。
@@ -87,7 +90,8 @@ _下列目录都是约定位置。空目录不会入库（除非放
 - 不 import 后端代码。`fetch` 只写在 `web/app/lib/api.ts` 的 `apiFetch`。
 - 界面文案写在所属目录的
   `text.ts`（`as const`）。站点外链来自内容仓；规范地址默认值在
-  `web/config.json` 的 `site.url`。隐私政策全文在 `web/privacy.json`，联系邮箱从
+  `config/config.json` 的 `site.url`（经由 `@huansite/config`
+  读取）。隐私政策全文在 `config/privacy.json`，联系邮箱从
   站点身份填入。
 - 站点基准地址与是否禁止收录只从 `lib/site-url.ts` 的 `siteUrl`、`siteNoindex`
   取得（构建期 `SITE_URL`、`SITE_NOINDEX` 覆盖 `config.json`
@@ -105,8 +109,8 @@ _下列目录都是约定位置。空目录不会入库（除非放
 - 严禁直接在 `web/app` 顶层新增逻辑文件。
 - 组件的基础文案在目录的 `text.ts`，严禁混入代码。
 - 前端的技术与统计配置在
-  `web/config.json`，严禁混入代码。个人与品牌字段从内容仓读取。隐私政策全文在
-  `web/privacy.json`。
+  `config/config.json`，严禁混入代码。个人与品牌字段从内容仓读取。隐私政策全文在
+  `config/privacy.json`。
 - 办公室埋点（PostHog）：事件名用 `office_` 前缀加 snake_case，类型写在
   `lib/office-analytics.ts` 的 `OfficeEventMap`；不记输入内容和 AI
   问答原文，不逐帧上报；
@@ -165,9 +169,15 @@ api/src/health/
 
 ## 代码边界
 
-- `scripts`、`web/scripts` 只能放构建和检查脚本，禁止被产品源码依赖。
+- `scripts`、`web/scripts`、`content/scripts`
+  只能放构建和检查脚本，禁止被产品源码依赖。
 - `scripts/audit-build.ts` 由 `node` 直接执行。`scripts/audit/` 与
-  `web/scripts/build/` 只导出函数。
+  `web/scripts/build/` 只导出函数，`content/scripts/`
+  里的解析与同步模块也只导出函数。
+- 共享配置与内容加载层分别放在 `config/`（`@huansite/config`）和
+  `content/`（`@huansite/content`），`web`、`api` 与根目录脚本通过包名引用，
+  不用 `../` 跨包读取。内容同步统一执行
+  `pnpm --filter @huansite/content run sync-content`。
 - 能归属到 `api` 或 `web` 的代码不要放在顶层。
 - `api` 与 `web` 不得互相引用运行时代码。
 

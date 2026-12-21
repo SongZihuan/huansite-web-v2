@@ -3,7 +3,7 @@
 // 抓取失败时回退到缓存或空状态，任何情况下退出码都是 0。
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { resolveContentDir, syncContent } from './build/content-sync.ts';
+import { resolveContentDir, syncContent } from '@huansite/content/content-sync';
 import {
   loadPrevious,
   parseWhitelist,

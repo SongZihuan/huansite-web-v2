@@ -33,13 +33,18 @@ pnpm run dev
 | `pnpm run preview`        | `wrangler dev`，读 `.dev.vars`    |
 | `pnpm run deploy:dry-run` | 只检查顶层配置，不上线            |
 
+仓库是 pnpm workspace，包含 `web`（`@huansite/web`）、`api`（`@huansite/api`）、
+`config`（`@huansite/config`，全站共享的 `config.json` 与 `privacy.json`）和
+`content`（`@huansite/content`，内容加载插件、类型声明、本地占位数据与内容同步脚本）。
+`web` 与 `api` 通过 `workspace:*` 依赖共享包。
+
 AI 对话需要 `DEEPSEEK_API_KEY`：本地复制 `.dev.vars.example` 为 `.dev.vars`
 后填写；线上是 Worker secret。没有 key 时 `/api/chat` 返回 503。
 
 本地构建必须设置 `HUANSITE_CONTENT_DIR`。可以指向私有内容仓
 `huansite-content`，也可以指向仓库自带的脱敏示例目录
 `tests/fixtures/sample-content`。相对路径按仓库根目录解析。未设置、目录不存在或缺少必需文件时，
-`web/scripts/sync-content.ts` 会报错并以非 0 退出。
+`content/scripts/sync-content.ts` 会报错并以非 0 退出。
 CI 必须用 Actions Secret `CONTENT_DEPLOY_KEY` 检出该内容仓的 `main`。
 缺少密钥或拉取失败时工作流直接失败。
 

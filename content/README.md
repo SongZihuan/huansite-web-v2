@@ -19,3 +19,14 @@
 - Node 入口：`NODE_OPTIONS=--import=@huansite/content/register`
 - 占位数据：`package.json` 的 `imports` 中写
   `"@huansite/content/stubs/posts.json"`
+
+## 内容同步
+
+- `scripts/sync-content.ts`：构建前同步内容仓的入口，由
+  `pnpm --filter @huansite/content run sync-content` 执行。读取
+  `HUANSITE_CONTENT_DIR` 或 `--content-dir`，写入仓库根级 `content-generated/`
+  与 `web/public/writing/<slug>/` 配图；未设置或内容仓文件
+  不齐时以非 0 退出。
+- `scripts/content-sync.ts`：同步实现，经由 `@huansite/content/content-sync`
+  导出给 `web/scripts/fetch-data.ts`。
+- `scripts/content-parser.ts`：内容仓文件的解析与校验。

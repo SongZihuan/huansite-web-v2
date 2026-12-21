@@ -13,10 +13,10 @@
     "#projects": "@huansite/content/stubs/projects.json"
   },
   "scripts": {
-    "predev": "node ../web/scripts/sync-content.ts",
+    "predev": "pnpm --filter @huansite/content run sync-content",
     "dev": "NODE_OPTIONS=--import=@huansite/content/register node src/node.ts",
     "build": "vite build",
-    "pretest": "node ../web/scripts/sync-content.ts",
+    "pretest": "pnpm --filter @huansite/content run sync-content",
     "test": "NODE_OPTIONS=--import=@huansite/content/register node --test \"src/**/*.test.ts\" \"tests/**/*.test.ts\"",
     "typecheck:worker": "tsc --noEmit -p tsconfig.json",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",

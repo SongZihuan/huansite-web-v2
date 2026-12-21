@@ -20,7 +20,8 @@ Worker：
   连续体验。`ssr` 为 false。页面不 import 后端运行时代码。
 - **后端（`api/`）**：Hono。Worker 入口是 `api/src/worker.ts`，本地入口是
   `api/src/node.ts`。两者都调用 `createApp()`。
-- 规范地址是 `https://song-zh.com`，写在 `web/config.json` 的 `site.url`，作为
+- 规范地址是 `https://song-zh.com`，写在 `config/config.json` 的
+  `site.url`，作为
   默认值；构建期环境变量 `SITE_URL` 可以覆盖它（预览构建用预览域名），见
   [站点地址与收录](#站点地址与收录)。Worker 不绑定自定义域名。
 - 只用一个 D1（`DB_CHAT`，每日对话计数）。不使用 KV、支付或
@@ -54,21 +55,21 @@ Worker：
 | X           | `https://x.com/songzihuan0630`  |
 | 邮箱        | `mailto:songzh0630@gmail.com`   |
 
-| 路径                    | 归属与阶段       | 内容                                                                                                                             |
-| ----------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                     | 官网（`site`）   | 三栏官网首页：办公室横幅（A 方案）、简介与一览表、最新文章、左侧业务、项目与文章、公告、快捷入口与联系                           |
-| `/about`                | 官网（`site`）   | 关于：负责人介绍、业务与能力、个人经历、技术信仰、关于小码、内容授权、联系方式                                                   |
-| `/businesses`           | 官网（`site`）   | 已上线业务列表（名称、状态、口号与简介、标签、定价与备注、带导流参数的访问入口，以及按标签跳转）                                 |
-| `/projects`             | 官网（`site`）   | 下载中心式开源项目表（公开仓库、分类锚点与按 Asia/Shanghai 计算的最后提交日期）                                                  |
-| `/writing`              | 官网（`site`）   | 文章列表（按发布日期倒序，含编号、日期与简介）                                                                                   |
-| `/writing/:slug`        | 官网（`site`）   | 单篇文章正文、发布日期、末尾许可行、左侧两级目录、快捷入口与上下篇导航                                                           |
-| `/privacy`              | 官网（`site`）   | 隐私政策：说明访问统计工具、GA4 与 PostHog 收集范围、用途、退出方式与联系邮箱。全文在 `web/privacy.json`，联系邮箱由站点身份填入 |
-| `/office`               | 3D（`desk`）     | 电影开场、深夜工位、桌上的委托信，点主屏钻进办公室                                                                               |
-| `/office/floor`         | 3D（`office`）   | 开放式办公室：每项业务一位数字员工、前台、项目电脑、彩蛋                                                                         |
-| `/office/chat`          | 3D（`chat`）     | 镜头推近前台的接待员小码，旁边是对话面板                                                                                         |
-| `/office/projects`      | 3D（`projects`） | 镜头正对推近项目电脑，访达窗口嵌入 3D 显示器屏幕内                                                                               |
-| `/office/writing/:slug` | 3D（`chat`）     | 前台旁打开的长文阅读面板，关闭回到 `/office/chat`                                                                                |
-| 其他路径                | 404              | 官网风格 `404.html`，HTTP 状态码 404                                                                                             |
+| 路径                    | 归属与阶段       | 内容                                                                                                                                |
+| ----------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                     | 官网（`site`）   | 三栏官网首页：办公室横幅（A 方案）、简介与一览表、最新文章、左侧业务、项目与文章、公告、快捷入口与联系                              |
+| `/about`                | 官网（`site`）   | 关于：负责人介绍、业务与能力、个人经历、技术信仰、关于小码、内容授权、联系方式                                                      |
+| `/businesses`           | 官网（`site`）   | 已上线业务列表（名称、状态、口号与简介、标签、定价与备注、带导流参数的访问入口，以及按标签跳转）                                    |
+| `/projects`             | 官网（`site`）   | 下载中心式开源项目表（公开仓库、分类锚点与按 Asia/Shanghai 计算的最后提交日期）                                                     |
+| `/writing`              | 官网（`site`）   | 文章列表（按发布日期倒序，含编号、日期与简介）                                                                                      |
+| `/writing/:slug`        | 官网（`site`）   | 单篇文章正文、发布日期、末尾许可行、左侧两级目录、快捷入口与上下篇导航                                                              |
+| `/privacy`              | 官网（`site`）   | 隐私政策：说明访问统计工具、GA4 与 PostHog 收集范围、用途、退出方式与联系邮箱。全文在 `config/privacy.json`，联系邮箱由站点身份填入 |
+| `/office`               | 3D（`desk`）     | 电影开场、深夜工位、桌上的委托信，点主屏钻进办公室                                                                                  |
+| `/office/floor`         | 3D（`office`）   | 开放式办公室：每项业务一位数字员工、前台、项目电脑、彩蛋                                                                            |
+| `/office/chat`          | 3D（`chat`）     | 镜头推近前台的接待员小码，旁边是对话面板                                                                                            |
+| `/office/projects`      | 3D（`projects`） | 镜头正对推近项目电脑，访达窗口嵌入 3D 显示器屏幕内                                                                                  |
+| `/office/writing/:slug` | 3D（`chat`）     | 前台旁打开的长文阅读面板，关闭回到 `/office/chat`                                                                                   |
+| 其他路径                | 404              | 官网风格 `404.html`，HTTP 状态码 404                                                                                                |
 
 路由在 `web/app/routes.ts`：前七个地址归 `routes/site.tsx` 布局路由；五个
 `/office*` 地址归 `routes/story.tsx` 布局路由；`*` 的 404 页在布局之外。3D
@@ -205,7 +206,8 @@ Markdown，不进目录。
 #### 办公室与数字员工
 
 业务文案在 `content-generated/business.json`（经由 `#business` 读取）。办公室
-工位坐标在 `web/businesses.json`（经由 `#businesses`）：`desks` 使用通用槽位编号
+工位坐标在 `web/office-desks.json`（经由 `#office-desks`）：`desks`
+使用通用槽位编号
 （`desk-1`、`desk-2`），`slotToBusiness` 维护「槽位编号 → 内容仓业务 id」。
 `lib/businesses.ts` 按该映射合并文案与可选 `desk`。后端的 system prompt
 读生成后的 `business.json`。每项业务是 `id`、`name`、`tagline`、
@@ -317,7 +319,7 @@ Sitemap: https://song-zh.com/sitemap.xml
 站点基准地址只由 `web/app/lib/site-url.ts` 解析，canonical、`og:url`、
 `og:image`、`twitter:image`、JSON-LD、sitemap、llms.txt 与 robots.txt 都从它拼：
 
-- `SITE_URL`（构建期环境变量）：没设置或为空时用 `web/config.json` 的
+- `SITE_URL`（构建期环境变量）：没设置或为空时用 `config/config.json` 的
   `site.url`。去掉末尾斜杠后必须是 `http://` 或 `https://` 的
   origin（小写主机名，
   可带端口，不带路径、查询、锚点或用户名），否则构建以中文错误失败。
@@ -336,10 +338,9 @@ Sitemap: https://song-zh.com/sitemap.xml
 ### 数据
 
 内容生成物放在仓库根级 `content-generated/`，由 `web/` 与 `api/` 共同消费。
-代码只经由别名读取。类型检查走入库的 `content-modules/*.d.ts`。Vite 插件与 Node
-解析钩子在运行时把别名指到生成物；
-`react-router typegen` 若生成目录还不存在，则改用 `content-modules/stubs/`
-的空壳 JSON：
+代码只经由别名读取。类型检查走入库的 `content/*.d.ts`。`@huansite/content` 的
+Vite 插件与 Node 解析钩子在运行时把别名指到生成物；
+`react-router typegen` 若生成目录还不存在，则改用 `content/stubs/` 的空壳 JSON：
 
 | 文件                                  | 别名            | 内容                                         |
 | ------------------------------------- | --------------- | -------------------------------------------- |
@@ -362,7 +363,7 @@ GitHub 统计以内容仓 `stats/github.json` 同步后的 `content-generated/gi
 官网首页热力图与贡献数、项目目录的星标与提交日期都取自 `#github-stats`。X
 粉丝数取自 `#x-stats`，校验失败时为 `null`，界面显示「暂无」。
 
-构建前由 `web/scripts/sync-content.ts` 同步内容，必须设置
+构建前由 `content/scripts/sync-content.ts` 同步内容，必须设置
 `HUANSITE_CONTENT_DIR`（或传入 `--content-dir`）。本地可指向私有内容仓，也可指向
 仓库内脱敏示例目录 `tests/fixtures/sample-content`。未设置、目录不存在或缺少
 必需文件时，脚本输出中文错误并以非 0 退出。CI 必须用
@@ -456,7 +457,7 @@ Finder 选项目与筛选、和小码对话、停留、3D
   （上限 50 条）、可见时长累计、posthog-js 初始化配置。接线在
   `routes/story-analytics.ts`；各面板在交互回调里调用 `trackOffice`。
 - 只在 `song-zh.com` 与 `www.song-zh.com` 上报，预览域名、本地和预渲染不发请求，
-  不加载 SDK。项目 token（`phc_` 开头，前端公开）在 `web/config.json` 的
+  不加载 SDK。项目 token（`phc_` 开头，前端公开）在 `config/config.json` 的
   `site.posthogKey`。
 - 懒加载：SDK 用精简构建 `posthog-js/dist/module.slim.no-external.js`，由
   `lib/posthog-loader.ts` 动态 `import()`，不进官网和 `/office` 首包。3D 首帧
@@ -569,7 +570,7 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
   相同。这条消息标为本地消息
   （`local`），只用于显示：请求历史只从真实对话构建，访客再发问时它不进请求，也从列表里移除。
   其他错误照旧用提示条（`ChatNotice`）。
-- system prompt 由 `web/config.json` 的
+- system prompt 由 `config/config.json` 的
   `site.url`、`content-generated/business.json`、
   `content-generated/projects.json`、`content-generated/posts.json`、
   `content-generated/profile.json`、`content-generated/codehuan.json`、
@@ -627,14 +628,14 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  └─ favicon.ico、图标、site.webmanifest、brand/、banner/
 │  ├─ scripts/
 │  │  ├─ fetch-data.ts          # 构建前抓取 GitHub 数据的入口
-│  │  ├─ sync-content.ts        # 构建前同步内容仓，缺目录时失败
-│  │  └─ build/                 # 404、_headers、sitemap、llms.txt、robots.txt、内容解析与同步、GitHub 抓取与降级
+│  │  └─ build/                 # 404、_headers、sitemap、llms.txt、robots.txt、GitHub 抓取与降级
 │  ├─ data/
 │  │  └─ generated/             # 构建前抓取的 GitHub 生成物（git 忽略）
-│  ├─ config.json               # site.url、GA4 衡量 ID、站点验证与 PostHog 项目 token
-│  ├─ businesses.json           # 办公室工位槽位坐标与槽位到业务 id 的映射
-│  ├─ privacy.json              # 隐私政策全文，联系邮箱由站点身份填入
+│  ├─ office-desks.json         # 办公室工位槽位坐标与槽位到业务 id 的映射
 │  └─ package.json、vite.config.ts、react-router.config.ts
+├─ config/                      # 共享配置 @huansite/config
+│  ├─ config.json               # site.url、GA4 衡量 ID、站点验证与 PostHog 项目 token
+│  └─ privacy.json              # 隐私政策全文，联系邮箱由站点身份填入
 ├─ api/                         # 后端 @huansite/api
 │  ├─ src/
 │  │  ├─ health/
@@ -649,7 +650,8 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 ├─ tests/                       # 工作流、wrangler、爬取、渲染后检查规则、OG 图、构建模式检查、_redirects 规则
 │  └─ fixtures/sample-content/  # 脱敏最小示例内容仓，供本地与单测使用
 ├─ .github/workflows/           # test、preview、main-preview、release、rollback
-├─ content-modules/             # 内容别名的类型声明、Vite 注入插件与类型检查空壳 JSON
+├─ content/                     # 内容加载层 @huansite/content：内容别名的类型声明、Vite 注入插件、Node 解析钩子与类型检查空壳 JSON；实际内容在独立内容仓
+│  └─ scripts/                  # 构建前同步内容仓的入口、内容解析与同步实现及单测
 ├─ content-generated/           # 构建前同步的内容生成物（git 忽略）
 ├─ huansite-content/            # CI 检出的独立内容仓（git 忽略）
 └─ package.json、wrangler.jsonc、.dev.vars.example
@@ -779,4 +781,5 @@ Assets 的 404 页一致：文件和 `index.html` 返回 200，其他路径返�
   `meta.ts` 的 `robotsContent` 一致；canonical、`og:url`、`og:image`、
   `twitter:image` 与 JSON-LD 的 `@id` 都以本次站点地址开头；robots.txt 与
   `robotsTxt()` 逐字节相同。`SITE_URL` 不是默认地址时，页面 HTML、404、
-  sitemap、llms.txt 与 robots.txt 里不能再出现 `web/config.json` 的 `site.url`。
+  sitemap、llms.txt 与 robots.txt 里不能再出现 `config/config.json` 的
+  `site.url`。
