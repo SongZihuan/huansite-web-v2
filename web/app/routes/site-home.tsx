@@ -221,12 +221,6 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
       </aside>
 
       <aside className="retro-right" aria-label={siteText.rightAsideLabel}>
-        <RetroQuickLinks
-          heading={siteText.quickLinksHeading}
-          headingId="help-h"
-          links={quickLinks}
-        />
-
         {announcements.length > 0 ? (
           <section className="retro-box" aria-labelledby="notice-h">
             <div id="notice-h" className="retro-box-title">
@@ -254,27 +248,6 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
             </ul>
           </section>
         ) : null}
-
-        <section className="retro-box" id="contact" aria-labelledby="contact-h">
-          <div id="contact-h" className="retro-box-title">
-            {siteText.contactHeading}
-          </div>
-          <dl>
-            {contacts.items.map((item) => (
-              <Fragment key={item.name}>
-                <dt>{item.name}</dt>
-                <dd>
-                  {item.link ? (
-                    <RetroSiteLink href={item.link}>{item.value}</RetroSiteLink>
-                  ) : (
-                    item.value
-                  )}
-                </dd>
-              </Fragment>
-            ))}
-          </dl>
-          <p>{contacts.tips}</p>
-        </section>
 
         <section className="retro-box" aria-labelledby="recent-h">
           <div id="recent-h" className="retro-box-title">
@@ -304,6 +277,33 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
               />
             ) : null}
           </div>
+        </section>
+
+        <RetroQuickLinks
+          heading={siteText.quickLinksHeading}
+          headingId="help-h"
+          links={quickLinks}
+        />
+
+        <section className="retro-box" id="contact" aria-labelledby="contact-h">
+          <div id="contact-h" className="retro-box-title">
+            {siteText.contactHeading}
+          </div>
+          <dl>
+            {contacts.items.map((item) => (
+              <Fragment key={item.name}>
+                <dt>{item.name}</dt>
+                <dd>
+                  {item.link ? (
+                    <RetroSiteLink href={item.link}>{item.value}</RetroSiteLink>
+                  ) : (
+                    item.value
+                  )}
+                </dd>
+              </Fragment>
+            ))}
+          </dl>
+          <p>{contacts.tips}</p>
         </section>
       </aside>
     </div>
