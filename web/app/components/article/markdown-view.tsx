@@ -58,6 +58,7 @@ function Element(props: { node: Extract<MdNode, { kind: 'el' }> }): ReactNode {
     <Tag
       id={node.props.id}
       className={node.props.class}
+      tabIndex={node.props.tabindex ? Number(node.props.tabindex) : undefined}
       {...(node.props.align
         ? { align: node.props.align as 'left' | 'center' | 'right' }
         : {})}

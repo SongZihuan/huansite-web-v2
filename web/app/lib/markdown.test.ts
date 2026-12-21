@@ -9,6 +9,11 @@ describe('文章 Markdown 渲染', () => {
     assert.equal(html.includes('language-ts'), true);
   });
 
+  test('代码块 pre 带 tabindex=0，键盘可以聚焦滚动', () => {
+    const html = renderMarkdown('```c\nint n = 1;\n```', 'demo');
+    assert.equal(html.includes('<pre class="article-pre" tabindex="0">'), true);
+  });
+
   test('相对配图映射到 /writing/<slug>/ 路径', () => {
     const html = renderMarkdown('![示意图](./cover.png)', 'demo-post');
     assert.equal(html.includes('src="/writing/demo-post/cover.png"'), true);

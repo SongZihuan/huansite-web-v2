@@ -240,7 +240,8 @@ function codeNode(token: Tokens.Code): MdNode {
   return {
     kind: 'el',
     tag: 'pre',
-    props: { class: 'article-pre' },
+    // tabindex=0 让横向可滚动的代码块能被键盘聚焦并滚动。
+    props: { class: 'article-pre', tabindex: '0' },
     children: [
       {
         kind: 'el',
