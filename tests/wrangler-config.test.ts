@@ -10,7 +10,7 @@ const config = JSON.parse(stripJsonComments(raw)) as {
   workers_dev?: boolean;
   preview_urls?: boolean;
   triggers?: { crons?: unknown };
-  routes?: unknown;
+  routes?: { pattern?: string; custom_domain?: boolean }[];
   services?: unknown;
   d1_databases?: D1[];
   build?: { command?: string };
@@ -61,11 +61,13 @@ describe('wrangler.jsonc', () => {
     assert.deepEqual(config.assets?.run_worker_first, ['/api/*', '/hz/*']);
   });
 
-  test('不绑定自定义域名或服务', () => {
-    assert.equal(config.routes, undefined);
+  test('routes 绑定 song-zh.com 与 www.song-zh.com 自定义域名，不绑定服务或 KV', () => {
+    assert.deepEqual(config.routes, [
+      { pattern: 'song-zh.com', custom_domain: true },
+      { pattern: 'www.song-zh.com', custom_domain: true },
+    ]);
     assert.equal(config.services, undefined);
-    assert.equal(raw.includes('custom_domain'), false);
-    assert.equal(raw.includes('song-zh.com'), false);
+    assert.equal(config.kv_namespaces, undefined);
     assert.equal(raw.toLowerCase().includes('turnstile'), false);
   });
 

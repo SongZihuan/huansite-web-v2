@@ -23,7 +23,10 @@ Worker：
 - 规范地址是 `https://song-zh.com`，写在 `config/config.json` 的
   `site.url`，作为
   默认值；构建期环境变量 `SITE_URL` 可以覆盖它（预览构建用预览域名），见
-  [站点地址与收录](#站点地址与收录)。Worker 不绑定自定义域名。
+  [站点地址与收录](#站点地址与收录)。自定义域名由 `wrangler.jsonc` 的 `routes`
+  托管：`song-zh.com` 与 `www.song-zh.com`（均为 `custom_domain: true`）。
+  `www.song-zh.com` 由 Cloudflare Redirect Rule 做 301 跳转主域，仍保留在 Custom
+  Domains 里以维持其 DNS 解析记录。复刻部署到自有域名时按需修改 `routes` 即可。
 - 只用一个 D1（`DB_CHAT`，每日对话计数）。不使用 KV、支付或
   Turnstile。仓库、issue、PR 和日志里不放密钥。
 - AI 对话由 `POST /api/chat` 经提供商接口流式转发，第一个提供商是
@@ -685,7 +688,11 @@ IP 限流约束。顶层只有一个 D1：binding `DB_CHAT`，库名
 `migrations_dir` 是 `deploy/migrations/production`；`database_id` 是这个库在
 Cloudflare 的 UUID。库里要有迁移 `0001_chat_daily_quota.sql`。顶层
 `vars.CHAT_DAILY_LIMIT` 是
-每日上限，缺省 1500。没有 `routes`、`services`、`kv_namespaces`。
+每日上限，缺省 1500。`routes` 绑定自定义域名 `song-zh.com` 与
+`www.song-zh.com`（均为 `custom_domain: true`）。`www.song-zh.com` 由 Cloudflare
+Redirect Rule 做 301 跳转主域，仍保留在 Custom Domains 里以维持其 DNS
+解析记录。没有 `services`、`kv_namespaces`。复刻部署到自有域名时按需修改
+`routes`。
 
 `DEEPSEEK_API_KEY` 不写进 `wrangler.jsonc` 或工作流，由维护者在 Cloudflare
 Worker `huansite-web-v2` 的 Settings > Variables and Secrets 或
