@@ -417,24 +417,54 @@ describe('Service Worker 请求分流', () => {
     assert.equal(await cached?.text(), 'route-data');
   });
 
-  test('导航断网时尾斜杠地址能命中无尾斜杠缓存', async () => {
+  test('导航断网时尾斜杠地址先 301 到规范地址', async () => {
     const runtime = loadWorker({
       source: sourceWithVersion('testhash1234'),
       fetchImpl: async () => {
         throw new Error('offline');
       },
     });
-    const cache = await runtime.caches.open('huansite-testhash1234');
-    await cache.put(
-      'https://song-zh.com/about',
-      new Response('cached-page', { status: 200 }),
-    );
     const response = await dispatchFetch(runtime, {
       method: 'GET',
       url: 'https://song-zh.com/about/',
       mode: 'navigate',
     });
-    assert.equal(await response?.text(), 'cached-page');
+    assert.equal(response?.status, 301);
+    assert.equal(
+      response?.headers.get('Location'),
+      'https://song-zh.com/about',
+    );
+  });
+
+  test('尾斜杠导航返回指向规范地址的 301', async () => {
+    const runtime = loadWorker({
+      source: sourceWithVersion('testhash1234'),
+      fetchImpl: async () => new Response('about-html', { status: 200 }),
+    });
+    const response = await dispatchFetch(runtime, {
+      method: 'GET',
+      url: 'https://song-zh.com/about/?from=nav',
+      mode: 'navigate',
+    });
+    assert.equal(response?.status, 301);
+    assert.equal(
+      response?.headers.get('Location'),
+      'https://song-zh.com/about?from=nav',
+    );
+  });
+
+  test('/index.html 导航返回指向 / 的 301', async () => {
+    const runtime = loadWorker({
+      source: sourceWithVersion('testhash1234'),
+      fetchImpl: async () => new Response('home-html', { status: 200 }),
+    });
+    const response = await dispatchFetch(runtime, {
+      method: 'GET',
+      url: 'https://song-zh.com/index.html',
+      mode: 'navigate',
+    });
+    assert.equal(response?.status, 301);
+    assert.equal(response?.headers.get('Location'), 'https://song-zh.com/');
   });
 
   test('尾斜杠导航缓存的是未跟随跳转的规范页面', async () => {
@@ -449,9 +479,15 @@ describe('Service Worker 请求分流', () => {
         return new Response('about-html', { status: 200 });
       },
     });
-    const response = await dispatchFetch(runtime, {
+    const redirect = await dispatchFetch(runtime, {
       method: 'GET',
       url: 'https://song-zh.com/about/',
+      mode: 'navigate',
+    });
+    assert.equal(redirect?.status, 301);
+    const response = await dispatchFetch(runtime, {
+      method: 'GET',
+      url: 'https://song-zh.com/about',
       mode: 'navigate',
     });
     assert.equal(response?.redirected, false);
