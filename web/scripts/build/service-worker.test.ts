@@ -44,16 +44,25 @@ type FakeEvent = {
   pending?: Promise<unknown>;
 };
 
+function cacheKey(request: FakeRequest | string): string {
+  return typeof request === 'string' ? request : request.url;
+}
+
 class FakeCaches {
   stores = new Map<string, Map<string, Response>>();
+  failOpen = false;
+  failPut = false;
 
   async open(name: string) {
+    if (this.failOpen) throw new Error('cache unavailable');
     const store = this.stores.get(name) ?? new Map<string, Response>();
     this.stores.set(name, store);
     return {
-      match: async (request: FakeRequest) => store.get(request.url),
-      put: async (request: FakeRequest, response: Response) => {
-        store.set(request.url, response);
+      match: async (request: FakeRequest | string) =>
+        store.get(cacheKey(request)),
+      put: async (request: FakeRequest | string, response: Response) => {
+        if (this.failPut) throw new Error('quota');
+        store.set(cacheKey(request), response);
       },
     };
   }
@@ -66,9 +75,9 @@ class FakeCaches {
     return this.stores.delete(name);
   }
 
-  async match(request: FakeRequest) {
+  async match(request: FakeRequest | string) {
     for (const store of this.stores.values()) {
-      const hit = store.get(request.url);
+      const hit = store.get(cacheKey(request));
       if (hit) return hit;
     }
     return undefined;
@@ -78,6 +87,7 @@ class FakeCaches {
 function loadWorker(options: {
   source: string;
   origin?: string;
+  clientUrls?: string[];
   fetchImpl?: (request: FakeRequest) => Promise<Response>;
 }): SwRuntime {
   const origin = options.origin ?? 'https://song-zh.com';
@@ -105,6 +115,11 @@ function loadWorker(options: {
         runtime.claimCalls += 1;
         return Promise.resolve();
       },
+      matchAll() {
+        return Promise.resolve(
+          (options.clientUrls ?? []).map((url) => ({ url })),
+        );
+      },
     },
   };
   const context = vm.createContext({
@@ -113,9 +128,11 @@ function loadWorker(options: {
     URL,
     Response,
     Headers,
-    fetch: async (request: FakeRequest) => {
-      fetchCalls.push(request);
-      if (options.fetchImpl) return options.fetchImpl(request);
+    fetch: async (request: FakeRequest | string) => {
+      const normalized =
+        typeof request === 'string' ? { method: 'GET', url: request } : request;
+      fetchCalls.push(normalized);
+      if (options.fetchImpl) return options.fetchImpl(normalized);
       return new Response('network', { status: 200 });
     },
   });
@@ -131,7 +148,11 @@ async function dispatchFetch(
   event.respondWith = (value) => {
     event.response = value;
   };
+  event.waitUntil = (value) => {
+    event.pending = value;
+  };
   runtime.listeners.fetch?.(event);
+  if (event.pending) await event.pending;
   if (!event.response) return undefined;
   return await event.response;
 }
@@ -348,6 +369,74 @@ describe('Service Worker 请求分流', () => {
     assert.equal(await response?.text(), 'cached-page');
   });
 
+  test('导航写入缓存失败时仍返回网络页面', async () => {
+    const runtime = loadWorker({
+      source: sourceWithVersion('testhash1234'),
+      fetchImpl: async () => new Response('fresh-page', { status: 200 }),
+    });
+    runtime.caches.failPut = true;
+    const response = await dispatchFetch(runtime, {
+      method: 'GET',
+      url: 'https://song-zh.com/about',
+      mode: 'navigate',
+    });
+    assert.equal(await response?.text(), 'fresh-page');
+  });
+
+  test('/_h 打开缓存失败时仍返回网络资源', async () => {
+    const runtime = loadWorker({
+      source: sourceWithVersion('testhash1234'),
+      fetchImpl: async () => new Response('asset', { status: 200 }),
+    });
+    runtime.caches.failOpen = true;
+    const response = await dispatchFetch(runtime, {
+      method: 'GET',
+      url: 'https://song-zh.com/_h/root-CYW2pLA0.js',
+    });
+    assert.equal(await response?.text(), 'asset');
+  });
+
+  test('React Router 的 .data 请求会写入缓存', async () => {
+    const runtime = loadWorker({
+      source: sourceWithVersion('testhash1234'),
+      fetchImpl: async (request) =>
+        new Response(
+          request.url.includes('.data') ? 'route-data' : 'about-html',
+          {
+            status: 200,
+          },
+        ),
+    });
+    const request = {
+      method: 'GET',
+      url: 'https://song-zh.com/about.data?_routes=routes/site-about',
+    };
+    const response = await dispatchFetch(runtime, request);
+    assert.equal(await response?.text(), 'route-data');
+    const cached = await runtime.caches.match(request);
+    assert.equal(await cached?.text(), 'route-data');
+  });
+
+  test('导航断网时尾斜杠地址能命中无尾斜杠缓存', async () => {
+    const runtime = loadWorker({
+      source: sourceWithVersion('testhash1234'),
+      fetchImpl: async () => {
+        throw new Error('offline');
+      },
+    });
+    const cache = await runtime.caches.open('huansite-testhash1234');
+    await cache.put(
+      'https://song-zh.com/about',
+      new Response('cached-page', { status: 200 }),
+    );
+    const response = await dispatchFetch(runtime, {
+      method: 'GET',
+      url: 'https://song-zh.com/about/',
+      mode: 'navigate',
+    });
+    assert.equal(await response?.text(), 'cached-page');
+  });
+
   test('导航断网且该页从未缓存时返回离线提示页', async () => {
     const runtime = loadWorker({
       source: sourceWithVersion('testhash1234'),
@@ -391,5 +480,21 @@ describe('Service Worker 生命周期', () => {
     await event.pending;
     assert.deepEqual(await runtime.caches.keys(), ['huansite-testhash1234']);
     assert.equal(runtime.claimCalls, 1);
+  });
+
+  test('activate 把当前窗口页面写入缓存', async () => {
+    const runtime = loadWorker({
+      source: sourceWithVersion('testhash1234'),
+      clientUrls: ['https://song-zh.com/about'],
+      fetchImpl: async () => new Response('about-html', { status: 200 }),
+    });
+    const event: FakeEvent = { request: { method: 'GET', url: '/' } };
+    event.waitUntil = (value) => {
+      event.pending = value;
+    };
+    runtime.listeners.activate?.(event);
+    await event.pending;
+    const cached = await runtime.caches.match('https://song-zh.com/about');
+    assert.equal(await cached?.text(), 'about-html');
   });
 });
