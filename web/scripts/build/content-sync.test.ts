@@ -215,6 +215,36 @@ describe('外部内容仓同步', () => {
     assert.equal(codehuan.name, '示例空间');
   });
 
+  test('生成 chat-persona.json 的 name 与内容仓一致', () => {
+    const webRoot = writeWebRoot();
+    syncSample(webRoot, writeContentRepo());
+    const persona = readGenerated(webRoot, 'chat-persona.json') as {
+      name: string;
+    };
+    assert.equal(persona.name, '小样助手');
+  });
+
+  test('生成 chat-context.json 的正文来自 chat/context.md', () => {
+    const webRoot = writeWebRoot();
+    const contentDir = writeContentRepo();
+    writeFileSync(
+      join(contentDir, 'chat-context.md'),
+      `---
+title: "旧对话补充"
+description: "旧文件"
+---
+
+旧根目录正文不应被读取。
+`,
+    );
+    syncSample(webRoot, contentDir);
+    const context = readGenerated(webRoot, 'chat-context.json') as {
+      body: string;
+    };
+    assert.equal(context.body.includes('示例对话补充资料'), true);
+    assert.equal(context.body.includes('旧根目录正文不应被读取'), false);
+  });
+
   test('示例内容仓同步后 sample-article 的 featured 是 true', () => {
     const webRoot = writeWebRoot();
     syncSample(webRoot, sampleContent);
@@ -290,6 +320,36 @@ describe('显式内容仓配置错误', () => {
     const contentDir = writeContentRepo();
     rmSync(join(contentDir, 'profile.yml'));
     assert.throws(() => syncSample(webRoot, contentDir), /profile.yml 不存在/);
+  });
+
+  test('缺少 chat/persona.yml 时抛出 chat/persona.yml 不存在', () => {
+    const webRoot = writeWebRoot();
+    const contentDir = writeContentRepo();
+    rmSync(join(contentDir, 'chat/persona.yml'));
+    assert.throws(
+      () => syncSample(webRoot, contentDir),
+      /chat\/persona.yml 不存在/,
+    );
+  });
+
+  test('仅有根目录 chat-context.md 时抛出 chat/context.md 不存在', () => {
+    const webRoot = writeWebRoot();
+    const contentDir = writeContentRepo();
+    rmSync(join(contentDir, 'chat/context.md'));
+    writeFileSync(
+      join(contentDir, 'chat-context.md'),
+      `---
+title: "旧对话补充"
+description: "旧文件"
+---
+
+旧根目录正文。
+`,
+    );
+    assert.throws(
+      () => syncSample(webRoot, contentDir),
+      /chat\/context.md 不存在/,
+    );
   });
 
   test('未设置 HUANSITE_CONTENT_DIR 时同步脚本以非 0 退出', async () => {

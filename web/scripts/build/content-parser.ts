@@ -1,8 +1,9 @@
 /**
  * 依赖输入：独立内容仓的文本：posts/<slug>/index.md、profile.yml、codehuan.yml、
- *   business.yml、website.yml、projects.yml、chat-context.md、stats/*.json。
+ *   business.yml、website.yml、projects.yml、chat/context.md、chat/persona.yml、
+ *   stats/*.json。
  * 目标输出：文章（含 featured）、个人档案、品牌资料、业务、站点备案、项目白名单、
- *   对话上下文与统计快照。
+ *   对话背景、对话人设与统计快照。
  * 任务边界：只做纯解析与校验，不读盘、不拉仓库、不渲染。draft: true 由 parsePublishedPosts 过滤。
  */
 import { parse as parseYaml } from 'yaml';
@@ -69,6 +70,12 @@ export type ContentDocument = {
   readonly title: string;
   readonly description: string;
   readonly body: string;
+};
+export type ChatPersona = {
+  readonly name: string;
+  readonly role: string;
+  readonly intro: string;
+  readonly rules: readonly string[];
 };
 export type ProfileAccount = {
   readonly value: string;
@@ -920,12 +927,26 @@ export function parseXStats(source: string): XStats {
 }
 
 export function parseChatContext(source: string): ContentDocument {
-  const { data, body } = splitFrontmatter(source, 'chat-context.md');
+  const { data, body } = splitFrontmatter(source, 'chat/context.md');
   const text = body.trim();
-  if (!text) fail('chat-context.md 正文不能为空');
+  if (!text) fail('chat/context.md 正文不能为空');
   return {
-    title: requiredText(data, 'title', 'chat-context.md'),
-    description: requiredText(data, 'description', 'chat-context.md'),
+    title: requiredText(data, 'title', 'chat/context.md'),
+    description: requiredText(data, 'description', 'chat/context.md'),
     body: text,
+  };
+}
+
+export function parseChatPersona(source: string): ChatPersona {
+  const data = parseYamlMap(source, 'chat/persona.yml');
+  rejectUnknown(data, ['name', 'role', 'intro', 'rules'], 'chat/persona.yml');
+  return {
+    name: requiredText(data, 'name', 'chat/persona.yml'),
+    role: requiredText(data, 'role', 'chat/persona.yml'),
+    intro: requiredText(data, 'intro', 'chat/persona.yml'),
+    rules: requiredList(data.rules, 'chat/persona.yml 的 rules').map(
+      (item, index) =>
+        nonEmptyText(item, `chat/persona.yml 的 rules[${index}]`).trim(),
+    ),
   };
 }

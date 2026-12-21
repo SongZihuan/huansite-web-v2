@@ -33,7 +33,9 @@
       "#business": ["../content-modules/business.d.ts"],
       "#website": ["../content-modules/website.d.ts"],
       "#github-stats": ["../content-modules/github-stats.d.ts"],
-      "#x-stats": ["../content-modules/x-stats.d.ts"]
+      "#x-stats": ["../content-modules/x-stats.d.ts"],
+      "#chat-context": ["../content-modules/chat-context.d.ts"],
+      "#chat-persona": ["../content-modules/chat-persona.d.ts"]
     }
   }
 }
