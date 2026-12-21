@@ -1,4 +1,4 @@
-/* 轻量 Service Worker：/_h 哈希资源 Cache First，页面导航 Network First。 */
+/* 轻量 Service Worker：/_h 哈希资源 Cache First，页面与路由数据 Network First。 */
 const VERSION = '__SW_VERSION__';
 const CACHE = `huansite-${VERSION}`;
 
@@ -24,6 +24,27 @@ function shouldBypass(request) {
   return bypassPath(url.pathname);
 }
 
+function pageCacheUrl(urlString) {
+  const url = new URL(urlString);
+  let path = url.pathname;
+  if (path === '/index.html') path = '/';
+  else if (path.length > 1 && path.endsWith('/')) path = path.slice(0, -1);
+  return `${url.origin}${path}`;
+}
+
+function pagePathFromData(pathname) {
+  if (pathname === '/_.data') return '/';
+  if (pathname.endsWith('/_.data')) return pathname.slice(0, -'/_.data'.length);
+  if (pathname.endsWith('.data')) return pathname.slice(0, -'.data'.length);
+  return null;
+}
+
+function isPagePath(pathname) {
+  if (pathname.endsWith('.data')) return false;
+  const name = pathname.slice(pathname.lastIndexOf('/') + 1);
+  return name === '' || !name.includes('.');
+}
+
 function offlineResponse() {
   const html = `<!doctype html>
 <html lang="zh-CN">
@@ -43,27 +64,51 @@ function offlineResponse() {
   });
 }
 
+async function matchSafe(key) {
+  try {
+    const cache = await caches.open(cacheName());
+    return await cache.match(key);
+  } catch {
+    return undefined;
+  }
+}
+
+async function putSafe(key, response) {
+  try {
+    const cache = await caches.open(cacheName());
+    await cache.put(key, response);
+  } catch {
+    // 缓存失败不影响已经成功的网络响应。
+  }
+}
+
 async function cacheFirst(request) {
-  const cache = await caches.open(cacheName());
-  const hit = await cache.match(request);
+  const hit = await matchSafe(request);
   if (hit) return hit;
   const response = await fetch(request);
-  if (response.ok) await cache.put(request, response.clone());
+  if (response.ok) await putSafe(request, response.clone());
   return response;
 }
 
-async function networkFirst(request) {
+async function networkFirst(request, key) {
   try {
     const response = await fetch(request);
-    if (response.ok) {
-      const cache = await caches.open(cacheName());
-      await cache.put(request, response.clone());
-    }
+    if (response.ok) await putSafe(key, response.clone());
     return response;
   } catch {
-    const cache = await caches.open(cacheName());
-    const hit = await cache.match(request);
-    return hit ?? offlineResponse();
+    const hit = await matchSafe(key);
+    if (hit) return hit;
+    if (request.mode === 'navigate') return offlineResponse();
+    throw new Error('offline');
+  }
+}
+
+async function cachePage(url) {
+  try {
+    const response = await fetch(url);
+    if (response.ok) await putSafe(pageCacheUrl(url), response.clone());
+  } catch {
+    // 预缓存失败时留给后续导航再写入。
   }
 }
 
@@ -76,6 +121,11 @@ async function activateWorker() {
       .map((name) => caches.delete(name)),
   );
   await self.clients.claim();
+  const windows = await self.clients.matchAll({
+    type: 'window',
+    includeUncontrolled: true,
+  });
+  await Promise.all(windows.map((client) => cachePage(client.url)));
 }
 
 self.addEventListener('install', (event) => {
@@ -94,7 +144,15 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(cacheFirst(request));
     return;
   }
-  if (request.mode === 'navigate') {
-    event.respondWith(networkFirst(request));
+  if (path.endsWith('.data')) {
+    event.respondWith(networkFirst(request, request.url));
+    const pagePath = pagePathFromData(path);
+    if (pagePath) {
+      event.waitUntil(cachePage(`${self.location.origin}${pagePath}`));
+    }
+    return;
+  }
+  if (request.mode === 'navigate' || isPagePath(path)) {
+    event.respondWith(networkFirst(request, pageCacheUrl(request.url)));
   }
 });
