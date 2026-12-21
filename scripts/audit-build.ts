@@ -155,6 +155,8 @@ async function checkExtras(origin: string): Promise<string[]> {
   const llmsText = await llms.text();
   const home = await (await fetch(`${origin}/`)).text();
   const office = await (await fetch(`${origin}/office`)).text();
+  const sw = await fetch(`${origin}/sw.js`);
+  const swText = await sw.text();
   return [
     ...statusProblems(
       missing.status,
@@ -164,6 +166,7 @@ async function checkExtras(origin: string): Promise<string[]> {
       llms.status,
       llmsText,
     ),
+    ...serviceWorkerProblems(sw.status, swText),
     ...ogMetaProblems('404', missingHtml, absoluteUrl(DEFAULT_OG_IMAGE.path)),
     ...robotsMetaProblems('404', missingHtml, NOINDEX_ROBOTS),
     ...siteUrlProblems('404', missingHtml, siteUrl),
@@ -248,6 +251,18 @@ function statusProblems(
   if (sitemap.includes('/404')) failures.push('sitemap 含有 404');
   if (llmsStatus !== 200 || !llmsText.includes(siteIdentity.name)) {
     failures.push(`llms.txt 异常（状态 ${llmsStatus}）`);
+  }
+  return failures;
+}
+
+function serviceWorkerProblems(status: number, source: string): string[] {
+  const failures: string[] = [];
+  if (status !== 200) failures.push(`/sw.js 状态 ${status}`);
+  if (source.includes('__SW_VERSION__')) {
+    failures.push('/sw.js 仍含未替换的版本占位符');
+  }
+  if (!source.includes("const VERSION = '")) {
+    failures.push('/sw.js 缺少构建版本');
   }
   return failures;
 }

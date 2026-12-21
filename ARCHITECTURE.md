@@ -254,6 +254,24 @@ Markdown，不进目录。
   时走静态入口或直接切换场景，不做镜头推进与拉回动画。
 - 开场、穿屏与落地拉回按真实时间推进，帧慢时跳帧而不拉长。
 
+### PWA 与离线
+
+站点提供 `site.webmanifest`（`id` 与 `scope` 为 `/`，图标 `purpose` 为
+`any`，品牌名「代码小桓」，主题色 `#002f6c`）和根路径轻量 Service Worker
+`/sw.js`。`sw.js` 不放进 `/_h/`，因此走 `/*` 的 `Cache-Control: no-cache`。
+构建结束时 `web/scripts/build/service-worker.ts` 用 `sw.js` 正文与 `/_h/`
+文件列表的哈希替换 `__SW_VERSION__`，缓存名是 `huansite-<版本>`。
+
+- 客户端由 `lib/register-sw.ts` 在 `root.tsx` 的 `useEffect` 里注册 `/sw.js`。
+  仅当浏览器支持 Service Worker 且主机名不是 `localhost`、`127.0.0.1` 或 `::1`
+  时注册；失败静默忽略。不写内联脚本。
+- Service Worker 跳过非 GET、跨源、`/api/*`、`/hz/*` 与 `/cdn-cgi/*`。
+- `/_h/*` 使用 Cache First：命中直接返回，未命中拉取并写入当前版本缓存。
+- `request.mode === 'navigate'` 使用 Network First：优先取网络并更新缓存；
+  断网时回退该页缓存；该页从未缓存则返回不含脚本的离线提示页。
+- `install` 调用 `skipWaiting()`，`activate` 删除旧的 `huansite-` 缓存并
+  `clients.claim()`，发版后不停留在旧缓存。
+
 `html` 的 `lang` 是 `zh-CN`。每个预渲染页面的 meta 由 `lib/meta.ts` 的
 `pageMeta()` 统一输出（静态页用 `staticPageMeta(path)` 直接取 `site-meta.ts`
 的清单）：
@@ -429,7 +447,8 @@ GitHub 统计以内容仓 `stats/github.json` 同步后的 `content-generated/gi
   错误边界降级，以及只给懒加载 Canvas 用的 WebGL 上下文丢失监听
   （`context-loss-watcher.tsx`，不从 `index.ts` 导出）。
 - `app/lib/`：站点基准地址与是否禁止收录（`site-url.ts`）、内容仓个人与品牌字段（`site-identity.ts`）、静态页元信息（`site-meta.ts`）、页面清单（`pages.ts`）、日期与构建时间（`date.ts`，Asia/Shanghai）、生产域名
-  GA4 空闲加载调度（`analytics.ts`）、办公室事件上报器与 posthog-js
+  GA4 空闲加载调度（`analytics.ts`）、Service Worker
+  注册（`register-sw.ts`）、办公室事件上报器与 posthog-js
   配置（`office-analytics.ts`）、posthog-js
   的懒加载入口（`posthog-loader.ts`）、业务读取（`businesses.ts`）与无数据纯函数（`business-utils.ts`）、项目目录数据（`catalog.ts`）与无数据纯函数（`catalog-utils.ts`）、GitHub
   数据校验（`github-data.ts`）、贡献热力图分组与色阶（`contributions.ts`）、X
@@ -445,8 +464,8 @@ GitHub 统计以内容仓 `stats/github.json` 同步后的 `content-generated/gi
   `.data` 文件提供），不把原始 JSON 打进客户端首屏 JS 包。
 - `app/app.css`：全站样式。
 - `scripts/build/`：把预渲染的 `404/index.html` 挪成 `404.html`，删掉
-  `__spa-fallback.html`，把可执行内联脚本外置到 `/_h`，写 `_headers` 和
-  sitemap、llms.txt 与 robots.txt；抓取 GitHub
+  `__spa-fallback.html`，把可执行内联脚本外置到 `/_h`，写入带版本的 `/sw.js`，写
+  `_headers` 和 sitemap、llms.txt 与 robots.txt；抓取 GitHub
   数据与降级（`github-data.ts`，只导出函数）。
 - `scripts/fetch-data.ts`：构建前由 `node` 直接执行的数据入口。
 
@@ -488,13 +507,14 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
 ### 安全头
 
 `_headers` 由 `web/scripts/build/headers.ts` 生成。页面 `Cache-Control` 是
-`no-cache`。带内容哈希的构建产物统一放在 `/_h/`，由一条 `/_h/*` 规则设为一年
-`immutable`；构建期若发现 `/_h/` 下有不带内容哈希的文件会直接失败。`_headers`
-固定为 `/*`、`/llms.txt`、`/robots.txt`、`/_h/*` 四条规则。每个页面另有一行
+`no-cache`，`/sw.js` 也走这条规则。带内容哈希的构建产物统一放在 `/_h/`，由一条
+`/_h/*` 规则设为一年 `immutable`；构建期若发现 `/_h/`
+下有不带内容哈希的文件会直接失败。`_headers` 固定为
+`/*`、`/llms.txt`、`/robots.txt`、`/_h/*` 四条规则。每个页面另有一行
 `Strict-Transport-Security: max-age=86400`（不含 `includeSubDomains`，不含
 `preload`），不并进 CSP 行。`/llms.txt` 与 `/robots.txt` 各有一条只设
 `Content-Type: text/plain; charset=utf-8` 的规则，`/*`
-的安全头照常合并。构建结束、写入 `_headers` 之前，
+的安全头照常合并。构建结束、写入 `/sw.js` 与 `_headers` 之前，
 `inline-scripts.ts` 扫描预渲染 HTML（含 404），把可执行内联脚本原样写成
 `/_h/inline-<内容哈希>.js`（相同内容只写一份），再把标签换成 `script src`，
 原有属性保留，经典脚本不加 `async` 或 `defer`。`type=module` 上的 `async`
@@ -632,10 +652,11 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  ├─ public/
 │  │  ├─ og/                    # 两张手工制作的 1200×630 分享图：default.png（书桌）、office.png（办公室室内）
 │  │  ├─ _redirects             # Static Assets 重定向：/index.html 与尾斜杠路径 301 到规范地址
+│  │  ├─ sw.js                  # 轻量 Service Worker，构建时注入版本
 │  │  └─ favicon.ico、图标、site.webmanifest、brand/、banner/
 │  ├─ scripts/
 │  │  ├─ fetch-data.ts          # 构建前抓取 GitHub 数据的入口
-│  │  └─ build/                 # 404、_headers、sitemap、llms.txt、robots.txt、GitHub 抓取与降级
+│  │  └─ build/                 # 404、_headers、sw.js 版本注入、sitemap、llms.txt、robots.txt、GitHub 抓取与降级
 │  ├─ data/
 │  │  └─ generated/             # 构建前抓取的 GitHub 生成物（git 忽略）
 │  ├─ office-desks.json         # 办公室工位槽位坐标与槽位到业务 id 的映射
@@ -753,7 +774,7 @@ Assets 的 404 页一致：文件和 `index.html` 返回 200，其他路径返�
 且状态码 404。
 
 审计读与构建相同的 `SITE_URL`、`SITE_NOINDEX`，期望值都来自
-`web/app/lib/site-url.ts`；预览构建要在同样的环境变量下审计。然后做七件事：
+`web/app/lib/site-url.ts`；预览构建要在同样的环境变量下审计。然后做这些检查：
 
 - **axe-core**：对每个预渲染页面和 404 响应跑规则，有 violation 即失败。
 - **Lighthouse**：只跑 SEO 类别，分数低于 0.9 即失败。`SITE_NOINDEX` 构建跳过
@@ -796,3 +817,5 @@ Assets 的 404 页一致：文件和 `index.html` 返回 200，其他路径返�
   `robotsTxt()` 逐字节相同。`SITE_URL` 不是默认地址时，页面 HTML、404、
   sitemap、llms.txt 与 robots.txt 里不能再出现 `config/config.json` 的
   `site.url`。
+- **Service Worker**：`/sw.js` 返回 200，正文已写入构建版本，不含
+  `__SW_VERSION__` 占位符。

@@ -8,6 +8,7 @@ import { writeHeaders } from './scripts/build/headers.ts';
 import { externalizeInlineScripts } from './scripts/build/inline-scripts.ts';
 import { placeNotFoundPage } from './scripts/build/not-found-page.ts';
 import { writeRobotsTxt } from './scripts/build/robots.ts';
+import { writeServiceWorker } from './scripts/build/service-worker.ts';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 
@@ -51,6 +52,7 @@ export default {
     writeRobotsTxt(client);
     // 404 已归位后再扫描。外置脚本落在 /_h，writeHeaders 才能给它们一年缓存。
     externalizeInlineScripts(client);
+    writeServiceWorker(client);
     writeHeaders(client);
   },
 } satisfies Config;
