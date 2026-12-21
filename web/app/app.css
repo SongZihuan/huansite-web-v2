@@ -821,6 +821,10 @@ ul.article-list,
   outline-offset: 2px;
 }
 
+.retro-article .article-pre:focus-visible {
+  outline-color: var(--retro-link);
+}
+
 /* ==========================================================================
    /chat：对话
    ========================================================================== */
