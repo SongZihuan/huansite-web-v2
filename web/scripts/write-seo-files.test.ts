@@ -61,6 +61,22 @@ describe('构建写入 sitemap 与 llms.txt', () => {
     }
   });
 
+  test('llms.txt 开头引用段以同步后的法定名起句', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'huansite-seo-'));
+    try {
+      const result = writeSeo(dir);
+      assert.equal(result.status, 0, result.stderr);
+      const llms = readFileSync(join(dir, 'llms.txt'), 'utf8');
+      const profile = readGenerated<{
+        person: { legalName: string };
+      }>('profile.json');
+      const summary = llms.split('\n').find((line) => line.startsWith('> '));
+      assert.equal(summary?.startsWith(`> ${profile.person.legalName}`), true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test('llms.txt 包含同步后的每项已上线产品名称', () => {
     const dir = mkdtempSync(join(tmpdir(), 'huansite-seo-'));
     try {

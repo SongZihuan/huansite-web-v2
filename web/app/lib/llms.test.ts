@@ -58,11 +58,30 @@ describe('llms.txt 生成', () => {
     assert.equal(products?.includes('?utm_'), false);
   });
 
+  test('开头引用段含 profile.person.role', () => {
+    const summary = llmsTxt()
+      .split('\n')
+      .find((line) => line.startsWith('> '));
+    assert.equal(summary?.includes(siteIdentity.role), true);
+  });
+
+  test('开头引用段含 profile.person.location', () => {
+    const summary = llmsTxt()
+      .split('\n')
+      .find((line) => line.startsWith('> '));
+    assert.equal(summary?.includes(siteIdentity.location), true);
+  });
+
+  test('开头引用段含 codehuan.receptionist.name', () => {
+    const summary = llmsTxt()
+      .split('\n')
+      .find((line) => line.startsWith('> '));
+    assert.equal(summary?.includes(siteIdentity.receptionist), true);
+  });
+
   test('遵守人设与叫法统一口径：不含中点及废弃称呼', () => {
     const content = llmsTxt();
     assert.equal(content.includes('·'), false);
-    assert.equal(content.includes('广州'), true);
-    assert.equal(content.includes('小码'), true);
     for (const forbidden of [
       '长文',
       '关于我',

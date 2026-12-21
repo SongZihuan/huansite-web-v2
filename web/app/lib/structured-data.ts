@@ -6,6 +6,7 @@
  *   普通页面（WebPage，用 @id 引用首页的 WebSite 与 Organization）与面包屑（BreadcrumbList）
  *   的 schema.org JSON-LD。
  * 任务边界：只描述站点、作者、文章、项目列表与面包屑语义，不渲染。
+ *   Person 的法定名、称呼、角色、所在地与站名取自 site-identity。
  *   Organization 的 logo 与 Person 的 image 都指向 /icon-512.png，Article 的 image 是书桌图。
  */
 import type { CatalogItem } from './catalog-utils.ts';
@@ -58,11 +59,11 @@ function personStructuredData() {
     '@id': `${url}#person`,
     name: PERSON_NAME,
     alternateName: PERSON_ALTERNATE_NAMES,
-    jobTitle: '独立开发者兼开源程序员',
-    description: `${siteIdentity.legalName}（${siteIdentity.person}），「${siteIdentity.name}」的负责人，独立开发者兼开源程序员，在广州做独立开发与开源项目，主要使用 Go、TypeScript、Python 与 C。`,
+    jobTitle: siteIdentity.role,
+    description: `${siteIdentity.legalName}（${siteIdentity.person}），「${siteIdentity.name}」的负责人，${siteIdentity.role}，在${siteIdentity.location}做独立开发与开源项目，主要使用 Go、TypeScript、Python 与 C。`,
     homeLocation: {
       '@type': 'Place' as const,
-      name: '广州',
+      name: siteIdentity.location,
     },
     url,
     image: logo,

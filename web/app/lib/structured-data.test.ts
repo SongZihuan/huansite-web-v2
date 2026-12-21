@@ -37,10 +37,10 @@ describe('结构化数据', () => {
     assert.deepEqual(website.publisher, { '@id': organization['@id'] });
   });
 
-  test('Person 的 url 是首页规范地址，homeLocation 是广州', () => {
+  test('Person 的 url 是首页规范地址，homeLocation 是 profile.person.location', () => {
     assert.deepEqual(
       { url: person.url, city: person.homeLocation.name },
-      { url: 'https://song-zh.com/', city: '广州' },
+      { url: 'https://song-zh.com/', city: siteIdentity.location },
     );
   });
 
@@ -123,14 +123,15 @@ describe('结构化数据', () => {
     assert.deepEqual(person.sameAs, [siteIdentity.x, siteIdentity.github]);
   });
 
-  test('Person 的 jobTitle 是「独立开发者兼开源程序员」', () => {
-    assert.equal(person.jobTitle, '独立开发者兼开源程序员');
+  test('Person 的 jobTitle 是 profile.person.role', () => {
+    assert.equal(person.jobTitle, siteIdentity.role);
   });
 
-  test('Person 的 description 含「宋子桓（小桓）」与「独立开发者兼开源程序员」', () => {
+  test('Person 的 description 含法定名称呼、角色与所在地', () => {
     const expected = [
       `${siteIdentity.legalName}（${siteIdentity.person}）`,
-      '独立开发者兼开源程序员',
+      siteIdentity.role,
+      siteIdentity.location,
     ];
     assert.deepEqual(
       expected.filter((part) => !person.description.includes(part)),
