@@ -19,6 +19,8 @@ export type PostSummary = {
   /** 可选发布与更新日期（YYYY-MM-DD），用于结构化数据与 sitemap。 */
   readonly publishedAt?: string;
   readonly updatedAt?: string;
+  /** 可选分类，用于 /writing 分类目录。 */
+  readonly category?: string;
 };
 
 export type Post = PostSummary & {
@@ -47,6 +49,7 @@ export function toPostSummary(post: PostSummary): PostSummary {
     description: post.description,
     ...(post.publishedAt ? { publishedAt: post.publishedAt } : {}),
     ...(post.updatedAt ? { updatedAt: post.updatedAt } : {}),
+    ...(post.category ? { category: post.category } : {}),
   };
 }
 
@@ -114,4 +117,53 @@ export function tableOfContents(post: Pick<Post, 'sections'>): TocEntry[] {
       children: [],
     })),
   }));
+}
+
+/** 没有 category 的文章归入的分类名。 */
+export const UNCATEGORIZED = '未分类';
+
+export type PostCategorySummary = {
+  readonly category: string;
+  readonly count: number;
+};
+
+function categoryOf(post: PostSummary): string {
+  return post.category?.trim() || UNCATEGORIZED;
+}
+
+/**
+ * 按分类统计文章篇数，分类顺序按首次出现顺序；
+ * 所有文章都没有分类时返回空数组，表示不展示分类目录。
+ */
+export function postCategorySummaries(
+  posts: readonly PostSummary[],
+): PostCategorySummary[] {
+  if (posts.every((post) => !post.category?.trim())) return [];
+  const counts = new Map<string, number>();
+  for (const post of posts) {
+    const category = categoryOf(post);
+    counts.set(category, (counts.get(category) ?? 0) + 1);
+  }
+  return [...counts.entries()].map(([category, count]) => ({
+    category,
+    count,
+  }));
+}
+
+/** 按分类筛选文章，保持传入顺序；分类为空或不存在时返回全部。 */
+export function filterPostsByCategory<T extends PostSummary>(
+  posts: readonly T[],
+  category: string | null,
+): T[] {
+  if (!category) return [...posts];
+  const known = posts.some((post) => categoryOf(post) === category);
+  if (!known) return [...posts];
+  return posts.filter((post) => categoryOf(post) === category);
+}
+
+/** 分类目录链接：全部指向 /writing，其余带 ?category= 查询参数。 */
+export function writingCategoryPath(category: string | null): string {
+  return category
+    ? `/writing?category=${encodeURIComponent(category)}`
+    : '/writing';
 }

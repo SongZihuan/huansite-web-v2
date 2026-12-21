@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { RetroContributionHeatmap } from '#/components/site/contribution-heatmap.tsx';
 import { RetroHeroBanner } from '#/components/site/hero-banner.tsx';
@@ -28,6 +28,19 @@ function formatHeatmapAriaLabel(rangeLabel: string): string {
   if (!rangeLabel) return siteText.recentHeatmapLabel;
   const rangeText = rangeLabel.replace(' — ', ` ${siteText.recentHeatmapTo} `);
   return `${siteText.recentHeatmapLabel}${siteText.recentHeatmapComma}${rangeText}`;
+}
+
+/** 公告链接：站内路径沿用站内链接规则（办公室整页跳转），外链在新窗口打开。 */
+function AnnouncementLink(props: { href: string; children: ReactNode }) {
+  if (/^https?:\/\//.test(props.href)) {
+    return (
+      <a href={props.href} target="_blank" rel="noopener noreferrer">
+        {props.children}
+        <span className="retro-sr-only">{siteText.externalNewWindow}</span>
+      </a>
+    );
+  }
+  return <RetroSiteLink href={props.href}>{props.children}</RetroSiteLink>;
 }
 
 export function loader() {
@@ -262,12 +275,14 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
                     item.linkLabel ? (
                       <>
                         {item.text}{' '}
-                        <RetroSiteLink href={item.url}>
+                        <AnnouncementLink href={item.url}>
                           {item.linkLabel}
-                        </RetroSiteLink>
+                        </AnnouncementLink>
                       </>
                     ) : (
-                      <RetroSiteLink href={item.url}>{item.text}</RetroSiteLink>
+                      <AnnouncementLink href={item.url}>
+                        {item.text}
+                      </AnnouncementLink>
                     )
                   ) : (
                     item.text

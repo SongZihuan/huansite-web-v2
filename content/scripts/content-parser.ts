@@ -29,7 +29,8 @@ const DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const X_HANDLE = /^[A-Za-z0-9_]{1,15}$/;
 const SITE_LINK = /^(\/|https?:\/\/|mailto:)/;
 const CONTACT_LINK = /^(https?:\/\/|mailto:)/;
-const ANNOUNCE_URL = /^(\/|https?:\/\/)/;
+// 站内路径以单个 / 开头（排除 // 与 /\\ 这类协议相对地址），外链只允许 http(s)。
+const ANNOUNCE_URL = /^(\/(?![\\/])|https?:\/\/)/;
 const HTTPS = /^https:\/\//;
 
 export type ContentSection = {
@@ -50,6 +51,7 @@ export type ContentPost = {
   readonly tags: readonly string[];
   readonly draft: boolean;
   readonly featured: boolean;
+  readonly category?: string;
   readonly lead?: string;
   readonly sections: readonly ContentSection[];
   readonly images: readonly string[];
@@ -433,6 +435,7 @@ export function parsePost(source: string, expectedSlug?: string): ContentPost {
   if (data.draft != null && typeof data.draft !== 'boolean')
     fail('文章 的 draft 必须是布尔值');
   const seoTitle = optionalText(data, 'seoTitle', '文章');
+  const category = optionalText(data, 'category', '文章')?.trim();
   const parsed = parseBody(body, slug);
   return {
     slug,
@@ -446,6 +449,7 @@ export function parsePost(source: string, expectedSlug?: string): ContentPost {
     tags: parseTags(data.tags),
     draft: data.draft === true,
     featured: optionalBool(data, 'featured', '文章'),
+    ...(category ? { category } : {}),
     ...(parsed.lead ? { lead: parsed.lead } : {}),
     sections: parsed.sections,
     images: collectRelativeImages(parsed.masked),

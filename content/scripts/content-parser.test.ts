@@ -191,6 +191,30 @@ describe('内容仓文章解析', () => {
     );
   });
 
+  test('未写 category 时不输出 category', () => {
+    assert.equal('category' in parsePost(postSource), false);
+  });
+
+  test('frontmatter 的 category 解析为分类名', () => {
+    assert.equal(
+      parsePost(
+        postSource.replace(
+          'draft: false',
+          'draft: false\ncategory: "编程与开发"',
+        ),
+      ).category,
+      '编程与开发',
+    );
+  });
+
+  test('category 为空字符串时解析失败', () => {
+    assert.throws(() =>
+      parsePost(
+        postSource.replace('draft: false', 'draft: false\ncategory: ""'),
+      ),
+    );
+  });
+
   test('draft: true 的文章不进入 parsePublishedPosts 结果', () => {
     const published = parsePublishedPosts([
       { slug: 'demo-post', source: postSource },
@@ -418,6 +442,53 @@ intro: "接待访客。"
 describe('内容仓 codehuan.yml、business.yml、website.yml 与 stats', () => {
   test('codehuan.yml 的 name 解析为 示例空间', () => {
     assert.equal(parseCodehuan(codehuanSource).name, '示例空间');
+  });
+
+  test('公告可选 url 支持站内路径与 http(s) 外链', () => {
+    for (const url of [
+      '/office',
+      'https://tools.example.com',
+      'http://example.com/a',
+    ]) {
+      const parsed = parseCodehuan(
+        codehuanSource.replace(
+          'announcements: []',
+          `announcements:\n  - text: "示例公告"\n    url: "${url}"`,
+        ),
+      );
+      assert.equal(parsed.announcements[0]?.url, url);
+    }
+  });
+
+  test('公告未写 url 时不输出 url', () => {
+    const parsed = parseCodehuan(
+      codehuanSource.replace(
+        'announcements: []',
+        'announcements:\n  - text: "示例公告"',
+      ),
+    );
+    assert.equal('url' in (parsed.announcements[0] ?? {}), false);
+  });
+
+  test('公告 url 拒绝 javascript: 与协议相对地址', () => {
+    for (const url of [
+      'javascript:alert(1)',
+      '//evil.example.com',
+      'data:text/html,x',
+      'office',
+    ]) {
+      assert.throws(
+        () =>
+          parseCodehuan(
+            codehuanSource.replace(
+              'announcements: []',
+              `announcements:\n  - text: "示例公告"\n    url: "${url}"`,
+            ),
+          ),
+        /url 格式无效/,
+        url,
+      );
+    }
   });
 
   test('business.yml 的第一项 id 解析为 sample-notes', () => {
