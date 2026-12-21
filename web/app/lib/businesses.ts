@@ -1,8 +1,9 @@
 /**
  * 依赖输入：#business（同步后的业务清单）与 #businesses（办公室工位槽位与映射）。
  * 目标输出：只读业务列表（含状态、标签、精选、导流访问地址与可选说明）、工位配置的类型，
- *   以及按业务 id、工位槽位查找和按标签汇总的纯函数。
- * 任务边界：只负责业务数据的读取，不涉及 3D 渲染或界面状态。
+ *   以及按业务 id 或工位槽位查找的纯函数，并重新导出 business-utils.ts 的锚点与标签汇总。
+ * 任务边界：只负责业务数据的读取，不涉及 3D 渲染或界面状态。客户端组件应从
+ *   business-utils.ts 引用纯函数，避免将 JSON 数据打进客户端首屏包。
  *
  * desks 使用通用槽位编号（desk-1、desk-2）。slotToBusiness 把槽位映射到内容仓业务 id。
  * desk 是办公室里该业务人偶所在工位：x、z 为地面坐标，rotationY 为朝向（弧度），
@@ -10,7 +11,20 @@
  */
 import catalog from '#business' with { type: 'json' };
 import deskConfig from '#businesses' with { type: 'json' };
+import {
+  type BusinessTagSummary,
+  businessAnchorId,
+  businessTagAnchorId,
+  businessTagSummaries,
+} from './business-utils.ts';
 import { withReferralParams } from './referral-url.ts';
+
+export {
+  type BusinessTagSummary,
+  businessAnchorId,
+  businessTagAnchorId,
+  businessTagSummaries,
+};
 
 export type BusinessDesk = {
   readonly x: number;
@@ -124,42 +138,6 @@ export function selectFeaturedBusinesses(
 
 export const featuredBusinesses: readonly Business[] =
   selectFeaturedBusinesses(businesses);
-
-export function businessAnchorId(id: string): string {
-  return `b-${id}`;
-}
-
-export function businessTagAnchorId(tag: string): string {
-  return `tag-${tag}`;
-}
-
-export type BusinessTagSummary = {
-  readonly tag: string;
-  readonly count: number;
-  readonly firstId: string;
-};
-
-/** 按标签首次出现的顺序汇总数量与该标签下第一项业务。 */
-export function businessTagSummaries(
-  items: readonly Business[],
-): readonly BusinessTagSummary[] {
-  const summaries: BusinessTagSummary[] = [];
-  const indexByTag = new Map<string, number>();
-  for (const item of items) {
-    for (const tag of item.tags) {
-      const existing = indexByTag.get(tag);
-      if (existing === undefined) {
-        indexByTag.set(tag, summaries.length);
-        summaries.push({ tag, count: 1, firstId: item.id });
-        continue;
-      }
-      const current = summaries[existing];
-      if (!current) continue;
-      summaries[existing] = { ...current, count: current.count + 1 };
-    }
-  }
-  return summaries;
-}
 
 export function businessById(id: string): Business | undefined {
   return businesses.find((item) => item.id === id);
