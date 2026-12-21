@@ -16,9 +16,9 @@ import type { CatalogFilter } from '#/lib/catalog-utils.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
 import { isMonitorPanelHidden } from '#/lib/monitor-screen.ts';
 import type { Route } from './+types/office-projects';
+import { text } from './office-text.ts';
 import { trackOffice } from './story-analytics.ts';
 import { useStoryContext } from './story-context.ts';
-import { text } from './text.ts';
 
 const CLOSE_FADE_MS = 150;
 

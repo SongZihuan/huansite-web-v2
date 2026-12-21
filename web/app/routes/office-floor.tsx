@@ -1,5 +1,5 @@
 import { staticPageMeta } from '#/lib/meta.ts';
-import { text } from './text.ts';
+import { text } from './office-text.ts';
 
 export const meta = () => staticPageMeta('/office/floor');
 

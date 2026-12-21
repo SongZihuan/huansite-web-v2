@@ -19,8 +19,8 @@ import {
 } from '../web/app/lib/pages.ts';
 import { siteIdentity } from '../web/app/lib/site-identity.ts';
 import { siteNoindex, siteUrl } from '../web/app/lib/site-url.ts';
+import { text as storyText } from '../web/app/routes/office-text.ts';
 import { siteText } from '../web/app/routes/site-text.ts';
-import { text as storyText } from '../web/app/routes/text.ts';
 import config from '../web/config.json' with { type: 'json' };
 import { robotsTxt } from '../web/scripts/build/robots.ts';
 import { auditAxe, auditSeo } from './audit/browser.ts';

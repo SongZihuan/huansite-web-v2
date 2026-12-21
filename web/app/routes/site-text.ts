@@ -1,4 +1,6 @@
 /** 官网页面（/、/about、/projects、/writing、/writing/:slug、/privacy、404）的界面文案。 */
+import { siteIdentity } from '#/lib/site-identity.ts';
+
 export const siteText = {
   // 首页 h1 跟在法定名后面：「宋子桓的开源项目与技术博客」。
   homeHeadingSuffix: '的开源项目与技术博客',
@@ -51,7 +53,7 @@ export const siteText = {
   aboutHeading: '关于',
   aboutTocLabel: '本页目录',
   aboutTocHeading: '本页目录',
-  aboutWhoHeading: '宋子桓',
+  aboutWhoHeading: siteIdentity.legalName,
   aboutWhoTocLabel: '负责人介绍',
   aboutDoesHeading: '业务与能力',
   aboutTimelineHeading: '个人经历',

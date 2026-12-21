@@ -8,8 +8,8 @@ import { CoffeeMachine } from '#/components/story-hud/coffee-machine.tsx';
 import { LetterBody } from '#/components/story-hud/letter-body.tsx';
 import { StoryDialog } from '#/components/story-hud/story-dialog.tsx';
 import { businessForInteractId } from '#/lib/businesses.ts';
+import { text } from './office-text.ts';
 import { trackOffice } from './story-analytics.ts';
-import { text } from './text.ts';
 
 export type DialogTarget = 'letter' | 'coffee' | `business:${string}`;
 

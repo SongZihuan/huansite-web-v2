@@ -9,8 +9,8 @@ import { findPost, tableOfContents } from '#/lib/posts.ts';
 import { siteIdentity } from '#/lib/site-identity.ts';
 import { DEFAULT_OG_IMAGE } from '#/lib/site-meta.ts';
 import type { Route } from './+types/office-writing';
+import { text } from './office-text.ts';
 import { useStoryContext } from './story-context.ts';
-import { text } from './text.ts';
 
 export function loader({ params }: Route.LoaderArgs) {
   const post = findPost(params.slug);

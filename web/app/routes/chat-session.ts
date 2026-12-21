@@ -9,8 +9,8 @@ import {
   realMessages,
   withoutEmptyReplies,
 } from '#/lib/chat-format.ts';
+import { text } from './office-text.ts';
 import { trackOffice } from './story-analytics.ts';
-import { text } from './text.ts';
 
 export type ChatSession = {
   readonly messages: readonly ChatMessage[];
