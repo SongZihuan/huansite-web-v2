@@ -266,10 +266,11 @@ Markdown，不进目录。
 - `/_h/*` 使用 Cache First：命中直接返回，未命中拉取并写入当前版本缓存。
 - 页面导航、无扩展名页面路径与 React Router 的 `.data` 请求使用 Network First：
   优先取网络并更新缓存；断网时回退该页缓存；该页从未缓存则返回不含脚本的离线提示页。
+  页面请求规范地址，不缓存跟随跳转后的响应。`.data` 缓存键不含查询参数。
   页面缓存键去掉尾斜杠并把 `/index.html` 归一到
   `/`。缓存读写失败时仍返回网络响应。
-- `install` 调用 `skipWaiting()`，`activate` 删除旧的 `huansite-` 缓存、
-  `clients.claim()`，并把当前窗口页面写入缓存，发版后不停留在旧缓存。
+- `install` 调用 `skipWaiting()`，`activate` 删除旧的 `huansite-` 缓存并
+  `clients.claim()`，随后在后台把当前窗口页面写入缓存，发版后不停留在旧缓存。
 
 `html` 的 `lang` 是 `zh-CN`。每个预渲染页面的 meta 由 `lib/meta.ts` 的
 `pageMeta()` 统一输出（静态页用 `staticPageMeta(path)` 直接取 `site-meta.ts`

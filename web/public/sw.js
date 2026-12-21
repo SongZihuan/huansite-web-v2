@@ -32,6 +32,11 @@ function pageCacheUrl(urlString) {
   return `${url.origin}${path}`;
 }
 
+function dataCacheUrl(urlString) {
+  const url = new URL(urlString);
+  return `${url.origin}${url.pathname}`;
+}
+
 function pagePathFromData(pathname) {
   if (pathname === '/_.data') return '/';
   if (pathname.endsWith('/_.data')) return pathname.slice(0, -'/_.data'.length);
@@ -90,10 +95,12 @@ async function cacheFirst(request) {
   return response;
 }
 
-async function networkFirst(request, key) {
+async function networkFirst(request, key, fetchUrl) {
   try {
-    const response = await fetch(request);
-    if (response.ok) await putSafe(key, response.clone());
+    const response = await fetch(fetchUrl ?? request);
+    if (response.ok && !response.redirected) {
+      await putSafe(key, response.clone());
+    }
     return response;
   } catch {
     const hit = await matchSafe(key);
@@ -105,11 +112,22 @@ async function networkFirst(request, key) {
 
 async function cachePage(url) {
   try {
-    const response = await fetch(url);
-    if (response.ok) await putSafe(pageCacheUrl(url), response.clone());
+    const key = pageCacheUrl(url);
+    const response = await fetch(key);
+    if (response.ok && !response.redirected) {
+      await putSafe(key, response.clone());
+    }
   } catch {
     // 预缓存失败时留给后续导航再写入。
   }
+}
+
+async function cacheOpenClients() {
+  const windows = await self.clients.matchAll({
+    type: 'window',
+    includeUncontrolled: true,
+  });
+  await Promise.all(windows.map((client) => cachePage(client.url)));
 }
 
 async function activateWorker() {
@@ -121,11 +139,7 @@ async function activateWorker() {
       .map((name) => caches.delete(name)),
   );
   await self.clients.claim();
-  const windows = await self.clients.matchAll({
-    type: 'window',
-    includeUncontrolled: true,
-  });
-  await Promise.all(windows.map((client) => cachePage(client.url)));
+  void cacheOpenClients();
 }
 
 self.addEventListener('install', (event) => {
@@ -145,7 +159,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (path.endsWith('.data')) {
-    event.respondWith(networkFirst(request, request.url));
+    event.respondWith(networkFirst(request, dataCacheUrl(request.url)));
     const pagePath = pagePathFromData(path);
     if (pagePath) {
       event.waitUntil(cachePage(`${self.location.origin}${pagePath}`));
@@ -153,6 +167,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (request.mode === 'navigate' || isPagePath(path)) {
-    event.respondWith(networkFirst(request, pageCacheUrl(request.url)));
+    const key = pageCacheUrl(request.url);
+    event.respondWith(networkFirst(request, key, key));
   }
 });
