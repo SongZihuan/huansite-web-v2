@@ -51,6 +51,7 @@ import {
 import type { Route } from './+types/story';
 import type { ChatSession } from './chat-session.ts';
 import { useChatSession } from './chat-session.ts';
+import { text } from './office-text.ts';
 import {
   trackOffice,
   useDialogAnalytics,
@@ -58,7 +59,6 @@ import {
 } from './story-analytics.ts';
 import type { StoryOutletContext } from './story-context.ts';
 import type { DialogTarget } from './story-dialogs.tsx';
-import { text } from './text.ts';
 
 const LazyStoryDialogs = lazy(() => import('./story-dialogs.tsx'));
 

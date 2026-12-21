@@ -19,9 +19,9 @@ import {
 import { staticPageMeta } from '#/lib/meta.ts';
 import { officePostPath, sortPostsByDate } from '#/lib/post-model.ts';
 import { webPageStructuredData } from '#/lib/structured-data.ts';
+import { text } from './office-text.ts';
 import { trackOffice } from './story-analytics.ts';
 import { useStoryContext } from './story-context.ts';
-import { text } from './text.ts';
 
 const failureText: Record<ChatFailure, string> = {
   unavailable: text.chatUnavailable,

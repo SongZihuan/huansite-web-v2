@@ -197,7 +197,7 @@ Markdown，不进目录。
 仅保留视觉隐藏且键盘聚焦可见的「进入办公室」「阅读委托信」无障碍按钮（`desk-sr-actions.ts`，
 聚焦时同步高亮对应的 3D
 主屏或委托信）。桌子右边的委托信带微亮提示光点，点开后显示子桓的手写原稿图片（`public/letter/`，含手写「委托信」标题），
-`routes/text.ts` 里的原文仍以视觉隐藏的文字保留，供读屏和爬虫读取；
+`routes/office-text.ts` 里的原文仍以视觉隐藏的文字保留，供读屏和爬虫读取；
 静态入口里的委托信同样如此。工位机位按视口纵横比计算（`lib/studio-framing.ts`），
 竖屏手机拉远并放大视场角，主副屏和信都完整入画。
 
@@ -386,7 +386,8 @@ GitHub 统计以内容仓 `stats/github.json` 同步后的 `content-generated/gi
   场景标题，`chat.tsx`、`projects.tsx`、`writing.tsx`
   渲染面板；每个子路由写自己的 `meta`。`chat-session.ts` 是对话会话
   hook，`story-context.ts` 是布局交给子路由的 outlet
-  context。叙事文案（委托信、咖啡机、彩蛋、静态入口）在 `text.ts`。
+  context。叙事文案（委托信、咖啡机、彩蛋、静态入口）在 `office-text.ts`。
+  官网页面文案在 `site-text.ts`。
 - `app/components/layout/`：非 `/office` 场景页头、页脚与整页框架（`world`
   变体全屏沉浸，不渲染顶栏与底栏，只在 `main` 前放视觉隐藏的官网导航）。
 - `app/components/story-scene/`：单页 3D 体验。`index.ts` 只导出受控壳层

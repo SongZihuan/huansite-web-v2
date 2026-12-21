@@ -1,6 +1,6 @@
 import { staticPageMeta } from '#/lib/meta.ts';
 import { webPageStructuredData } from '#/lib/structured-data.ts';
-import { text } from './text.ts';
+import { text } from './office-text.ts';
 
 export const meta = () =>
   staticPageMeta('/office', {
