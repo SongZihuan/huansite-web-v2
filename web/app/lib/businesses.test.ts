@@ -7,7 +7,9 @@ import {
   businessBySlotId,
   businesses,
   businessForInteractId,
+  featuredBusinesses,
   officeBusinesses,
+  selectFeaturedBusinesses,
 } from './businesses.ts';
 
 describe('业务数据', () => {
@@ -34,6 +36,67 @@ describe('业务数据', () => {
       assert.equal(Number.isFinite(item.desk.rotationY), true);
       assert.equal(/^#[0-9a-fA-F]{6}$/.test(item.desk.color), true);
     }
+  });
+
+  test('每项业务都带非空 status', () => {
+    for (const item of businesses) {
+      assert.equal(item.status.length > 0, true, item.id);
+    }
+  });
+
+  test('每项业务都带非空 tags', () => {
+    for (const item of businesses) {
+      assert.equal(item.tags.length >= 1, true, item.id);
+    }
+  });
+
+  test('每项业务都带 featured 布尔值', () => {
+    for (const item of businesses) {
+      assert.equal(typeof item.featured, 'boolean', item.id);
+    }
+  });
+
+  test('业务 status 与同步后的 business.json 一致', () => {
+    for (const item of businessCatalog) {
+      assert.equal(businessById(item.id)?.status, item.status);
+    }
+  });
+
+  test('业务 tags 与同步后的 business.json 一致', () => {
+    for (const item of businessCatalog) {
+      assert.deepEqual(businessById(item.id)?.tags, item.tags);
+    }
+  });
+
+  test('未写 featured 的业务 featured 是 false', () => {
+    for (const item of businessCatalog) {
+      if (item.featured === true) continue;
+      assert.equal(businessById(item.id)?.featured, false, item.id);
+    }
+  });
+
+  test('有精选条目时 selectFeaturedBusinesses 只返回 featured 为 true 的业务', () => {
+    const items = [
+      { ...(businesses[0] as (typeof businesses)[number]), featured: true },
+      {
+        ...(businesses[0] as (typeof businesses)[number]),
+        id: 'plain-biz',
+        featured: false,
+      },
+    ];
+    assert.deepEqual(
+      selectFeaturedBusinesses(items).map((item) => item.id),
+      [items[0]?.id],
+    );
+  });
+
+  test('没有任何 featured 为 true 时 selectFeaturedBusinesses 回退为全部业务', () => {
+    const items = businesses.map((item) => ({ ...item, featured: false }));
+    assert.deepEqual(selectFeaturedBusinesses(items), items);
+  });
+
+  test('featuredBusinesses 与 selectFeaturedBusinesses(businesses) 一致', () => {
+    assert.deepEqual(featuredBusinesses, selectFeaturedBusinesses(businesses));
   });
 
   test('办公室入座列表非空', () => {

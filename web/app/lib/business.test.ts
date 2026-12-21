@@ -16,4 +16,14 @@ describe('业务清单', () => {
       assert.equal(item.tags.length >= 1, true, item.id);
     }
   });
+
+  test('每项业务的 featured 缺省或为布尔值', () => {
+    for (const item of businessCatalog) {
+      assert.equal(
+        item.featured == null || typeof item.featured === 'boolean',
+        true,
+        item.id,
+      );
+    }
+  });
 });

@@ -427,6 +427,71 @@ describe('内容仓 codehuan.yml、business.yml、website.yml 与 stats', () => 
     );
   });
 
+  test('business.yml 未写 featured 时 featured 是 false', () => {
+    assert.equal(parseBusiness(businessSource).businesses[0]?.featured, false);
+  });
+
+  test('business.yml 的 featured: true 解析为 true', () => {
+    assert.equal(
+      parseBusiness(
+        businessSource.replace(
+          '      - "文档工具"',
+          '      - "文档工具"\n    featured: true',
+        ),
+      ).businesses[0]?.featured,
+      true,
+    );
+  });
+
+  test('business.yml 的 featured: false 解析为 false', () => {
+    assert.equal(
+      parseBusiness(
+        businessSource.replace(
+          '      - "文档工具"',
+          '      - "文档工具"\n    featured: false',
+        ),
+      ).businesses[0]?.featured,
+      false,
+    );
+  });
+
+  test('business.yml 的 featured 不是布尔值时抛出错误', () => {
+    assert.throws(
+      () =>
+        parseBusiness(
+          businessSource.replace(
+            '      - "文档工具"',
+            '      - "文档工具"\n    featured: "yes"',
+          ),
+        ),
+      /featured 必须是布尔值/,
+    );
+  });
+
+  test('business.yml 的 note 解析为补充说明', () => {
+    assert.equal(
+      parseBusiness(
+        businessSource.replace(
+          '      - "文档工具"',
+          '      - "文档工具"\n    note: "示例补充"',
+        ),
+      ).businesses[0]?.note,
+      '示例补充',
+    );
+  });
+
+  test('business.yml 的 pricing 解析为收费说明', () => {
+    assert.equal(
+      parseBusiness(
+        businessSource.replace(
+          '      - "文档工具"',
+          '      - "文档工具"\n    pricing: "免费"',
+        ),
+      ).businesses[0]?.pricing,
+      '免费',
+    );
+  });
+
   test('website.yml 的 example.com startYear 解析为 2024', () => {
     assert.equal(
       parseWebsite(websiteSource)['example.com']?.copyright.startYear,
