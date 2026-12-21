@@ -130,7 +130,7 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
         </section>
 
         {businesses.length > 0 ? (
-          <section className="retro-news" aria-labelledby="biz-h">
+          <section className="retro-news">
             <h2 id="biz-h">{siteText.businessHeading}</h2>
             <ul>
               {businesses.map((item) => (
@@ -190,27 +190,6 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
       </main>
 
       <aside className="retro-left" aria-label={siteText.leftProjectsLabel}>
-        <section className="retro-box" aria-labelledby="proj-h">
-          <div id="proj-h" className="retro-box-title">
-            {siteText.leftProjectsHeading}
-          </div>
-          <ul>
-            {projects.map((item) => (
-              <li key={item.repo}>
-                <Link
-                  to={`/projects#${projectAnchorId(item.repo)}`}
-                  title={item.summary}
-                >
-                  {item.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <p className="retro-more">
-            <Link to="/projects">{siteText.allProjectsMore}</Link>
-          </p>
-        </section>
-
         <section className="retro-box" aria-labelledby="biz-feat-h">
           <div id="biz-feat-h" className="retro-box-title">
             {siteText.leftBusinessesHeading}
@@ -229,6 +208,27 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
           </ul>
           <p className="retro-more">
             <Link to="/businesses">{siteText.allBusinessesMore}</Link>
+          </p>
+        </section>
+
+        <section className="retro-box" aria-labelledby="proj-h">
+          <div id="proj-h" className="retro-box-title">
+            {siteText.leftProjectsHeading}
+          </div>
+          <ul>
+            {projects.map((item) => (
+              <li key={item.repo}>
+                <Link
+                  to={`/projects#${projectAnchorId(item.repo)}`}
+                  title={item.summary}
+                >
+                  {item.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="retro-more">
+            <Link to="/projects">{siteText.allProjectsMore}</Link>
           </p>
         </section>
 

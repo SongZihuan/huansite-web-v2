@@ -23,11 +23,11 @@ export const siteText = {
   badgeNew: '新',
   allWritingMore: '全部文章 »',
 
-  leftProjectsLabel: '项目、业务与文章',
-  leftProjectsHeading: '开源项目',
-  allProjectsMore: '全部项目 »',
-  leftBusinessesHeading: '精选业务',
+  leftProjectsLabel: '业务、项目与文章',
+  leftBusinessesHeading: '业务',
   allBusinessesMore: '全部业务 »',
+  leftProjectsHeading: '项目',
+  allProjectsMore: '全部项目 »',
   leftWritingHeading: '文章',
 
   rightAsideLabel: '公告与快捷链接',
