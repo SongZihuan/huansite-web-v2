@@ -1,11 +1,10 @@
 name: 代码检查和测试
 
-# 目标为 main 的 PR（含草稿），以及推送到 main，直接触发。
-# 合入 main 只跑检查、测试和构建，不上传版本，不部署。
+# 目标为 main 的 PR（含草稿）直接触发。
+# 合入 main 后由 main-preview.yml 复用本工作流跑检查，这里不再监听推送到 main，
+# 避免同一提交重复跑两遍测试。
 on:
   pull_request:
-    branches: [main]
-  push:
     branches: [main]
   workflow_call:
 
@@ -13,10 +12,19 @@ permissions:
   contents: read
   packages: read
 
+# 同一 PR 有新提交时取消旧的检查。被 main-preview.yml / release.yml 复用时
+# github.event_name 不是 pull_request，改用 run_id 作为组名且不取消，
+# 不会和调用方或其他运行互相取消。
+concurrency:
+  group: test-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     name: 代码检查和测试
     runs-on: ubuntu-latest
+    # 正常约 6 分钟，超时视为卡住。
+    timeout-minutes: 15
     steps:
       - name: 检出代码仓库
         uses: actions/checkout@v7

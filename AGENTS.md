@@ -243,7 +243,8 @@ api/src/health/
 
 项目部署于 Cloudflare。
 
-- `test.yml` 检查 PR 与合入 `main` 的代码，不部署。
+- `test.yml` 检查目标为 `main` 的 PR，不部署；合入 `main` 的代码由
+  `main-preview.yml` 复用它检查。
 - `preview.yml` 只为同仓库、非草稿、目标分支为 `main` 的 PR 发布预览（只走
   `pull_request`）。关闭或转回草稿时删除；关闭另由 `pull_request_target`
   触发下线，该作业不检出、不运行 PR 代码。

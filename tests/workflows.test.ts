@@ -35,14 +35,11 @@ describe('工作流', () => {
     ]);
   });
 
-  test('test.yml 在 PR 与 main 上跑检查和构建产物审计，不执行 wrangler deploy', () => {
+  test('test.yml 只在 PR 上直接触发并可被复用，跑检查和构建产物审计，不执行 wrangler deploy', () => {
     const doc = workflow('test.yml');
     const on = record(doc.on);
-    assert.deepEqual(Object.keys(on).sort(), [
-      'pull_request',
-      'push',
-      'workflow_call',
-    ]);
+    assert.deepEqual(Object.keys(on).sort(), ['pull_request', 'workflow_call']);
+    assert.deepEqual(record(on.pull_request).branches, ['main']);
     const text = stringsOf(doc);
     assert.equal(
       text.some((item) => item.includes('wrangler deploy')),
@@ -481,6 +478,36 @@ describe('生产 environment', () => {
         undefined,
         file,
       );
+    }
+  });
+});
+
+describe('concurrency 与超时', () => {
+  test('test.yml 只在 PR 触发时按 PR 号分组并取消旧运行', () => {
+    const concurrency = record(workflow('test.yml').concurrency);
+    assert.equal(
+      concurrency.group,
+      "test-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}",
+    );
+    assert.equal(
+      concurrency['cancel-in-progress'],
+      "${{ github.event_name == 'pull_request' }}",
+    );
+  });
+
+  test('test.yml 的检查作业 15 分钟超时，且不按路径跳过', () => {
+    const doc = workflow('test.yml');
+    assert.equal(record(record(doc.jobs).test)['timeout-minutes'], 15);
+    const on = record(doc.on);
+    assert.equal('paths-ignore' in record(on.pull_request), false);
+    assert.equal('paths' in record(on.pull_request), false);
+  });
+
+  test('rollback.yml 与 release.yml 共用 release-production 组且不取消进行中的运行', () => {
+    for (const name of ['rollback.yml', 'release.yml']) {
+      const concurrency = record(workflow(name).concurrency);
+      assert.equal(concurrency.group, 'release-production', name);
+      assert.equal(concurrency['cancel-in-progress'], false, name);
     }
   });
 });
