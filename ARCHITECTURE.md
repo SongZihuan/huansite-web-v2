@@ -366,12 +366,14 @@ GitHub 统计以内容仓 `stats/github.json` 同步后的 `content-generated/gi
 构建前由 `content/scripts/sync-content.ts` 同步内容，必须设置
 `HUANSITE_CONTENT_DIR`（或传入 `--content-dir`）。本地可指向私有内容仓，也可指向
 仓库内脱敏示例目录 `tests/fixtures/sample-content`。未设置、目录不存在或缺少
-必需文件时，脚本输出中文错误并以非 0 退出。CI 必须用
-`secrets.CONTENT_DEPLOY_KEY` 通过 `actions/checkout` 把
-`SongZihuan/huansite-content` 的 `main` 检到工作区
-`huansite-content/`（已忽略），并设置 `HUANSITE_CONTENT_DIR`。缺少密钥、拉取失败
-或内容无效时工作流直接失败。`actions/checkout`
-要求路径位于工作区内，内容仓放在该忽略目录。
+必需文件时，脚本输出中文错误并以非 0 退出。CI 用 `secrets.CONTENT_DEPLOY_KEY`
+通过 `actions/checkout` 把 `SongZihuan/huansite-content` 的 `main` 检到工作区
+`huansite-content/`（已忽略），并设置 `HUANSITE_CONTENT_DIR`。预览
+（`preview.yml`、`main-preview.yml`）和生产发布（`release.yml`）缺少
+`CONTENT_DEPLOY_KEY` 或拉取失败时直接失败。代码检查与测试工作流（`test.yml`）
+在未配置 `CONTENT_DEPLOY_KEY`（例如外部 fork PR）时自动回退到仓内示例内容
+`tests/fixtures/sample-content`；已配置密钥但拉取失败时仍直接失败。内容无效时
+工作流直接失败。`actions/checkout` 要求路径位于工作区内，内容仓放在该忽略目录。
 
 `pnpm run build` 先跑 `build:data`（`web/scripts/fetch-data.ts`）再构建前端：
 
@@ -650,7 +652,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 ├─ scripts/                     # 对构建产物的审计
 │  └─ audit/                    # 静态服务、链接爬取、axe、Lighthouse、渲染后 SEO 与标题层级检查、OG 图检查、按构建模式的站点地址与 robots 检查、_redirects 检查
 ├─ tests/                       # 工作流、wrangler、爬取、渲染后检查规则、OG 图、构建模式检查、_redirects 规则
-│  └─ fixtures/sample-content/  # 脱敏最小示例内容仓，供本地与单测使用
+│  └─ fixtures/sample-content/  # 脱敏最小示例内容仓，供本地、单测与 test.yml 回退使用
 ├─ .github/workflows/           # test、preview、main-preview、release、rollback
 ├─ content/                     # 内容加载层 @huansite/content：内容别名的类型声明、Vite 注入插件、Node 解析钩子与类型检查空壳 JSON；实际内容在独立内容仓
 │  └─ scripts/                  # 构建前同步内容仓的入口、内容解析与同步实现及单测
@@ -675,11 +677,10 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 和页内链接都使用无尾斜杠。`not_found_handling` 是
 `404-page`：没有对应文件的路径返回 `404.html`，状态码 404，不回退到首页。
 `workers_dev` 为 false，`preview_urls` 为 true。`ratelimits` 不从顶层继承：顶层
-`RL_CHAT` 的 `namespace_id` 是 24001，`previews` 里再写一份 24101（避开
-pay-center 21001–21006、invest 22001–22205、app-launch-kit
-23001–23205；2026-12-10 已核对账号内未被其他 Worker 占用）。`previews`
-只有这一项，预览不另绑数据库或服务，所以 PR 预览没有每日上限，只受每 IP
-限流约束。顶层只有一个 D1：binding `DB_CHAT`，库名
+`RL_CHAT` 的 `namespace_id` 是 24001，`previews` 里再写一份 24101。
+`namespace_id` 须在 Cloudflare 账号内保持唯一，且 `previews` 与顶层配置不重复。
+`previews` 只有这一项，预览不另绑数据库或服务，所以 PR 预览没有每日上限，只受每
+IP 限流约束。顶层只有一个 D1：binding `DB_CHAT`，库名
 `huansite-web-v2-chat-quota`，
 `migrations_dir` 是 `deploy/migrations/production`；`database_id` 是这个库在
 Cloudflare 的 UUID。库里要有迁移 `0001_chat_daily_quota.sql`。顶层
@@ -694,16 +695,18 @@ secret，构建、测试和
 
 Worker 名是 `huansite-web-v2`。
 
-部署由 GitHub Actions 驱动。Cloudflare 的账号变量和令牌与 app-launch-kit
-使用同一组名字：
-`vars.CLOUDFLARE_ACCOUNT_ID`（工作流里有同一账号的回退值）和
-`secrets.CLOUDFLARE_API_TOKEN`。
+部署由 GitHub Actions 驱动。Cloudflare 使用本仓库的变量
+`vars.CLOUDFLARE_ACCOUNT_ID`。预览（`preview.yml`、`main-preview.yml`）与回滚
+（`rollback.yml`）使用仓库级 secret `secrets.CLOUDFLARE_API_TOKEN`。生产发布与
+D1 迁移在 `release.yml` 的部署作业中运行，该作业接入 `production`
+environment，使用该 environment 的 `CLOUDFLARE_API_TOKEN`。
 
 - **测试（`test.yml`）**：目标为 `main` 的 PR（含草稿）以及推送到 `main`。运行
   Biome、tsc、`node --test`、构建、对构建产物的审计，以及
   `wrangler deploy --dry-run`。不部署。`main-preview.yml` 与 `release.yml`
-  复用它，并用 `secrets: inherit` 传入 `CONTENT_DEPLOY_KEY`。
-  检查、测试、构建、预览上传和生产部署作业必须拉取内容仓，缺密钥或拉取失败即失败。
+  复用它，并用 `secrets: inherit` 传入 `CONTENT_DEPLOY_KEY`。`test.yml` 未配置
+  `CONTENT_DEPLOY_KEY` 时回退到仓内示例内容；已配置密钥但拉取失败时仍
+  直接失败。预览上传和生产部署作业必须拉取内容仓，缺密钥或拉取失败即失败。
   `rollback.yml` 只回滚已上传的 Worker。
   `release.yml` 里只校验 tag 是否在 `main` 上的作业只检出本仓库。
 - **PR 预览（`preview.yml`）**：目标为 `main` 的同仓库非草稿 PR，由
