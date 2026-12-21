@@ -3,6 +3,7 @@ import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
 import { codehuan } from '#/lib/codehuan.ts';
 import { formatChineseDate } from '#/lib/date.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
+import { privacy } from '#/lib/privacy.ts';
 import { siteIdentity } from '#/lib/site-identity.ts';
 import {
   type BreadcrumbEntry,
@@ -27,17 +28,17 @@ export function meta() {
 
 export default function SitePrivacy() {
   const { email } = siteIdentity;
-  const updatedDisplay = formatChineseDate(siteText.privacyUpdatedAt);
+  const updatedDisplay = formatChineseDate(privacy.updatedAt);
 
   return (
     <div className="retro-cols retro-cols-2">
       <main id="content" tabIndex={-1} className="retro-main">
         <RetroBreadcrumb items={crumbs} />
-        <h1 className="retro-pagetitle">{siteText.privacyHeading}</h1>
+        <h1 className="retro-pagetitle">{privacy.heading}</h1>
         {updatedDisplay ? (
           <p className="retro-artmeta">
-            <time dateTime={siteText.privacyUpdatedAt}>
-              {siteText.privacyUpdatedPrefix}
+            <time dateTime={privacy.updatedAt}>
+              {privacy.updatedPrefix}
               {updatedDisplay}
             </time>
           </p>
@@ -48,57 +49,54 @@ export default function SitePrivacy() {
           id="analytics"
           aria-labelledby="analytics-h"
         >
-          <h2 id="analytics-h">{siteText.privacyAnalyticsHeading}</h2>
-          <p>{siteText.privacyAnalyticsBody}</p>
+          <h2 id="analytics-h">{privacy.analytics.heading}</h2>
+          <p>{privacy.analytics.body}</p>
         </section>
 
         <section className="retro-sec" id="collect" aria-labelledby="collect-h">
-          <h2 id="collect-h">{siteText.privacyCollectHeading}</h2>
+          <h2 id="collect-h">{privacy.collect.heading}</h2>
           <ul className="retro-bul">
-            {siteText.privacyCollectItems.map((item) => (
+            {privacy.collect.items.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
-          <p>{siteText.privacyCollectCookieNote}</p>
+          <p>{privacy.collect.note}</p>
         </section>
 
         <section className="retro-sec" id="posthog" aria-labelledby="posthog-h">
-          <h2 id="posthog-h">{siteText.privacyPostHogHeading}</h2>
+          <h2 id="posthog-h">{privacy.posthog.heading}</h2>
           <ul className="retro-bul">
-            {siteText.privacyPostHogItems.map((item) => (
+            {privacy.posthog.items.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
-          <p>{siteText.privacyPostHogNote}</p>
+          <p>{privacy.posthog.note}</p>
         </section>
 
         <section className="retro-sec" id="purpose" aria-labelledby="purpose-h">
-          <h2 id="purpose-h">{siteText.privacyPurposeHeading}</h2>
-          <p>{siteText.privacyPurposeBody}</p>
+          <h2 id="purpose-h">{privacy.purpose.heading}</h2>
+          <p>{privacy.purpose.body}</p>
         </section>
 
         <section className="retro-sec" id="optout" aria-labelledby="optout-h">
-          <h2 id="optout-h">{siteText.privacyOptOutHeading}</h2>
+          <h2 id="optout-h">{privacy.optOut.heading}</h2>
           <ul className="retro-bul">
-            <li>{siteText.privacyOptOutCookieItem}</li>
+            <li>{privacy.optOut.cookieItem}</li>
             <li>
-              {siteText.privacyOptOutPluginPrefix}
-              <a
-                href={siteText.privacyOptOutPluginUrl}
-                rel="noopener noreferrer"
-              >
-                {siteText.privacyOptOutPluginLink}
+              {privacy.optOut.pluginPrefix}
+              <a href={privacy.optOut.pluginUrl} rel="noopener noreferrer">
+                {privacy.optOut.pluginLink}
               </a>
             </li>
           </ul>
         </section>
 
         <section className="retro-sec" id="contact" aria-labelledby="contact-h">
-          <h2 id="contact-h">{siteText.privacyContactHeading}</h2>
+          <h2 id="contact-h">{privacy.contact.heading}</h2>
           <p>
-            {siteText.privacyContactBeforeEmail}
+            {privacy.contact.beforeEmail}
             <a href={`mailto:${email}`}>{email}</a>
-            {siteText.privacyContactAfterEmail}
+            {privacy.contact.afterEmail}
           </p>
         </section>
       </main>
@@ -110,22 +108,22 @@ export default function SitePrivacy() {
           </div>
           <ul>
             <li>
-              <a href="#analytics">{siteText.privacyAnalyticsHeading}</a>
+              <a href="#analytics">{privacy.analytics.heading}</a>
             </li>
             <li>
-              <a href="#collect">{siteText.privacyCollectHeading}</a>
+              <a href="#collect">{privacy.collect.heading}</a>
             </li>
             <li>
-              <a href="#posthog">{siteText.privacyPostHogHeading}</a>
+              <a href="#posthog">{privacy.posthog.heading}</a>
             </li>
             <li>
-              <a href="#purpose">{siteText.privacyPurposeHeading}</a>
+              <a href="#purpose">{privacy.purpose.heading}</a>
             </li>
             <li>
-              <a href="#optout">{siteText.privacyOptOutHeading}</a>
+              <a href="#optout">{privacy.optOut.heading}</a>
             </li>
             <li>
-              <a href="#contact">{siteText.privacyContactHeading}</a>
+              <a href="#contact">{privacy.contact.heading}</a>
             </li>
           </ul>
         </section>
