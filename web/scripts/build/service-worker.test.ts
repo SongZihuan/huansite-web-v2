@@ -413,7 +413,7 @@ describe('Service Worker 请求分流', () => {
     };
     const response = await dispatchFetch(runtime, request);
     assert.equal(await response?.text(), 'route-data');
-    const cached = await runtime.caches.match(request);
+    const cached = await runtime.caches.match('https://song-zh.com/about.data');
     assert.equal(await cached?.text(), 'route-data');
   });
 
@@ -435,6 +435,47 @@ describe('Service Worker 请求分流', () => {
       mode: 'navigate',
     });
     assert.equal(await response?.text(), 'cached-page');
+  });
+
+  test('尾斜杠导航缓存的是未跟随跳转的规范页面', async () => {
+    const runtime = loadWorker({
+      source: sourceWithVersion('testhash1234'),
+      fetchImpl: async (request) => {
+        if (request.url.endsWith('/about/')) {
+          const redirected = new Response('about-html', { status: 200 });
+          Object.defineProperty(redirected, 'redirected', { value: true });
+          return redirected;
+        }
+        return new Response('about-html', { status: 200 });
+      },
+    });
+    const response = await dispatchFetch(runtime, {
+      method: 'GET',
+      url: 'https://song-zh.com/about/',
+      mode: 'navigate',
+    });
+    assert.equal(response?.redirected, false);
+    const cached = await runtime.caches.match('https://song-zh.com/about');
+    assert.equal(cached?.redirected, false);
+  });
+
+  test('.data 请求断网时忽略查询参数命中缓存', async () => {
+    const runtime = loadWorker({
+      source: sourceWithVersion('testhash1234'),
+      fetchImpl: async () => {
+        throw new Error('offline');
+      },
+    });
+    const cache = await runtime.caches.open('huansite-testhash1234');
+    await cache.put(
+      'https://song-zh.com/about.data',
+      new Response('route-data', { status: 200 }),
+    );
+    const response = await dispatchFetch(runtime, {
+      method: 'GET',
+      url: 'https://song-zh.com/about.data?_routes=routes/site-about',
+    });
+    assert.equal(await response?.text(), 'route-data');
   });
 
   test('导航断网且该页从未缓存时返回离线提示页', async () => {
@@ -494,7 +535,38 @@ describe('Service Worker 生命周期', () => {
     };
     runtime.listeners.activate?.(event);
     await event.pending;
-    const cached = await runtime.caches.match('https://song-zh.com/about');
+    let cached = await runtime.caches.match('https://song-zh.com/about');
+    for (let i = 0; i < 10 && !cached; i += 1) {
+      await Promise.resolve();
+      cached = await runtime.caches.match('https://song-zh.com/about');
+    }
     assert.equal(await cached?.text(), 'about-html');
+  });
+
+  test('activate 不等待当前页面预缓存完成', async () => {
+    let release: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const runtime = loadWorker({
+      source: sourceWithVersion('testhash1234'),
+      clientUrls: ['https://song-zh.com/about'],
+      fetchImpl: async () => {
+        await gate;
+        return new Response('about-html', { status: 200 });
+      },
+    });
+    const event: FakeEvent = { request: { method: 'GET', url: '/' } };
+    event.waitUntil = (value) => {
+      event.pending = value;
+    };
+    runtime.listeners.activate?.(event);
+    let finished = false;
+    void Promise.resolve(event.pending).then(() => {
+      finished = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(finished, true);
+    release?.();
   });
 });
