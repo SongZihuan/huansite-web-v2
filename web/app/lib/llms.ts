@@ -11,6 +11,27 @@ import { postPath, postSeoTitle, sortedPosts } from './posts.ts';
 import { siteIdentity } from './site-identity.ts';
 import { staticPages } from './site-meta.ts';
 
+function stripTrailingPeriod(value: string): string {
+  return value.replace(/。+$/u, '');
+}
+
+/** 已上线产品说明：tagline 与 description 相同或 description 为空时只写一遍。 */
+export function productLlmsSummary(
+  tagline: string,
+  description: string,
+): string {
+  const trimmedTagline = tagline.trim();
+  const trimmedDescription = description.trim();
+  if (
+    trimmedDescription.length === 0 ||
+    stripTrailingPeriod(trimmedTagline) ===
+      stripTrailingPeriod(trimmedDescription)
+  ) {
+    return trimmedTagline;
+  }
+  return `${tagline}。${description}`;
+}
+
 export function llmsTxt(): string {
   const {
     name,
@@ -50,7 +71,7 @@ export function llmsTxt(): string {
     '',
     ...businesses.map(
       (item) =>
-        `- [${item.name}](${item.url}): ${item.tagline}。${item.description}`,
+        `- [${item.name}](${item.url}): ${productLlmsSummary(item.tagline, item.description)}`,
     ),
     '',
     '## 联系与外链',
