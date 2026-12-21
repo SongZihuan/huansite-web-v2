@@ -48,6 +48,35 @@ AI 对话需要 `DEEPSEEK_API_KEY`：本地复制 `.dev.vars.example` 为 `.dev.
 CI 必须用 Actions Secret `CONTENT_DEPLOY_KEY` 检出该内容仓的 `main`。
 缺少密钥或拉取失败时工作流直接失败。
 
+## 架构：公开代码仓 + 私有内容仓
+
+本仓库只放站点代码、构建脚本和共享配置。文章、项目、业务、个人介绍等实际内容
+维护在独立的私有内容仓 `huansite-content` 中，构建前由 `@huansite/content`
+的同步脚本读取 `HUANSITE_CONTENT_DIR` 指向的目录，生成 `content-generated/`，
+再由内容别名（`#posts`、`#projects` 等）注入前端与 API。
+
+没有私有内容仓时，可以使用仓库自带的脱敏示例内容
+`tests/fixtures/sample-content`，其结构与内容仓协议一致，人物、品牌和业务均为虚构示例。
+
+## 没有私有内容仓时的本地使用
+
+```bash
+pnpm install
+export HUANSITE_CONTENT_DIR="$PWD/tests/fixtures/sample-content"
+pnpm run check   # Biome 与 tsc
+pnpm test        # node --test
+pnpm run build   # 预渲染页面和单文件 Worker
+pnpm run dev     # 本地前端和 API
+```
+
+`content/stubs/` 是生成物缺失时的最小占位数据，只用于类型与解析兜底，
+本地运行和测试请优先使用示例内容目录。
+
+## 许可证
+
+代码以 [MIT License](LICENSE)
+发布。站点内容、文章、品牌名称与图片不在此许可范围内。
+
 发布：Pull Request 可以有预览；合入 `main` 会先跑检查并上传 Worker
 版本到固定预览地址
 （不部署生产）；推送 `v*` tag 且该提交已在 `main` 历史上，才部署生产。打 tag
