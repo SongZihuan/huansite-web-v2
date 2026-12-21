@@ -5,7 +5,8 @@ import { RetroHeroBanner } from '#/components/site/hero-banner.tsx';
 import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
 import { RetroSiteLink } from '#/components/site/site-link.tsx';
 import { businessCatalog } from '#/lib/business.ts';
-import { businessAnchorId, featuredBusinesses } from '#/lib/businesses.ts';
+import { businessAnchorId } from '#/lib/business-utils.ts';
+import { featuredBusinesses } from '#/lib/businesses.ts';
 import { projectAnchorId } from '#/lib/catalog-utils.ts';
 import { codehuan } from '#/lib/codehuan.ts';
 import {

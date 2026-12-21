@@ -1,12 +1,8 @@
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
 import { businessVisibleCopy } from '#/lib/business-copy.ts';
-import {
-  businessAnchorId,
-  businesses,
-  businessTagAnchorId,
-  businessTagSummaries,
-} from '#/lib/businesses.ts';
+import { businessAnchorId, businessTagAnchorId } from '#/lib/business-utils.ts';
+import { businesses, businessTagSummaries } from '#/lib/businesses.ts';
 import { codehuan } from '#/lib/codehuan.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
 import {

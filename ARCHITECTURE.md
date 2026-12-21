@@ -425,7 +425,7 @@ GitHub 统计以内容仓 `stats/github.json` 同步后的 `content-generated/gi
 - `app/lib/`：站点基准地址与是否禁止收录（`site-url.ts`）、内容仓个人与品牌字段（`site-identity.ts`）、静态页元信息（`site-meta.ts`）、页面清单（`pages.ts`）、日期与构建时间（`date.ts`，Asia/Shanghai）、生产域名
   GA4 空闲加载调度（`analytics.ts`）、办公室事件上报器与 posthog-js
   配置（`office-analytics.ts`）、posthog-js
-  的懒加载入口（`posthog-loader.ts`）、业务读取、项目目录数据（`catalog.ts`）与无数据纯函数（`catalog-utils.ts`）、GitHub
+  的懒加载入口（`posthog-loader.ts`）、业务读取（`businesses.ts`）与无数据纯函数（`business-utils.ts`）、项目目录数据（`catalog.ts`）与无数据纯函数（`catalog-utils.ts`）、GitHub
   数据校验（`github-data.ts`）、贡献热力图分组与色阶（`contributions.ts`）、X
   粉丝数读取与校验（`social.ts`）、文章数据（`posts.ts`）与无数据纯函数（`post-model.ts`）、文章
   Markdown 安全渲染（`markdown.ts`）、对话请求与消息列表
