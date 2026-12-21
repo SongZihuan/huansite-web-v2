@@ -461,23 +461,20 @@ describe('内容仓检出', () => {
 });
 
 describe('生产 environment', () => {
-  test('生产部署、生产库迁移与回滚作业使用 production environment', () => {
+  test('生产部署与生产库迁移作业使用 production environment', () => {
     assert.equal(
       record(record(workflow('release.yml').jobs).deploy).environment,
       'production',
     );
-    assert.equal(
-      record(record(workflow('rollback.yml').jobs).rollback).environment,
-      'production',
-    );
   });
 
-  test('测试与预览作业不使用 environment', () => {
+  test('测试、预览与回滚作业不使用 environment', () => {
     for (const [file, job] of [
       ['test.yml', 'test'],
       ['preview.yml', 'deploy'],
       ['main-preview.yml', 'upload'],
       ['release.yml', 'test'],
+      ['rollback.yml', 'rollback'],
     ] as const) {
       assert.equal(
         record(record(workflow(file).jobs)[job]).environment,

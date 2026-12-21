@@ -26,8 +26,6 @@ jobs:
     name: 回滚生产
     if: inputs.confirm == 'rollback'
     runs-on: ubuntu-latest
-    # 回滚生产 Worker 与生产部署使用同一个 production environment。
-    environment: production
     steps:
       - name: 检出代码仓库
         uses: actions/checkout@v7
