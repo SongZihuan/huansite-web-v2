@@ -1,6 +1,6 @@
 /**
  * 依赖输入：构建产物里的文本（页面 HTML、sitemap、llms.txt、robots.txt），本次构建的站点地址
- *   （web/app/lib/site-url.ts 按 SITE_URL 解析）、默认地址（web/config.json 的 site.url）
+ *   （web/app/lib/site-url.ts 按 SITE_URL 解析）、默认地址（config/config.json 的 site.url）
  *   与该页应有的 robots 值。
  * 目标输出：按构建模式检查的失败文字：canonical、og:url、og:image、twitter:image 与 JSON-LD 的 @id
  *   都以本次站点地址开头；预览构建里不再出现默认地址；每页恰好一个 robots 且值符合预期。

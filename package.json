@@ -35,6 +35,9 @@
     "check": "run-s -ln biome typecheck",
     "test-all": "run-s -ln check test build audit deploy:dry-run"
   },
+  "dependencies": {
+    "@huansite/config": "workspace:*"
+  },
   "devDependencies": {
     "@biomejs/biome": "2.6.7",
     "@types/node": "^24.0.0",

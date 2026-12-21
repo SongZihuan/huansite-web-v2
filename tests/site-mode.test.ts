@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import config from '@huansite/config' with { type: 'json' };
 import {
   defaultUrlLeakProblems,
   robotsMetaProblems,
   siteUrlProblems,
 } from '../scripts/audit/site-mode.ts';
 import { INDEX_ROBOTS, NOINDEX_ROBOTS } from '../web/app/lib/meta.ts';
-import config from '../web/config.json' with { type: 'json' };
 
 const PREVIEW = 'https://pr-1-huansite-web-v2.songzihuan.workers.dev';
 

@@ -1,6 +1,8 @@
 // 资料与前端共用同一份生成 JSON（只读数据文件，不引用 web 的运行时代码）。
 // Vite 构建时把它们打进 Worker 单文件。
 // 背景资料放在 JSON 里：node --test 不能加载 *.md?raw。
+
+import config from '@huansite/config' with { type: 'json' };
 import businessData from '#business' with { type: 'json' };
 import chatContext from '#chat-context' with { type: 'json' };
 import chatPersona from '#chat-persona' with { type: 'json' };
@@ -8,7 +10,6 @@ import codehuanData from '#codehuan' with { type: 'json' };
 import postData from '#posts' with { type: 'json' };
 import profileData from '#profile' with { type: 'json' };
 import projectData from '#projects' with { type: 'json' };
-import config from '../../../web/config.json' with { type: 'json' };
 
 type PromptSection = {
   readonly heading: string;

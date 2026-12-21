@@ -23,6 +23,7 @@
     "typecheck": "run-s -ln typecheck:*"
   },
   "dependencies": {
+    "@huansite/config": "workspace:*",
     "hono": "^4.6.0"
   },
   "devDependencies": {

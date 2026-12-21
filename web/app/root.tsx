@@ -1,3 +1,4 @@
+import config from '@huansite/config' with { type: 'json' };
 import { useEffect } from 'react';
 import { Links, Meta, Outlet, Scripts, useMatches } from 'react-router';
 import { scheduleGoogleAnalytics } from '#/lib/analytics.ts';
@@ -6,7 +7,6 @@ import {
   resolveDocumentSurface,
 } from '#/lib/document-surface.ts';
 import { SiteVerificationMetas } from '#/lib/site-verification.ts';
-import config from '#config';
 import './app.css';
 
 export const links = () => [

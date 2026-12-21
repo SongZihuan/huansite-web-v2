@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import config from '#config' with { type: 'json' };
+import config from '@huansite/config' with { type: 'json' };
 import { businesses } from './businesses.ts';
 import { catalog } from './catalog.ts';
 import { postPath } from './post-model.ts';

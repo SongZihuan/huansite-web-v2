@@ -4,6 +4,8 @@
  * 只在浏览器的 effect 和事件回调里调用。预渲染不触发，非生产域名上什么都不发。
  * SDK 在 3D 首帧或降级之后、浏览器空闲时才动态加载，不进 /office 首包。
  */
+
+import config from '@huansite/config' with { type: 'json' };
 import { useEffect, useRef } from 'react';
 import {
   createDwellTracker,
@@ -21,7 +23,6 @@ import {
   detectWebGLCapability,
   prefersReducedMotion,
 } from '#/lib/scene-runtime.ts';
-import config from '#config';
 
 /** 3D 层一直没就绪时，最迟这么久之后也开始加载 SDK。 */
 const START_FALLBACK_MS = 8000;

@@ -1,5 +1,5 @@
 /**
- * 依赖输入：GA4 衡量 ID（由调用方从 #config 读取）与可选的浏览器 window/document 依赖。
+ * 依赖输入：GA4 衡量 ID（由调用方从 @huansite/config 读取）与可选的浏览器 window/document 依赖。
  * 目标输出：生产域名判定纯函数、gtag.js 地址构造与页面 load 后空闲加载调度器。
  * 任务边界：只负责在生产域名空闲时动态注入 gtag.js 并执行一次初始化配置，不手动发送 page_view，
  *   不写内联脚本，在预渲染（无 DOM）及非生产域名环境下不插入脚本也不发起请求。

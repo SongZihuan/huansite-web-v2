@@ -1,10 +1,11 @@
 /**
  * 站长平台 HTML 标签验证（百度、Yandex）。
- * 依赖输入：web/config.json 的 site.baiduSiteVerification、site.yandexVerification。
+ * 依赖输入：config/config.json 的 site.baiduSiteVerification、site.yandexVerification。
  *   没配置、不是字符串或去掉首尾空白后为空时不输出对应的验证 meta。
  */
+
+import config from '@huansite/config' with { type: 'json' };
 import { createElement, Fragment } from 'react';
-import config from '#config' with { type: 'json' };
 
 const site = config.site as {
   baiduSiteVerification?: unknown;

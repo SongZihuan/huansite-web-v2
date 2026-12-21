@@ -1,0 +1,11 @@
+{
+  "name": "@huansite/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./config.json",
+    "./site": "./config.json",
+    "./privacy": "./privacy.json"
+  }
+}

@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import config from '#config' with { type: 'json' };
+import config from '@huansite/config' with { type: 'json' };
 import { NOINDEX_ROBOTS } from './meta.ts';
 import { parseSiteNoindex, parseSiteUrl } from './site-url.ts';
 
 const FALLBACK = 'https://song-zh.com';
 
 describe('SITE_URL 解析', () => {
-  test('没传时用 web/config.json 的 site.url', () => {
+  test('没传时用 config/config.json 的 site.url', () => {
     assert.equal(parseSiteUrl(undefined, config.site.url), config.site.url);
   });
 
