@@ -188,6 +188,9 @@ importers:
       '@huansite/config':
         specifier: workspace:*
         version: link:config
+      '@huansite/content':
+        specifier: workspace:*
+        version: link:content
     devDependencies:
       '@biomejs/biome':
         specifier: 2.6.7
@@ -225,6 +228,9 @@ importers:
       '@huansite/config':
         specifier: workspace:*
         version: link:../config
+      '@huansite/content':
+        specifier: workspace:*
+        version: link:../content
       hono:
         specifier: ^4.6.0
         version: 4.13.23
@@ -241,11 +247,16 @@ importers:
 
   config: {}
 
+  content: {}
+
   web:
     dependencies:
       '@huansite/config':
         specifier: workspace:*
         version: link:../config
+      '@huansite/content':
+        specifier: workspace:*
+        version: link:../content
       '@react-three/drei':
         specifier: ^10.7.9
         version: 10.7.9(@react-three/fiber@9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(@types/react@19.3.3)(@types/three@0.187.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)

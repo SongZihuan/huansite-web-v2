@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const webRoot = join(repoRoot, 'web');
-const register = join(repoRoot, 'content-modules/register.ts');
+const register = fileURLToPath(
+  import.meta.resolve('@huansite/content/register'),
+);
 const writer = join(webRoot, 'scripts/write-seo-files.ts');
 
 function readGenerated<T>(name: string): T {

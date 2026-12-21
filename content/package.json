@@ -1,0 +1,12 @@
+{
+  "name": "@huansite/content",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./vite-plugin": "./vite-plugin.ts",
+    "./register": "./register.ts",
+    "./stubs/*": "./stubs/*",
+    "./*.d.ts": "./*.d.ts"
+  }
+}

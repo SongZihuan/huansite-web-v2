@@ -2,6 +2,7 @@ packages:
   - web
   - api
   - config
+  - content
 
 allowBuilds:
   core-js: false
