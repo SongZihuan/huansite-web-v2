@@ -56,8 +56,6 @@ export type StaticPageMeta = {
   readonly inSitemap: boolean;
   /** 官网主导航显示文案。 */
   readonly navLabel?: string;
-  /** 是否在官网主导航中作为办公室突出入口。 */
-  readonly navAccent?: boolean;
   readonly ogType?: 'website' | 'article';
   readonly ogImage: OgImage;
 };
@@ -124,7 +122,6 @@ export const staticPages: readonly StaticPageMeta[] = [
     shortDescription: `走进${person}的线上办公室，逛逛工位，和前台${receptionist}聊聊。`,
     inSitemap: true,
     navLabel: '办公室',
-    navAccent: true,
     ogType: 'website',
     ogImage: DEFAULT_OG_IMAGE,
   },

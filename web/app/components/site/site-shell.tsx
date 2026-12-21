@@ -20,6 +20,11 @@ function isNavActive(currentPath: string, navPath: string): boolean {
   return currentPath === navPath;
 }
 
+/** 办公室走整页跳转，与 RetroSiteLink 对 /office 的处理一致。 */
+function isOfficeNavPath(path: string): boolean {
+  return path === '/office' || path.startsWith('/office/');
+}
+
 const siteRecord = websiteByDomain('song-zh.com');
 
 /**
@@ -90,12 +95,14 @@ export function RetroSiteShell(props: {
               {nav.map((page) => {
                 const active = isNavActive(props.currentPath, page.path);
                 return (
-                  <li
-                    key={page.path}
-                    className={page.navAccent ? 'retro-nav-office' : undefined}
-                  >
-                    {page.navAccent ? (
-                      <a href={page.path}>{page.navLabel}</a>
+                  <li key={page.path}>
+                    {isOfficeNavPath(page.path) ? (
+                      <a
+                        href={page.path}
+                        aria-current={active ? 'page' : undefined}
+                      >
+                        {page.navLabel}
+                      </a>
                     ) : (
                       <Link
                         to={page.path}
@@ -117,7 +124,7 @@ export function RetroSiteShell(props: {
           <ul>
             {nav.map((page) => (
               <li key={page.path}>
-                {page.navAccent ? (
+                {isOfficeNavPath(page.path) ? (
                   <a href={page.path}>{page.navLabel}</a>
                 ) : (
                   <Link to={page.path}>{page.navLabel}</Link>
