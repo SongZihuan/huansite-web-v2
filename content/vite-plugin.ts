@@ -34,12 +34,12 @@ const MODULES: Readonly<Record<string, string>> = {
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GENERATED = join(ROOT, 'content-generated');
-const STUBS = join(ROOT, 'content-modules/stubs');
+const STUBS = join(ROOT, 'content/stubs');
 
 export function contentModulesPlugin(): ContentPlugin {
   let allowStubs = true;
   return {
-    name: 'content-modules',
+    name: 'huansite-content',
     enforce: 'pre',
     configResolved(config) {
       allowStubs = config.command !== 'build';

@@ -1,5 +1,5 @@
+import { contentModulesPlugin } from '@huansite/content/vite-plugin';
 import { defineConfig } from 'vite';
-import { contentModulesPlugin } from '../content-modules/vite-plugin.ts';
 
 export default defineConfig({
   plugins: [contentModulesPlugin()],

@@ -14,7 +14,7 @@ const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 /** 配置打包阶段别名可能落到 stubs，文章预渲染路径改从生成物读取。 */
 function articlePrerenderPaths(): string[] {
   const generated = join(repoRoot, 'content-generated/posts.json');
-  const stubs = join(repoRoot, 'content-modules/stubs/posts.json');
+  const stubs = join(repoRoot, 'content/stubs/posts.json');
   const file = existsSync(generated) ? generated : stubs;
   const data = JSON.parse(readFileSync(file, 'utf8')) as {
     posts?: readonly { slug?: string }[];
@@ -30,7 +30,7 @@ function writeSeoFiles(client: string): void {
     process.execPath,
     [
       '--import',
-      fileURLToPath(new URL('../content-modules/register.ts', import.meta.url)),
+      import.meta.resolve('@huansite/content/register'),
       fileURLToPath(new URL('./scripts/write-seo-files.ts', import.meta.url)),
       client,
     ],

@@ -25,7 +25,7 @@ const MODULES: Readonly<Record<string, string>> = {
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GENERATED = join(ROOT, 'content-generated');
-const STUBS = join(ROOT, 'content-modules/stubs');
+const STUBS = join(ROOT, 'content/stubs');
 
 registerHooks({
   resolve(specifier, context, nextResolve) {

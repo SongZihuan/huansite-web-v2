@@ -4,7 +4,7 @@
     "app",
     "office-desks.json",
     "data/*.json",
-    "../content-modules/*.d.ts",
+    "../content/*.d.ts",
     ".react-router/types/**/*"
   ],
   "exclude": ["app/**/*.test.ts"],
@@ -20,18 +20,18 @@
     "paths": {
       "#/*": ["./app/*"],
       "#office-desks": ["./office-desks.json"],
-      "#projects": ["../content-modules/projects.d.ts"],
-      "#social": ["../content-modules/x-stats.d.ts"],
-      "#posts": ["../content-modules/posts.d.ts"],
-      "#background": ["../content-modules/profile.d.ts"],
-      "#profile": ["../content-modules/profile.d.ts"],
-      "#codehuan": ["../content-modules/codehuan.d.ts"],
-      "#business": ["../content-modules/business.d.ts"],
-      "#website": ["../content-modules/website.d.ts"],
-      "#github-stats": ["../content-modules/github-stats.d.ts"],
-      "#x-stats": ["../content-modules/x-stats.d.ts"],
-      "#chat-context": ["../content-modules/chat-context.d.ts"],
-      "#chat-persona": ["../content-modules/chat-persona.d.ts"]
+      "#projects": ["../content/projects.d.ts"],
+      "#social": ["../content/x-stats.d.ts"],
+      "#posts": ["../content/posts.d.ts"],
+      "#background": ["../content/profile.d.ts"],
+      "#profile": ["../content/profile.d.ts"],
+      "#codehuan": ["../content/codehuan.d.ts"],
+      "#business": ["../content/business.d.ts"],
+      "#website": ["../content/website.d.ts"],
+      "#github-stats": ["../content/github-stats.d.ts"],
+      "#x-stats": ["../content/x-stats.d.ts"],
+      "#chat-context": ["../content/chat-context.d.ts"],
+      "#chat-persona": ["../content/chat-persona.d.ts"]
     }
   }
 }

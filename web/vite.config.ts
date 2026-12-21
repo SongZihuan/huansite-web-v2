@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
+import { contentModulesPlugin } from '@huansite/content/vite-plugin';
 import { reactRouter } from '@react-router/dev/vite';
 import { defineConfig, loadEnv } from 'vite';
-import { contentModulesPlugin } from '../content-modules/vite-plugin.ts';
 import { formatShanghaiIsoDate } from './app/lib/date.ts';
 import { siteNoindex, siteUrl } from './app/lib/site-url.ts';
 

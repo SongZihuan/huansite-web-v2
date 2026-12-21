@@ -4,26 +4,27 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#business": "../content-modules/stubs/business.json",
-    "#chat-context": "../content-modules/stubs/chat-context.json",
-    "#chat-persona": "../content-modules/stubs/chat-persona.json",
-    "#codehuan": "../content-modules/stubs/codehuan.json",
-    "#posts": "../content-modules/stubs/posts.json",
-    "#profile": "../content-modules/stubs/profile.json",
-    "#projects": "../content-modules/stubs/projects.json"
+    "#business": "@huansite/content/stubs/business.json",
+    "#chat-context": "@huansite/content/stubs/chat-context.json",
+    "#chat-persona": "@huansite/content/stubs/chat-persona.json",
+    "#codehuan": "@huansite/content/stubs/codehuan.json",
+    "#posts": "@huansite/content/stubs/posts.json",
+    "#profile": "@huansite/content/stubs/profile.json",
+    "#projects": "@huansite/content/stubs/projects.json"
   },
   "scripts": {
     "predev": "node ../web/scripts/sync-content.ts",
-    "dev": "NODE_OPTIONS=--import=../content-modules/register.ts node src/node.ts",
+    "dev": "NODE_OPTIONS=--import=@huansite/content/register node src/node.ts",
     "build": "vite build",
     "pretest": "node ../web/scripts/sync-content.ts",
-    "test": "NODE_OPTIONS=--import=../content-modules/register.ts node --test \"src/**/*.test.ts\" \"tests/**/*.test.ts\"",
+    "test": "NODE_OPTIONS=--import=@huansite/content/register node --test \"src/**/*.test.ts\" \"tests/**/*.test.ts\"",
     "typecheck:worker": "tsc --noEmit -p tsconfig.json",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
     "typecheck": "run-s -ln typecheck:*"
   },
   "dependencies": {
     "@huansite/config": "workspace:*",
+    "@huansite/content": "workspace:*",
     "hono": "^4.6.0"
   },
   "devDependencies": {

@@ -1,6 +1,6 @@
 {
   "extends": "../tsconfig.base.json",
-  "include": ["src", "../content-modules/*.d.ts"],
+  "include": ["src", "../content/*.d.ts"],
   "exclude": ["src/node.ts", "src/**/*.test.ts"],
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.worker.tsbuildinfo",
@@ -9,13 +9,13 @@
     "moduleResolution": "NodeNext",
     "erasableSyntaxOnly": true,
     "paths": {
-      "#business": ["../content-modules/business.d.ts"],
-      "#chat-context": ["../content-modules/chat-context.d.ts"],
-      "#chat-persona": ["../content-modules/chat-persona.d.ts"],
-      "#codehuan": ["../content-modules/codehuan.d.ts"],
-      "#posts": ["../content-modules/posts.d.ts"],
-      "#profile": ["../content-modules/profile.d.ts"],
-      "#projects": ["../content-modules/projects.d.ts"]
+      "#business": ["../content/business.d.ts"],
+      "#chat-context": ["../content/chat-context.d.ts"],
+      "#chat-persona": ["../content/chat-persona.d.ts"],
+      "#codehuan": ["../content/codehuan.d.ts"],
+      "#posts": ["../content/posts.d.ts"],
+      "#profile": ["../content/profile.d.ts"],
+      "#projects": ["../content/projects.d.ts"]
     }
   }
 }
