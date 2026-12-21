@@ -1,11 +1,11 @@
 // 构建前同步独立内容仓。由 node 直接执行。未配置内容目录时以非 0 退出。
 import { fileURLToPath } from 'node:url';
-import { resolveContentDir, syncContent } from './build/content-sync.ts';
+import { resolveContentDir, syncContent } from './content-sync.ts';
 
 try {
   const contentDir = resolveContentDir(process.env, process.argv.slice(2));
   const result = syncContent({
-    webRoot: fileURLToPath(new URL('..', import.meta.url)),
+    webRoot: fileURLToPath(new URL('../../web', import.meta.url)),
     contentDir,
   });
   const n = result.posts.posts.length;

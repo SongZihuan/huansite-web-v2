@@ -15,7 +15,7 @@ import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { resolveContentDir, syncContent } from './content-sync.ts';
 
-const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
+const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const sampleContent = join(repoRoot, 'tests/fixtures/sample-content');
 const postSource = `---
 slug: "demo-post"
@@ -353,9 +353,7 @@ description: "旧文件"
   });
 
   test('未设置 HUANSITE_CONTENT_DIR 时同步脚本以非 0 退出', async () => {
-    const script = fileURLToPath(
-      new URL('../sync-content.ts', import.meta.url),
-    );
+    const script = fileURLToPath(new URL('./sync-content.ts', import.meta.url));
     const result = await new Promise<{
       code: number | null;
       stderr: string;

@@ -26,7 +26,7 @@ const FENCE = /^( {0,3})(`{3,}|~{3,})(.*)$/;
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 const CONTENT_HINT =
   '请设置 HUANSITE_CONTENT_DIR，指向 SongZihuan/huansite-content 或仓库内的 tests/fixtures/sample-content。';
-const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
+const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 export type SyncPaths = {
   readonly webRoot: string;

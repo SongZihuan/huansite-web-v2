@@ -7,6 +7,19 @@
     "./vite-plugin": "./vite-plugin.ts",
     "./register": "./register.ts",
     "./stubs/*": "./stubs/*",
-    "./*.d.ts": "./*.d.ts"
+    "./*.d.ts": "./*.d.ts",
+    "./content-sync": "./scripts/content-sync.ts"
+  },
+  "scripts": {
+    "sync-content": "node scripts/sync-content.ts",
+    "test": "node --test \"scripts/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3"
   }
 }
