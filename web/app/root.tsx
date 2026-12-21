@@ -6,6 +6,7 @@ import {
   documentSurfaceMeta,
   resolveDocumentSurface,
 } from '#/lib/document-surface.ts';
+import { registerServiceWorker } from '#/lib/register-sw.ts';
 import { SiteVerificationMetas } from '#/lib/site-verification.ts';
 import './app.css';
 
@@ -22,7 +23,10 @@ export const links = () => [
 ];
 
 export default function Root() {
-  useEffect(() => scheduleGoogleAnalytics(config.site.gaMeasurementId), []);
+  useEffect(() => {
+    scheduleGoogleAnalytics(config.site.gaMeasurementId);
+    registerServiceWorker();
+  }, []);
   const matches = useMatches();
   const { surface, colorScheme, themeColor } = documentSurfaceMeta(
     resolveDocumentSurface(matches),
