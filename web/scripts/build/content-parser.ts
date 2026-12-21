@@ -2,7 +2,7 @@
  * 依赖输入：独立内容仓的文本：posts/<slug>/index.md、profile.yml、codehuan.yml、
  *   business.yml、website.yml、projects.yml、chat/context.md、chat/persona.yml、
  *   stats/*.json。
- * 目标输出：文章（含 featured）、个人档案、品牌资料、业务、站点备案、项目白名单、
+ * 目标输出：文章（含 featured）、个人档案、品牌资料、业务（含 featured）、站点备案、项目白名单、
  *   对话背景、对话人设与统计快照。
  * 任务边界：只做纯解析与校验，不读盘、不拉仓库、不渲染。draft: true 由 parsePublishedPosts 过滤。
  */
@@ -152,6 +152,9 @@ export type BusinessItem = {
   readonly url: string;
   readonly status: string;
   readonly tags: readonly string[];
+  readonly featured: boolean;
+  readonly note?: string;
+  readonly pricing?: string;
 };
 export type BusinessCatalog = { readonly businesses: readonly BusinessItem[] };
 export type WebsiteSite = {
@@ -692,54 +695,58 @@ export function parseCodehuan(source: string): Codehuan {
   };
 }
 
+const BUSINESS_ITEM_KEYS = [
+  'id',
+  'name',
+  'tagline',
+  'summary',
+  'url',
+  'status',
+  'tags',
+  'note',
+  'pricing',
+  'featured',
+] as const;
+
+function parseBusinessItem(item: unknown, index: number): BusinessItem {
+  const label = `business.yml 第 ${index + 1} 项`;
+  if (!isRecord(item)) fail(`${label} 必须是映射`);
+  rejectUnknown(item, BUSINESS_ITEM_KEYS, label);
+  const id = requiredText(item, 'id', label);
+  if (!BUSINESS_ID.test(id))
+    fail(`${label} 的 id 只能含小写字母、数字和连字符`);
+  const status = requiredText(item, 'status', label);
+  if (!BUSINESS_STATUSES.includes(status as (typeof BUSINESS_STATUSES)[number]))
+    fail(`${label} 的 status 无效`);
+  const tags = requiredList(item.tags, `${label} 的 tags`).map(
+    (tag, tagIndex) =>
+      nonEmptyText(tag, `${label} 的 tags[${tagIndex}]`).trim(),
+  );
+  if (new Set(tags).size !== tags.length) fail(`${label} 的 tags 不能重复`);
+  const summary = optionalText(item, 'summary', label);
+  const note = optionalText(item, 'note', label);
+  const pricing = optionalText(item, 'pricing', label);
+  return {
+    id,
+    name: requiredText(item, 'name', label),
+    tagline: requiredText(item, 'tagline', label),
+    ...(summary ? { summary } : {}),
+    url: matchText(item.url, HTTPS, `${label} 的 url`),
+    status,
+    tags,
+    featured: optionalBool(item, 'featured', label),
+    ...(note ? { note } : {}),
+    ...(pricing ? { pricing } : {}),
+  };
+}
+
 export function parseBusiness(source: string): BusinessCatalog {
   const data = parseYamlMap(source, 'business.yml');
   rejectUnknown(data, ['businesses'], 'business.yml');
   const businesses = requiredList(
     data.businesses,
     'business.yml 的 businesses',
-  ).map((item, index) => {
-    const label = `business.yml 第 ${index + 1} 项`;
-    if (!isRecord(item)) fail(`${label} 必须是映射`);
-    rejectUnknown(
-      item,
-      [
-        'id',
-        'name',
-        'tagline',
-        'summary',
-        'url',
-        'status',
-        'tags',
-        'note',
-        'pricing',
-      ],
-      label,
-    );
-    const id = requiredText(item, 'id', label);
-    if (!BUSINESS_ID.test(id))
-      fail(`${label} 的 id 只能含小写字母、数字和连字符`);
-    const status = requiredText(item, 'status', label);
-    if (
-      !BUSINESS_STATUSES.includes(status as (typeof BUSINESS_STATUSES)[number])
-    )
-      fail(`${label} 的 status 无效`);
-    const tags = requiredList(item.tags, `${label} 的 tags`).map(
-      (tag, tagIndex) =>
-        nonEmptyText(tag, `${label} 的 tags[${tagIndex}]`).trim(),
-    );
-    if (new Set(tags).size !== tags.length) fail(`${label} 的 tags 不能重复`);
-    const summary = optionalText(item, 'summary', label);
-    return {
-      id,
-      name: requiredText(item, 'name', label),
-      tagline: requiredText(item, 'tagline', label),
-      ...(summary ? { summary } : {}),
-      url: matchText(item.url, HTTPS, `${label} 的 url`),
-      status,
-      tags,
-    };
-  });
+  ).map(parseBusinessItem);
   if (new Set(businesses.map((item) => item.id)).size !== businesses.length)
     fail('business.yml 的 id 不能重复');
   return { businesses };

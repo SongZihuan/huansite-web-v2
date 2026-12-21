@@ -1,6 +1,7 @@
 /**
  * 依赖输入：#business（同步后的业务清单）与 #businesses（办公室工位槽位与映射）。
- * 目标输出：只读业务列表与工位配置的类型，以及按业务 id 或工位槽位查找的纯函数。
+ * 目标输出：只读业务列表（含状态、标签、精选与可选说明）、工位配置的类型，
+ *   以及按业务 id 或工位槽位查找的纯函数。
  * 任务边界：只负责业务数据的读取，不涉及 3D 渲染或界面状态。
  *
  * desks 使用通用槽位编号（desk-1、desk-2）。slotToBusiness 把槽位映射到内容仓业务 id。
@@ -24,6 +25,11 @@ export type Business = {
   readonly description: string;
   readonly url: string;
   readonly role: string;
+  readonly status: string;
+  readonly tags: readonly string[];
+  readonly featured: boolean;
+  readonly note?: string;
+  readonly pricing?: string;
   readonly slotId?: string;
   readonly desk?: BusinessDesk;
 };
@@ -94,10 +100,26 @@ export const businesses: readonly Business[] = catalog.businesses.map(
       description: item.summary ?? item.tagline,
       url: item.url,
       role: item.tags[0] ?? '业务',
+      status: item.status,
+      tags: item.tags,
+      featured: item.featured === true,
+      ...(item.note ? { note: item.note } : {}),
+      ...(item.pricing ? { pricing: item.pricing } : {}),
       ...(seated ? { slotId: seated.slotId, desk: seated.desk } : {}),
     };
   },
 );
+
+/** 精选业务。内容仓尚未标记 featured 时回退为全部业务。 */
+export function selectFeaturedBusinesses(
+  items: readonly Business[],
+): readonly Business[] {
+  const featured = items.filter((item) => item.featured);
+  return featured.length > 0 ? featured : items;
+}
+
+export const featuredBusinesses: readonly Business[] =
+  selectFeaturedBusinesses(businesses);
 
 export function businessById(id: string): Business | undefined {
   return businesses.find((item) => item.id === id);

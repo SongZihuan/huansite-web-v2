@@ -13,6 +13,9 @@ export type BusinessItem = {
   readonly url: string;
   readonly status: string;
   readonly tags: readonly string[];
+  readonly featured?: boolean;
+  readonly note?: string;
+  readonly pricing?: string;
 };
 
 export const businessCatalog: readonly BusinessItem[] =
