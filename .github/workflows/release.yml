@@ -52,6 +52,8 @@ jobs:
     name: 部署生产
     needs: test
     runs-on: ubuntu-latest
+    # 生产库迁移与生产部署使用 production environment 的密钥与保护规则。
+    environment: production
     steps:
       - name: 检出代码仓库
         uses: actions/checkout@v7
