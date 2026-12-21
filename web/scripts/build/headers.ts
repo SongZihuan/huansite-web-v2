@@ -9,10 +9,23 @@ export function contentHashedAsset(path: string): boolean {
   return /^[A-Za-z0-9_-]{8}$/.test(stem.slice(-8));
 }
 
+/** 带内容哈希的构建产物目录（Vite assetsDir），对外路径为 /_h/。 */
+export const HASHED_ASSETS_DIR = '_h';
+
 export function listAssetPaths(dir: string): string[] {
-  const root = join(dir, 'assets');
+  const root = join(dir, HASHED_ASSETS_DIR);
   if (!existsSync(root)) return [];
-  return walk(root, '/assets');
+  return walk(root, `/${HASHED_ASSETS_DIR}`);
+}
+
+/** /_h 下的文件都会套用一年 immutable 缓存，任何一个不带内容哈希都中止构建。 */
+export function assertHashedAssets(paths: readonly string[]): void {
+  const unhashed = paths.filter((path) => !contentHashedAsset(path));
+  if (unhashed.length > 0) {
+    throw new Error(
+      `/${HASHED_ASSETS_DIR} 下有不带内容哈希的文件，不能设置 immutable 缓存：${unhashed.join('、')}`,
+    );
+  }
 }
 
 function walk(abs: string, urlPath: string): string[] {
@@ -56,19 +69,8 @@ const IMMUTABLE = 'public, max-age=31536000, immutable';
 const UTF8_TEXT_PATHS = ['/llms.txt', '/robots.txt'] as const;
 const UTF8_TEXT = 'text/plain; charset=utf-8';
 
-export function headersFile(options?: {
-  assetPaths?: readonly string[];
-}): string {
+export function headersFile(): string {
   const headers = securityHeaders();
-  const assets = [...(options?.assetPaths ?? [])]
-    .filter(contentHashedAsset)
-    .sort()
-    .flatMap((path) => [
-      '',
-      path,
-      '  ! Cache-Control',
-      `  Cache-Control: ${IMMUTABLE}`,
-    ]);
   const texts = UTF8_TEXT_PATHS.flatMap((path) => [
     '',
     path,
@@ -79,14 +81,15 @@ export function headersFile(options?: {
     '  Cache-Control: no-cache',
     ...Object.entries(headers).map(([key, value]) => `  ${key}: ${value}`),
     ...texts,
-    ...assets,
+    '',
+    `/${HASHED_ASSETS_DIR}/*`,
+    '  ! Cache-Control',
+    `  Cache-Control: ${IMMUTABLE}`,
     '',
   ].join('\n');
 }
 
 export function writeHeaders(dir: string): void {
-  writeFileSync(
-    join(dir, '_headers'),
-    headersFile({ assetPaths: listAssetPaths(dir) }),
-  );
+  assertHashedAssets(listAssetPaths(dir));
+  writeFileSync(join(dir, '_headers'), headersFile());
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { headersFile, securityHeaders } from './headers.ts';
+import { assertHashedAssets, headersFile, securityHeaders } from './headers.ts';
 
 describe('安全头', () => {
   test('CSP 允许本站脚本、Cloudflare Web Analytics 与 GA4 必需源，样式允许内联，图片允许同源、data 与 blob', () => {
@@ -48,10 +48,8 @@ describe('安全头', () => {
   });
 
   test('HSTS 写在 /* 页面规则里，并且单独占一行', () => {
-    const file = headersFile({
-      assetPaths: ['/assets/app-abcdefgh.js'],
-    });
-    const assetAt = file.indexOf('\n/assets/');
+    const file = headersFile();
+    const assetAt = file.indexOf('\n/_h/');
     const page = assetAt === -1 ? file : file.slice(0, assetAt);
     assert.equal(
       page.split('\n').includes('  Strict-Transport-Security: max-age=86400'),
@@ -109,5 +107,31 @@ describe('纯文本编码', () => {
       ),
     ];
     assert.deepEqual(rule(headersFile(), '/*'), expected);
+  });
+});
+
+describe('带哈希资源缓存规则', () => {
+  test('_headers 只有 /*、/llms.txt、/robots.txt 与 /_h/* 四条规则', () => {
+    const rules = headersFile()
+      .split('\n')
+      .filter((line) => line !== '' && !line.startsWith(' '));
+    assert.deepEqual(rules, ['/*', '/llms.txt', '/robots.txt', '/_h/*']);
+  });
+
+  test('/_h/* 规则先移除 /* 的 Cache-Control，再设一年 immutable', () => {
+    assert.deepEqual(rule(headersFile(), '/_h/*'), [
+      '  ! Cache-Control',
+      '  Cache-Control: public, max-age=31536000, immutable',
+    ]);
+  });
+
+  test('带内容哈希的文件通过校验，不带哈希的文件抛错', () => {
+    assert.doesNotThrow(() =>
+      assertHashedAssets(['/_h/root-CYW2pLA0.css', '/_h/inline-Abcd_12-.js']),
+    );
+    assert.throws(
+      () => assertHashedAssets(['/_h/root-CYW2pLA0.css', '/_h/logo.png']),
+      /不带内容哈希的文件.*\/_h\/logo\.png/,
+    );
   });
 });

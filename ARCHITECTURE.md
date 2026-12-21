@@ -440,7 +440,7 @@ GitHub 统计以内容仓 `stats/github.json` 同步后的 `content-generated/gi
   `.data` 文件提供），不把原始 JSON 打进客户端首屏 JS 包。
 - `app/app.css`：全站样式。
 - `scripts/build/`：把预渲染的 `404/index.html` 挪成 `404.html`，删掉
-  `__spa-fallback.html`，把可执行内联脚本外置到 `/assets`，写 `_headers` 和
+  `__spa-fallback.html`，把可执行内联脚本外置到 `/_h`，写 `_headers` 和
   sitemap、llms.txt 与 robots.txt；抓取 GitHub
   数据与降级（`github-data.ts`，只导出函数）。
 - `scripts/fetch-data.ts`：构建前由 `node` 直接执行的数据入口。
@@ -483,18 +483,20 @@ JavaScript 并保留推荐长文入口；水合后才可用。回答里的完整
 ### 安全头
 
 `_headers` 由 `web/scripts/build/headers.ts` 生成。页面 `Cache-Control` 是
-`no-cache`。带内容哈希的 `/assets` 文件是一年 `immutable`。每个页面另有一行
+`no-cache`。带内容哈希的构建产物统一放在 `/_h/`，由一条 `/_h/*` 规则设为一年
+`immutable`；构建期若发现 `/_h/` 下有不带内容哈希的文件会直接失败。`_headers`
+固定为 `/*`、`/llms.txt`、`/robots.txt`、`/_h/*` 四条规则。每个页面另有一行
 `Strict-Transport-Security: max-age=86400`（不含 `includeSubDomains`，不含
 `preload`），不并进 CSP 行。`/llms.txt` 与 `/robots.txt` 各有一条只设
 `Content-Type: text/plain; charset=utf-8` 的规则，`/*`
 的安全头照常合并。构建结束、写入 `_headers` 之前，
 `inline-scripts.ts` 扫描预渲染 HTML（含 404），把可执行内联脚本原样写成
-`/assets/inline-<内容哈希>.js`（相同内容只写一份），再把标签换成 `script src`，
+`/_h/inline-<内容哈希>.js`（相同内容只写一份），再把标签换成 `script src`，
 原有属性保留，经典脚本不加 `async` 或 `defer`。`type=module` 上的 `async`
 要去掉：React 会跳过带 `src` 且 `async` 的脚本，水合对不上后面的
 `<!--$-->`。去掉之后模块脚本按默认 defer 执行，前面的经典阻塞脚本先跑完。
 `application/ld+json` 等非执行
-数据块仍内联。这些文件名带内容哈希，吃到 `/assets` 的一年 `immutable` 规则。CSP
+数据块仍内联。这些文件名带内容哈希，吃到 `/_h/*` 的一年 `immutable` 规则。CSP
 不再附 sha256。`script-src` 是 `'self'`、
 `https://static.cloudflareinsights.com` 与 `https://www.googletagmanager.com`，
 `connect-src` 是 `'self'`、`https://cloudflareinsights.com`、

@@ -1,10 +1,10 @@
 /**
  * 依赖输入：client 构建目录里的预渲染 HTML（含归位后的 404.html）。
- * 目标输出：可执行内联脚本外置为 /assets/inline-<8 位内容哈希>.js。相同正文只写一份。
+ * 目标输出：可执行内联脚本外置为 /_h/inline-<8 位内容哈希>.js。相同正文只写一份。
  *   HTML 中的对应标签改为 script src，原有属性保留；type=module 去掉 async。
  * 任务边界：不改脚本正文，不给经典脚本加 async 或 defer，不计算 CSP 哈希。
  *   application/ld+json、importmap 等非 JavaScript 数据块保持内联。
- *   文件名末尾是连字符加 8 位哈希，从而落入现有 /assets 一年 immutable 规则。
+ *   文件名末尾是连字符加 8 位哈希，从而落入 /_h/* 的一年 immutable 规则。
  */
 import { createHash } from 'node:crypto';
 import {
@@ -84,13 +84,13 @@ function scriptUrl(dir: string, body: string, store: ScriptStore): string {
   const cached = store.byBody.get(body);
   if (cached) return cached;
   const name = `inline-${contentHash(body)}.js`;
-  const path = `/assets/${name}`;
+  const path = `/_h/${name}`;
   const previous = store.byPath.get(path);
   if (previous !== undefined && previous !== body) {
     throw new Error(`内联脚本内容哈希冲突：${name}`);
   }
-  const file = join(dir, 'assets', name);
-  mkdirSync(join(dir, 'assets'), { recursive: true });
+  const file = join(dir, '_h', name);
+  mkdirSync(join(dir, '_h'), { recursive: true });
   if (existsSync(file) && readFileSync(file, 'utf8') !== body) {
     throw new Error(`内联脚本内容哈希冲突：${name}`);
   }
