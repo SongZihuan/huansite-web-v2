@@ -5,9 +5,7 @@
   "type": "module",
   "imports": {
     "#/*": "./app/*",
-    "#config": "./config.json",
-    "#businesses": "./businesses.json",
-    "#privacy": "./privacy.json",
+    "#office-desks": "./office-desks.json",
     "#projects": "../content-modules/stubs/projects.json",
     "#social": "../content-modules/stubs/x.json",
     "#posts": "../content-modules/stubs/posts.json",
@@ -38,6 +36,7 @@
     "typecheck": "run-s -ln typecheck:*"
   },
   "dependencies": {
+    "@huansite/config": "workspace:*",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "highlight.js": "^11.13.0",

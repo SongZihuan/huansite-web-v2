@@ -1,6 +1,7 @@
 packages:
   - web
   - api
+  - config
 
 allowBuilds:
   core-js: false

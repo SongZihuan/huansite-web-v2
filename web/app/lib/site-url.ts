@@ -1,5 +1,5 @@
 /**
- * 依赖输入：#config 的 site.url（默认基准地址）；构建期环境变量 SITE_URL、SITE_NOINDEX。
+ * 依赖输入：@huansite/config 的 site.url（默认基准地址）；构建期环境变量 SITE_URL、SITE_NOINDEX。
  *   Node 直接执行的构建与审计脚本从 process.env 读取；Vite 打进预渲染与浏览器包的代码读
  *   vite.config.ts 用 define 注入的 __SITE_URL__、__SITE_NOINDEX__（同一次构建只解析一次，
  *   预渲染 HTML 与客户端水合拿到同一份值）。
@@ -8,7 +8,7 @@
  * 任务边界：只解析与校验，不拼页面地址（canonical 等在 site-meta.ts）。SITE_URL 不合法时抛出
  *   中文错误让构建失败。统计的生产域名判断不读这里（见 analytics.ts）。
  */
-import config from '#config' with { type: 'json' };
+import config from '@huansite/config' with { type: 'json' };
 
 declare const __SITE_URL__: string | undefined;
 declare const __SITE_NOINDEX__: boolean | undefined;
@@ -36,7 +36,7 @@ export function parseSiteUrl(
   fallback: string,
 ): string {
   const trimmed = raw?.trim();
-  const source = trimmed ? 'SITE_URL' : 'web/config.json 的 site.url';
+  const source = trimmed ? 'SITE_URL' : 'config/config.json 的 site.url';
   const value = (trimmed || fallback).replace(/\/$/, '');
   let url: URL;
   try {

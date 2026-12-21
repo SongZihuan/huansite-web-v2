@@ -1,5 +1,5 @@
 /**
- * 依赖输入：#business（同步后的业务清单）与 #businesses（办公室工位槽位与映射）。
+ * 依赖输入：#business（同步后的业务清单）与 #office-desks（办公室工位槽位与映射）。
  * 目标输出：只读业务列表（含状态、标签、精选、导流访问地址与可选说明）、工位配置的类型，
  *   以及按业务 id 或工位槽位查找的纯函数，并重新导出 business-utils.ts 的锚点与标签汇总。
  * 任务边界：只负责业务数据的读取，不涉及 3D 渲染或界面状态。客户端组件应从
@@ -10,7 +10,7 @@
  * color 为人偶胸带与工位色带（#rrggbb）。缺省时按顺序落入 story-office-layout 的默认槽位。
  */
 import catalog from '#business' with { type: 'json' };
-import deskConfig from '#businesses' with { type: 'json' };
+import deskConfig from '#office-desks' with { type: 'json' };
 import {
   type BusinessTagSummary,
   businessAnchorId,

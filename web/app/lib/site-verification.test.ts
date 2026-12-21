@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import config from '@huansite/config' with { type: 'json' };
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import config from '#config' with { type: 'json' };
 import {
   resolveSiteVerification,
   SiteVerificationMetas,

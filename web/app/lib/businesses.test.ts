@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import deskConfig from '#businesses' with { type: 'json' };
+import deskConfig from '#office-desks' with { type: 'json' };
 import { businessCatalog } from './business.ts';
 import {
   businessAnchorId,
