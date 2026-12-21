@@ -2,13 +2,14 @@
  * 依赖输入：site-identity.ts、文章与项目摘要、site-meta 的静态页元信息与规范地址、调用方传入的面包屑。
  * 目标输出：首页（WebSite + Organization + Person）、关于页（ProfilePage，
  *   mainEntity 复用首页 Person）、文章列表（ItemList，指向各文章规范地址）、
- *   文章页（Article，author 与首页 Person 一致）、项目页（ItemList）、
+ *   文章页（Article，author 与首页 Person 一致）、项目页与业务页（ItemList）、
  *   普通页面（WebPage，用 @id 引用首页的 WebSite 与 Organization）与面包屑（BreadcrumbList）
  *   的 schema.org JSON-LD。
  * 任务边界：只描述站点、作者、文章、项目列表与面包屑语义，不渲染。
  *   Person 的法定名、称呼、角色、所在地与站名取自 site-identity。
  *   Organization 的 logo 与 Person 的 image 都指向 /icon-512.png，Article 的 image 是书桌图。
  */
+import type { Business } from './businesses.ts';
 import type { CatalogItem } from './catalog-utils.ts';
 import { BUILD_DATE } from './date.ts';
 import {
@@ -178,6 +179,26 @@ export function articleStructuredData(
         url: absoluteUrl('/icon-512.png'),
       },
     },
+  };
+}
+
+export function businessesStructuredData(
+  items: readonly Pick<Business, 'name' | 'description' | 'url'>[],
+): JsonLdDocument {
+  const url = canonical('/businesses');
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: `业务 - ${siteIdentity.name}`,
+    url,
+    numberOfItems: items.length,
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      description: item.description,
+      url: item.url,
+    })),
   };
 }
 

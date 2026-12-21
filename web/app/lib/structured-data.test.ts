@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import config from '#config' with { type: 'json' };
+import { businesses } from './businesses.ts';
 import { catalog } from './catalog.ts';
 import { postPath } from './post-model.ts';
 import { posts, sortedPostSummaries } from './posts.ts';
@@ -10,6 +11,7 @@ import {
   aboutStructuredData,
   articleStructuredData,
   breadcrumbStructuredData,
+  businessesStructuredData,
   projectsStructuredData,
   siteStructuredData,
   webPageStructuredData,
@@ -95,6 +97,24 @@ describe('结构化数据', () => {
 
   test('关于页 ProfilePage 的 url 是关于页规范地址', () => {
     assert.equal(aboutStructuredData().url, canonical('/about'));
+  });
+
+  test('业务列表 ItemList 按顺序指向各业务规范地址', () => {
+    const ld = businessesStructuredData(businesses);
+    const urls = (ld.itemListElement as readonly { url: string }[]).map(
+      (item) => item.url,
+    );
+    assert.deepEqual(
+      urls,
+      businesses.map((item) => item.url),
+    );
+  });
+
+  test('业务列表 ItemList 的 url 是 /businesses 规范地址', () => {
+    assert.equal(
+      businessesStructuredData(businesses).url,
+      canonical('/businesses'),
+    );
   });
 
   test('文章列表 ItemList 按顺序指向各文章规范地址', () => {
@@ -217,6 +237,7 @@ describe('结构化数据', () => {
       writingStructuredData(sortedPostSummaries),
       articleStructuredData(post),
       projectsStructuredData(catalog),
+      businessesStructuredData(businesses),
       webPageStructuredData('/privacy'),
       breadcrumbStructuredData([{ label: '首页', to: '/' }]),
     ];

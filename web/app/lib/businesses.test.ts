@@ -3,14 +3,18 @@ import { describe, test } from 'node:test';
 import deskConfig from '#businesses' with { type: 'json' };
 import { businessCatalog } from './business.ts';
 import {
+  businessAnchorId,
   businessById,
   businessBySlotId,
   businesses,
   businessForInteractId,
+  businessTagAnchorId,
+  businessTagSummaries,
   featuredBusinesses,
   officeBusinesses,
   selectFeaturedBusinesses,
 } from './businesses.ts';
+import { withReferralParams } from './referral-url.ts';
 
 describe('业务数据', () => {
   test('业务列表与同步后的 business.json 条目一致', () => {
@@ -20,6 +24,59 @@ describe('业务数据', () => {
       assert.ok(found);
       assert.equal(found.name, item.name);
       assert.equal(found.url, item.url);
+    }
+  });
+
+  test('每项业务的 href 带导流参数', () => {
+    for (const item of businesses) {
+      assert.equal(item.href, withReferralParams(item.url), item.id);
+    }
+  });
+
+  test('每项业务的 href 含 utm_source=song-zh', () => {
+    for (const item of businesses) {
+      assert.equal(item.href.includes('utm_source=song-zh'), true, item.id);
+    }
+  });
+
+  test('每项业务的 href 含 utm_medium=referral', () => {
+    for (const item of businesses) {
+      assert.equal(item.href.includes('utm_medium=referral'), true, item.id);
+    }
+  });
+
+  test('业务锚点 id 以 b- 加业务 id', () => {
+    assert.equal(businessAnchorId('sample-notes'), 'b-sample-notes');
+  });
+
+  test('标签锚点 id 以 tag- 加标签名', () => {
+    assert.equal(businessTagAnchorId('文档工具'), 'tag-文档工具');
+  });
+
+  test('businessTagSummaries 按首次出现顺序汇总标签与数量', () => {
+    assert.deepEqual(
+      businessTagSummaries(businesses).map((item) => item.tag),
+      [...new Set(businesses.flatMap((item) => [...item.tags]))],
+    );
+  });
+
+  test('businessTagSummaries 的 count 等于带该标签的业务数', () => {
+    for (const summary of businessTagSummaries(businesses)) {
+      assert.equal(
+        summary.count,
+        businesses.filter((item) => item.tags.includes(summary.tag)).length,
+        summary.tag,
+      );
+    }
+  });
+
+  test('businessTagSummaries 的 firstId 是该标签下第一项业务', () => {
+    for (const summary of businessTagSummaries(businesses)) {
+      assert.equal(
+        summary.firstId,
+        businesses.find((item) => item.tags.includes(summary.tag))?.id,
+        summary.tag,
+      );
     }
   });
 

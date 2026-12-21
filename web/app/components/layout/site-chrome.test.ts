@@ -13,6 +13,7 @@ const officialNav = {
   links: [
     { href: '/', label: '首页' },
     { href: '/about', label: '关于' },
+    { href: '/businesses', label: '业务' },
     { href: '/projects', label: '项目' },
     { href: '/writing', label: '文章' },
     { href: '/privacy', label: text.privacy },
@@ -71,7 +72,7 @@ describe('SiteChrome 沉浸模式顶栏与底栏控制', () => {
     assert.equal(navAt >= 0 && navAt < html.indexOf('<main'), true);
   });
 
-  test('world 变体的官网导航含首页、关于、项目、文章、隐私政策链接', () => {
+  test('world 变体的官网导航含首页、关于、业务、项目、文章、隐私政策链接', () => {
     const html = renderShell('world');
     for (const link of officialNav.links) {
       assert.equal(

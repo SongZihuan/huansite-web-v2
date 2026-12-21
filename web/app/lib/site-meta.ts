@@ -87,6 +87,16 @@ export const staticPages: readonly StaticPageMeta[] = [
     ogImage: DEFAULT_OG_IMAGE,
   },
   {
+    path: '/businesses',
+    title: `已上线业务与在线产品 - ${siteName}`,
+    description: `${person}已经上线的业务和在线产品都列在这里，每项都写了状态、简介和访问入口，可以按标签浏览，点进去就能打开对应站点。`,
+    shortDescription: `${person}已上线的业务与在线产品，可按标签浏览。`,
+    inSitemap: true,
+    navLabel: '业务',
+    ogType: 'website',
+    ogImage: DEFAULT_OG_IMAGE,
+  },
+  {
     path: '/projects',
     title: `开源项目与独立开发作品集 - ${siteName}`,
     description: `${person}这些年公开的开源项目都整理在这里，从 Go 后端、前端页面到各种顺手写的小工具都有，每个项目都配了中文简介，点进去就能到 GitHub 看源码。`,

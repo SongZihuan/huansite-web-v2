@@ -11,7 +11,7 @@ import {
 } from './site-chrome-shell.ts';
 import { text } from './text.ts';
 
-/** 3D 体验里回官网的导航：官网主导航里的文字页（首页、关于、项目、文章）加隐私政策。 */
+/** 3D 体验里回官网的导航：官网主导航里的文字页（首页、关于、业务、项目、文章）加隐私政策。 */
 const officialNav: OfficialNav = {
   label: text.officialNavLabel,
   links: [

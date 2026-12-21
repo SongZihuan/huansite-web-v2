@@ -14,6 +14,7 @@ export default [
   layout('routes/site.tsx', [
     index('routes/site-home.tsx'),
     route('about', 'routes/site-about.tsx'),
+    route('businesses', 'routes/site-businesses.tsx'),
     route('projects', 'routes/site-projects.tsx'),
     route('writing', 'routes/site-writing.tsx'),
     route('writing/:slug', 'routes/site-writing-post.tsx'),

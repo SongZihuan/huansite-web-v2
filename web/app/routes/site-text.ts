@@ -1,4 +1,4 @@
-/** 官网页面（/、/about、/projects、/writing、/writing/:slug、/privacy、404）的界面文案。 */
+/** 官网页面（/、/about、/businesses、/projects、/writing、/writing/:slug、/privacy、404）的界面文案。 */
 import { siteIdentity } from '#/lib/site-identity.ts';
 
 export const siteText = {
@@ -23,9 +23,11 @@ export const siteText = {
   badgeNew: '新',
   allWritingMore: '全部文章 »',
 
-  leftProjectsLabel: '项目与文章',
+  leftProjectsLabel: '项目、业务与文章',
   leftProjectsHeading: '开源项目',
   allProjectsMore: '全部项目 »',
+  leftBusinessesHeading: '精选业务',
+  allBusinessesMore: '全部业务 »',
   leftWritingHeading: '文章',
 
   rightAsideLabel: '公告与快捷链接',
@@ -45,6 +47,7 @@ export const siteText = {
 
   crumbHome: '首页',
   crumbAbout: '关于',
+  crumbBusinesses: '业务',
   crumbProjects: '项目',
   crumbWriting: '文章',
   crumbPrivacy: '隐私政策',
@@ -67,6 +70,13 @@ export const siteText = {
   aboutLicensingCode: '代码：',
 
   siteLinkProjects: '开源项目',
+
+  businessesHeading: '业务',
+  businessesSidebarLabel: '业务分类',
+  businessesTagHeading: '分类目录',
+  businessesTagJumpLabel: '按标签跳转：',
+  businessesPricingPrefix: '定价：',
+  businessesNotePrefix: '备注：',
 
   projectsHeading: '项目',
   projectsCaption: '开源项目列表',

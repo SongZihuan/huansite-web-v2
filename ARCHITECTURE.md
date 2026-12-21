@@ -56,8 +56,9 @@ Worker：
 
 | 路径                    | 归属与阶段       | 内容                                                                                                                             |
 | ----------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                     | 官网（`site`）   | 三栏官网首页：办公室横幅（A 方案）、简介与一览表、最新文章、精选项目与文章、公告、快捷入口与联系                                 |
+| `/`                     | 官网（`site`）   | 三栏官网首页：办公室横幅（A 方案）、简介与一览表、最新文章、精选项目、业务与文章、公告、快捷入口与联系                           |
 | `/about`                | 官网（`site`）   | 关于：负责人介绍、业务与能力、个人经历、技术信仰、关于小码、内容授权、联系方式                                                   |
+| `/businesses`           | 官网（`site`）   | 已上线业务列表（名称、状态、口号与简介、标签、定价与备注、带导流参数的访问入口，以及按标签跳转）                                 |
 | `/projects`             | 官网（`site`）   | 下载中心式开源项目表（公开仓库、分类锚点与按 Asia/Shanghai 计算的最后提交日期）                                                  |
 | `/writing`              | 官网（`site`）   | 文章列表（按发布日期倒序，含编号、日期与简介）                                                                                   |
 | `/writing/:slug`        | 官网（`site`）   | 单篇文章正文、发布日期、末尾许可行、左侧两级目录、快捷入口与上下篇导航                                                           |
@@ -69,7 +70,7 @@ Worker：
 | `/office/writing/:slug` | 3D（`chat`）     | 前台旁打开的长文阅读面板，关闭回到 `/office/chat`                                                                                |
 | 其他路径                | 404              | 官网风格 `404.html`，HTTP 状态码 404                                                                                             |
 
-路由在 `web/app/routes.ts`：前六个地址归 `routes/site.tsx` 布局路由；五个
+路由在 `web/app/routes.ts`：前七个地址归 `routes/site.tsx` 布局路由；五个
 `/office*` 地址归 `routes/story.tsx` 布局路由；`*` 的 404 页在布局之外。3D
 地址与场景的对应在 `lib/story-route.ts`。长文数据在
 `content-generated/posts.json`（经由 `#posts` 别名与 `web/app/lib/posts.ts`
@@ -81,11 +82,11 @@ Markdown，不进目录。
 `heading` 渲染成 h2，`subsections` 渲染成 h3；导语与分节 Markdown 由
 `lib/markdown.ts`
 渲染成段落、列表、引用、代码与配图。官网首页、关于页、页头页脚与侧栏快捷入口分别读取
-`codehuan`、`profile`、`business`、`website`、`projects`（`featured`）、`posts`（`featured`）与
-`stats`。
+`codehuan`、`profile`、`business`、`website`、`projects`（`featured`）、`posts`（`featured`）、
+`featuredBusinesses` 与 `stats`。
 页内目录不用 `nav`，官网每个页面只有页头一个 `nav` 导航地标；`/office*`
 没有页头，只在 `main` 之前有一个视觉隐藏（读屏可见、键盘聚焦时浮出）的
-「官网导航」`nav`（首页、关于、项目、文章、隐私政策，`layout/site-chrome-shell.ts`
+「官网导航」`nav`（首页、关于、业务、项目、文章、隐私政策，`layout/site-chrome-shell.ts`
 的 world 变体）。静态页的标题、长描述与短描述模板在
 `web/app/lib/site-meta.ts`，其中的站名、法定名、对外称呼与前台接待员从
 `site-identity.ts` 插值；页面清单、规范地址、
@@ -96,7 +97,7 @@ Markdown，不进目录。
 
 标题层级：每页一个 `h1`。官网页面的 `h1` 视觉可见：首页是办公室横幅上方的一行
 「宋子桓的开源项目与技术博客」（`profile.person.legalName`
-加固定后缀），其他页是短名（关于、项目、文章、隐私政策、文章标题）。
+加固定后缀），其他页是短名（关于、业务、项目、文章、隐私政策、文章标题）。
 首页横幅的手写稿原文是链接里视觉隐藏的 `span`，不是标题。`h2` 只用于主内容的章节
 （首页简介、业务、最新文章；关于页、隐私页各节；文章正文各节）。侧栏小标题（快捷入口、公告、
 联系方式、最近、开源项目、文章、本页目录、快捷入口、分类目录、文章目录）是
@@ -276,7 +277,7 @@ Markdown，不进目录。
 `DEFAULT_OG_IMAGE`、`OFFICE_OG_IMAGE`：
 
 - `default.png`（书桌图，「代码小桓的夜间书桌与显示器」）：`/`、`/about`、
-  `/projects`、`/writing`、全部文章页（含
+  `/businesses`、`/projects`、`/writing`、全部文章页（含
   `/office/writing/:slug`）、`/privacy`、
   404 与 `/office`。文章页 `Article` JSON-LD 的 `image` 也是它。
 - `office.png`（办公室室内图，「代码小桓的 3D 线上办公室室内」）：`/office` 下的
@@ -291,9 +292,10 @@ Markdown，不进目录。
 `profile.person.role`，`homeLocation` 是 `profile.person.location`，`sameAs` 是
 X 与 GitHub）、关于页 `ProfilePage`（`mainEntity` 复用首页 `Person`）、
 文章列表页 `ItemList`（指向各文章规范地址）、文章页 `Article`（`author` 与首页
-`Person` 一致）、项目页 `ItemList`；`/privacy`、`/office`、`/office/chat` 是
-`WebPage`（用 `@id` 引用首页的 `WebSite` 与
-`Organization`）。有可见面包屑的页面（关于、项目、文章列表、
+`Person` 一致）、项目页 `ItemList`、业务页
+`ItemList`；`/privacy`、`/office`、`/office/chat` 是 `WebPage`（用 `@id`
+引用首页的 `WebSite` 与
+`Organization`）。有可见面包屑的页面（关于、业务、项目、文章列表、
 隐私政策、文章页）另有
 `BreadcrumbList`，路由用同一份数组渲染面包屑和生成它，最后一级是当前页。
 404 页带 `noindex`，不进入 sitemap。
