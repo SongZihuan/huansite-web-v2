@@ -150,21 +150,21 @@ describe('页面清单', () => {
     }
   });
 
-  test('首页 title 是「代码小桓 - 独立开发者宋子桓的数字空间」', () => {
+  test('首页 title 是「站名 - 独立开发者法定名的数字空间」', () => {
     assert.equal(
       pageByPath('/')?.title,
       `${siteIdentity.name} - 独立开发者${siteIdentity.legalName}的数字空间`,
     );
   });
 
-  test('除首页 title 外，页面标题与描述用对外称呼，不含「子桓」', () => {
+  test('除首页 title 外，页面标题与描述不含法定名', () => {
     const texts = pages.flatMap((page) => [
       ...(page.path === '/' ? [] : [page.title]),
       page.description,
       page.shortDescription,
     ]);
     assert.deepEqual(
-      texts.filter((text) => text?.includes('子桓')),
+      texts.filter((text) => text?.includes(siteIdentity.legalName)),
       [],
     );
   });

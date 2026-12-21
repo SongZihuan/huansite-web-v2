@@ -17,6 +17,18 @@ describe('站点身份字段', () => {
     assert.equal(siteIdentity.person, profile.person.nickname);
   });
 
+  test('role 与 profile.person.role 一致', () => {
+    assert.equal(siteIdentity.role, profile.person.role);
+  });
+
+  test('location 与 profile.person.location 一致', () => {
+    assert.equal(siteIdentity.location, profile.person.location);
+  });
+
+  test('receptionist 与 codehuan.receptionist.name 一致', () => {
+    assert.equal(siteIdentity.receptionist, codehuan.receptionist.name);
+  });
+
   test('github 与 profile.accounts.github.link 一致', () => {
     assert.equal(siteIdentity.github, profile.accounts.github.link);
   });

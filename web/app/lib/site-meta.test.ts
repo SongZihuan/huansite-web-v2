@@ -51,6 +51,41 @@ describe('轻量页面元信息与文章摘要一致性', () => {
     );
   });
 
+  test('关于页 title 插值对外称呼与站名', () => {
+    assert.equal(
+      requireStaticPage('/about').title,
+      `关于${siteIdentity.person}的经历与业务 - ${siteIdentity.name}`,
+    );
+  });
+
+  test('首页长描述以对外称呼起句', () => {
+    assert.equal(
+      requireStaticPage('/').description.startsWith(siteIdentity.person),
+      true,
+    );
+  });
+
+  test('首页长描述含前台接待员', () => {
+    assert.equal(
+      requireStaticPage('/').description.includes(siteIdentity.receptionist),
+      true,
+    );
+  });
+
+  test('隐私政策长描述插值站名', () => {
+    assert.equal(
+      requireStaticPage('/privacy').description.includes(siteIdentity.name),
+      true,
+    );
+  });
+
+  test('/office/chat 的 title 插值前台接待员与站名', () => {
+    assert.equal(
+      requireStaticPage('/office/chat').title,
+      `和 AI 前台${siteIdentity.receptionist}对话 - ${siteIdentity.name}`,
+    );
+  });
+
   test('sortedPostSummaries 的顺序与元数据和 sortedPosts 一致且不含正文', () => {
     assert.deepEqual(
       sortedPostSummaries,

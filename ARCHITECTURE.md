@@ -86,10 +86,13 @@ Markdown，不进目录。
 页内目录不用 `nav`，官网每个页面只有页头一个 `nav` 导航地标；`/office*`
 没有页头，只在 `main` 之前有一个视觉隐藏（读屏可见、键盘聚焦时浮出）的
 「官网导航」`nav`（首页、关于、项目、文章、隐私政策，`layout/site-chrome-shell.ts`
-的 world 变体）。静态页的标题、长描述与短描述在
-`web/app/lib/site-meta.ts`；页面清单、规范地址、
+的 world 变体）。静态页的标题、长描述与短描述模板在
+`web/app/lib/site-meta.ts`，其中的站名、法定名、对外称呼与前台接待员从
+`site-identity.ts` 插值；页面清单、规范地址、
 每页的 OG 图与带 `lastmod` 的 sitemap 正文在 `web/app/lib/pages.ts`，`/llms.txt`
-生成在 `web/app/lib/llms.ts`（页面清单与 sitemap 同源，页面说明就是长描述）。
+生成在 `web/app/lib/llms.ts`（页面清单与 sitemap
+同源，页面说明就是长描述；开头引用段的法定名、称呼、角色、所在地与前台接待员同样来自
+`site-identity.ts`）。
 
 标题层级：每页一个 `h1`。官网页面的 `h1` 视觉可见：首页是办公室横幅上方的一行
 「宋子桓的开源项目与技术博客」（`profile.person.legalName`
@@ -283,10 +286,10 @@ Markdown，不进目录。
 `/office/floor`）的 `canonical` 分别指向官网对应页或 `/office`；`/office/chat`
 指向自身。
 结构化数据（`lib/structured-data.ts`，每段都是带 `@context` 的合法 JSON）：首页
-`WebSite` + `Organization` + `Person`（`name` 是法定名宋子桓，`alternateName`
-是小桓、
-代码小桓，`sameAs` 是 X 与 GitHub）、关于页 `ProfilePage`（`mainEntity` 复用首页
-`Person`）、
+`WebSite` + `Organization` + `Person`（`name` 是
+`profile.person.legalName`，`alternateName` 是对外称呼与站名，`jobTitle` 是
+`profile.person.role`，`homeLocation` 是 `profile.person.location`，`sameAs` 是
+X 与 GitHub）、关于页 `ProfilePage`（`mainEntity` 复用首页 `Person`）、
 文章列表页 `ItemList`（指向各文章规范地址）、文章页 `Article`（`author` 与首页
 `Person` 一致）、项目页 `ItemList`；`/privacy`、`/office`、`/office/chat` 是
 `WebPage`（用 `@id` 引用首页的 `WebSite` 与
