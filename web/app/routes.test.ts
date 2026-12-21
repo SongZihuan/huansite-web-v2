@@ -9,10 +9,11 @@ const site = entries.find((entry) => entry.file === 'routes/site.tsx');
 const story = entries.find((entry) => entry.file === 'routes/story.tsx');
 
 describe('路由', () => {
-  test('首页、关于、项目、文章列表、文章和隐私政策都在官网 site 布局路由之下', () => {
+  test('首页、关于、业务、项目、文章列表、文章和隐私政策都在官网 site 布局路由之下', () => {
     const files = (site?.children ?? []).map((entry) => entry.file);
     assert.deepEqual(files.sort(), [
       'routes/site-about.tsx',
+      'routes/site-businesses.tsx',
       'routes/site-home.tsx',
       'routes/site-privacy.tsx',
       'routes/site-projects.tsx',

@@ -4088,6 +4088,28 @@ table.retro-facts th {
   margin-top: 2px;
 }
 
+.retro-bizlist li {
+  position: relative;
+}
+
+.retro-bizlist .retro-cat-anchor {
+  position: absolute;
+  left: 0;
+  top: -8px;
+}
+
+.retro-bizlist li:target,
+.retro-bizlist li:has(.retro-cat-anchor:target) {
+  background: #fff3d6;
+  outline: 2px solid var(--retro-orange);
+}
+
+.retro-biz-tags {
+  margin: 4px 0 0;
+  color: var(--retro-muted);
+  font-size: 14px;
+}
+
 /* ---------- 官网内页共用 ---------- */
 .retro-crumb {
   font-size: 14px;

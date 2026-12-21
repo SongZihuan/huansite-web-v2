@@ -11,6 +11,7 @@ describe('llms.txt 生成', () => {
     const content = llmsTxt();
     assert.equal(content.startsWith(`# ${siteIdentity.name}`), true);
     assert.equal(content.includes('https://song-zh.com/about'), true);
+    assert.equal(content.includes('https://song-zh.com/businesses'), true);
     assert.equal(content.includes('https://song-zh.com/projects'), true);
     assert.equal(content.includes('https://song-zh.com/writing'), true);
     assert.equal(content.includes('https://song-zh.com/privacy'), true);

@@ -5,6 +5,7 @@ import { RetroHeroBanner } from '#/components/site/hero-banner.tsx';
 import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
 import { RetroSiteLink } from '#/components/site/site-link.tsx';
 import { businessCatalog } from '#/lib/business.ts';
+import { businessAnchorId, featuredBusinesses } from '#/lib/businesses.ts';
 import { projectAnchorId } from '#/lib/catalog-utils.ts';
 import { codehuan } from '#/lib/codehuan.ts';
 import {
@@ -50,6 +51,11 @@ export function loader() {
       name: item.name,
       summary: item.summary,
     })),
+    featuredBusinesses: featuredBusinesses.map((item) => ({
+      id: item.id,
+      name: item.name,
+      tagline: item.tagline,
+    })),
     featuredPosts: featuredPosts.map((post) => ({
       slug: post.slug,
       title: post.title,
@@ -74,6 +80,7 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
     businesses,
     posts,
     featuredProjects: projects,
+    featuredBusinesses: businessesFeatured,
     featuredPosts: postsFeatured,
     announcements,
     contacts,
@@ -200,6 +207,27 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
           </ul>
           <p className="retro-more">
             <Link to="/projects">{siteText.allProjectsMore}</Link>
+          </p>
+        </section>
+
+        <section className="retro-box" aria-labelledby="biz-feat-h">
+          <div id="biz-feat-h" className="retro-box-title">
+            {siteText.leftBusinessesHeading}
+          </div>
+          <ul>
+            {businessesFeatured.map((item) => (
+              <li key={item.id}>
+                <Link
+                  to={`/businesses#${businessAnchorId(item.id)}`}
+                  title={item.tagline}
+                >
+                  {item.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="retro-more">
+            <Link to="/businesses">{siteText.allBusinessesMore}</Link>
           </p>
         </section>
 

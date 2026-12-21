@@ -83,6 +83,7 @@ function requireStatic(path: string): Page {
 export const pages: readonly Page[] = [
   requireStatic('/'),
   requireStatic('/about'),
+  requireStatic('/businesses'),
   requireStatic('/projects'),
   requireStatic('/writing'),
   requireStatic('/privacy'),
