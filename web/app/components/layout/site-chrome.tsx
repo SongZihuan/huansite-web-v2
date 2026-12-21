@@ -16,7 +16,7 @@ const officialNav: OfficialNav = {
   label: text.officialNavLabel,
   links: [
     ...siteNavItems
-      .filter((page) => !page.navAccent)
+      .filter((page) => page.path !== '/office')
       .map((page) => ({ href: page.path, label: page.navLabel ?? page.path })),
     { href: '/privacy', label: text.privacy },
   ],

@@ -3628,7 +3628,6 @@ ul.article-list,
   background: #ffffff;
 }
 
-/* 页脚链接写在办公室导航之前：办公室导航特异性更高，颜色和背景仍由它决定。 */
 .retro-site .retro-footer a {
   color: #ffffff;
 }
@@ -3640,16 +3639,6 @@ ul.article-list,
 .retro-site .retro-footer a:hover {
   background: transparent;
   color: #ffd08a;
-}
-
-.retro-site .retro-mainnav .retro-nav-office a,
-.retro-site .retro-mainnav .retro-nav-office a:visited {
-  background: var(--retro-orange);
-  color: #1a1200;
-}
-
-.retro-site .retro-mainnav .retro-nav-office a:hover {
-  background: #ffb653;
 }
 
 .retro-badge {
@@ -4695,11 +4684,6 @@ table.retro-dl .retro-gh {
   }
 
   .retro-mainnav li:nth-child(2n) {
-    border-right: 0;
-  }
-
-  .retro-mainnav li.retro-nav-office {
-    grid-column: 1 / -1;
     border-right: 0;
   }
 
