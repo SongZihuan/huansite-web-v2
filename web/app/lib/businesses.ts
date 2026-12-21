@@ -1,13 +1,14 @@
 /**
- * 依赖输入：#business（同步后的业务清单）与 #businesses（办公室工位坐标）。
- * 目标输出：只读业务列表与工位配置的类型，以及按 id 查找的纯函数。
+ * 依赖输入：#business（同步后的业务清单）与 #businesses（办公室工位槽位与映射）。
+ * 目标输出：只读业务列表与工位配置的类型，以及按业务 id 或工位槽位查找的纯函数。
  * 任务边界：只负责业务数据的读取，不涉及 3D 渲染或界面状态。
  *
+ * desks 使用通用槽位编号（desk-1、desk-2）。slotToBusiness 把槽位映射到内容仓业务 id。
  * desk 是办公室里该业务人偶所在工位：x、z 为地面坐标，rotationY 为朝向（弧度），
  * color 为人偶胸带与工位色带（#rrggbb）。缺省时按顺序落入 story-office-layout 的默认槽位。
  */
 import catalog from '#business' with { type: 'json' };
-import desks from '#businesses' with { type: 'json' };
+import deskConfig from '#businesses' with { type: 'json' };
 
 export type BusinessDesk = {
   readonly x: number;
@@ -23,6 +24,7 @@ export type Business = {
   readonly description: string;
   readonly url: string;
   readonly role: string;
+  readonly slotId?: string;
   readonly desk?: BusinessDesk;
 };
 
@@ -51,16 +53,40 @@ function parseDesk(value: DeskRecord): BusinessDesk | undefined {
   };
 }
 
-const deskById = new Map<string, BusinessDesk>();
-for (const item of desks.desks as readonly DeskRecord[]) {
+function readSlotToBusiness(value: unknown): ReadonlyMap<string, string> {
+  const map = new Map<string, string>();
+  if (!value || typeof value !== 'object') return map;
+  for (const [slotId, businessId] of Object.entries(value)) {
+    if (typeof businessId === 'string' && businessId) {
+      map.set(slotId, businessId);
+    }
+  }
+  return map;
+}
+
+const deskBySlot = new Map<string, BusinessDesk>();
+for (const item of deskConfig.desks as readonly DeskRecord[]) {
   if (typeof item.id !== 'string' || !item.id) continue;
   const desk = parseDesk(item);
-  if (desk) deskById.set(item.id, desk);
+  if (desk) deskBySlot.set(item.id, desk);
+}
+
+const slotToBusiness = readSlotToBusiness(
+  'slotToBusiness' in deskConfig ? deskConfig.slotToBusiness : undefined,
+);
+
+const seatedByBusinessId = new Map<
+  string,
+  { readonly slotId: string; readonly desk: BusinessDesk }
+>();
+for (const [slotId, businessId] of slotToBusiness) {
+  const desk = deskBySlot.get(slotId);
+  if (desk) seatedByBusinessId.set(businessId, { slotId, desk });
 }
 
 export const businesses: readonly Business[] = catalog.businesses.map(
   (item) => {
-    const desk = deskById.get(item.id);
+    const seated = seatedByBusinessId.get(item.id);
     return {
       id: item.id,
       name: item.name,
@@ -68,13 +94,22 @@ export const businesses: readonly Business[] = catalog.businesses.map(
       description: item.summary ?? item.tagline,
       url: item.url,
       role: item.tags[0] ?? '业务',
-      ...(desk ? { desk } : {}),
+      ...(seated ? { slotId: seated.slotId, desk: seated.desk } : {}),
     };
   },
 );
 
 export function businessById(id: string): Business | undefined {
   return businesses.find((item) => item.id === id);
+}
+
+export function businessBySlotId(slotId: string): Business | undefined {
+  return businesses.find((item) => item.slotId === slotId);
+}
+
+/** 按内容仓业务 id 或工位槽位编号查找业务。 */
+export function businessForInteractId(id: string): Business | undefined {
+  return businessBySlotId(id) ?? businessById(id);
 }
 
 const seated = businesses.filter((item) => item.desk);
