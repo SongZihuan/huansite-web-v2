@@ -6,6 +6,7 @@ import {
   formatChineseDate,
   formatCopyrightYears,
 } from '#/lib/date.ts';
+import { footerLinkUrl } from '#/lib/referral-url.ts';
 import { siteIdentity } from '#/lib/site-identity.ts';
 import { siteNavItems } from '#/lib/site-meta.ts';
 import { websiteByDomain } from '#/lib/website.ts';
@@ -129,7 +130,9 @@ export function RetroSiteShell(props: {
             </li>
             {codehuan.footerLinks.map((item) => (
               <li key={`${item.url}:${item.label}`}>
-                <RetroSiteLink href={item.url}>{item.label}</RetroSiteLink>
+                <RetroSiteLink href={footerLinkUrl(item.url)}>
+                  {item.label}
+                </RetroSiteLink>
               </li>
             ))}
           </ul>

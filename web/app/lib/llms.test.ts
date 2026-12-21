@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { businesses } from './businesses.ts';
-import { llmsTxt } from './llms.ts';
+import { llmsTxt, productLlmsSummary } from './llms.ts';
 import { canonical, sitemapPages } from './pages.ts';
 import { posts } from './posts.ts';
 import { siteIdentity } from './site-identity.ts';
@@ -56,6 +56,49 @@ describe('llms.txt 生成', () => {
       assert.equal(products?.includes(`- [${item.name}](${item.url}):`), true);
     }
     assert.equal(products?.includes('?utm_'), false);
+  });
+
+  test('tagline 与 description 相同时说明只保留一遍', () => {
+    assert.equal(
+      productLlmsSummary(
+        '在浏览器里使用常用小工具',
+        '在浏览器里使用常用小工具',
+      ),
+      '在浏览器里使用常用小工具',
+    );
+  });
+
+  test('去掉末尾句号后 tagline 与 description 相同则不重复拼接', () => {
+    assert.equal(
+      productLlmsSummary(
+        '在浏览器里使用常用小工具。',
+        '在浏览器里使用常用小工具',
+      ),
+      '在浏览器里使用常用小工具。',
+    );
+  });
+
+  test('description 为空时只输出 tagline', () => {
+    assert.equal(
+      productLlmsSummary('在浏览器里使用常用小工具', '  '),
+      '在浏览器里使用常用小工具',
+    );
+  });
+
+  test('tagline 与 description 不同时按原格式拼接', () => {
+    assert.equal(productLlmsSummary('短句', '更长的说明'), '短句。更长的说明');
+  });
+
+  test('description 与 tagline 相同时 llms.txt 不含重复拼接', () => {
+    const products = llmsTxt().split('## 已上线产品\n\n')[1]?.split('\n\n')[0];
+    for (const item of businesses) {
+      if (item.tagline.trim() !== item.description.trim()) continue;
+      assert.equal(
+        products?.includes(`${item.tagline}。${item.description}`),
+        false,
+        item.id,
+      );
+    }
   });
 
   test('开头引用段含 profile.person.role', () => {
