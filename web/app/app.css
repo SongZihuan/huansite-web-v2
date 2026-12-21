@@ -809,6 +809,18 @@ ul.article-list,
   color: var(--muted);
 }
 
+/* 官网文章是浅色底：代码块用深色底，沿用暗色高亮配色并保证对比度达到 WCAG AA。 */
+.retro-article pre {
+  color: var(--text);
+  background: var(--panel-sunken);
+  border: 1px solid var(--retro-line);
+}
+
+.article-pre:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
 /* ==========================================================================
    /chat：对话
    ========================================================================== */
