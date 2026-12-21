@@ -135,8 +135,9 @@ _下列目录都是约定位置。空目录不会入库（除非放
 - 只注册 `/api` 以下的路由和 `/hz/*`。`GET /api/health` 返回 `{"status":"ok"}`。
 - `/hz/*` 只转发白名单路径到 PostHog US Cloud，不带访客
   Cookie，不记录请求内容，不缓存。
-- 只绑定一个 D1：`DB_CHAT`，存 `/api/chat` 的每日计数。不添加其他
-  D1、KV、支付、Turnstile 或自定义域名绑定。
+- 只绑定一个 D1：`DB_CHAT`，存 `/api/chat` 的每日计数。自定义域名由
+  `wrangler.jsonc` 的 `routes` 托管：`song-zh.com` 与
+  `www.song-zh.com`。不添加其他 D1、KV、支付或 Turnstile。
 - D1 迁移放 `deploy/migrations/production` 和 `deploy/migrations/test`，不放
   `api/` 下。两份内容一致。
 - 对话提供商只实现 `api/src/chat/provider.ts` 的 `ChatProvider`，并登记在

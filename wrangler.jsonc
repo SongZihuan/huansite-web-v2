@@ -1,7 +1,9 @@
 {
   // 单个 Worker：静态资源在 web/build/client，只有 /api/* 和 /hz/* 进入 Worker。
   // /hz/* 把 PostHog US Cloud 的采集请求同域转发出去，见 api/src/posthog。
-  // 只绑定一个 D1（DB_CHAT，每日对话计数）。不绑定 KV、服务或自定义域名。本文件不能出现密钥。
+  // 只绑定一个 D1（DB_CHAT，每日对话计数）。不绑定 KV 或服务。本文件不能出现密钥。
+  // 自定义域名：song-zh.com 与 www.song-zh.com。www.song-zh.com 由 Cloudflare
+  // Redirect Rule 做 301 跳转主域，仍保留在 Custom Domains 里以维持其 DNS 解析记录。
   // DeepSeek 密钥只来自 Worker secret DEEPSEEK_API_KEY（Cloudflare 后台或
   // wrangler secret put 设置），本地放 .dev.vars。没配置时 POST /api/chat 返回 503。
   "$schema": "./node_modules/wrangler/config-schema.json",
@@ -14,6 +16,10 @@
   // 不会主动同步此字段；preview_urls 需通过至少一次 wrangler deploy（或控制台设置）生效。
   "workers_dev": false,
   "preview_urls": true,
+  "routes": [
+    { "pattern": "song-zh.com", "custom_domain": true },
+    { "pattern": "www.song-zh.com", "custom_domain": true }
+  ],
   "triggers": { "crons": [] },
   "build": {
     "command": "pnpm run build",
