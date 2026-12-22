@@ -6,9 +6,11 @@ import { describe, test } from 'node:test';
 import { emptyGithubData, type GithubData } from '../../app/lib/github-data.ts';
 import {
   type FetchLike,
+  fetchTotalStars,
   loadPrevious,
   parseWhitelist,
   resolveGithubData,
+  sumOwnedStars,
   toRepoStats,
   warningLine,
 } from './github-data.ts';
@@ -78,8 +80,15 @@ const commitPayload = [
   },
 ];
 
+const ownerReposPayload = [
+  { name: 'web-301', fork: false, private: false, stargazers_count: 7 },
+  { name: 'forked', fork: true, private: false, stargazers_count: 100 },
+  { name: 'web-design-ball', fork: false, private: false, stargazers_count: 5 },
+];
+
 const succeed: FetchLike = (url) => {
   if (url.endsWith('/graphql')) return json(calendarPayload);
+  if (url.includes('/users/')) return json(ownerReposPayload);
   if (url.includes('/commits?')) return json(commitPayload);
   return json(repoPayload);
 };
@@ -334,5 +343,92 @@ describe('白名单', () => {
 
   test('缺少 owner 时返回 null', () => {
     assert.equal(parseWhitelist({ projects: [] }), null);
+  });
+});
+
+describe('总 Stars', () => {
+  test('只累加非 fork、非私有仓库的星标', () => {
+    assert.deepEqual(sumOwnedStars(ownerReposPayload), { stars: 12, count: 3 });
+  });
+
+  test('列表不是数组时返回 null', () => {
+    assert.equal(sumOwnedStars({}), null);
+  });
+
+  test('星标不是非负整数时返回 null', () => {
+    assert.equal(sumOwnedStars([{ fork: false, stargazers_count: -1 }]), null);
+  });
+
+  test('抓取成功时 totalStars 是本次求和结果', async () => {
+    const result = await resolveGithubData({
+      whitelist,
+      token: TOKEN,
+      previous,
+      fetchImpl: succeed,
+    });
+    assert.equal(result.data.totalStars, 12);
+  });
+
+  test('翻页读取全部公开仓库并求和', async () => {
+    const fullPage = Array.from({ length: 100 }, () => ({
+      fork: false,
+      private: false,
+      stargazers_count: 1,
+    }));
+    const pages: string[] = [];
+    const total = await fetchTotalStars({
+      owner: 'SongZihuan',
+      token: undefined,
+      fetchImpl: (url) => {
+        pages.push(url);
+        return json(url.endsWith('page=1') ? fullPage : ownerReposPayload);
+      },
+    });
+    assert.equal(total, 112);
+    assert.equal(pages.length, 2);
+  });
+
+  test('没有 token 时也会请求公开仓库列表', async () => {
+    const urls: string[] = [];
+    const result = await resolveGithubData({
+      whitelist,
+      token: undefined,
+      previous,
+      fetchImpl: (url, init) => {
+        urls.push(url);
+        return succeed(url, init);
+      },
+    });
+    assert.equal(
+      urls.some((url) => url.includes('/users/')),
+      true,
+    );
+    assert.equal(result.data.totalStars, 12);
+  });
+
+  test('总 Stars 抓取失败时沿用上一次的 totalStars', async () => {
+    const result = await resolveGithubData({
+      whitelist,
+      token: TOKEN,
+      previous: { ...previous, totalStars: 40 },
+      fetchImpl: (url, init) =>
+        url.includes('/users/') ? json({}, 500) : succeed(url, init),
+    });
+    assert.equal(result.data.totalStars, 40);
+    assert.equal(
+      result.failures.some((item) => item.startsWith('总 Stars')),
+      true,
+    );
+  });
+
+  test('总 Stars 抓取失败且没有上一次的值时不带 totalStars', async () => {
+    const result = await resolveGithubData({
+      whitelist,
+      token: TOKEN,
+      previous,
+      fetchImpl: (url, init) =>
+        url.includes('/users/') ? json({}, 500) : succeed(url, init),
+    });
+    assert.equal('totalStars' in result.data, false);
   });
 });

@@ -1,6 +1,6 @@
 /**
  * 依赖输入：项目白名单（owner 与仓库名）、可选的 GitHub token、上一次的数据。
- * 目标输出：抓取贡献日历与仓库统计。仓库日期是默认分支最新提交的 committer 时间
+ * 目标输出：抓取贡献日历、仓库统计与名下公开自建仓库的总 Stars。仓库日期是默认分支最新提交的 committer 时间
  * （committedAt），不是最近推送。失败或缺 token 时逐项回退到上一次的数据。
  * 没有 token 时先读公开仓库列表，再取默认分支最新提交；遇到速率限制就停止。
  * 任务边界：只导出函数，由 web/scripts/fetch-data.ts 调用。不打印、不返回 token；
@@ -339,6 +339,81 @@ async function resolveRepo(
   }
 }
 
+const MAX_LIST_PAGES = 20;
+
+/** 单个仓库计入总 Stars 的星标：fork 或私有记 0，格式不对返回 null。 */
+function ownedStars(repo: Record<string, unknown>): number | null {
+  if (repo.fork === true || repo.private === true) return 0;
+  const count = repo.stargazers_count;
+  if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) {
+    return null;
+  }
+  return count;
+}
+
+/** 一页公开仓库列表里非 fork、非私有仓库的星标之和；格式不对返回 null。 */
+export function sumOwnedStars(
+  payload: unknown,
+): { stars: number; count: number } | null {
+  if (!Array.isArray(payload)) return null;
+  let stars = 0;
+  for (const item of payload) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+    const count = ownedStars(item);
+    if (count === null) return null;
+    stars += count;
+  }
+  return { stars, count: payload.length };
+}
+
+/**
+ * 名下所有公开自建仓库（不含 fork）的星标之和。逐页读取公开仓库列表，
+ * 有 token 时带上以提高额度。任何一页失败或格式不对都抛错。
+ */
+export async function fetchTotalStars(options: {
+  owner: string;
+  token: string | undefined;
+  fetchImpl: FetchLike;
+  timeoutMs?: number;
+}): Promise<number> {
+  const owner = encodeURIComponent(options.owner);
+  let total = 0;
+  for (let page = 1; page <= MAX_LIST_PAGES; page += 1) {
+    const payload = await requestJson(
+      options.fetchImpl,
+      `${API}/users/${owner}/repos?per_page=100&type=owner&page=${page}`,
+      { headers: headers(options.token) },
+      options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    );
+    const sum = sumOwnedStars(payload);
+    if (!sum || !Array.isArray(payload)) {
+      throw new FetchFailure('仓库列表格式不对');
+    }
+    total += sum.stars;
+    if (sum.count < 100) return total;
+  }
+  throw new FetchFailure('仓库列表页数过多');
+}
+
+async function resolveTotalStars(
+  options: ResolveOptions,
+): Promise<{ value: number | undefined; failure?: string }> {
+  try {
+    const value = await fetchTotalStars({
+      owner: options.whitelist.owner,
+      token: options.token,
+      fetchImpl: options.fetchImpl,
+      timeoutMs: options.timeoutMs,
+    });
+    return { value };
+  } catch (error) {
+    return {
+      value: options.previous.totalStars,
+      failure: `总 Stars（${reason(error)}）`,
+    };
+  }
+}
+
 async function coreRemaining(options: ResolveOptions): Promise<number | null> {
   try {
     const payload = await requestJson(
@@ -507,16 +582,17 @@ type ResolveOptions = {
 export async function resolveGithubData(
   options: ResolveOptions,
 ): Promise<ResolveResult> {
-  const [calendar, repos] = await Promise.all([
+  const [calendar, repos, stars] = await Promise.all([
     resolveContributions(options),
     resolveRepos(options),
+    resolveTotalStars(options),
   ]);
-  const failures = [calendar, ...repos].flatMap((item) =>
+  const failures = [calendar, ...repos, stars].flatMap((item) =>
     item.failure ? [item.failure] : [],
   );
   const repoMap: Record<string, RepoStats> = {};
   for (const item of repos) if (item.value) repoMap[item.key] = item.value;
-  const fresh = failures.length < repos.length + 1;
+  const fresh = failures.length < repos.length + 2;
   const generatedAt = fresh
     ? (options.now ?? new Date()).toISOString()
     : options.previous.generatedAt;
@@ -526,6 +602,7 @@ export async function resolveGithubData(
       generatedAt,
       contributions: calendar.value,
       repos: repoMap,
+      totalStars: stars.value,
     }),
     failures,
     complete: failures.length === 0,
