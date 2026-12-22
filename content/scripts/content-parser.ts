@@ -1,7 +1,7 @@
 /**
  * 依赖输入：独立内容仓的文本：posts/<slug>/index.md、profile.yml、codehuan.yml、
  *   business.yml、website.yml、projects.yml、chat/context.md、chat/persona.yml、
- *   stats/*.json。
+ *   stats/github.json。
  * 目标输出：文章（含 featured）、个人档案、品牌资料、业务（含 featured）、站点备案、项目白名单、
  *   对话背景、对话人设与统计快照。
  * 任务边界：只做纯解析与校验，不读盘、不拉仓库、不渲染。draft: true 由 parsePublishedPosts 过滤。
@@ -26,7 +26,6 @@ const REPO_NAME = /^[A-Za-z0-9._-]+$/;
 const BUSINESS_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const BUSINESS_STATUSES = ['已上线', '开发中', '已下线'] as const;
 const DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
-const X_HANDLE = /^[A-Za-z0-9_]{1,15}$/;
 const SITE_LINK = /^(\/|https?:\/\/|mailto:)/;
 const CONTACT_LINK = /^(https?:\/\/|mailto:)/;
 // 站内路径以单个 / 开头（排除 // 与 /\\ 这类协议相对地址），外链只允许 http(s)。
@@ -186,11 +185,6 @@ export type GithubStats = {
       }
     >
   >;
-};
-export type XStats = {
-  readonly handle: string;
-  readonly followers: number;
-  readonly asOf: string;
 };
 export type PostSource = { readonly slug: string; readonly source: string };
 type BodyWalk = {
@@ -918,23 +912,6 @@ export function parseGithubStats(source: string): GithubStats {
     contributions: { total: contributions.total, days },
     repos,
   };
-}
-
-export function parseXStats(source: string): XStats {
-  const data = parseJsonMap(source, 'stats/x.json');
-  rejectUnknown(data, ['handle', 'followers', 'asOf'], 'stats/x.json');
-  const handle = requiredText(data, 'handle', 'stats/x.json');
-  if (!X_HANDLE.test(handle)) fail('stats/x.json 的 handle 无效');
-  if (
-    typeof data.followers !== 'number' ||
-    !Number.isInteger(data.followers) ||
-    data.followers < 0
-  ) {
-    fail('stats/x.json 的 followers 无效');
-  }
-  const asOf = requiredText(data, 'asOf', 'stats/x.json');
-  if (!DATE.test(asOf)) fail('stats/x.json 的 asOf 必须是 YYYY-MM-DD');
-  return { handle, followers: data.followers, asOf };
 }
 
 export function parseChatContext(source: string): ContentDocument {

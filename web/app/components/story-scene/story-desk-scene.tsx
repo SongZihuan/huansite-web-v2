@@ -563,7 +563,7 @@ function DeskStudioProps(props: {
         </mesh>
       </group>
 
-      {/* 左侧竖屏遥测显示器（真实 X 粉丝 + GitHub 贡献热力图） */}
+      {/* 左侧竖屏遥测显示器（GitHub 总 Stars + 贡献热力图） */}
       <group position={[-1.02, 0.49, -0.18]} rotation={[0, 0.36, 0]}>
         <mesh position={[0, -0.478, -0.02]} receiveShadow>
           <boxGeometry args={[0.24, 0.016, 0.18]} />

@@ -1,8 +1,9 @@
 /** 工作室副屏遥测贴图上的文案。 */
 export const text = {
   telemetryTitle: 'SYSTEM TELEMETRY',
-  xLabel: '粉丝',
-  xEmpty: '暂无粉丝数据',
+  starsLabel: 'Stars',
+  starsSource: 'GitHub',
+  starsEmpty: '暂无 Stars 数据',
   githubLabel: 'GITHUB',
   githubEmpty: '暂无贡献数据',
   heatmapLess: '少',

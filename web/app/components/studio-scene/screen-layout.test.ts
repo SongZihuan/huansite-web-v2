@@ -11,7 +11,7 @@ describe('3D 副屏窄屏可读性排版', () => {
     assert.equal(isCompactSideScreen(1440, 900), false);
   });
 
-  test('紧凑模式显著放大账号、日期范围、截至日期与星期轴字号', () => {
+  test('紧凑模式显著放大标签、日期范围、截至日期与星期轴字号', () => {
     const desktop = sideScreenLayout(false);
     const mobile = sideScreenLayout(true);
     assert.equal(

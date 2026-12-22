@@ -7,7 +7,6 @@
     "#/*": "./app/*",
     "#office-desks": "./office-desks.json",
     "#projects": "@huansite/content/stubs/projects.json",
-    "#social": "@huansite/content/stubs/x.json",
     "#posts": "@huansite/content/stubs/posts.json",
     "#background": "@huansite/content/stubs/profile.json",
     "#profile": "@huansite/content/stubs/profile.json",
@@ -15,7 +14,6 @@
     "#business": "@huansite/content/stubs/business.json",
     "#website": "@huansite/content/stubs/website.json",
     "#github-stats": "@huansite/content/stubs/github.json",
-    "#x-stats": "@huansite/content/stubs/x.json",
     "#chat-context": "@huansite/content/stubs/chat-context.json",
     "#chat-persona": "@huansite/content/stubs/chat-persona.json"
   },

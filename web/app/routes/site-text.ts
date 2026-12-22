@@ -38,7 +38,7 @@ export const siteText = {
   contactHeading: '联系方式',
 
   recentHeading: '最近',
-  recentFollowers: '粉丝',
+  recentStars: 'Stars',
   recentContributions: '贡献',
   recentEmpty: '暂无',
   recentHeatmapLabel: 'GitHub 贡献热图',

@@ -18,7 +18,6 @@ import {
   parseProjectsYaml,
   parsePublishedPosts,
   parseWebsite,
-  parseXStats,
 } from './content-parser.ts';
 
 const IMAGE = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
@@ -281,9 +280,6 @@ function loadContent(contentDir: string) {
       github: parseGithubStats(
         readText(join(contentDir, 'stats/github.json'), 'stats/github.json'),
       ),
-      x: parseXStats(
-        readText(join(contentDir, 'stats/x.json'), 'stats/x.json'),
-      ),
     },
   };
 }
@@ -325,7 +321,6 @@ export function syncContent(paths: SyncPaths) {
       writeJson(join(staging, 'chat-persona.json'), bundle?.chatPersona);
       writeJson(join(staging, 'projects.json'), bundle?.projects);
       writeJson(join(staging, 'github.json'), bundle?.github);
-      writeJson(join(staging, 'x.json'), bundle?.x);
     });
   });
   if (!bundle) fail('内容同步失败');

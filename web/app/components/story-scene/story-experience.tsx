@@ -34,7 +34,6 @@ import {
   prefersReducedMotion,
   readDeviceProfile,
 } from '#/lib/scene-runtime.ts';
-import type { XFollowers } from '#/lib/social.ts';
 import type {
   CameraPresetId,
   NearbyInteractable,
@@ -495,7 +494,7 @@ export type StoryExperienceProps = {
   readonly stage: StoryStage;
   readonly businesses: readonly Business[];
   readonly contributions?: Contributions | null;
-  readonly xFollowers?: XFollowers | null;
+  readonly totalStars?: number | null;
   readonly onStageRequest?: (stage: StoryStage) => void;
   readonly onInteract?: (target: StoryInteractTarget) => void;
   readonly focus?: StoryInteractTarget | null;
@@ -523,7 +522,7 @@ export function StoryExperience(props: StoryExperienceProps) {
     stage,
     businesses,
     contributions,
-    xFollowers,
+    totalStars,
     onStageRequest,
     onInteract,
     focus = null,
@@ -631,10 +630,10 @@ export function StoryExperience(props: StoryExperienceProps) {
   const timePhase = useMemo(() => classifyTimeOfDay(localHours), [localHours]);
   const telemetry = useMemo<Partial<StudioTelemetry> | undefined>(
     () =>
-      contributions !== undefined || xFollowers !== undefined
-        ? { contributions, xFollowers }
+      contributions !== undefined || totalStars !== undefined
+        ? { contributions, totalStars }
         : undefined,
-    [contributions, xFollowers],
+    [contributions, totalStars],
   );
 
   const wakeCanvas = useCallback(() => setWakeSignal((n) => n + 1), []);
