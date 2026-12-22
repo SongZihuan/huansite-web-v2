@@ -618,13 +618,28 @@ export function readJsonFile(path: string): unknown {
   }
 }
 
-/** 按顺序找第一份校验后非空的数据，都没有时返回空状态。 */
+/**
+ * 按顺序读取各份数据，每一部分（贡献日历、各仓库、总 Stars）取第一份里有的值，
+ * 前面的数据缺某一部分时用后面的补上。都没有时返回空状态。
+ */
 export function loadPrevious(paths: readonly string[]): GithubData {
-  for (const path of paths) {
-    const data = parseGithubData(readJsonFile(path));
-    if (hasGithubData(data)) return data;
-  }
-  return emptyGithubData;
+  const list = paths
+    .map((path) => parseGithubData(readJsonFile(path)))
+    .filter(hasGithubData);
+  const repos: Record<string, RepoStats> = {};
+  for (const data of [...list].reverse()) Object.assign(repos, data.repos);
+  const totalStars = list.find(
+    (data) => data.totalStars !== undefined,
+  )?.totalStars;
+  return {
+    ...emptyGithubData,
+    generatedAt:
+      list.find((data) => data.generatedAt !== null)?.generatedAt ?? null,
+    contributions:
+      list.find((data) => data.contributions !== null)?.contributions ?? null,
+    repos,
+    ...(totalStars !== undefined ? { totalStars } : {}),
+  };
 }
 
 /** 从项目白名单 JSON 的内容里取 owner 和仓库名，坏数据返回 null。 */
