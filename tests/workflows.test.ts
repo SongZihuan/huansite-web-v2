@@ -315,23 +315,116 @@ describe('内容仓检出', () => {
     ['preview.yml', 'deploy'],
     ['main-preview.yml', 'upload'],
     ['release.yml', 'deploy'],
+    ['daily-refresh.yml', 'test'],
+    ['daily-refresh.yml', 'deploy'],
   ] as const;
 
-  test('构建作业用 ssh-key 检出 SongZihuan/huansite-content 的 main', () => {
+  const previewContentJobs = [
+    ['test.yml', 'test'],
+    ['preview.yml', 'deploy'],
+    ['main-preview.yml', 'upload'],
+  ] as const;
+
+  const productionContentJobs = [
+    ['release.yml', 'deploy'],
+    ['daily-refresh.yml', 'test'],
+    ['daily-refresh.yml', 'deploy'],
+  ] as const;
+
+  test('构建作业用 ssh-key 检出 SongZihuan/huansite-content', () => {
     for (const [file, job] of contentJobs) {
       const checkout = contentCheckout(workflow(file), job);
       assert.equal(
         record(checkout.with).repository,
         'SongZihuan/huansite-content',
-        file,
+        `${file} ${job}`,
       );
     }
   });
 
-  test('内容仓检出的 ref 是 main', () => {
-    for (const [file, job] of contentJobs) {
+  test('预览与测试工作流的内容仓检出 ref 是 main', () => {
+    for (const [file, job] of previewContentJobs) {
       const checkout = contentCheckout(workflow(file), job);
-      assert.equal(record(checkout.with).ref, 'main', file);
+      assert.equal(record(checkout.with).ref, 'main', `${file} ${job}`);
+    }
+  });
+
+  test('生产工作流的内容仓检出不写死 ref', () => {
+    for (const [file, job] of productionContentJobs) {
+      const checkout = contentCheckout(workflow(file), job);
+      assert.equal('ref' in record(checkout.with), false, `${file} ${job}`);
+    }
+  });
+
+  test('生产工作流检出内容仓时 fetch-depth 为 0', () => {
+    for (const [file, job] of productionContentJobs) {
+      const checkout = contentCheckout(workflow(file), job);
+      assert.equal(record(checkout.with)['fetch-depth'], 0, `${file} ${job}`);
+    }
+  });
+
+  test('生产工作流检出内容仓时 fetch-tags 为 true', () => {
+    for (const [file, job] of productionContentJobs) {
+      const checkout = contentCheckout(workflow(file), job);
+      assert.equal(record(checkout.with)['fetch-tags'], true, `${file} ${job}`);
+    }
+  });
+
+  test('生产工作流按语义版本取最新内容仓 v* tag', () => {
+    for (const [file, job] of productionContentJobs) {
+      const run = contentTagCheckoutRun(workflow(file), job);
+      assert.equal(
+        run.includes("git tag -l 'v*' --sort=-v:refname | head -n1"),
+        true,
+        `${file} ${job}`,
+      );
+    }
+  });
+
+  test('生产工作流确认内容仓 tag 在 origin/main 历史上', () => {
+    for (const [file, job] of productionContentJobs) {
+      const run = contentTagCheckoutRun(workflow(file), job);
+      assert.equal(
+        run.includes('merge-base --is-ancestor'),
+        true,
+        `${file} ${job}`,
+      );
+    }
+  });
+
+  test('生产工作流切到内容仓 tag 的 refs/tags 引用', () => {
+    for (const [file, job] of productionContentJobs) {
+      const run = contentTagCheckoutRun(workflow(file), job);
+      assert.equal(
+        run.includes('git checkout --detach "refs/tags/$' + '{CONTENT_TAG}"'),
+        true,
+        `${file} ${job}`,
+      );
+    }
+  });
+
+  test('生产工作流找不到内容仓 v* tag 时报错', () => {
+    for (const [file, job] of productionContentJobs) {
+      const run = contentTagCheckoutRun(workflow(file), job);
+      assert.equal(
+        run.includes('没有找到内容仓 v* tag'),
+        true,
+        `${file} ${job}`,
+      );
+    }
+  });
+
+  test('生产工作流找不到内容仓 v* tag 时以非 0 退出', () => {
+    for (const [file, job] of productionContentJobs) {
+      const run = contentTagCheckoutRun(workflow(file), job);
+      assert.equal(run.includes('exit 1'), true, `${file} ${job}`);
+    }
+  });
+
+  test('生产工作流把内容仓 tag 写入 Step Summary', () => {
+    for (const [file, job] of productionContentJobs) {
+      const run = contentTagCheckoutRun(workflow(file), job);
+      assert.equal(run.includes('GITHUB_STEP_SUMMARY'), true, `${file} ${job}`);
     }
   });
 
@@ -341,7 +434,7 @@ describe('内容仓检出', () => {
       assert.equal(
         record(checkout.with)['ssh-key'],
         '$' + '{{ secrets.CONTENT_DEPLOY_KEY }}',
-        file,
+        `${file} ${job}`,
       );
     }
   });
@@ -349,7 +442,11 @@ describe('内容仓检出', () => {
   test('内容仓检出到工作区 huansite-content', () => {
     for (const [file, job] of contentJobs) {
       const checkout = contentCheckout(workflow(file), job);
-      assert.equal(record(checkout.with).path, 'huansite-content', file);
+      assert.equal(
+        record(checkout.with).path,
+        'huansite-content',
+        `${file} ${job}`,
+      );
     }
   });
 
@@ -361,7 +458,11 @@ describe('内容仓检出', () => {
       const check = steps.find((step) =>
         String(step.run ?? '').includes('缺少 CONTENT_DEPLOY_KEY'),
       );
-      assert.equal(String(check?.run ?? '').includes('exit 1'), true, file);
+      assert.equal(
+        String(check?.run ?? '').includes('exit 1'),
+        true,
+        `${file} ${job}`,
+      );
     }
   });
 
@@ -373,7 +474,7 @@ describe('内容仓检出', () => {
       assert.equal(
         String(checkout.if ?? '').includes('CONTENT_DEPLOY_KEY'),
         false,
-        file,
+        `${file} ${job}`,
       );
     }
   });
@@ -387,7 +488,7 @@ describe('内容仓检出', () => {
       assert.equal(
         String(setDir?.run ?? '').includes('GITHUB_ENV'),
         true,
-        file,
+        `${file} ${job}`,
       );
     }
   });
@@ -555,6 +656,19 @@ function contentCheckout(
   );
   assert.ok(checkout, `${job} 没有检出内容仓`);
   return checkout;
+}
+
+function contentTagCheckoutRun(
+  doc: { [key: string]: Yaml },
+  job: string,
+): string {
+  const step = jobSteps(doc, job).find((item) =>
+    String(item.run ?? '').includes(
+      'git checkout --detach "refs/tags/$' + '{CONTENT_TAG}"',
+    ),
+  );
+  assert.ok(step, `${job} 没有切到内容仓 tag`);
+  return String(step.run ?? '');
 }
 
 /** 作业里 run 含 command 的那一步的 env。 */
