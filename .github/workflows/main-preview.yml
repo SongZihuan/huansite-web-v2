@@ -86,7 +86,7 @@ jobs:
       - name: 上传版本到固定预览地址
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          # 构建时抓 GitHub 数据用。抓取失败会回退到种子快照，不影响上传。
+          # 构建时抓 GitHub 数据用。抓取失败会回退到缓存或空状态，不影响上传。
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # versions upload 触发的构建读这两个变量：规范地址等全部用别名地址，全站禁止收录。
           SITE_URL: https://main-huansite-web-v2.songzihuan.workers.dev
