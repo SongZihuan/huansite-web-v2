@@ -256,6 +256,21 @@ description: "旧文件"
       true,
     );
   });
+
+  test('内容仓没有 stats/x.json 时仍写出 github.json', () => {
+    const webRoot = writeWebRoot();
+    const contentDir = writeContentRepo();
+    rmSync(join(contentDir, 'stats/x.json'));
+    syncSample(webRoot, contentDir);
+    const github = readGenerated(webRoot, 'github.json') as { version: number };
+    assert.equal(github.version, 1);
+  });
+
+  test('同步后不生成 x.json', () => {
+    const webRoot = writeWebRoot();
+    syncSample(webRoot, writeContentRepo());
+    assert.equal(existsSync(join(generatedDir(webRoot), 'x.json')), false);
+  });
 });
 
 describe('并发内容同步', () => {

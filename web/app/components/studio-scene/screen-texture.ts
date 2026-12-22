@@ -1,5 +1,5 @@
 /**
- * 依赖输入：浏览器 Canvas2D 上下文、当前滚动时间与工作室副屏遥测数据（GitHub 贡献日历与 X 粉丝数）。
+ * 依赖输入：浏览器 Canvas2D 上下文、当前滚动时间与工作室副屏遥测数据（GitHub 贡献日历与总 Stars）。
  * 目标输出：程序化生成的副屏遥测贴图、深色胡桃木桌面纹理、夜空与柔光贴图。
  * 任务边界：纯本地 CanvasTexture 生成与更新，不发起任何外部网络请求。
  */
@@ -14,7 +14,6 @@ import {
   weekRangeLabel,
 } from '#/lib/contributions.ts';
 import type { Contributions } from '#/lib/github-data.ts';
-import type { XFollowers } from '#/lib/social.ts';
 import {
   type SideScreenLayoutSpec,
   sideScreenLayout,
@@ -23,7 +22,7 @@ import { text } from './text.ts';
 
 export type StudioTelemetry = {
   readonly contributions: Contributions | null;
-  readonly xFollowers: XFollowers | null;
+  readonly totalStars: number | null;
 };
 
 export type SideScreenOptions = {
@@ -127,28 +126,28 @@ function drawSideCardFrame(
   ctx.fillRect(x, y + 1, 4, h - 2);
 }
 
-function drawFollowersValue(
+function drawStarsValue(
   ctx: CanvasRenderingContext2D,
-  followers: XFollowers,
+  totalStars: number,
   layout: SideScreenLayoutSpec,
   top: number,
   labelY: number,
 ): void {
   ctx.fillStyle = '#7dd3fc';
-  ctx.fillText(`@${followers.handle}`, 438, labelY);
+  ctx.fillText(text.starsSource, 438, labelY);
 
   ctx.textAlign = 'left';
   ctx.save();
   ctx.shadowColor = 'rgba(56, 189, 248, 0.38)';
   ctx.shadowBlur = 14;
-  ctx.font = `700 ${layout.followersCountSize}px ${FONT_MONO}`;
+  ctx.font = `700 ${layout.starsCountSize}px ${FONT_MONO}`;
   ctx.fillStyle = '#f8fafc';
   const countY = top + (layout.compact ? 124 : 95);
-  ctx.fillText(followers.followers.toLocaleString('en-US'), 42, countY);
+  ctx.fillText(totalStars.toLocaleString('en-US'), 42, countY);
   ctx.restore();
 }
 
-function drawFollowersEmpty(
+function drawStarsEmpty(
   ctx: CanvasRenderingContext2D,
   layout: SideScreenLayoutSpec,
   top: number,
@@ -165,29 +164,29 @@ function drawFollowersEmpty(
   ctx.font = `600 ${layout.dateSize}px ${FONT_SANS}`;
   ctx.fillStyle = '#cbd5e1';
   ctx.textAlign = 'right';
-  ctx.fillText(text.xEmpty, 438, top + (layout.compact ? 114 : 88));
+  ctx.fillText(text.starsEmpty, 438, top + (layout.compact ? 114 : 88));
 }
 
-function drawFollowersCard(
+function drawStarsCard(
   ctx: CanvasRenderingContext2D,
-  followers: XFollowers | null,
+  totalStars: number | null,
   layout: SideScreenLayoutSpec,
 ): void {
-  const top = layout.followersCardY;
-  drawSideCardFrame(ctx, 22, top, 436, layout.followersCardH, '#38bdf8');
+  const top = layout.starsCardY;
+  drawSideCardFrame(ctx, 22, top, 436, layout.starsCardH, '#38bdf8');
 
   const labelY = top + (layout.compact ? 38 : 29);
   ctx.font = `700 ${layout.cardLabelSize}px ${FONT_SANS}`;
   ctx.fillStyle = '#cbd5e1';
   ctx.textAlign = 'left';
-  ctx.fillText(text.xLabel, 42, labelY);
+  ctx.fillText(text.starsLabel, 42, labelY);
 
   ctx.font = `700 ${layout.handleSize}px ${FONT_MONO}`;
   ctx.textAlign = 'right';
-  if (followers) {
-    drawFollowersValue(ctx, followers, layout, top, labelY);
+  if (totalStars !== null) {
+    drawStarsValue(ctx, totalStars, layout, top, labelY);
   } else {
-    drawFollowersEmpty(ctx, layout, top, labelY);
+    drawStarsEmpty(ctx, layout, top, labelY);
   }
   ctx.textAlign = 'left';
 }
@@ -448,7 +447,7 @@ export function createSideScreenTexture(
   const ctx = canvas.getContext('2d');
   if (ctx) {
     drawSideScreenBackdrop(ctx, layout);
-    drawFollowersCard(ctx, telemetry.xFollowers, layout);
+    drawStarsCard(ctx, telemetry.totalStars, layout);
     drawContributionsCard(ctx, telemetry.contributions, layout);
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.018)';

@@ -19,7 +19,6 @@ type ContentPlugin = {
 
 const MODULES: Readonly<Record<string, string>> = {
   '#projects': 'projects.json',
-  '#social': 'x.json',
   '#posts': 'posts.json',
   '#background': 'profile.json',
   '#profile': 'profile.json',
@@ -27,7 +26,6 @@ const MODULES: Readonly<Record<string, string>> = {
   '#business': 'business.json',
   '#website': 'website.json',
   '#github-stats': 'github.json',
-  '#x-stats': 'x.json',
   '#chat-context': 'chat-context.json',
   '#chat-persona': 'chat-persona.json',
 };

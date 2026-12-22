@@ -1,7 +1,7 @@
 /**
  * 依赖输入：视口宽高（像素）与是否紧凑模式标志。
  * 目标输出：3D 副屏（SYSTEM TELEMETRY）在桌面端与手机窄屏下的排版与字号参数。
- * 任务边界：纯数值计算，不依赖 Canvas、DOM 或 Three.js；用于在 390×844 等窄屏放大账号、日期与星期轴字号。
+ * 任务边界：纯数值计算，不依赖 Canvas、DOM 或 Three.js；用于在 390×844 等窄屏放大标签、日期与星期轴字号。
  */
 
 export const SIDE_SCREEN_COMPACT_MAX_WIDTH = 640;
@@ -11,11 +11,11 @@ export type SideScreenLayoutSpec = {
   readonly compact: boolean;
   readonly headerHeight: number;
   readonly titleSize: number;
-  readonly followersCardY: number;
-  readonly followersCardH: number;
+  readonly starsCardY: number;
+  readonly starsCardH: number;
   readonly cardLabelSize: number;
   readonly handleSize: number;
-  readonly followersCountSize: number;
+  readonly starsCountSize: number;
   readonly dateSize: number;
   readonly contribCardY: number;
   readonly contribCardH: number;
@@ -53,11 +53,11 @@ export function sideScreenLayout(compact: boolean): SideScreenLayoutSpec {
       compact: true,
       headerHeight: 56,
       titleSize: 24,
-      followersCardY: 68,
-      followersCardH: 152,
+      starsCardY: 68,
+      starsCardH: 152,
       cardLabelSize: 24,
       handleSize: 26,
-      followersCountSize: 76,
+      starsCountSize: 76,
       dateSize: 26,
       contribCardY: 234,
       contribCardH: 506,
@@ -76,11 +76,11 @@ export function sideScreenLayout(compact: boolean): SideScreenLayoutSpec {
     compact: false,
     headerHeight: 44,
     titleSize: 15,
-    followersCardY: 56,
-    followersCardH: 116,
+    starsCardY: 56,
+    starsCardH: 116,
     cardLabelSize: 18,
     handleSize: 16,
-    followersCountSize: 64,
+    starsCountSize: 64,
     dateSize: 15,
     contribCardY: 186,
     contribCardH: 558,

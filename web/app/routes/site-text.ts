@@ -38,8 +38,8 @@ export const siteText = {
   contactHeading: '联系方式',
 
   recentHeading: '最近',
-  recentFollowers: '粉丝',
-  recentContributions: '贡献',
+  recentStars: 'Stars',
+  recentContributions: 'Contributions',
   recentEmpty: '暂无',
   recentHeatmapLabel: 'GitHub 贡献热图',
   recentHeatmapComma: '，',
