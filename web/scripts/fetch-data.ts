@@ -90,9 +90,8 @@ function writeFallback(): void {
   const previous = previousGithubData();
   const data = hasGithubData(previous) ? previous : emptyGithubData;
   if (!existsSync(generatedPath)) writeGithubData(generatedPath, data);
-  if (existsSync(generatedDir) && !existsSync(contentGithub)) {
-    writeGithubData(contentGithub, data);
-  }
+  // 同步刚写出的是空文件，异常时要把缓存写回站点实际读取的路径。
+  publishForBuild(data);
 }
 
 try {

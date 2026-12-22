@@ -213,6 +213,14 @@ describe('工作流', () => {
     );
     assert.equal(source.includes('wrangler rollback'), false);
     assert.equal(source.toLowerCase().includes('turnstile'), false);
+    const deployStep = jobSteps(doc, 'deploy').find((step) =>
+      String(step.run ?? '').includes('wrangler deploy'),
+    );
+    assert.ok(deployStep);
+    assert.equal(
+      record(deployStep.env).GITHUB_TOKEN,
+      '$' + '{{ secrets.GITHUB_TOKEN }}',
+    );
   });
 
   test('main-preview.yml 只在推送到 main 时触发', () => {
