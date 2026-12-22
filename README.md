@@ -45,9 +45,9 @@ AI 对话需要 `DEEPSEEK_API_KEY`：本地复制 `.dev.vars.example` 为 `.dev.
 `huansite-content`，也可以指向仓库自带的脱敏示例目录
 `tests/fixtures/sample-content`。相对路径按仓库根目录解析。未设置、目录不存在或缺少必需文件时，
 `content/scripts/sync-content.ts` 会报错并以非 0 退出。
-预览工作流（`preview.yml`、`main-preview.yml`）必须使用 Actions Secret
-`CONTENT_DEPLOY_KEY` 检出私有内容仓 `main`。生产发布工作流（`release.yml`）
-与每日刷新工作流（`daily-refresh.yml`）用同一密钥检出内容仓后，切到最新的 `v*`
+预览工作流（`preview.yml`、`main-preview.yml`）、生产发布工作流（`release.yml`）
+与每日刷新工作流（`daily-refresh.yml`）必须使用 Actions Secret
+`CONTENT_DEPLOY_KEY` 检出私有内容仓，再切到 `origin/main` 历史上最新的 `v*`
 tag。缺少密钥、拉取失败，或找不到内容仓 `v*` tag 时直接失败。
 代码检查与测试工作流（`test.yml`）未配置 `CONTENT_DEPLOY_KEY` 时
 （例如外部 fork 的 PR）自动回退到仓内示例内容

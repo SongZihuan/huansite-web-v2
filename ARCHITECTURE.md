@@ -393,11 +393,12 @@ GitHub 统计从 `content-generated/github.json` 经由 `#github-stats`
 仓库内脱敏示例目录 `tests/fixtures/sample-content`。未设置、目录不存在或缺少
 必需文件时，脚本输出中文错误并以非 0 退出。CI 用 `secrets.CONTENT_DEPLOY_KEY`
 通过 `actions/checkout` 把 `SongZihuan/huansite-content` 检到工作区
-`huansite-content/`（已忽略），并设置 `HUANSITE_CONTENT_DIR`。预览
-（`preview.yml`、`main-preview.yml`）与代码检查（`test.yml`）检出内容仓
-`main`。生产发布（`release.yml`）与每日刷新（`daily-refresh.yml`）检出内容仓后，
-按语义版本取最新的 `v*` tag，确认该 tag 指向的提交在内容仓 `origin/main`
-历史上，再切到该 tag；找不到 `v*` tag 或不在历史上时失败。预览
+`huansite-content/`（已忽略），并设置 `HUANSITE_CONTENT_DIR`。代码检查
+（`test.yml`）检出内容仓 `main`。预览（`preview.yml`、`main-preview.yml`）、
+生产发布（`release.yml`）与每日刷新（`daily-refresh.yml`）检出内容仓后，由
+`.github/scripts/checkout-content-v-tag.sh` 按语义版本取最新的 `v*` tag，确认
+该 tag 指向的提交在内容仓 `origin/main` 历史上，再切到该 tag；找不到 `v*` tag
+或不在历史上时失败。预览
 （`preview.yml`、`main-preview.yml`）和生产发布（`release.yml`、
 `daily-refresh.yml`）缺少 `CONTENT_DEPLOY_KEY` 或拉取失败时直接失败。代码检查与
 测试工作流（`test.yml`）在未配置 `CONTENT_DEPLOY_KEY`（例如外部 fork PR）时自动
@@ -692,6 +693,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 ├─ tests/                       # 工作流、wrangler、爬取、渲染后检查规则、OG 图、构建模式检查、_redirects 规则
 │  └─ fixtures/sample-content/  # 脱敏最小示例内容仓，供本地、单测与 test.yml 回退使用
 ├─ .github/workflows/           # test、preview、main-preview、release、daily-refresh
+├─ .github/scripts/             # 工作流共用脚本：切到内容仓最新 v* tag
 ├─ content/                     # 内容加载层 @huansite/content：内容别名的类型声明、Vite 注入插件、Node 解析钩子与类型检查空壳 JSON；实际内容在独立内容仓
 │  └─ scripts/                  # 构建前同步内容仓的入口、内容解析与同步实现及单测
 ├─ content-generated/           # 构建前同步的内容生成物（git 忽略）
@@ -758,7 +760,7 @@ secret `secrets.CLOUDFLARE_API_TOKEN`。生产发布与 D1 迁移在 `release.ym
   代码，只用固定版本的 wrangler）。预览不存在时删除视为成功。fork 的 PR 不部署。
   `wrangler preview` 步骤设 `SITE_URL` 为
   `https://pr-<PR 号>-huansite-web-v2.songzihuan.workers.dev`、`SITE_NOINDEX` 为
-  `1`。
+  `1`。部署作业拉取内容仓最新 `v*` tag。
 - **主分支预览（`main-preview.yml`）**：推送到 `main` 时先复用
   `test.yml`，通过后
   执行 `wrangler versions upload --env="" --preview-alias main` 上传新版本到固定
@@ -767,6 +769,7 @@ secret `secrets.CLOUDFLARE_API_TOKEN`。生产发布与 D1 迁移在 `release.ym
   `preview_urls` 设置，依赖 Worker 在 Cloudflare 侧已开启
   `preview_urls: true`（保持 `workers_dev: false`）。上传步骤设 `SITE_URL` 为
   `https://main-huansite-web-v2.songzihuan.workers.dev`、`SITE_NOINDEX` 为 `1`。
+  上传作业拉取内容仓最新 `v*` tag。
 - **发布（`release.yml`）**：推送 `v*` tag 后，先确认该提交在 `origin/main`
   历史上，再复用 `test.yml`，然后先执行
   `wrangler d1 migrations apply DB_CHAT --remote --env=""` 迁移生产库，成功后才

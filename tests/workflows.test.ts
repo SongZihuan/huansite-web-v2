@@ -319,13 +319,9 @@ describe('内容仓检出', () => {
     ['daily-refresh.yml', 'deploy'],
   ] as const;
 
-  const previewContentJobs = [
-    ['test.yml', 'test'],
+  const taggedContentJobs = [
     ['preview.yml', 'deploy'],
     ['main-preview.yml', 'upload'],
-  ] as const;
-
-  const productionContentJobs = [
     ['release.yml', 'deploy'],
     ['daily-refresh.yml', 'test'],
     ['daily-refresh.yml', 'deploy'],
@@ -342,89 +338,50 @@ describe('内容仓检出', () => {
     }
   });
 
-  test('预览与测试工作流的内容仓检出 ref 是 main', () => {
-    for (const [file, job] of previewContentJobs) {
-      const checkout = contentCheckout(workflow(file), job);
-      assert.equal(record(checkout.with).ref, 'main', `${file} ${job}`);
-    }
+  test('test.yml 的内容仓检出 ref 是 main', () => {
+    const checkout = contentCheckout(workflow('test.yml'), 'test');
+    assert.equal(record(checkout.with).ref, 'main');
   });
 
-  test('生产工作流的内容仓检出不写死 ref', () => {
-    for (const [file, job] of productionContentJobs) {
+  test('预览与生产工作流的内容仓检出不写死 ref', () => {
+    for (const [file, job] of taggedContentJobs) {
       const checkout = contentCheckout(workflow(file), job);
       assert.equal('ref' in record(checkout.with), false, `${file} ${job}`);
     }
   });
 
-  test('生产工作流检出内容仓时 fetch-depth 为 0', () => {
-    for (const [file, job] of productionContentJobs) {
+  test('预览与生产工作流检出内容仓时 fetch-depth 为 0', () => {
+    for (const [file, job] of taggedContentJobs) {
       const checkout = contentCheckout(workflow(file), job);
       assert.equal(record(checkout.with)['fetch-depth'], 0, `${file} ${job}`);
     }
   });
 
-  test('生产工作流检出内容仓时 fetch-tags 为 true', () => {
-    for (const [file, job] of productionContentJobs) {
+  test('预览与生产工作流检出内容仓时 fetch-tags 为 true', () => {
+    for (const [file, job] of taggedContentJobs) {
       const checkout = contentCheckout(workflow(file), job);
       assert.equal(record(checkout.with)['fetch-tags'], true, `${file} ${job}`);
     }
   });
 
-  test('生产工作流按语义版本取最新内容仓 v* tag', () => {
-    for (const [file, job] of productionContentJobs) {
+  test('预览与生产工作流调用 checkout-content-v-tag.sh 切到内容仓 tag', () => {
+    for (const [file, job] of taggedContentJobs) {
       const run = contentTagCheckoutRun(workflow(file), job);
       assert.equal(
-        run.includes("git tag -l 'v*' --sort=-v:refname | head -n1"),
+        run.includes('.github/scripts/checkout-content-v-tag.sh'),
         true,
         `${file} ${job}`,
       );
     }
   });
 
-  test('生产工作流确认内容仓 tag 在 origin/main 历史上', () => {
-    for (const [file, job] of productionContentJobs) {
-      const run = contentTagCheckoutRun(workflow(file), job);
-      assert.equal(
-        run.includes('merge-base --is-ancestor'),
-        true,
-        `${file} ${job}`,
+  test('daily-refresh.yml 从本次工作流提交检出切 tag 脚本', () => {
+    for (const job of ['test', 'deploy']) {
+      const checkout = jobSteps(workflow('daily-refresh.yml'), job).find(
+        (step) => record(step.with ?? {}).path === 'workflow-scripts',
       );
-    }
-  });
-
-  test('生产工作流切到内容仓 tag 的 refs/tags 引用', () => {
-    for (const [file, job] of productionContentJobs) {
-      const run = contentTagCheckoutRun(workflow(file), job);
-      assert.equal(
-        run.includes('git checkout --detach "refs/tags/$' + '{CONTENT_TAG}"'),
-        true,
-        `${file} ${job}`,
-      );
-    }
-  });
-
-  test('生产工作流找不到内容仓 v* tag 时报错', () => {
-    for (const [file, job] of productionContentJobs) {
-      const run = contentTagCheckoutRun(workflow(file), job);
-      assert.equal(
-        run.includes('没有找到内容仓 v* tag'),
-        true,
-        `${file} ${job}`,
-      );
-    }
-  });
-
-  test('生产工作流找不到内容仓 v* tag 时以非 0 退出', () => {
-    for (const [file, job] of productionContentJobs) {
-      const run = contentTagCheckoutRun(workflow(file), job);
-      assert.equal(run.includes('exit 1'), true, `${file} ${job}`);
-    }
-  });
-
-  test('生产工作流把内容仓 tag 写入 Step Summary', () => {
-    for (const [file, job] of productionContentJobs) {
-      const run = contentTagCheckoutRun(workflow(file), job);
-      assert.equal(run.includes('GITHUB_STEP_SUMMARY'), true, `${file} ${job}`);
+      assert.ok(checkout, job);
+      assert.equal(record(checkout.with)['persist-credentials'], false, job);
     }
   });
 
@@ -664,7 +621,7 @@ function contentTagCheckoutRun(
 ): string {
   const step = jobSteps(doc, job).find((item) =>
     String(item.run ?? '').includes(
-      'git checkout --detach "refs/tags/$' + '{CONTENT_TAG}"',
+      '.github/scripts/checkout-content-v-tag.sh',
     ),
   );
   assert.ok(step, `${job} 没有切到内容仓 tag`);
