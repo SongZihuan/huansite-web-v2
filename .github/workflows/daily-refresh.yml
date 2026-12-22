@@ -1,0 +1,196 @@
+# 每天重新构建并发布最新的 v* 生产版本，刷新 GitHub 数据与内容仓内容。
+# 定时 cron "17 20 * * *"（UTC 20:17，即 UTC+7 凌晨 03:17）；也可在 Actions 页手动运行。
+# 定时与手动运行都在 main 上触发，但只检出最新的 v* 生产 tag 的代码，
+# 不把 main 上尚未发版的提交带上生产。找不到 v* tag 或该 tag 不在 origin/main 历史上时失败。
+# 构建前由构建脚本现抓 GitHub 贡献日历、项目仓库统计与总 Stars，抓取失败时回退。
+# 与 release.yml、rollback.yml 共用 release-production 并发组，避免同时改动生产。
+name: 每日刷新生产
+
+on:
+  schedule:
+    - cron: "17 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: release-production
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  latest-tag:
+    name: 找到最新生产 tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.latest.outputs.tag }}
+    steps:
+      - name: 检出代码仓库
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - name: 取最新 v* tag 并确认在 origin/main 上
+        id: latest
+        run: |
+          tag="$(git tag -l 'v*' --sort=-v:refname | head -n1)"
+          if [ -z "$tag" ]; then
+            echo '::error::没有找到 v* 生产 tag'
+            exit 1
+          fi
+          commit="$(git rev-parse "${tag}^{commit}")"
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            echo "::error::tag ${tag} 指向的提交 ${commit} 不在 origin/main 历史上"
+            exit 1
+          fi
+          echo "最新生产 tag ${tag} 指向 ${commit}，在 origin/main 历史上"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: 检查最新生产 tag
+    needs: latest-tag
+    runs-on: ubuntu-latest
+    # 正常约 6 分钟，超时视为卡住。
+    timeout-minutes: 15
+    steps:
+      # 检查的是将要部署的 tag，而不是触发运行的 main。
+      - name: 检出最新生产 tag 的代码
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ needs.latest-tag.outputs.tag }}
+          persist-credentials: false
+      - name: 确认内容仓密钥
+        env:
+          HAS_CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY != '' }}
+        run: |
+          if [ "$HAS_CONTENT_DEPLOY_KEY" != 'true' ]; then
+            echo '::error::缺少 CONTENT_DEPLOY_KEY，无法拉取 SongZihuan/huansite-content'
+            exit 1
+          fi
+          echo '[content] 使用内容仓'
+      - name: 检出内容仓
+        uses: actions/checkout@v7
+        with:
+          repository: SongZihuan/huansite-content
+          ref: main
+          ssh-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
+          path: huansite-content
+          persist-credentials: false
+      - name: 设置内容仓目录
+        run: |
+          if [ ! -d "${GITHUB_WORKSPACE}/huansite-content/posts" ]; then
+            echo '::error::内容仓目录无效，缺少 posts'
+            exit 1
+          fi
+          echo "HUANSITE_CONTENT_DIR=${GITHUB_WORKSPACE}/huansite-content" >> "$GITHUB_ENV"
+      - name: 设置 pnpm
+        uses: pnpm/action-setup@v6
+      - name: 设置 Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@songzihuan"
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: 运行代码检查
+        run: pnpm run check
+      - name: 运行测试
+        run: pnpm test
+      - name: 测试构建
+        run: pnpm run build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: 检查构建产物
+        run: pnpm run audit
+      - name: 测试部署
+        run: pnpm run deploy:dry-run
+
+  deploy:
+    name: 部署生产
+    needs: [latest-tag, test]
+    runs-on: ubuntu-latest
+    # 生产库迁移与生产部署使用 production environment 的密钥与保护规则。
+    environment: production
+    steps:
+      - name: 检出最新生产 tag 的代码
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ needs.latest-tag.outputs.tag }}
+          persist-credentials: false
+      - name: 确认内容仓密钥
+        env:
+          HAS_CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY != '' }}
+        run: |
+          if [ "$HAS_CONTENT_DEPLOY_KEY" != 'true' ]; then
+            echo '::error::缺少 CONTENT_DEPLOY_KEY，无法拉取 SongZihuan/huansite-content'
+            exit 1
+          fi
+          echo '[content] 使用内容仓'
+      - name: 检出内容仓
+        uses: actions/checkout@v7
+        with:
+          repository: SongZihuan/huansite-content
+          ref: main
+          ssh-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
+          path: huansite-content
+          persist-credentials: false
+      - name: 设置内容仓目录
+        run: |
+          if [ ! -d "${GITHUB_WORKSPACE}/huansite-content/posts" ]; then
+            echo '::error::内容仓目录无效，缺少 posts'
+            exit 1
+          fi
+          echo "HUANSITE_CONTENT_DIR=${GITHUB_WORKSPACE}/huansite-content" >> "$GITHUB_ENV"
+      - name: 设置 pnpm
+        uses: pnpm/action-setup@v6
+      - name: 设置 Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@songzihuan"
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: 确认 Cloudflare 账号
+        env:
+          HAS_CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: |
+          if [ "$HAS_CLOUDFLARE_ACCOUNT_ID" != 'true' ]; then
+            echo '::error::缺少仓库变量 CLOUDFLARE_ACCOUNT_ID'
+            exit 1
+          fi
+      # 与 release.yml 相同：生产库迁移在部署之前执行，失败就不部署。
+      - name: 迁移生产库
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm exec wrangler d1 migrations apply DB_CHAT --remote --env=""
+      - name: 部署到生产
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # 构建时抓 GitHub 数据用。抓取失败会回退，不影响部署。
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.latest-tag.outputs.tag }}
+        run: |
+          pnpm exec wrangler deploy --env="" --message "每日刷新 ${RELEASE_TAG}"
+          {
+            echo '## huansite-web-v2 已每日刷新生产'
+            echo ''
+            echo "- 生产 tag：\`${RELEASE_TAG}\`"
+            echo "- 提交：\`${GITHUB_SHA}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
