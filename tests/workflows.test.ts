@@ -25,8 +25,9 @@ function stringsOf(value: Yaml): string[] {
 }
 
 describe('工作流', () => {
-  test('工作流是 main-preview、preview、release、rollback 和 test', () => {
+  test('工作流是 daily-refresh、main-preview、preview、release、rollback 和 test', () => {
     assert.deepEqual(names().sort(), [
+      'daily-refresh.yml',
       'main-preview.yml',
       'preview.yml',
       'release.yml',
@@ -272,7 +273,7 @@ describe('工作流', () => {
   });
 
   test('部署生产的 release.yml 与 rollback.yml 不设 SITE_URL、SITE_NOINDEX', () => {
-    for (const name of ['release.yml', 'rollback.yml']) {
+    for (const name of ['daily-refresh.yml', 'release.yml', 'rollback.yml']) {
       const source = read(name);
       assert.equal(/SITE_URL|SITE_NOINDEX/.test(source), false, name);
     }
@@ -298,7 +299,7 @@ describe('工作流', () => {
     for (const name of names()) {
       const source = read(name).toLowerCase();
       assert.equal(source.includes('turnstile'), false, name);
-      if (name === 'release.yml') continue;
+      if (name === 'release.yml' || name === 'daily-refresh.yml') continue;
       assert.equal(source.includes('d1 '), false, name);
     }
   });
@@ -596,3 +597,54 @@ function stepEnv(
   assert.ok(step, `没有执行 ${command} 的步骤`);
   return record(step.env);
 }
+
+describe('每日刷新生产', () => {
+  test('daily-refresh.yml 每天定时或手动触发，检出最新 v* tag 并部署生产', () => {
+    const doc = workflow('daily-refresh.yml');
+    const on = record(doc.on);
+    assert.deepEqual(Object.keys(on).sort(), ['schedule', 'workflow_dispatch']);
+    assert.deepEqual(on.schedule, [{ cron: '17 20 * * *' }]);
+    const latest = jobSteps(doc, 'latest-tag')
+      .map((step) => String(step.run ?? ''))
+      .join('\n');
+    assert.equal(
+      latest.includes("git tag -l 'v*' --sort=-v:refname | head -n1"),
+      true,
+    );
+    assert.equal(latest.includes('merge-base --is-ancestor'), true);
+    for (const job of ['test', 'deploy']) {
+      const checkout = jobSteps(doc, job).find(
+        (step) =>
+          String(step.uses ?? '').startsWith('actions/checkout@') &&
+          !record(step.with).repository,
+      );
+      assert.ok(checkout, job);
+      assert.equal(
+        record(checkout.with).ref,
+        'refs/tags/$' + '{{ needs.latest-tag.outputs.tag }}',
+        job,
+      );
+    }
+    assert.equal(record(record(doc.jobs).deploy).environment, 'production');
+    const steps = jobSteps(doc, 'deploy');
+    const migration = steps.findIndex((step) =>
+      String(step.run ?? '').includes('wrangler d1 migrations apply'),
+    );
+    const deployAt = steps.findIndex((step) =>
+      String(step.run ?? '').includes('wrangler deploy'),
+    );
+    assert.equal(migration >= 0 && migration < deployAt, true);
+    const deployStep = steps[deployAt];
+    assert.ok(deployStep);
+    assert.equal(
+      record(deployStep.env).GITHUB_TOKEN,
+      '$' + '{{ secrets.GITHUB_TOKEN }}',
+    );
+  });
+
+  test('daily-refresh.yml 与 release.yml 共用 release-production 组且不取消进行中的运行', () => {
+    const concurrency = record(workflow('daily-refresh.yml').concurrency);
+    assert.equal(concurrency.group, 'release-production');
+    assert.equal(concurrency['cancel-in-progress'], false);
+  });
+});
