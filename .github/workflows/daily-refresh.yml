@@ -71,11 +71,17 @@ jobs:
           ref: refs/tags/${{ needs.latest-tag.outputs.tag }}
           persist-credentials: false
       # 生产 tag 可能早于本脚本；切内容仓 tag 的脚本取自本次工作流所在的 main。
+      # 取出脚本后删掉嵌套检出，避免 biome check . 扫到 main 上的另一份代码。
       - name: 检出工作流脚本
         uses: actions/checkout@v7
         with:
           persist-credentials: false
           path: workflow-scripts
+      - name: 取出切内容仓 tag 的脚本
+        run: |
+          cp workflow-scripts/.github/scripts/checkout-content-v-tag.sh \
+            "$RUNNER_TEMP/checkout-content-v-tag.sh"
+          rm -rf workflow-scripts
       - name: 确认内容仓密钥
         env:
           HAS_CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY != '' }}
@@ -95,7 +101,7 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
       - name: 切到最新内容仓 v* tag
-        run: bash workflow-scripts/.github/scripts/checkout-content-v-tag.sh
+        run: bash "$RUNNER_TEMP/checkout-content-v-tag.sh"
       - name: 设置内容仓目录
         run: |
           if [ ! -d "${GITHUB_WORKSPACE}/huansite-content/posts" ]; then
@@ -142,11 +148,17 @@ jobs:
           ref: refs/tags/${{ needs.latest-tag.outputs.tag }}
           persist-credentials: false
       # 生产 tag 可能早于本脚本；切内容仓 tag 的脚本取自本次工作流所在的 main。
+      # 取出脚本后删掉嵌套检出，避免工作区留下另一份代码。
       - name: 检出工作流脚本
         uses: actions/checkout@v7
         with:
           persist-credentials: false
           path: workflow-scripts
+      - name: 取出切内容仓 tag 的脚本
+        run: |
+          cp workflow-scripts/.github/scripts/checkout-content-v-tag.sh \
+            "$RUNNER_TEMP/checkout-content-v-tag.sh"
+          rm -rf workflow-scripts
       - name: 确认内容仓密钥
         env:
           HAS_CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY != '' }}
@@ -166,7 +178,7 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
       - name: 切到最新内容仓 v* tag
-        run: bash workflow-scripts/.github/scripts/checkout-content-v-tag.sh
+        run: bash "$RUNNER_TEMP/checkout-content-v-tag.sh"
       - name: 设置内容仓目录
         run: |
           if [ ! -d "${GITHUB_WORKSPACE}/huansite-content/posts" ]; then
