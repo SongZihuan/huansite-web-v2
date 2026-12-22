@@ -26,7 +26,8 @@
   `pnpm --filter @huansite/content run sync-content` 执行。读取
   `HUANSITE_CONTENT_DIR` 或 `--content-dir`，写入仓库根级 `content-generated/`
   与 `web/public/writing/<slug>/` 配图；未设置或内容仓文件
-  不齐时以非 0 退出。
+  不齐时以非 0 退出。内容仓不必包含 `stats/`；同步写出空的 `github.json`，
+  GitHub 统计由 `web/scripts/fetch-data.ts` 在构建前抓取。
 - `scripts/content-sync.ts`：同步实现，经由 `@huansite/content/content-sync`
   导出给 `web/scripts/fetch-data.ts`。
 - `scripts/content-parser.ts`：内容仓文件的解析与校验。

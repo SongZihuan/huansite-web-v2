@@ -1,6 +1,6 @@
 /**
  * 依赖输入：#projects（content-generated/projects.json 项目白名单）、#github-stats
- * （content-generated/github.json，同步后的 GitHub 统计快照）。
+ * （content-generated/github.json，构建时抓取的 GitHub 统计）。
  * 目标输出：/projects 使用的开源项目目录 catalog，并重新导出 catalog-utils.ts 的纯函数。
  * 展示顺序就是生成后 projects.json 的数组顺序。
  * 任务边界：只做数据加载与合并，不发请求、不涉及界面状态。客户端组件应从 catalog-utils.ts

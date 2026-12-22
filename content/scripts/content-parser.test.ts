@@ -6,7 +6,6 @@ import {
   parseChatContext,
   parseChatPersona,
   parseCodehuan,
-  parseGithubStats,
   parsePost,
   parseProfile,
   parseProjectsYaml,
@@ -438,7 +437,7 @@ intro: "接待访客。"
   });
 });
 
-describe('内容仓 codehuan.yml、business.yml、website.yml 与 stats', () => {
+describe('内容仓 codehuan.yml、business.yml 与 website.yml', () => {
   test('codehuan.yml 的 name 解析为 示例空间', () => {
     assert.equal(parseCodehuan(codehuanSource).name, '示例空间');
   });
@@ -566,16 +565,6 @@ describe('内容仓 codehuan.yml、business.yml、website.yml 与 stats', () => 
     assert.equal(
       parseWebsite(websiteSource)['example.com']?.copyright.startYear,
       2024,
-    );
-  });
-
-  test('stats/github.json 的 version 不是 1 时抛出错误', () => {
-    assert.throws(
-      () =>
-        parseGithubStats(
-          '{"version":2,"generatedAt":"2026-12-08T00:18:16.262Z","contributions":{"total":0,"days":[{"date":"2026-12-07","count":0}]},"repos":{}}',
-        ),
-      /version 必须是 1/,
     );
   });
 });

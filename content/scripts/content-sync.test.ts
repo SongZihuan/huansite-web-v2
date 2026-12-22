@@ -257,13 +257,35 @@ description: "旧文件"
     );
   });
 
-  test('内容仓没有 stats/x.json 时仍写出 github.json', () => {
+  test('内容仓没有 stats 目录时仍写出 github.json', () => {
     const webRoot = writeWebRoot();
     const contentDir = writeContentRepo();
-    rmSync(join(contentDir, 'stats/x.json'));
+    rmSync(join(contentDir, 'stats'), { recursive: true, force: true });
     syncSample(webRoot, contentDir);
     const github = readGenerated(webRoot, 'github.json') as { version: number };
     assert.equal(github.version, 1);
+  });
+
+  test('内容仓没有 stats/github.json 时 github.json 的 contributions 是 null', () => {
+    const webRoot = writeWebRoot();
+    const contentDir = writeContentRepo();
+    rmSync(join(contentDir, 'stats'), { recursive: true, force: true });
+    syncSample(webRoot, contentDir);
+    const github = readGenerated(webRoot, 'github.json') as {
+      contributions: unknown;
+    };
+    assert.equal(github.contributions, null);
+  });
+
+  test('内容仓没有 stats 目录时 github.json 的 repos 是空对象', () => {
+    const webRoot = writeWebRoot();
+    const contentDir = writeContentRepo();
+    rmSync(join(contentDir, 'stats'), { recursive: true, force: true });
+    syncSample(webRoot, contentDir);
+    const github = readGenerated(webRoot, 'github.json') as {
+      repos: Record<string, unknown>;
+    };
+    assert.deepEqual(github.repos, {});
   });
 
   test('同步后不生成 x.json', () => {
