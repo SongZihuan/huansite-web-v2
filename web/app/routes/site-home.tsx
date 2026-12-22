@@ -20,7 +20,7 @@ import { featuredPosts, sortedPostSummaries } from '#/lib/posts.ts';
 import { featuredProjects } from '#/lib/projects.ts';
 import { homeBusinessUrl } from '#/lib/referral-url.ts';
 import { siteIdentity } from '#/lib/site-identity.ts';
-import { githubStats, xStats } from '#/lib/stats.ts';
+import { githubStats } from '#/lib/stats.ts';
 import type { Route } from './+types/site-home';
 import { siteText } from './site-text.ts';
 
@@ -78,7 +78,7 @@ export function loader() {
     contacts: codehuan.contacts,
     quickLinks: codehuan.quickLinks,
     recent: {
-      followers: xStats.followers,
+      totalStars: githubStats.totalStars ?? null,
       contributionTotal: contributions?.total ?? null,
       heatmap: buildContributionHeatmap(contributions, HOME_HEAT_WEEKS),
     },
@@ -300,9 +300,9 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
           <div className="retro-recent">
             <dl className="retro-stats">
               <div className="retro-stat">
-                <dt className="retro-stat-label">{siteText.recentFollowers}</dt>
+                <dt className="retro-stat-label">{siteText.recentStars}</dt>
                 <dd className="retro-stat-value">
-                  {recent.followers ?? siteText.recentEmpty}
+                  {recent.totalStars ?? siteText.recentEmpty}
                 </dd>
               </div>
               <div className="retro-stat">

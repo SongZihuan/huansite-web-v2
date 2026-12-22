@@ -12,7 +12,6 @@ import {
   parseProjectsYaml,
   parsePublishedPosts,
   parseWebsite,
-  parseXStats,
 } from './content-parser.ts';
 
 const fence = '```';
@@ -567,15 +566,6 @@ describe('内容仓 codehuan.yml、business.yml、website.yml 与 stats', () => 
     assert.equal(
       parseWebsite(websiteSource)['example.com']?.copyright.startYear,
       2024,
-    );
-  });
-
-  test('stats/x.json 的 followers 解析为 12', () => {
-    assert.equal(
-      parseXStats(
-        '{"handle":"example_author","followers":12,"asOf":"2026-12-01"}',
-      ).followers,
-      12,
     );
   });
 

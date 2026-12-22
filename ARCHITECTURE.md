@@ -188,11 +188,11 @@ Markdown，不进目录。
 
 #### 深夜工位
 
-`story-desk-scene` 复用 `studio-scene` 的桌面硬件。左侧副屏是遥测屏：X 粉丝数与
-近一年 GitHub 贡献热力图（`lib/contributions.ts` 按周分组、按平方根分 0 到 4
-档；窄屏竖屏下自动切到放大字号的紧凑单段排版 `studio-scene/screen-layout.ts`），
-数据由布局路由从 `#github-stats` 与 `#x-stats`
-读出后传入，缺数据时显示「暂无」。
+`story-desk-scene` 复用 `studio-scene` 的桌面硬件。左侧副屏是遥测屏：GitHub 总
+Stars 与近一年 GitHub 贡献热力图（`lib/contributions.ts` 按周分组、按平方根分 0
+到 4 档；窄屏竖屏下自动切到放大字号的紧凑单段排版
+`studio-scene/screen-layout.ts`），数据从 `#github-stats` 读出后传入，缺
+`totalStars` 时显示「暂无」。
 主屏是共享常驻办公室场景的实时离屏画面，点主屏、Enter
 或空格触发穿屏过渡（`lib/portal-transition.ts`）：硬件 3D
 下主屏提示条先淡出，镜头沿加速曲线穿过主屏平面（越过 `z=-0.36` 至
@@ -376,7 +376,6 @@ Vite 插件与 Node 解析钩子在运行时把别名指到生成物；
 | `content-generated/business.json`     | `#business`     | 业务与已上线产品                             |
 | `content-generated/website.json`      | `#website`      | 按域名索引的版权与备案                       |
 | `content-generated/github.json`       | `#github-stats` | 构建时抓取的 GitHub 统计（回退为同步快照）   |
-| `content-generated/x.json`            | `#x-stats`      | 同步后的 X 粉丝快照                          |
 | `content-generated/chat-context.json` | `#chat-context` | 前台助手的对话背景补充资料                   |
 | `content-generated/chat-persona.json` | `#chat-persona` | 前台助手的角色名、人设与对话规则             |
 
@@ -385,8 +384,9 @@ GitHub 统计从 `content-generated/github.json` 经由 `#github-stats`
 校验，坏数据按空处理。快照只含公开仓库的星标、语言、
 默认分支最近一次代码提交的时间（`committedAt`，取该提交的 committer
 时间）、描述，以及贡献日历的日期和计数（私有贡献只计入数量）。工位副屏、办公室贡献墙、
-官网首页热力图与贡献数、项目目录的星标与提交日期都取自 `#github-stats`。X
-粉丝数取自 `#x-stats`，校验失败时为 `null`，界面显示「暂无」。
+官网首页热力图、贡献数与总 Stars、项目目录的星标与提交日期都取自
+`#github-stats`。`totalStars` 缺失时界面显示「暂无」。内容仓若仍有
+`stats/x.json`，同步时忽略该文件。
 
 构建前由 `content/scripts/sync-content.ts` 同步内容，必须设置
 `HUANSITE_CONTENT_DIR`（或传入 `--content-dir`）。本地可指向私有内容仓，也可指向
@@ -437,7 +437,7 @@ GitHub 统计从 `content-generated/github.json` 经由 `#github-stats`
   俯视预设机位条以及极简开场与钻屏覆盖层。文案在同目录 `text.ts`。
 - `app/components/studio-scene/`：深夜工位的桌面硬件道具（键盘、鼠标、声卡、咖啡杯、
   台灯、声学格栅、夜景）、副屏窄屏可读性排版（`screen-layout.ts`）和贴图生成函数（按
-  props 绘制贡献热力图与粉丝数的副屏、
+  props 绘制贡献热力图与总 Stars 的副屏、
   胡桃木桌面）。只被懒加载的 Canvas 引用。
 - `app/components/story-hud/`：3D 之上的 2D 浮层：模态浮层壳、委托信正文、业务
   简介卡与外链、咖啡机彩蛋、场景旁面板壳、右上角圆形图标组（镜头切换开关与键盘可达导航菜单）、彩蛋轻提示、
@@ -461,8 +461,7 @@ GitHub 统计从 `content-generated/github.json` 经由 `#github-stats`
   注册（`register-sw.ts`）、办公室事件上报器与 posthog-js
   配置（`office-analytics.ts`）、posthog-js
   的懒加载入口（`posthog-loader.ts`）、业务读取（`businesses.ts`）与无数据纯函数（`business-utils.ts`）、项目目录数据（`catalog.ts`）与无数据纯函数（`catalog-utils.ts`）、GitHub
-  数据校验（`github-data.ts`）、贡献热力图分组与色阶（`contributions.ts`）、X
-  粉丝数读取与校验（`social.ts`）、文章数据（`posts.ts`）与无数据纯函数（`post-model.ts`）、文章
+  数据校验（`github-data.ts`）、贡献热力图分组与色阶（`contributions.ts`）、文章数据（`posts.ts`）与无数据纯函数（`post-model.ts`）、文章
   Markdown 安全渲染（`markdown.ts`）、对话请求与消息列表
   纯函数（`chat.ts`、`chat-format.ts`）、对话事件流解析（`chat-stream.ts`）、meta、3D
   运行时与

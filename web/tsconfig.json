@@ -21,7 +21,6 @@
       "#/*": ["./app/*"],
       "#office-desks": ["./office-desks.json"],
       "#projects": ["../content/projects.d.ts"],
-      "#social": ["../content/x-stats.d.ts"],
       "#posts": ["../content/posts.d.ts"],
       "#background": ["../content/profile.d.ts"],
       "#profile": ["../content/profile.d.ts"],
@@ -29,7 +28,6 @@
       "#business": ["../content/business.d.ts"],
       "#website": ["../content/website.d.ts"],
       "#github-stats": ["../content/github-stats.d.ts"],
-      "#x-stats": ["../content/x-stats.d.ts"],
       "#chat-context": ["../content/chat-context.d.ts"],
       "#chat-persona": ["../content/chat-persona.d.ts"]
     }

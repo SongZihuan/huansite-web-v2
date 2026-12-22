@@ -28,7 +28,6 @@ import {
   tierUseSoftShadows,
 } from '#/lib/scene-performance.ts';
 import { isLowEndDevice, readDeviceProfile } from '#/lib/scene-runtime.ts';
-import { xFollowers as defaultXFollowers } from '#/lib/social.ts';
 import {
   type CameraPresetId,
   type OfficeInteractablePoint,
@@ -47,7 +46,9 @@ import { PointerGestureGuard } from './pointer-guard.tsx';
 import { type DeskSubPhase, StoryDeskScene } from './story-desk-scene.tsx';
 import { StoryOfficeScene } from './story-office-scene.tsx';
 
-const defaultGithubContributions = parseGithubData(githubRaw).contributions;
+const defaultGithubData = parseGithubData(githubRaw);
+const defaultGithubContributions = defaultGithubData.contributions;
+const defaultTotalStars = defaultGithubData.totalStars ?? null;
 const DESK_BG_HEX = '#050811';
 
 /** 统一管理主场景的背景与雾效，避免工位与办公室共用 Canvas 切换时相互覆盖或卸载置空。 */
@@ -191,10 +192,10 @@ export default function StoryCanvas(props: StoryCanvasProps) {
         props.telemetry?.contributions !== undefined
           ? props.telemetry.contributions
           : defaultGithubContributions,
-      xFollowers:
-        props.telemetry?.xFollowers !== undefined
-          ? props.telemetry.xFollowers
-          : defaultXFollowers,
+      totalStars:
+        props.telemetry?.totalStars !== undefined
+          ? props.telemetry.totalStars
+          : defaultTotalStars,
     }),
     [props.telemetry],
   );
