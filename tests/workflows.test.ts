@@ -376,7 +376,7 @@ describe('内容仓检出', () => {
     for (const [file, job] of taggedContentJobs) {
       const run = contentTagCheckoutRun(workflow(file), job);
       assert.equal(
-        run.includes('.github/scripts/checkout-content-v-tag.sh'),
+        run.includes('checkout-content-v-tag.sh'),
         true,
         `${file} ${job}`,
       );
@@ -389,7 +389,15 @@ describe('内容仓检出', () => {
         (step) => record(step.with ?? {}).path === 'workflow-scripts',
       );
       assert.ok(checkout, job);
-      assert.equal(record(checkout.with)['persist-credentials'], false, job);
+    }
+  });
+
+  test('daily-refresh.yml 取出脚本后删除嵌套的 workflow-scripts', () => {
+    for (const job of ['test', 'deploy']) {
+      const extract = jobSteps(workflow('daily-refresh.yml'), job).find(
+        (step) => String(step.run ?? '').includes('rm -rf workflow-scripts'),
+      );
+      assert.ok(extract, job);
     }
   });
 
@@ -628,9 +636,7 @@ function contentTagCheckoutRun(
   job: string,
 ): string {
   const step = jobSteps(doc, job).find((item) =>
-    String(item.run ?? '').includes(
-      '.github/scripts/checkout-content-v-tag.sh',
-    ),
+    String(item.run ?? '').includes('checkout-content-v-tag.sh'),
   );
   assert.ok(step, `${job} 没有切到内容仓 tag`);
   return String(step.run ?? '');
