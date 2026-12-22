@@ -1,9 +1,8 @@
 /**
  * 依赖输入：独立内容仓的文本：posts/<slug>/index.md、profile.yml、codehuan.yml、
- *   business.yml、website.yml、projects.yml、chat/context.md、chat/persona.yml、
- *   stats/github.json。
+ *   business.yml、website.yml、projects.yml、chat/context.md、chat/persona.yml。
  * 目标输出：文章（含 featured）、个人档案、品牌资料、业务（含 featured）、站点备案、项目白名单、
- *   对话背景、对话人设与统计快照。
+ *   对话背景与对话人设。
  * 任务边界：只做纯解析与校验，不读盘、不拉仓库、不渲染。draft: true 由 parsePublishedPosts 过滤。
  */
 import { parse as parseYaml } from 'yaml';
@@ -166,26 +165,6 @@ export type WebsiteSite = {
   };
 };
 export type WebsiteCatalog = Readonly<Record<string, WebsiteSite>>;
-export type GithubStats = {
-  readonly version: 1;
-  readonly generatedAt: string;
-  readonly contributions: {
-    readonly total: number;
-    readonly days: readonly { readonly date: string; readonly count: number }[];
-  };
-  readonly repos: Readonly<
-    Record<
-      string,
-      {
-        readonly stars: number;
-        readonly language: string | null;
-        readonly committedAt: string;
-        readonly description: string | null;
-        readonly url: string;
-      }
-    >
-  >;
-};
 export type PostSource = { readonly slug: string; readonly source: string };
 type BodyWalk = {
   slug: string;
@@ -238,16 +217,6 @@ function parseYamlMap(source: string, label: string): MapData {
   let parsed: unknown;
   try {
     parsed = parseYaml(source);
-  } catch {
-    fail(`${label} 无法解析`);
-  }
-  if (!isRecord(parsed)) fail(`${label} 顶层必须是映射`);
-  return parsed;
-}
-function parseJsonMap(source: string, label: string): MapData {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(source);
   } catch {
     fail(`${label} 无法解析`);
   }
@@ -809,109 +778,6 @@ export function parseWebsite(source: string): WebsiteCatalog {
   }
   if (Object.keys(sites).length === 0) fail('website.yml 至少 1 个站点');
   return sites;
-}
-
-function parseGithubDay(item: unknown, index: number) {
-  const label = `stats/github.json 的 days[${index}]`;
-  if (!isRecord(item)) fail(`${label} 必须是映射`);
-  rejectUnknown(item, ['date', 'count'], label);
-  if (typeof item.date !== 'string' || !DATE.test(item.date))
-    fail(`${label} 的 date 必须是 YYYY-MM-DD`);
-  if (
-    typeof item.count !== 'number' ||
-    !Number.isInteger(item.count) ||
-    item.count < 0
-  )
-    fail(`${label} 的 count 无效`);
-  return { date: item.date, count: item.count };
-}
-
-function optionalStatText(value: unknown, label: string): string | null {
-  if (value == null) return null;
-  if (typeof value !== 'string') fail(`${label} 无效`);
-  return value;
-}
-
-function parseGithubRepo(key: string, item: unknown) {
-  if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(key))
-    fail(`stats/github.json 的仓库键无效：${key}`);
-  if (!isRecord(item)) fail(`stats/github.json 的 ${key} 必须是映射`);
-  rejectUnknown(
-    item,
-    ['stars', 'language', 'committedAt', 'description', 'url'],
-    `stats/github.json 的 ${key}`,
-  );
-  if (
-    typeof item.stars !== 'number' ||
-    !Number.isInteger(item.stars) ||
-    item.stars < 0
-  )
-    fail(`stats/github.json 的 ${key} stars 无效`);
-  const committedAt = requiredText(
-    item,
-    'committedAt',
-    `stats/github.json 的 ${key}`,
-  );
-  if (Number.isNaN(Date.parse(committedAt)))
-    fail(`stats/github.json 的 ${key} committedAt 无效`);
-  return {
-    stars: item.stars,
-    language: optionalStatText(
-      item.language,
-      `stats/github.json 的 ${key} language`,
-    ),
-    committedAt,
-    description: optionalStatText(
-      item.description,
-      `stats/github.json 的 ${key} description`,
-    ),
-    url: matchText(
-      item.url,
-      /^https:\/\/github\.com\//,
-      `stats/github.json 的 ${key} url`,
-    ),
-  };
-}
-
-export function parseGithubStats(source: string): GithubStats {
-  const data = parseJsonMap(source, 'stats/github.json');
-  rejectUnknown(
-    data,
-    ['version', 'generatedAt', 'contributions', 'repos'],
-    'stats/github.json',
-  );
-  if (data.version !== 1) fail('stats/github.json 的 version 必须是 1');
-  const generatedAt = requiredText(data, 'generatedAt', 'stats/github.json');
-  if (Number.isNaN(Date.parse(generatedAt)))
-    fail('stats/github.json 的 generatedAt 无效');
-  const contributions = requiredMap(data, 'contributions', 'stats/github.json');
-  rejectUnknown(
-    contributions,
-    ['total', 'days'],
-    'stats/github.json 的 contributions',
-  );
-  if (
-    typeof contributions.total !== 'number' ||
-    !Number.isInteger(contributions.total) ||
-    contributions.total < 0
-  ) {
-    fail('stats/github.json 的 contributions.total 无效');
-  }
-  const days = requiredList(
-    contributions.days,
-    'stats/github.json 的 contributions.days',
-  ).map(parseGithubDay);
-  const reposRaw = requiredMap(data, 'repos', 'stats/github.json');
-  const repos: Record<string, GithubStats['repos'][string]> = {};
-  for (const [key, item] of Object.entries(reposRaw)) {
-    repos[key] = parseGithubRepo(key, item);
-  }
-  return {
-    version: 1,
-    generatedAt,
-    contributions: { total: contributions.total, days },
-    repos,
-  };
 }
 
 export function parseChatContext(source: string): ContentDocument {

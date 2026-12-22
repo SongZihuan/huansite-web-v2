@@ -13,7 +13,6 @@ import {
   parseChatContext,
   parseChatPersona,
   parseCodehuan,
-  parseGithubStats,
   parseProfile,
   parseProjectsYaml,
   parsePublishedPosts,
@@ -26,6 +25,13 @@ const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 const CONTENT_HINT =
   '请设置 HUANSITE_CONTENT_DIR，指向 SongZihuan/huansite-content 或仓库内的 tests/fixtures/sample-content。';
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
+/** 同步阶段的 GitHub 空状态。构建前由 fetch-data.ts 覆盖为抓取结果或缓存。 */
+const emptyGithub = {
+  version: 1,
+  generatedAt: null,
+  contributions: null,
+  repos: {},
+} as const;
 
 export type SyncPaths = {
   readonly webRoot: string;
@@ -277,9 +283,7 @@ function loadContent(contentDir: string) {
       projects: parseProjectsYaml(
         readText(join(contentDir, 'projects.yml'), 'projects.yml'),
       ),
-      github: parseGithubStats(
-        readText(join(contentDir, 'stats/github.json'), 'stats/github.json'),
-      ),
+      github: emptyGithub,
     },
   };
 }

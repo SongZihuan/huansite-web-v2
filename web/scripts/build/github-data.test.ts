@@ -343,6 +343,23 @@ describe('上一次的数据', () => {
       emptyGithubData,
     );
   });
+
+  test('只剩同步写出的空 github.json 时返回空状态', () => {
+    const empty = join(dir, 'empty-github.json');
+    writeFileSync(
+      empty,
+      JSON.stringify({
+        version: 1,
+        generatedAt: null,
+        contributions: null,
+        repos: {},
+      }),
+    );
+    assert.deepEqual(
+      loadPrevious([join(dir, 'missing.json'), empty]),
+      emptyGithubData,
+    );
+  });
 });
 
 describe('白名单', () => {

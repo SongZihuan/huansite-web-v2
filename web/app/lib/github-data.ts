@@ -1,5 +1,5 @@
 /**
- * 依赖输入：任意来源的 JSON 值（内容仓同步后的 github.json，或构建时抓取的结果与缓存）。
+ * 依赖输入：任意来源的 JSON 值（构建时抓取的结果、缓存，或同步写出的空结构）。
  * 目标输出：GitHub 数据的类型、空状态，以及把未知值校验成该类型的 parseGithubData。
  * 任务边界：只做形状校验与清洗，不发请求、不读写文件。坏数据按空处理。
  */
@@ -30,7 +30,7 @@ export type GithubData = {
   readonly repos: Readonly<Record<string, RepoStats>>;
   /**
    * 名下所有公开自建仓库（不含 fork）的星标之和。只由构建时抓取写入；
-   * 内容仓快照没有这个字段，缺失或无效时不带这个字段。
+   * 缺失或无效时不带这个字段。
    */
   readonly totalStars?: number;
 };

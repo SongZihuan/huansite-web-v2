@@ -367,17 +367,17 @@ Sitemap: https://song-zh.com/sitemap.xml
 Vite 插件与 Node 解析钩子在运行时把别名指到生成物；
 `react-router typegen` 若生成目录还不存在，则改用 `content/stubs/` 的空壳 JSON：
 
-| 文件                                  | 别名            | 内容                                         |
-| ------------------------------------- | --------------- | -------------------------------------------- |
-| `content-generated/projects.json`     | `#projects`     | 同步后的公开仓库白名单                       |
-| `content-generated/posts.json`        | `#posts`        | 同步后的长文（导语与分节 Markdown）          |
-| `content-generated/profile.json`      | `#profile`      | 个人档案（身份、简介、时间线、价值观、账号） |
-| `content-generated/codehuan.json`     | `#codehuan`     | 「代码小桓」品牌资料                         |
-| `content-generated/business.json`     | `#business`     | 业务与已上线产品                             |
-| `content-generated/website.json`      | `#website`      | 按域名索引的版权与备案                       |
-| `content-generated/github.json`       | `#github-stats` | 构建时抓取的 GitHub 统计（回退为同步快照）   |
-| `content-generated/chat-context.json` | `#chat-context` | 前台助手的对话背景补充资料                   |
-| `content-generated/chat-persona.json` | `#chat-persona` | 前台助手的角色名、人设与对话规则             |
+| 文件                                  | 别名            | 内容                                               |
+| ------------------------------------- | --------------- | -------------------------------------------------- |
+| `content-generated/projects.json`     | `#projects`     | 同步后的公开仓库白名单                             |
+| `content-generated/posts.json`        | `#posts`        | 同步后的长文（导语与分节 Markdown）                |
+| `content-generated/profile.json`      | `#profile`      | 个人档案（身份、简介、时间线、价值观、账号）       |
+| `content-generated/codehuan.json`     | `#codehuan`     | 「代码小桓」品牌资料                               |
+| `content-generated/business.json`     | `#business`     | 业务与已上线产品                                   |
+| `content-generated/website.json`      | `#website`      | 按域名索引的版权与备案                             |
+| `content-generated/github.json`       | `#github-stats` | 构建时抓取的 GitHub 统计（失败时回退缓存或空状态） |
+| `content-generated/chat-context.json` | `#chat-context` | 前台助手的对话背景补充资料                         |
+| `content-generated/chat-persona.json` | `#chat-persona` | 前台助手的角色名、人设与对话规则                   |
 
 GitHub 统计从 `content-generated/github.json` 经由 `#github-stats`
 读取。数据形状由 `web/app/lib/github-data.ts`
@@ -385,8 +385,8 @@ GitHub 统计从 `content-generated/github.json` 经由 `#github-stats`
 默认分支最近一次代码提交的时间（`committedAt`，取该提交的 committer
 时间）、描述，以及贡献日历的日期和计数（私有贡献只计入数量）。工位副屏、办公室贡献墙、
 官网首页热力图、贡献数与总 Stars、项目目录的星标与提交日期都取自
-`#github-stats`。`totalStars` 缺失时界面显示「暂无」。内容仓若仍有
-`stats/x.json`，同步时忽略该文件。
+`#github-stats`。`totalStars` 缺失时界面显示「暂无」。内容仓不再提供 `stats/`
+目录；同步只写出空的 `github.json`，GitHub 数据由构建前抓取写入。
 
 构建前由 `content/scripts/sync-content.ts` 同步内容，必须设置
 `HUANSITE_CONTENT_DIR`（或传入 `--content-dir`）。本地可指向私有内容仓，也可指向
@@ -415,13 +415,12 @@ GitHub 统计从 `content-generated/github.json` 经由 `#github-stats`
 - 另外用 REST 公开接口逐页读取 `owner` 名下的公开仓库列表，把非 fork
   仓库的星标相加，得到 `totalStars`。
 - 每一部分独立降级：抓到用新的，失败或缺 token
-  时用上一次的生成物，都没有就留空。上一次的生成物不存在时，回退到内容仓
-  `stats/github.json` 同步来的快照。退出码总是 0，失败只打一行不含 token
+  时用上一次的生成物，都没有就留空。退出码总是 0，失败只打一行不含 token
   的告警。
 - `@huansite/web` 的 `prebuild` 在同步内容之后再跑一次数据脚本，并把结果写回
   `content-generated/github.json`，所以构建时站点读到的 `#github-stats`
-  是构建时抓取的数据；全部抓取失败且没有任何可回退数据时，保留同步来的快照。
-  开发与测试不做这一步，仍读同步来的快照。
+  是构建时抓取的数据；全部抓取失败且没有任何可回退数据时，写入空结构。
+  开发与测试不做这一步，读同步写出的空 `github.json`。
 
 ### 前端模块
 
@@ -785,7 +784,8 @@ secret `secrets.CLOUDFLARE_API_TOKEN`。生产发布与 D1 迁移在 `release.ym
 - **回滚**：仓库不提供回滚工作流。需要回滚生产时由维护者手动执行
   `wrangler rollback`。
 
-预览与发布构建的站点 GitHub 统计均以内容仓同步后的 `github.json` 为准。
+预览与发布构建的站点 GitHub 统计以构建前抓取并写入的
+`content-generated/github.json` 为准。
 
 ## 构建产物检查
 

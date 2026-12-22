@@ -5,7 +5,11 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolveContentDir, syncContent } from '@huansite/content/content-sync';
-import { type GithubData, hasGithubData } from '../app/lib/github-data.ts';
+import {
+  emptyGithubData,
+  type GithubData,
+  hasGithubData,
+} from '../app/lib/github-data.ts';
 import {
   loadPrevious,
   parseWhitelist,
@@ -22,7 +26,10 @@ const generatedPath = dataPath('generated/github.json');
 const generatedProjects = fileURLToPath(
   new URL('../../content-generated/projects.json', import.meta.url),
 );
-// 内容仓同步来的快照。全新检出时没有上一次的生成物，回退到这份快照。
+const generatedDir = fileURLToPath(
+  new URL('../../content-generated', import.meta.url),
+);
+// 上一次写入的构建生效数据。全新检出时没有缓存，回退到空状态。
 const contentGithub = fileURLToPath(
   new URL('../../content-generated/github.json', import.meta.url),
 );
@@ -37,12 +44,16 @@ function ensureGeneratedProjects(): string {
   return generatedProjects;
 }
 
+function previousGithubData(): GithubData {
+  return loadPrevious([generatedPath, contentGithub]);
+}
+
 async function main(): Promise<void> {
   const generatedProjects = ensureGeneratedProjects();
   const whitelist = parseWhitelist(
     existsSync(generatedProjects) ? readJsonFile(generatedProjects) : null,
   );
-  const previous = loadPrevious([generatedPath, contentGithub]);
+  const previous = previousGithubData();
   if (!whitelist) {
     console.warn('[data] 项目白名单无效，使用上一次的数据');
     writeGithubData(generatedPath, previous);
@@ -67,19 +78,31 @@ async function main(): Promise<void> {
 
 /**
  * 构建时的生效数据：站点通过 #github-stats 读取 content-generated/github.json。
- * 这里在内容同步之后运行，用构建时抓到的数据（失败的部分已回退）覆盖它，
- * 覆盖前先确认内容同步已经写出该文件，避免内容仓缺失时掩盖同步错误。
+ * 内容同步会先写出空结构；这里用构建时抓到的数据（失败的部分已回退）覆盖它。
+ * 内容生成目录还不存在时不写，避免掩盖同步错误。
  */
 function publishForBuild(data: GithubData): void {
-  if (!existsSync(contentGithub)) return;
-  if (!hasGithubData(data)) return;
+  if (!existsSync(generatedDir)) return;
   writeGithubData(contentGithub, data);
+}
+
+function writeFallback(): void {
+  const previous = previousGithubData();
+  const data = hasGithubData(previous) ? previous : emptyGithubData;
+  if (!existsSync(generatedPath)) writeGithubData(generatedPath, data);
+  // 同步刚写出的是空文件，异常时要把缓存写回站点实际读取的路径。
+  publishForBuild(data);
 }
 
 try {
   await main();
 } catch {
-  // 不改动已有文件：沿用上一次的生成物。
+  // 沿用上一次的生成物；都没有时写入空结构，保证构建能读到合法文件。
   console.warn('[data] 生成 GitHub 数据时出错，沿用上一次的数据');
+  try {
+    writeFallback();
+  } catch {
+    // 回退写入失败时仍以 0 退出。
+  }
 }
 process.exitCode = 0;

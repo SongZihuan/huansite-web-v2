@@ -119,6 +119,8 @@ jobs:
       - name: 部署到生产
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # 构建时抓 GitHub 数据用。抓取失败会回退到缓存或空状态，不影响部署。
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           pnpm exec wrangler deploy --env="" --message "$RELEASE_TAG"
