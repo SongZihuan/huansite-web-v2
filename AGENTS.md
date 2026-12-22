@@ -255,10 +255,10 @@ api/src/health/
   部署生产。部署前
   先执行 `wrangler d1 migrations apply DB_CHAT --remote --env=""`，迁移失败就不
   部署。打 tag 前须维护者同意。
-- 回滚只走 `rollback.yml`，确认字符串是 `rollback`。
+- 需要回滚生产时由维护者手动执行 `wrangler rollback`，仓库不再提供回滚工作流。
 - 预览构建（`preview.yml` 的 `wrangler preview`、`main-preview.yml` 的
   `versions upload`）设 `SITE_URL` 为各自的预览地址、`SITE_NOINDEX` 为 `1`。
-  生产构建（`test.yml`、`release.yml`）和 `rollback.yml` 不设这两个变量。
+  生产构建（`test.yml`、`release.yml`）不设这两个变量。
 - `CLOUDFLARE_API_TOKEN` 只来自
   `secrets.CLOUDFLARE_API_TOKEN`。不要在工作流里写入令牌，也不要改用别的 secret
   名字。

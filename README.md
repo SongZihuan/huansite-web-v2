@@ -84,4 +84,4 @@ pnpm run dev     # 本地前端和 API
 发布：Pull Request 可以有预览；合入 `main` 会先跑检查并上传 Worker
 版本到固定预览地址
 （不部署生产）；推送 `v*` tag 且该提交已在 `main` 历史上，才部署生产。打 tag
-前须维护者同意。回滚用 `wrangler rollback`。
+前须维护者同意。需要回滚时由维护者手动执行 `wrangler rollback`。

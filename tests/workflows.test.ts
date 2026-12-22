@@ -25,13 +25,12 @@ function stringsOf(value: Yaml): string[] {
 }
 
 describe('工作流', () => {
-  test('工作流是 daily-refresh、main-preview、preview、release、rollback 和 test', () => {
+  test('工作流是 daily-refresh、main-preview、preview、release 和 test', () => {
     assert.deepEqual(names().sort(), [
       'daily-refresh.yml',
       'main-preview.yml',
       'preview.yml',
       'release.yml',
-      'rollback.yml',
       'test.yml',
     ]);
   });
@@ -272,27 +271,17 @@ describe('工作流', () => {
     assert.equal(stepEnv(upload, 'versions upload').SITE_NOINDEX, '1');
   });
 
-  test('部署生产的 release.yml 与 rollback.yml 不设 SITE_URL、SITE_NOINDEX', () => {
-    for (const name of ['daily-refresh.yml', 'release.yml', 'rollback.yml']) {
+  test('部署生产的 daily-refresh.yml 与 release.yml 不设 SITE_URL、SITE_NOINDEX', () => {
+    for (const name of ['daily-refresh.yml', 'release.yml']) {
       const source = read(name);
       assert.equal(/SITE_URL|SITE_NOINDEX/.test(source), false, name);
     }
   });
 
-  test('rollback.yml 只在手动确认后执行 wrangler rollback，不部署', () => {
-    const doc = workflow('rollback.yml');
-    assert.deepEqual(Object.keys(record(doc.on)), ['workflow_dispatch']);
-    const job = record(record(doc.jobs).rollback);
-    assert.equal(String(job.if).includes("inputs.confirm == 'rollback'"), true);
-    const steps = stringsOf(job);
-    assert.equal(
-      steps.some((item) => item.includes('wrangler rollback')),
-      true,
-    );
-    assert.equal(
-      steps.some((item) => item.includes('wrangler deploy')),
-      false,
-    );
+  test('工作流不执行 wrangler rollback', () => {
+    for (const name of names()) {
+      assert.equal(read(name).includes('wrangler rollback'), false, name);
+    }
   });
 
   test('除 release.yml 的生产库迁移外，工作流不出现 D1；都不出现 Turnstile', () => {
@@ -442,10 +431,6 @@ describe('内容仓检出', () => {
     assert.equal(testJob.secrets, 'inherit');
   });
 
-  test('rollback.yml 不引用 CONTENT_DEPLOY_KEY', () => {
-    assert.equal(read('rollback.yml').includes('CONTENT_DEPLOY_KEY'), false);
-  });
-
   test('release.yml 校验 tag 的作业不检出内容仓', () => {
     const steps = jobSteps(workflow('release.yml'), 'on-main');
     assert.equal(
@@ -466,13 +451,12 @@ describe('生产 environment', () => {
     );
   });
 
-  test('测试、预览与回滚作业不使用 environment', () => {
+  test('测试与预览作业不使用 environment', () => {
     for (const [file, job] of [
       ['test.yml', 'test'],
       ['preview.yml', 'deploy'],
       ['main-preview.yml', 'upload'],
       ['release.yml', 'test'],
-      ['rollback.yml', 'rollback'],
     ] as const) {
       assert.equal(
         record(record(workflow(file).jobs)[job]).environment,
@@ -504,21 +488,10 @@ describe('concurrency 与超时', () => {
     assert.equal('paths' in record(on.pull_request), false);
   });
 
-  test('rollback.yml 与 release.yml 共用 release-production 组且不取消进行中的运行', () => {
-    // 回滚的并发放在作业级，确认字符串不匹配被跳过的运行不进入并发组。
-    assert.equal(workflow('rollback.yml').concurrency, undefined);
-    for (const [name, concurrency] of [
-      [
-        'rollback.yml',
-        record(
-          record(record(workflow('rollback.yml').jobs).rollback).concurrency,
-        ),
-      ],
-      ['release.yml', record(workflow('release.yml').concurrency)],
-    ] as const) {
-      assert.equal(concurrency.group, 'release-production', name);
-      assert.equal(concurrency['cancel-in-progress'], false, name);
-    }
+  test('release.yml 使用 release-production 组且不取消进行中的运行', () => {
+    const concurrency = record(workflow('release.yml').concurrency);
+    assert.equal(concurrency.group, 'release-production');
+    assert.equal(concurrency['cancel-in-progress'], false);
   });
 });
 
