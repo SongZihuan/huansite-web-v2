@@ -687,7 +687,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  └─ audit/                    # 静态服务、链接爬取、axe、Lighthouse、渲染后 SEO 与标题层级检查、OG 图检查、按构建模式的站点地址与 robots 检查、_redirects 检查
 ├─ tests/                       # 工作流、wrangler、爬取、渲染后检查规则、OG 图、构建模式检查、_redirects 规则
 │  └─ fixtures/sample-content/  # 脱敏最小示例内容仓，供本地、单测与 test.yml 回退使用
-├─ .github/workflows/           # test、preview、main-preview、release、rollback
+├─ .github/workflows/           # test、preview、main-preview、release、daily-refresh
 ├─ content/                     # 内容加载层 @huansite/content：内容别名的类型声明、Vite 注入插件、Node 解析钩子与类型检查空壳 JSON；实际内容在独立内容仓
 │  └─ scripts/                  # 构建前同步内容仓的入口、内容解析与同步实现及单测
 ├─ content-generated/           # 构建前同步的内容生成物（git 忽略）
@@ -734,10 +734,10 @@ secret，构建、测试和
 Worker 名是 `huansite-web-v2`。
 
 部署由 GitHub Actions 驱动。Cloudflare 使用本仓库的变量
-`vars.CLOUDFLARE_ACCOUNT_ID`。预览（`preview.yml`、`main-preview.yml`）与回滚
-（`rollback.yml`）使用仓库级 secret `secrets.CLOUDFLARE_API_TOKEN`。生产发布与
-D1 迁移在 `release.yml` 的部署作业中运行，该作业接入 `production`
-environment，使用该 environment 的 `CLOUDFLARE_API_TOKEN`。
+`vars.CLOUDFLARE_ACCOUNT_ID`。预览（`preview.yml`、`main-preview.yml`）使用仓库级
+secret `secrets.CLOUDFLARE_API_TOKEN`。生产发布与 D1 迁移在 `release.yml`
+的部署作业中运行，该作业接入 `production` environment，使用该 environment 的
+`CLOUDFLARE_API_TOKEN`。
 
 - **测试（`test.yml`）**：目标为 `main` 的 PR（含草稿）直接触发；推送到 `main`
   不直接触发，由 `main-preview.yml` 复用。运行
@@ -746,7 +746,6 @@ environment，使用该 environment 的 `CLOUDFLARE_API_TOKEN`。
   复用它，并用 `secrets: inherit` 传入 `CONTENT_DEPLOY_KEY`。`test.yml` 未配置
   `CONTENT_DEPLOY_KEY` 时回退到仓内示例内容；已配置密钥但拉取失败时仍
   直接失败。预览上传和生产部署作业必须拉取内容仓，缺密钥或拉取失败即失败。
-  `rollback.yml` 只回滚已上传的 Worker。
   `release.yml` 里只校验 tag 是否在 `main` 上的作业只检出本仓库。
 - **PR 预览（`preview.yml`）**：目标为 `main` 的同仓库非草稿 PR，由
   `pull_request` 部署为 Workers Previews `pr-<PR 号>`，把地址和 `/api/health`
@@ -769,10 +768,10 @@ environment，使用该 environment 的 `CLOUDFLARE_API_TOKEN`。
   `wrangler d1 migrations apply DB_CHAT --remote --env=""` 迁移生产库，成功后才
   `wrangler deploy` 部署生产。迁移失败就不部署。已应用的迁移记在库里的
   `d1_migrations` 表，重复运行不会重复执行。迁移 SQL 用 `IF NOT EXISTS`，生产库
-  手动建过的 `chat_daily_quota` 表不会让 `0001` 失败。`rollback.yml`
-  只切回上一版 Worker，不撤销已应用的迁移。合入 `main` 不部署生产。打 tag
-  前须维护者同意。
-- **回滚（`rollback.yml`）**：手动运行，输入 `rollback` 才执行
+  手动建过的 `chat_daily_quota` 表不会让 `0001` 失败。需要回滚时由维护者手动执行
+  `wrangler rollback`，只切回上一版 Worker，不撤销已应用的迁移。合入 `main`
+  不部署生产。打 tag 前须维护者同意。
+- **回滚**：仓库不提供回滚工作流。需要回滚生产时由维护者手动执行
   `wrangler rollback`。
 
 预览与发布构建的站点 GitHub 统计均以内容仓同步后的 `github.json` 为准。

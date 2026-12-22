@@ -3,7 +3,7 @@
 # 定时与手动运行都在 main 上触发，但只检出最新的 v* 生产 tag 的代码，
 # 不把 main 上尚未发版的提交带上生产。找不到 v* tag 或该 tag 不在 origin/main 历史上时失败。
 # 构建前由构建脚本现抓 GitHub 贡献日历、项目仓库统计与总 Stars，抓取失败时回退。
-# 与 release.yml、rollback.yml 共用 release-production 并发组，避免同时改动生产。
+# 与 release.yml 共用 release-production 并发组，避免同时改动生产。
 name: 每日刷新生产
 
 on:
