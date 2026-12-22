@@ -325,6 +325,18 @@ describe('上一次的数据', () => {
     assert.deepEqual(loadPrevious([bad, good]), previous);
   });
 
+  test('第一份缺贡献日历时用第二份的贡献日历补上', () => {
+    const noCalendar = join(dir, 'no-calendar.json');
+    writeFileSync(
+      noCalendar,
+      JSON.stringify({ ...previous, contributions: null }),
+    );
+    assert.deepEqual(
+      loadPrevious([noCalendar, good]).contributions,
+      previous.contributions,
+    );
+  });
+
   test('路径都不存在时返回空状态', () => {
     assert.deepEqual(
       loadPrevious([join(dir, 'a.json'), join(dir, 'b.json')]),
