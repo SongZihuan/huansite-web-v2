@@ -70,6 +70,12 @@ jobs:
         with:
           ref: refs/tags/${{ needs.latest-tag.outputs.tag }}
           persist-credentials: false
+      # 生产 tag 可能早于本脚本；切内容仓 tag 的脚本取自本次工作流所在的 main。
+      - name: 检出工作流脚本
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          path: workflow-scripts
       - name: 确认内容仓密钥
         env:
           HAS_CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY != '' }}
@@ -89,35 +95,7 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
       - name: 切到最新内容仓 v* tag
-        working-directory: huansite-content
-        run: |
-          CONTENT_TAG="$(git tag -l 'v*' --sort=-v:refname | head -n1)"
-          if [ -z "$CONTENT_TAG" ]; then
-            echo '::error::没有找到内容仓 v* tag'
-            exit 1
-          fi
-          if ! git rev-parse --verify --quiet "refs/tags/${CONTENT_TAG}" >/dev/null; then
-            echo "::error::内容仓 tag ${CONTENT_TAG} 不存在"
-            exit 1
-          fi
-          commit="$(git rev-parse "${CONTENT_TAG}^{commit}")"
-          if ! git rev-parse --verify --quiet origin/main >/dev/null; then
-            echo '::error::内容仓缺少 origin/main，无法确认 tag 是否在历史上'
-            exit 1
-          fi
-          if ! git merge-base --is-ancestor "$commit" origin/main; then
-            echo "::error::内容仓 tag ${CONTENT_TAG} 指向的提交 ${commit} 不在 origin/main 历史上"
-            exit 1
-          fi
-          git checkout --detach "refs/tags/${CONTENT_TAG}"
-          echo "内容仓 tag ${CONTENT_TAG} 指向 ${commit}，在 origin/main 历史上"
-          echo "CONTENT_TAG=${CONTENT_TAG}" >> "$GITHUB_ENV"
-          {
-            echo '## 内容仓'
-            echo ''
-            echo "- tag：\`${CONTENT_TAG}\`"
-            echo "- 提交：\`${commit}\`"
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: bash workflow-scripts/.github/scripts/checkout-content-v-tag.sh
       - name: 设置内容仓目录
         run: |
           if [ ! -d "${GITHUB_WORKSPACE}/huansite-content/posts" ]; then
@@ -163,6 +141,12 @@ jobs:
         with:
           ref: refs/tags/${{ needs.latest-tag.outputs.tag }}
           persist-credentials: false
+      # 生产 tag 可能早于本脚本；切内容仓 tag 的脚本取自本次工作流所在的 main。
+      - name: 检出工作流脚本
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          path: workflow-scripts
       - name: 确认内容仓密钥
         env:
           HAS_CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY != '' }}
@@ -182,35 +166,7 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
       - name: 切到最新内容仓 v* tag
-        working-directory: huansite-content
-        run: |
-          CONTENT_TAG="$(git tag -l 'v*' --sort=-v:refname | head -n1)"
-          if [ -z "$CONTENT_TAG" ]; then
-            echo '::error::没有找到内容仓 v* tag'
-            exit 1
-          fi
-          if ! git rev-parse --verify --quiet "refs/tags/${CONTENT_TAG}" >/dev/null; then
-            echo "::error::内容仓 tag ${CONTENT_TAG} 不存在"
-            exit 1
-          fi
-          commit="$(git rev-parse "${CONTENT_TAG}^{commit}")"
-          if ! git rev-parse --verify --quiet origin/main >/dev/null; then
-            echo '::error::内容仓缺少 origin/main，无法确认 tag 是否在历史上'
-            exit 1
-          fi
-          if ! git merge-base --is-ancestor "$commit" origin/main; then
-            echo "::error::内容仓 tag ${CONTENT_TAG} 指向的提交 ${commit} 不在 origin/main 历史上"
-            exit 1
-          fi
-          git checkout --detach "refs/tags/${CONTENT_TAG}"
-          echo "内容仓 tag ${CONTENT_TAG} 指向 ${commit}，在 origin/main 历史上"
-          echo "CONTENT_TAG=${CONTENT_TAG}" >> "$GITHUB_ENV"
-          {
-            echo '## 内容仓'
-            echo ''
-            echo "- tag：\`${CONTENT_TAG}\`"
-            echo "- 提交：\`${commit}\`"
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: bash workflow-scripts/.github/scripts/checkout-content-v-tag.sh
       - name: 设置内容仓目录
         run: |
           if [ ! -d "${GITHUB_WORKSPACE}/huansite-content/posts" ]; then

@@ -1,5 +1,6 @@
 # 推送到 main 时先跑测试与构建检查，通过后仅上传 Worker 版本并绑定固定预览别名 main
 # （main-huansite-web-v2.songzihuan.workers.dev），不部署生产流量。
+# 检出内容仓后切到 origin/main 历史上最新的 v* tag；找不到或不在历史上则失败。
 # 生产发布只走推送 v* tag 触发的 release.yml。
 name: 主分支预览版本
 
@@ -51,10 +52,13 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: SongZihuan/huansite-content
-          ref: main
           ssh-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
           path: huansite-content
           persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - name: 切到最新内容仓 v* tag
+        run: bash .github/scripts/checkout-content-v-tag.sh
       - name: 设置内容仓目录
         run: |
           if [ ! -d "${GITHUB_WORKSPACE}/huansite-content/posts" ]; then
@@ -127,6 +131,7 @@ jobs:
             echo ''
             echo "- 预览地址：${alias_url}"
             echo "- 提交：\`${GITHUB_SHA}\`"
+            echo "- 内容仓 tag：\`${CONTENT_TAG}\`"
             echo "- 版本标签：\`main-${short_sha}\`"
             if [ -n "$version_id" ]; then
               echo "- Worker Version ID：\`${version_id}\`"
