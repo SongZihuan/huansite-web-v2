@@ -39,7 +39,7 @@ export const siteText = {
 
   recentHeading: '最近',
   recentStars: 'Stars',
-  recentContributions: '贡献',
+  recentContributions: 'Contributions',
   recentEmpty: '暂无',
   recentHeatmapLabel: 'GitHub 贡献热图',
   recentHeatmapComma: '，',
