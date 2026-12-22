@@ -254,7 +254,8 @@ api/src/health/
 - 推送 `v*` tag 且该提交已经在 `main` 历史上，才由 `release.yml`
   部署生产。部署前
   先执行 `wrangler d1 migrations apply DB_CHAT --remote --env=""`，迁移失败就不
-  部署。打 tag 前须维护者同意。
+  部署。打 tag 前须维护者同意。生产发布与每日刷新拉取内容仓最新的 `v*`
+  tag，预览仍拉内容仓 `main`。
 - 需要回滚生产时由维护者手动执行 `wrangler rollback`，仓库不再提供回滚工作流。
 - 预览构建（`preview.yml` 的 `wrangler preview`、`main-preview.yml` 的
   `versions upload`）设 `SITE_URL` 为各自的预览地址、`SITE_NOINDEX` 为 `1`。

@@ -1,5 +1,7 @@
 # 推送 v* tag 时发布生产：先确认 tag 指向的提交在 origin/main 历史上，再跑测试和构建，
 # 然后 wrangler deploy。不在 main 历史上则失败，不部署。
+# 部署作业检出内容仓后切到最新的 v* tag，并确认该 tag 在内容仓 origin/main 历史上。
+# 找不到内容仓 v* tag 或不在历史上则失败，不部署。
 # 合入 main 不走本工作流。打 tag 前须维护者同意。本工作流不打 tag。
 name: 发布生产
 
@@ -72,10 +74,41 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: SongZihuan/huansite-content
-          ref: main
           ssh-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
           path: huansite-content
           persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - name: 切到最新内容仓 v* tag
+        working-directory: huansite-content
+        run: |
+          CONTENT_TAG="$(git tag -l 'v*' --sort=-v:refname | head -n1)"
+          if [ -z "$CONTENT_TAG" ]; then
+            echo '::error::没有找到内容仓 v* tag'
+            exit 1
+          fi
+          if ! git rev-parse --verify --quiet "refs/tags/${CONTENT_TAG}" >/dev/null; then
+            echo "::error::内容仓 tag ${CONTENT_TAG} 不存在"
+            exit 1
+          fi
+          commit="$(git rev-parse "${CONTENT_TAG}^{commit}")"
+          if ! git rev-parse --verify --quiet origin/main >/dev/null; then
+            echo '::error::内容仓缺少 origin/main，无法确认 tag 是否在历史上'
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            echo "::error::内容仓 tag ${CONTENT_TAG} 指向的提交 ${commit} 不在 origin/main 历史上"
+            exit 1
+          fi
+          git checkout --detach "refs/tags/${CONTENT_TAG}"
+          echo "内容仓 tag ${CONTENT_TAG} 指向 ${commit}，在 origin/main 历史上"
+          echo "CONTENT_TAG=${CONTENT_TAG}" >> "$GITHUB_ENV"
+          {
+            echo '## 内容仓'
+            echo ''
+            echo "- tag：\`${CONTENT_TAG}\`"
+            echo "- 提交：\`${commit}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: 设置内容仓目录
         run: |
           if [ ! -d "${GITHUB_WORKSPACE}/huansite-content/posts" ]; then
@@ -124,4 +157,5 @@ jobs:
             echo ''
             echo "- tag：\`${RELEASE_TAG}\`"
             echo "- 提交：\`${GITHUB_SHA}\`"
+            echo "- 内容仓 tag：\`${CONTENT_TAG}\`"
           } >> "$GITHUB_STEP_SUMMARY"

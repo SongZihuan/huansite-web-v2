@@ -392,11 +392,16 @@ GitHub 统计从 `content-generated/github.json` 经由 `#github-stats`
 `HUANSITE_CONTENT_DIR`（或传入 `--content-dir`）。本地可指向私有内容仓，也可指向
 仓库内脱敏示例目录 `tests/fixtures/sample-content`。未设置、目录不存在或缺少
 必需文件时，脚本输出中文错误并以非 0 退出。CI 用 `secrets.CONTENT_DEPLOY_KEY`
-通过 `actions/checkout` 把 `SongZihuan/huansite-content` 的 `main` 检到工作区
+通过 `actions/checkout` 把 `SongZihuan/huansite-content` 检到工作区
 `huansite-content/`（已忽略），并设置 `HUANSITE_CONTENT_DIR`。预览
-（`preview.yml`、`main-preview.yml`）和生产发布（`release.yml`）缺少
-`CONTENT_DEPLOY_KEY` 或拉取失败时直接失败。代码检查与测试工作流（`test.yml`）
-在未配置 `CONTENT_DEPLOY_KEY`（例如外部 fork PR）时自动回退到仓内示例内容
+（`preview.yml`、`main-preview.yml`）与代码检查（`test.yml`）检出内容仓
+`main`。生产发布（`release.yml`）与每日刷新（`daily-refresh.yml`）检出内容仓后，
+按语义版本取最新的 `v*` tag，确认该 tag 指向的提交在内容仓 `origin/main`
+历史上，再切到该 tag；找不到 `v*` tag 或不在历史上时失败。预览
+（`preview.yml`、`main-preview.yml`）和生产发布（`release.yml`、
+`daily-refresh.yml`）缺少 `CONTENT_DEPLOY_KEY` 或拉取失败时直接失败。代码检查与
+测试工作流（`test.yml`）在未配置 `CONTENT_DEPLOY_KEY`（例如外部 fork PR）时自动
+回退到仓内示例内容
 `tests/fixtures/sample-content`；已配置密钥但拉取失败时仍直接失败。内容无效时
 工作流直接失败。`actions/checkout` 要求路径位于工作区内，内容仓放在该忽略目录。
 
@@ -766,9 +771,13 @@ secret `secrets.CLOUDFLARE_API_TOKEN`。生产发布与 D1 迁移在 `release.ym
   `wrangler d1 migrations apply DB_CHAT --remote --env=""` 迁移生产库，成功后才
   `wrangler deploy` 部署生产。迁移失败就不部署。已应用的迁移记在库里的
   `d1_migrations` 表，重复运行不会重复执行。迁移 SQL 用 `IF NOT EXISTS`，生产库
-  手动建过的 `chat_daily_quota` 表不会让 `0001` 失败。需要回滚时由维护者手动执行
-  `wrangler rollback`，只切回上一版 Worker，不撤销已应用的迁移。合入 `main`
-  不部署生产。打 tag 前须维护者同意。
+  手动建过的 `chat_daily_quota` 表不会让 `0001` 失败。部署作业拉取内容仓最新
+  `v*` tag。需要回滚时由维护者手动执行 `wrangler rollback`，只切回上一版
+  Worker，不撤销已应用的迁移。合入 `main` 不部署生产。打 tag 前须维护者同意。
+- **每日刷新（`daily-refresh.yml`）**：每天定时或手动触发时，检出本仓库最新的
+  `v*` 生产 tag，再拉取内容仓最新的 `v*` tag，检查通过后迁移生产库并
+  `wrangler deploy`。找不到任一侧的 `v*` tag，或该 tag 不在对应仓库的
+  `origin/main` 历史上时失败。
 - **回滚**：仓库不提供回滚工作流。需要回滚生产时由维护者手动执行
   `wrangler rollback`。
 
