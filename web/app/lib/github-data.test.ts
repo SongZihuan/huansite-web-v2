@@ -66,3 +66,26 @@ describe('GitHub 数据校验', () => {
     assert.deepEqual(data.repos['SongZihuan/web-301'], repo);
   });
 });
+
+describe('总 Stars 字段', () => {
+  test('非负整数的 totalStars 原样保留', () => {
+    const data = parseGithubData({ version: 1, totalStars: 12 });
+    assert.equal(data.totalStars, 12);
+  });
+
+  test('没有 totalStars 时不带这个字段', () => {
+    const data = parseGithubData({ version: 1, repos: {} });
+    assert.equal('totalStars' in data, false);
+  });
+
+  test('totalStars 为负数或小数时丢弃', () => {
+    assert.equal(
+      'totalStars' in parseGithubData({ version: 1, totalStars: -1 }),
+      false,
+    );
+    assert.equal(
+      'totalStars' in parseGithubData({ version: 1, totalStars: 1.5 }),
+      false,
+    );
+  });
+});

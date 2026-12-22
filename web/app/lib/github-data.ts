@@ -28,6 +28,11 @@ export type GithubData = {
   readonly generatedAt: string | null;
   readonly contributions: Contributions | null;
   readonly repos: Readonly<Record<string, RepoStats>>;
+  /**
+   * 名下所有公开自建仓库（不含 fork）的星标之和。只由构建时抓取写入；
+   * 内容仓快照没有这个字段，缺失或无效时不带这个字段。
+   */
+  readonly totalStars?: number;
 };
 
 export const emptyGithubData: GithubData = {
@@ -115,10 +120,15 @@ export function parseGithubData(value: unknown): GithubData {
     generatedAt: isTimestamp(value.generatedAt) ? value.generatedAt : null,
     contributions: parseContributions(value.contributions),
     repos: parseRepos(value.repos),
+    ...(isCount(value.totalStars) ? { totalStars: value.totalStars } : {}),
   };
 }
 
 /** 有贡献日历或任意仓库数据时算作非空。 */
 export function hasGithubData(data: GithubData): boolean {
-  return !!data.contributions || Object.keys(data.repos).length > 0;
+  return (
+    !!data.contributions ||
+    Object.keys(data.repos).length > 0 ||
+    data.totalStars !== undefined
+  );
 }

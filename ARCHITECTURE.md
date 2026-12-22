@@ -375,13 +375,13 @@ Vite 插件与 Node 解析钩子在运行时把别名指到生成物；
 | `content-generated/codehuan.json`     | `#codehuan`     | 「代码小桓」品牌资料                         |
 | `content-generated/business.json`     | `#business`     | 业务与已上线产品                             |
 | `content-generated/website.json`      | `#website`      | 按域名索引的版权与备案                       |
-| `content-generated/github.json`       | `#github-stats` | 同步后的 GitHub 统计快照                     |
+| `content-generated/github.json`       | `#github-stats` | 构建时抓取的 GitHub 统计（回退为同步快照）   |
 | `content-generated/x.json`            | `#x-stats`      | 同步后的 X 粉丝快照                          |
 | `content-generated/chat-context.json` | `#chat-context` | 前台助手的对话背景补充资料                   |
 | `content-generated/chat-persona.json` | `#chat-persona` | 前台助手的角色名、人设与对话规则             |
 
-GitHub 统计以内容仓 `stats/github.json` 同步后的 `content-generated/github.json`
-为准，经由 `#github-stats` 读取。数据形状由 `web/app/lib/github-data.ts`
+GitHub 统计从 `content-generated/github.json` 经由 `#github-stats`
+读取。数据形状由 `web/app/lib/github-data.ts`
 校验，坏数据按空处理。快照只含公开仓库的星标、语言、
 默认分支最近一次代码提交的时间（`committedAt`，取该提交的 committer
 时间）、描述，以及贡献日历的日期和计数（私有贡献只计入数量）。工位副屏、办公室贡献墙、
@@ -406,10 +406,16 @@ GitHub 统计以内容仓 `stats/github.json` 同步后的 `content-generated/gi
   REST 公开接口抓星标、语言和描述，再取默认分支最新提交的 committer 时间作为
   `committedAt`。有 token 就带上，并按仓库逐个请求。没有 token
   时先读公开仓库列表，再取默认分支最新提交；额度用尽或遇到速率限制就停止后面的仓库。
+- 另外用 REST 公开接口逐页读取 `owner` 名下的公开仓库列表，把非 fork
+  仓库的星标相加，得到 `totalStars`。
 - 每一部分独立降级：抓到用新的，失败或缺 token
-  时用上一次的生成物，都没有就留空。退出码总是 0，失败只打一行不含 token
-  的告警。站点展示的 GitHub 统计仍以同步后的 `content-generated/github.json`
-  为准。
+  时用上一次的生成物，都没有就留空。上一次的生成物不存在时，回退到内容仓
+  `stats/github.json` 同步来的快照。退出码总是 0，失败只打一行不含 token
+  的告警。
+- `@huansite/web` 的 `prebuild` 在同步内容之后再跑一次数据脚本，并把结果写回
+  `content-generated/github.json`，所以构建时站点读到的 `#github-stats`
+  是构建时抓取的数据；全部抓取失败且没有任何可回退数据时，保留同步来的快照。
+  开发与测试不做这一步，仍读同步来的快照。
 
 ### 前端模块
 
