@@ -38,6 +38,32 @@ describe('官网主导航办公室项样式', () => {
   });
 });
 
+describe('官网页脚版权', () => {
+  test('页脚版权段源码渲染 copyrightYears', () => {
+    const footer = sliceBetween(siteShell, 'retro-footer', '</footer>');
+    const copyright = sliceBetween(footer, '<p>', '</p>');
+    assert.equal(copyright.includes('{copyrightYears}'), true);
+  });
+
+  test('页脚版权段源码渲染 footerCopyrightSymbol', () => {
+    const footer = sliceBetween(siteShell, 'retro-footer', '</footer>');
+    const copyright = sliceBetween(footer, '<p>', '</p>');
+    assert.equal(copyright.includes('{text.footerCopyrightSymbol}'), true);
+  });
+
+  test('页脚版权段源码不含 brandCopyEn.copyright', () => {
+    const footer = sliceBetween(siteShell, 'retro-footer', '</footer>');
+    const copyright = sliceBetween(footer, '<p>', '</p>');
+    assert.equal(copyright.includes('brandCopyEn.copyright'), false);
+  });
+
+  test('页脚版权段源码不含按语言分支', () => {
+    const footer = sliceBetween(siteShell, 'retro-footer', '</footer>');
+    const copyright = sliceBetween(footer, '<p>', '</p>');
+    assert.equal(copyright.includes("locale === 'en'"), false);
+  });
+});
+
 describe('官网语言切换布局', () => {
   test('顶栏品牌栏源码含 LangSwitch', () => {
     const masthead = sliceBetween(siteShell, 'retro-masthead', 'retro-mainnav');

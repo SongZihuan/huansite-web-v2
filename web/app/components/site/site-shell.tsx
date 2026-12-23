@@ -54,6 +54,8 @@ export function RetroSiteShell(props: {
     locale === 'en'
       ? identity.legalName
       : (siteRecord?.copyright.name ?? siteIdentity.legalName);
+  const footerCopyrightName =
+    locale === 'en' ? brandCopyEn.copyrightName : copyrightName;
   const copyrightYears = formatCopyrightYears(
     BUILD_DATE,
     siteRecord?.copyright.startYear,
@@ -185,14 +187,8 @@ export function RetroSiteShell(props: {
             </li>
           </ul>
           <p>
-            {locale === 'en' ? (
-              brandCopyEn.copyright
-            ) : (
-              <>
-                {text.footerCopyrightSymbol}
-                {copyrightYears} {copyrightName}
-              </>
-            )}
+            {text.footerCopyrightSymbol}
+            {copyrightYears} {footerCopyrightName}
           </p>
           {locale === 'zh' ? (
             <p className="retro-footer-filings">
