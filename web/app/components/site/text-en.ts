@@ -17,4 +17,6 @@ export const textEn = {
   langZh: '中文',
   langEn: 'EN',
   languageNav: 'Language',
+  switchToEn: 'Switch to English',
+  switchToZh: 'Switch to Chinese',
 } as const;

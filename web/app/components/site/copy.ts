@@ -8,6 +8,8 @@ const textZh = {
   langZh: '中文',
   langEn: 'EN',
   languageNav: '语言',
+  switchToEn: '切换到英文',
+  switchToZh: '切换到中文',
 } as const;
 
 export function siteUiCopy(locale: Locale) {

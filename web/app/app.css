@@ -4600,42 +4600,32 @@ table.retro-dl .retro-gh {
   white-space: nowrap;
 }
 
-.retro-lang-masthead {
-  flex-shrink: 0;
-  color: #ffffff;
-  font-weight: bold;
-  font-size: 16px;
-}
-
-.retro-masthead .retro-lang [aria-current="true"] {
+.retro-site .retro-masthead .retro-lang-masthead {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  min-width: 44px;
   min-height: 44px;
-  padding: 4px 8px;
-  background: #ffffff;
-  color: var(--retro-navy);
+  padding: 4px 10px;
+  border: 1px solid var(--retro-line);
+  color: #ffffff;
+  background: transparent;
   font-weight: bold;
+  font-size: 16px;
   text-decoration: none;
 }
 
-.retro-site .retro-masthead .retro-lang a,
-.retro-site .retro-masthead .retro-lang a:visited {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 4px 8px;
+.retro-site .retro-masthead .retro-lang-masthead:visited {
   color: #ffffff;
-  background: transparent;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
-.retro-site .retro-masthead .retro-lang a:hover {
+.retro-site .retro-masthead .retro-lang-masthead:hover {
   background: transparent;
+  border-color: #ffd08a;
   color: #ffd08a;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .retro-footer li .retro-lang {
