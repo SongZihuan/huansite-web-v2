@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { RetroSiteShell } from '#/components/site/site-shell.tsx';
 import { pageMeta } from '#/lib/meta.ts';
@@ -14,8 +14,16 @@ export const meta = () =>
   });
 
 export default function NotFound() {
+  const location = useLocation();
+  const pathname =
+    location.pathname.length > 1
+      ? location.pathname.replace(/\/+$/, '')
+      : location.pathname;
   return (
-    <RetroSiteShell currentPath="/404">
+    <RetroSiteShell
+      currentPath={pathname}
+      currentHref={`${pathname}${location.search}${location.hash}`}
+    >
       <main id="content" tabIndex={-1} className="retro-main retro-notfound">
         <RetroBreadcrumb
           items={[
