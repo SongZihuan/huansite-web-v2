@@ -70,6 +70,11 @@ describe('官网语言切换布局', () => {
     assert.equal(block.includes('justify-content: space-between'), true);
   });
 
+  test('品牌 Logo 不收缩到小于自身内容宽度', () => {
+    const block = readRuleBlock(appCss, '.retro-site .retro-logo');
+    assert.equal(block.includes('flex-shrink: 0'), true);
+  });
+
   test('app.css 不含 retro-lang-nav-item 选择器', () => {
     assert.equal(appCss.includes('retro-lang-nav-item'), false);
   });

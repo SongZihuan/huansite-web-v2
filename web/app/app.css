@@ -3565,7 +3565,7 @@ ul.article-list,
   display: flex;
   align-items: center;
   gap: 12px;
-  min-width: 0;
+  flex-shrink: 0;
   text-decoration: none;
   color: #ffffff;
 }
