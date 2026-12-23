@@ -7,7 +7,7 @@ import { siteUiCopy } from './copy.ts';
 export function LangSwitch(props: {
   locale: Locale;
   currentPath: string;
-  variant: 'nav' | 'footer';
+  variant: 'masthead' | 'footer';
 }) {
   const copy = siteUiCopy(props.locale);
   const location = useLocation();
@@ -21,21 +21,31 @@ export function LangSwitch(props: {
   const zhHref = localizeHref(href, 'zh');
   const enHref = localizeHref(href, 'en');
   const className =
-    props.variant === 'nav' ? 'retro-lang retro-lang-nav' : 'retro-lang';
+    props.variant === 'masthead'
+      ? 'retro-lang retro-lang-masthead'
+      : 'retro-lang retro-lang-footer';
   return (
-    <p className={className}>
+    <span className={className}>
       <span className="retro-sr-only">{copy.languageNav}</span>
       {props.locale === 'zh' ? (
-        <span aria-current="true">{copy.langZh}</span>
+        <span aria-current="true" lang="zh-CN">
+          {copy.langZh}
+        </span>
       ) : (
-        <a href={zhHref}>{copy.langZh}</a>
+        <a href={zhHref} hrefLang="zh-CN" lang="zh-CN">
+          {copy.langZh}
+        </a>
       )}
       <span aria-hidden="true"> / </span>
       {props.locale === 'en' ? (
-        <span aria-current="true">{copy.langEn}</span>
+        <span aria-current="true" lang="en">
+          {copy.langEn}
+        </span>
       ) : (
-        <a href={enHref}>{copy.langEn}</a>
+        <a href={enHref} hrefLang="en" lang="en">
+          {copy.langEn}
+        </a>
       )}
-    </p>
+    </span>
   );
 }

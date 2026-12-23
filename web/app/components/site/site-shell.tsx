@@ -109,6 +109,11 @@ export function RetroSiteShell(props: {
                 {brandName}
               </span>
             </Link>
+            <LangSwitch
+              locale={locale}
+              currentPath={props.currentPath}
+              variant="masthead"
+            />
           </div>
           <nav className="retro-mainnav" aria-label={text.mainNavLabel}>
             <ul>
@@ -137,13 +142,6 @@ export function RetroSiteShell(props: {
                   </li>
                 );
               })}
-              <li className="retro-lang-nav-item">
-                <LangSwitch
-                  locale={locale}
-                  currentPath={props.currentPath}
-                  variant="nav"
-                />
-              </li>
             </ul>
           </nav>
         </header>
@@ -151,11 +149,6 @@ export function RetroSiteShell(props: {
         {props.children}
 
         <footer className="retro-footer">
-          <LangSwitch
-            locale={locale}
-            currentPath={props.currentPath}
-            variant="footer"
-          />
           <ul>
             {nav.map((page) => {
               const href = localizedNavPath(page.path, locale);
@@ -184,6 +177,13 @@ export function RetroSiteShell(props: {
                 </RetroSiteLink>
               </li>
             ))}
+            <li>
+              <LangSwitch
+                locale={locale}
+                currentPath={props.currentPath}
+                variant="footer"
+              />
+            </li>
           </ul>
           <p>
             {locale === 'en' ? (
