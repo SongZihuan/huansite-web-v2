@@ -249,9 +249,11 @@ api/src/health/
 - `preview.yml` 只为同仓库、非草稿、目标分支为 `main` 的 PR 发布预览（只走
   `pull_request`）。关闭或转回草稿时删除；关闭另由 `pull_request_target`
   触发下线，该作业不检出、不运行 PR 代码。
-- `main-preview.yml` 在合入 `main` 或 `workflow_dispatch` 时先复用 `test.yml`，
-  通过后执行 `wrangler versions upload --env="" --preview-alias main` 上传新版本
-  到固定预览地址（不部署生产）。上传作业检出内容仓 `main`。
+- `main-preview.yml` 在合入 `main` 或在 `main` 上 `workflow_dispatch` 时先复用
+  `test.yml`，通过后执行
+  `wrangler versions upload --env="" --preview-alias main`
+  上传新版本到固定预览地址（不部署生产）。非 `main` 的 dispatch 不跑作业。
+  上传作业检出本仓库 `main` 与内容仓 `main`。
 - 推送 `v*` tag 且该提交已经在 `main` 历史上，才由 `release.yml`
   部署生产。部署前
   先执行 `wrangler d1 migrations apply DB_CHAT --remote --env=""`，迁移失败就不
