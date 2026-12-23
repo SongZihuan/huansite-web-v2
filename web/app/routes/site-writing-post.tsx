@@ -23,9 +23,11 @@ import { articleTimes, pageMeta } from '#/lib/meta.ts';
 import {
   postDocumentTitle,
   postPath,
+  postSeoTitle,
   tableOfContents,
   toPostSummary,
 } from '#/lib/post-model.ts';
+import { clipDisplayWidth, fitEnglishArticleTitle } from '#/lib/seo-text.ts';
 import {
   articleStructuredData,
   type BreadcrumbEntry,
@@ -85,11 +87,18 @@ export function meta({ loaderData, location }: Route.MetaArgs) {
       description: text.notFoundSummary,
       path: '/404',
       index: false,
+      locale,
     });
   }
   return pageMeta({
-    title: postDocumentTitle(post, identity.name),
-    description: post.metaDescription,
+    title:
+      locale === 'en'
+        ? fitEnglishArticleTitle(postSeoTitle(post), identity.name)
+        : postDocumentTitle(post, identity.name),
+    description:
+      locale === 'en'
+        ? clipDisplayWidth(post.metaDescription, 160)
+        : post.metaDescription,
     shortDescription: post.shortDescription,
     path: localizePathname(postPath(post), locale),
     type: 'article',

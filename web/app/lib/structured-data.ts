@@ -179,9 +179,10 @@ export function articleStructuredData(
   >,
   locale: Locale = 'zh',
 ): JsonLdDocument {
-  const identity = identityFor(locale);
-  const homeUrl = canonical(homePath(locale));
   const untranslated = locale === 'en' && post.enAvailable === false;
+  const graphLocale = untranslated ? 'zh' : locale;
+  const identity = identityFor(graphLocale);
+  const homeUrl = canonical(homePath(graphLocale));
   const articleUrl = untranslated
     ? canonical(postPath(post))
     : canonical(localizePathname(postPath(post), locale));
@@ -208,10 +209,10 @@ export function articleStructuredData(
       width: 1200,
       height: 630,
     },
-    author: personReference(locale),
+    author: personReference(graphLocale),
     publisher: {
       '@type': 'Organization',
-      '@id': homeId('organization', locale),
+      '@id': homeId('organization', graphLocale),
       name: identity.name,
       url: homeUrl,
       logo: {

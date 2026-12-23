@@ -7,6 +7,7 @@
  */
 import { hreflangLinks, isUntranslatedEnglishArticle } from './hreflang.ts';
 import {
+  type Locale,
   localeFromPathname,
   pagePathname,
   zhPathFromPathname,
@@ -93,6 +94,8 @@ export type PageMetaInput = {
   readonly structuredData?: JsonLdDocument | readonly JsonLdDocument[];
   /** 文章是否有英文稿。静态双语页可省略。 */
   readonly englishAvailable?: boolean;
+  /** 显式语言。404 等路径本身不含 /en 时用来保持英文 meta。 */
+  readonly locale?: Locale;
 };
 
 function structuredDataList(input: PageMetaInput): readonly JsonLdDocument[] {
@@ -124,7 +127,7 @@ function defaultOgImage(locale: 'zh' | 'en', image: OgImage | undefined) {
 
 export function pageMeta(input: PageMetaInput): MetaDescriptor[] {
   const path = pagePathname(input.path);
-  const locale = localeFromPathname(path);
+  const locale = input.locale ?? localeFromPathname(path);
   const untranslated = isUntranslatedEnglishArticle(
     path,
     input.englishAvailable,

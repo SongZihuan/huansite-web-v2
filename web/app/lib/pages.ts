@@ -22,6 +22,7 @@ import {
   postPath,
   sortedPosts,
 } from './posts.ts';
+import { clipDisplayWidth, fitEnglishArticleTitle } from './seo-text.ts';
 import { siteIdentity } from './site-identity.ts';
 import {
   absoluteUrl,
@@ -132,8 +133,8 @@ function englishArticlePages(): Page[] {
     .map(
       (post): Page => ({
         path: localizePathname(postPath(post), 'en'),
-        title: postDocumentTitle(post, siteName),
-        description: post.metaDescription,
+        title: fitEnglishArticleTitle(post.seoTitle ?? post.title, siteName),
+        description: clipDisplayWidth(post.metaDescription, 160),
         shortDescription: post.shortDescription,
         inSitemap: true,
         lastmod: postModifiedAt(post) ?? defaultLastmod,
