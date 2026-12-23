@@ -43,7 +43,6 @@ jobs:
       - name: 检出代码仓库
         uses: actions/checkout@v7
         with:
-          ref: main
           persist-credentials: false
       - name: 确认内容仓密钥
         env:

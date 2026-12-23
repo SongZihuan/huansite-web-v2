@@ -238,14 +238,14 @@ describe('工作流', () => {
     assert.equal(record(jobs.upload).if, "github.ref == 'refs/heads/main'");
   });
 
-  test('main-preview.yml 的代码检出 ref 是 main', () => {
+  test('main-preview.yml 的代码检出不写死 ref', () => {
     const checkout = jobSteps(workflow('main-preview.yml'), 'upload').find(
       (step) =>
         String(step.uses ?? '').startsWith('actions/checkout') &&
         !record(step.with ?? {}).repository,
     );
     assert.ok(checkout);
-    assert.equal(record(checkout.with).ref, 'main');
+    assert.equal('ref' in record(checkout.with), false);
   });
 
   test('main-preview.yml 先复用 test.yml，再执行 versions upload 并带 --preview-alias main', () => {

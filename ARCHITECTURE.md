@@ -785,7 +785,7 @@ secret `secrets.CLOUDFLARE_API_TOKEN`。生产发布与 D1 迁移在 `release.ym
   `preview_urls` 设置，依赖 Worker 在 Cloudflare 侧已开启
   `preview_urls: true`（保持 `workers_dev: false`）。上传步骤设 `SITE_URL` 为
   `https://main-huansite-web-v2.songzihuan.workers.dev`、`SITE_NOINDEX` 为 `1`。
-  非 `main` 的 dispatch 不跑作业。上传作业检出本仓库 `main` 与内容仓 `main`，
+  非 `main` 的 dispatch 不跑作业。上传作业检出本次触发的提交与内容仓 `main`，
   并在 summary 写出内容仓短提交。
 - **发布（`release.yml`）**：推送 `v*` tag 后，先确认该提交在 `origin/main`
   历史上，再复用 `test.yml`，然后先执行
