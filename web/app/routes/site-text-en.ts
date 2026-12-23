@@ -5,8 +5,9 @@
 export const siteTextEn = {
   homeHeadingSuffix: '',
   homeHeading: 'Zihuan Song — Open-Source Projects & Technical Writing',
+  // 首页办公室入口的英文手写原稿文字，视觉隐藏，作为横幅链接的可访问名称。
   heroHandwriting:
-    'Come in and sit for a while. The office is yours; I am off to enjoy life. Huan',
+    "Cheung fun! Chow mein!! Come hang out! Please, don't make me beg lol The office is all yours now — I'm taking the leap to go live my best life ~~~ Huan",
   heroSrSuffix: ' (enter the office)',
 
   introHeading: 'About',

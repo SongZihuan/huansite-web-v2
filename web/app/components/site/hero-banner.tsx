@@ -2,12 +2,38 @@
  * 首页办公室横幅：深色卡片与倾斜透视办公室实景，整块是一个链接，直达 /office。
  * 标题处显示子桓的手写原稿图片（黑字转暖白、蓝字保持蓝色、透明底），原文仍以真实文字
  * 放在视觉隐藏的 span 里（不是标题），供读屏和爬虫读取，同时作为链接的可访问名称。
+ * 中文首页用中文手写图（1280×594），英文首页用英文手写图（1280×607）。
  */
+import type { Locale } from '#/lib/locale.ts';
+
+const HANDWRITING_BY_LOCALE = {
+  zh: {
+    avifSrcSet:
+      '/banner/home-handwriting-640.avif 640w, /banner/home-handwriting-1280.avif 1280w',
+    pngSrc: '/banner/home-handwriting-1280.png',
+    pngSrcSet:
+      '/banner/home-handwriting-640.png 640w, /banner/home-handwriting-1280.png 1280w',
+    width: 1280,
+    height: 594,
+  },
+  en: {
+    avifSrcSet:
+      '/banner/home-handwriting-en-640.avif 640w, /banner/home-handwriting-en-1280.avif 1280w',
+    pngSrc: '/banner/home-handwriting-en-1280.png',
+    pngSrcSet:
+      '/banner/home-handwriting-en-640.png 640w, /banner/home-handwriting-en-1280.png 1280w',
+    width: 1280,
+    height: 607,
+  },
+} as const;
+
 export function RetroHeroBanner(props: {
   label: string;
   srSuffix: string;
   href: string;
+  locale: Locale;
 }) {
+  const handwriting = HANDWRITING_BY_LOCALE[props.locale];
   return (
     <div className="retro-hero-wrap">
       <a className="retro-hero-card" href={props.href}>
@@ -15,17 +41,17 @@ export function RetroHeroBanner(props: {
         <picture>
           <source
             type="image/avif"
-            srcSet="/banner/home-handwriting-640.avif 640w, /banner/home-handwriting-1280.avif 1280w"
+            srcSet={handwriting.avifSrcSet}
             sizes={HANDWRITING_SIZES}
           />
           <img
             className="retro-hero-handwriting"
-            src="/banner/home-handwriting-1280.png"
-            srcSet="/banner/home-handwriting-640.png 640w, /banner/home-handwriting-1280.png 1280w"
+            src={handwriting.pngSrc}
+            srcSet={handwriting.pngSrcSet}
             sizes={HANDWRITING_SIZES}
             alt=""
-            width={1280}
-            height={594}
+            width={handwriting.width}
+            height={handwriting.height}
             decoding="async"
           />
         </picture>
