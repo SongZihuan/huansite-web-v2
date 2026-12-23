@@ -134,6 +134,7 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
         </h1>
 
         <RetroHeroBanner
+          locale={locale}
           label={siteText.heroHandwriting}
           srSuffix={siteText.heroSrSuffix}
           href="/office"

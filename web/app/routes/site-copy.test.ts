@@ -16,6 +16,17 @@ describe('siteTextFor', () => {
     );
   });
 
+  test('en 时首页横幅读屏文案与英文手写原文一致', () => {
+    assert.equal(
+      siteTextFor('en').heroHandwriting,
+      "Cheung fun! Chow mein!! Come hang out! Please, don't make me beg lol The office is all yours now — I'm taking the leap to go live my best life ~~~ Huan",
+    );
+  });
+
+  test('zh 时首页横幅读屏文案与既有中文手写原文一致', () => {
+    assert.equal(siteTextFor('zh').heroHandwriting, siteText.heroHandwriting);
+  });
+
   test('en 时关于页价值观标题是 Engineering Philosophy', () => {
     assert.equal(siteTextEn.aboutValuesHeading, 'Engineering Philosophy');
   });
