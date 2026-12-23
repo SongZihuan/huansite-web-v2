@@ -4,7 +4,7 @@ businesses:
     tagline: "Write sample steps as reproducible notes"
     summary: "Collect install, run, and acceptance steps for sample projects."
     url: "https://notes.example.com"
-    status: "已上线"
+    status: "Live"
     tags:
       - "Documentation"
   - id: "sample-tools"
@@ -12,6 +12,6 @@ businesses:
     tagline: "Try sample tools in the browser"
     summary: "Offer formatting and preview. Data stays on the current page."
     url: "https://tools.example.com"
-    status: "已上线"
+    status: "Live"
     tags:
       - "Online tools"

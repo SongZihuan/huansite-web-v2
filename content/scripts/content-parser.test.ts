@@ -142,6 +142,16 @@ const businessSource = `businesses:
       - "文档工具"
 `;
 
+const englishBusinessSource = `businesses:
+  - id: "sample-notes"
+    name: "Sample Notes"
+    tagline: "Write sample steps as notes"
+    url: "https://notes.example.com"
+    status: "Live"
+    tags:
+      - "Documentation"
+`;
+
 const websiteSource = `example.com:
   copyright:
     name: "示例作者"
@@ -153,6 +163,12 @@ const websiteSource = `example.com:
     publicSecurity:
       number: "示例公网安备00000000000000号"
       url: "https://beian.example.com/police"
+`;
+
+const englishWebsiteSource = `example.com:
+  copyright:
+    name: "Sample Author"
+    startYear: 2024
 `;
 
 describe('内容仓文章解析', () => {
@@ -613,10 +629,80 @@ describe('内容仓 codehuan.yml、business.yml 与 website.yml', () => {
     );
   });
 
+  test('business.yml 的 status 非法值时抛出 business.yml 第 1 项 的 status 无效', () => {
+    assert.throws(
+      () => parseBusiness(businessSource.replace('已上线', 'Live')),
+      /business\.yml 第 1 项 的 status 无效/,
+    );
+  });
+
+  test('en/business.yml 的 status Live 解析为 Live', () => {
+    assert.equal(
+      parseBusiness(englishBusinessSource, 'en/business.yml').businesses[0]
+        ?.status,
+      'Live',
+    );
+  });
+
+  test('en/business.yml 的 status In development 解析为 In development', () => {
+    assert.equal(
+      parseBusiness(
+        englishBusinessSource.replace('Live', 'In development'),
+        'en/business.yml',
+      ).businesses[0]?.status,
+      'In development',
+    );
+  });
+
+  test('en/business.yml 的 status Discontinued 解析为 Discontinued', () => {
+    assert.equal(
+      parseBusiness(
+        englishBusinessSource.replace('Live', 'Discontinued'),
+        'en/business.yml',
+      ).businesses[0]?.status,
+      'Discontinued',
+    );
+  });
+
+  test('en/business.yml 的 status 非法值时抛出 en/business.yml 第 1 项 的 status 无效', () => {
+    assert.throws(
+      () =>
+        parseBusiness(
+          englishBusinessSource.replace('Live', '已上线'),
+          'en/business.yml',
+        ),
+      /en\/business\.yml 第 1 项 的 status 无效/,
+    );
+  });
+
   test('website.yml 的 example.com startYear 解析为 2024', () => {
     assert.equal(
       parseWebsite(websiteSource)['example.com']?.copyright.startYear,
       2024,
+    );
+  });
+
+  test('website.yml 缺少 filing 时抛出 website.yml 的 example.com 缺少 filing', () => {
+    assert.throws(
+      () => parseWebsite(englishWebsiteSource),
+      /website\.yml 的 example\.com 缺少 filing/,
+    );
+  });
+
+  test('en/website.yml 未写 filing 时 example.com startYear 解析为 2024', () => {
+    assert.equal(
+      parseWebsite(englishWebsiteSource, 'en/website.yml')['example.com']
+        ?.copyright.startYear,
+      2024,
+    );
+  });
+
+  test('en/website.yml 未写 filing 时不输出 filing', () => {
+    assert.equal(
+      'filing' in
+        (parseWebsite(englishWebsiteSource, 'en/website.yml')['example.com'] ??
+          {}),
+      false,
     );
   });
 });

@@ -8,7 +8,21 @@ type ContentSection = {
 type Profile = typeof import('./profile.d.ts')['default'];
 type Codehuan = typeof import('./codehuan.d.ts')['default'];
 type BusinessCatalog = typeof import('./business.d.ts')['default'];
-type WebsiteCatalog = typeof import('./website.d.ts')['default'];
+type WebsiteCatalog = Readonly<
+  Record<
+    string,
+    {
+      readonly copyright: { readonly name: string; readonly startYear: number };
+      readonly filing?: {
+        readonly icp: { readonly number: string; readonly url: string };
+        readonly publicSecurity: {
+          readonly number: string;
+          readonly url: string;
+        };
+      };
+    }
+  >
+>;
 type ContentProjects = typeof import('./projects.d.ts')['default'];
 
 declare const data: {
