@@ -253,7 +253,7 @@ api/src/health/
   `test.yml`，通过后执行
   `wrangler versions upload --env="" --preview-alias main`
   上传新版本到固定预览地址（不部署生产）。非 `main` 的 dispatch 不跑作业。
-  上传作业检出本仓库 `main` 与内容仓 `main`。
+  上传作业检出本次触发的提交与内容仓 `main`。
 - 推送 `v*` tag 且该提交已经在 `main` 历史上，才由 `release.yml`
   部署生产。部署前
   先执行 `wrangler d1 migrations apply DB_CHAT --remote --env=""`，迁移失败就不
