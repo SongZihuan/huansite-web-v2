@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
   findPostFor,
+  localeFromRequest,
   mergeEnglishPosts,
   pickLocalized,
   postsFor,
@@ -27,6 +28,36 @@ const enPost: Post = {
   description: 'English summary',
   featured: false,
 };
+
+describe('localeFromRequest', () => {
+  test('/en.data 的 locale 是 en', () => {
+    assert.equal(
+      localeFromRequest(new Request('https://song-zh.com/en.data')),
+      'en',
+    );
+  });
+
+  test('/en/about.data 的 locale 是 en', () => {
+    assert.equal(
+      localeFromRequest(new Request('https://song-zh.com/en/about.data')),
+      'en',
+    );
+  });
+
+  test('/en/writing.data 的 locale 是 en', () => {
+    assert.equal(
+      localeFromRequest(new Request('https://song-zh.com/en/writing.data')),
+      'en',
+    );
+  });
+
+  test('/_.data 的 locale 是 zh', () => {
+    assert.equal(
+      localeFromRequest(new Request('https://song-zh.com/_.data')),
+      'zh',
+    );
+  });
+});
 
 describe('pickLocalized', () => {
   test('英文数据缺失时回退中文', () => {

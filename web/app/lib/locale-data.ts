@@ -19,8 +19,17 @@ import { posts } from './posts.ts';
 import { type Profile, profile } from './profile.ts';
 import { featuredProjects, type Project, projects } from './projects.ts';
 
+/** React Router 8 的 data 请求带 `.data` / `_.data`，先还原成页面路径再判断语言。 */
+function documentPathname(pathname: string): string {
+  let path = pathname.endsWith('.data')
+    ? pathname.slice(0, -'.data'.length) || '/'
+    : pathname;
+  if (path === '/_' || path.endsWith('/_')) path = path.slice(0, -2) || '/';
+  return path;
+}
+
 export function localeFromRequest(request: Request): Locale {
-  return localeFromPathname(new URL(request.url).pathname);
+  return localeFromPathname(documentPathname(new URL(request.url).pathname));
 }
 
 export function pickLocalized<T>(
