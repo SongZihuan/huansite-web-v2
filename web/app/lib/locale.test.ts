@@ -5,6 +5,7 @@ import {
   localeFromPathname,
   localizeHref,
   localizePathname,
+  pagePathname,
   siteHref,
   switchLocaleHref,
   zhPathFromPathname,
@@ -29,6 +30,16 @@ describe('localeFromPathname', () => {
 
   test('/office 的 locale 是 zh', () => {
     assert.equal(localeFromPathname('/office'), 'zh');
+  });
+
+  test('/en.data 的 locale 是 en', () => {
+    assert.equal(localeFromPathname('/en.data'), 'en');
+  });
+});
+
+describe('pagePathname', () => {
+  test('/en/about.data 还原成 /en/about', () => {
+    assert.equal(pagePathname('/en/about.data'), '/en/about');
   });
 });
 

@@ -2,8 +2,12 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import config from '@huansite/config' with { type: 'json' };
+import { hasEnglishAlternate } from '../web/app/lib/hreflang.ts';
+import { localeFromPathname } from '../web/app/lib/locale.ts';
+import { identityFor } from '../web/app/lib/locale-data.ts';
 import {
   INDEX_ROBOTS,
+  NOINDEX_FOLLOW_ROBOTS,
   NOINDEX_ROBOTS,
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
@@ -18,6 +22,7 @@ import {
   pages,
   sitemapPages,
 } from '../web/app/lib/pages.ts';
+import { posts } from '../web/app/lib/posts.ts';
 import { siteIdentity } from '../web/app/lib/site-identity.ts';
 import { siteNoindex, siteUrl } from '../web/app/lib/site-url.ts';
 import { text as storyText } from '../web/app/routes/office-text.ts';
@@ -71,6 +76,7 @@ async function audit(origin: string): Promise<string[]> {
   const rendered = await auditRendered(renderedTargets(origin), {
     indexRobots: INDEX_ROBOTS,
     noindexRobots: NOINDEX_ROBOTS,
+    noindexFollowRobots: NOINDEX_FOLLOW_ROBOTS,
     author: siteIdentity.legalName,
   });
   for (const warning of rendered.warnings) console.warn(`警告：${warning}`);
@@ -91,31 +97,91 @@ async function audit(origin: string): Promise<string[]> {
  * 渲染后检查：sitemap 全部页面（含 /office 与 /office/chat）加一个 404。
  * SITE_NOINDEX 构建下 sitemap 页面也按 noindex 检查。
  */
+function hreflangRule(
+  path: string,
+  article: boolean,
+): 'pair' | 'zh-only' | 'none' {
+  if (path.startsWith('/office')) return 'none';
+  const englishAvailable = article ? articleHasEnglish(path) : undefined;
+  return hasEnglishAlternate(path, englishAvailable) ? 'pair' : 'zh-only';
+}
+
+function sitemapRenderedTarget(
+  origin: string,
+  page: ReturnType<typeof sitemapPages>[number],
+  englishAuthor: string,
+): RenderedTarget {
+  const english = localeFromPathname(page.path) === 'en';
+  const article = page.ogType === 'article';
+  return {
+    url: joinUrl(origin, page.path),
+    label: page.path,
+    rules: {
+      indexable: !siteNoindex,
+      article,
+      visibleH1: !page.path.startsWith('/office'),
+      lang: english ? 'en' : 'zh-CN',
+      hreflang: hreflangRule(page.path, article),
+      canonical: pageCanonical(page),
+      maxH2Chars: english ? 40 : undefined,
+      author: english ? englishAuthor : undefined,
+    },
+  };
+}
+
 function renderedTargets(origin: string): RenderedTarget[] {
+  const englishAuthor = identityFor('en').legalName;
+  const untranslated = posts.filter((post) => post.enAvailable !== true);
   return [
-    ...sitemapPages().map((page) => ({
-      url: joinUrl(origin, page.path),
-      label: page.path,
+    ...sitemapPages().map((page) =>
+      sitemapRenderedTarget(origin, page, englishAuthor),
+    ),
+    ...untranslated.map((post) => ({
+      url: joinUrl(origin, `/en/writing/${post.slug}`),
+      label: `/en/writing/${post.slug}`,
       rules: {
-        indexable: !siteNoindex,
-        article: page.ogType === 'article',
-        visibleH1: !page.path.startsWith('/office'),
+        indexable: false,
+        article: true,
+        visibleH1: true,
+        lang: 'en' as const,
+        hreflang: 'zh-only' as const,
+        canonical: canonical(`/writing/${post.slug}`),
+        noindexFollow: !siteNoindex,
+        maxH2Chars: 40,
+        author: englishAuthor,
       },
     })),
     {
       url: `${origin}/missing-page`,
       label: '404',
-      rules: { indexable: false, article: false, visibleH1: true },
+      rules: {
+        indexable: false,
+        article: false,
+        visibleH1: true,
+        lang: 'zh-CN',
+        hreflang: 'none',
+      },
     },
   ];
 }
 
 async function checkPages(origin: string): Promise<string[]> {
   const failures: string[] = [];
-  for (const page of pages) {
+  const extras = sitemapPages().filter(
+    (page) => !pages.some((item) => item.path === page.path),
+  );
+  for (const page of [...pages, ...extras]) {
     const response = await fetch(joinUrl(origin, page.path));
     const html = await response.text();
     failures.push(...pageProblems(page, response.status, html));
+  }
+  for (const post of posts.filter((item) => item.enAvailable !== true)) {
+    const path = `/en/writing/${post.slug}`;
+    const response = await fetch(joinUrl(origin, path));
+    const html = await response.text();
+    failures.push(
+      ...untranslatedArticleProblems(path, post.slug, response.status, html),
+    );
   }
   return failures;
 }
@@ -126,8 +192,11 @@ function pageProblems(
   html: string,
 ): string[] {
   const failures: string[] = [];
+  const english = localeFromPathname(page.path) === 'en';
   if (status !== 200) failures.push(`${page.path} 状态 ${status}`);
-  if (!html.includes('lang="zh-CN"')) failures.push(`${page.path} 缺少 lang`);
+  if (!html.includes(english ? 'lang="en"' : 'lang="zh-CN"')) {
+    failures.push(`${page.path} 缺少 lang`);
+  }
   if (!html.includes(`<title>${page.title}</title>`)) {
     failures.push(`${page.path} 标题不是 ${page.title}`);
   }
@@ -142,6 +211,60 @@ function pageProblems(
     ...robotsMetaProblems(page.path, html, robotsContent(true)),
     ...siteUrlProblems(page.path, html, siteUrl),
     ...defaultUrlLeakProblems(page.path, html, siteUrl, config.site.url),
+    ...hreflangHtmlProblems(
+      page.path,
+      html,
+      page.ogType === 'article' ? articleHasEnglish(page.path) : undefined,
+    ),
+  );
+  return failures;
+}
+
+function articleHasEnglish(path: string): boolean {
+  const slug = path.split('/').at(-1);
+  return posts.some((post) => post.slug === slug && post.enAvailable === true);
+}
+
+function hreflangHtmlProblems(
+  path: string,
+  html: string,
+  englishAvailable?: boolean,
+): string[] {
+  const hasEn = /hreflang="en"/i.test(html);
+  if (path.startsWith('/office')) {
+    return hasEn ? [`${path} 不应输出 en hreflang`] : [];
+  }
+  const paired = hasEnglishAlternate(path, englishAvailable);
+  if (!paired) {
+    return hasEn ? [`${path} 缺英文稿时不应输出 en hreflang`] : [];
+  }
+  const missing = ['zh-CN', 'en', 'x-default'].filter(
+    (lang) => !new RegExp(`hreflang="${lang}"`, 'i').test(html),
+  );
+  return missing.map((lang) => `${path} 缺少 hreflang ${lang}`);
+}
+
+function untranslatedArticleProblems(
+  path: string,
+  slug: string,
+  status: number,
+  html: string,
+): string[] {
+  const failures: string[] = [];
+  if (status !== 200) failures.push(`${path} 状态 ${status}`);
+  if (!html.includes('lang="en"')) failures.push(`${path} 缺少 lang`);
+  if (!html.includes(canonical(`/writing/${slug}`))) {
+    failures.push(`${path} canonical 应指向中文原文`);
+  }
+  if (/hreflang="en"/i.test(html)) {
+    failures.push(`${path} 不应输出 en hreflang`);
+  }
+  failures.push(
+    ...robotsMetaProblems(
+      path,
+      html,
+      siteNoindex ? NOINDEX_ROBOTS : NOINDEX_FOLLOW_ROBOTS,
+    ),
   );
   return failures;
 }
@@ -249,8 +372,20 @@ function statusProblems(
     }
   }
   if (sitemap.includes('/404')) failures.push('sitemap 含有 404');
+  failures.push(...englishSitemapProblems(sitemap));
   if (llmsStatus !== 200 || !llmsText.includes(siteIdentity.name)) {
     failures.push(`llms.txt 异常（状态 ${llmsStatus}）`);
+  }
+  return failures;
+}
+
+function englishSitemapProblems(sitemap: string): string[] {
+  const failures: string[] = [];
+  if (sitemap.includes('/en/office')) failures.push('sitemap 含有 /en/office');
+  for (const post of posts.filter((item) => item.enAvailable !== true)) {
+    if (sitemap.includes(`/en/writing/${post.slug}`)) {
+      failures.push(`sitemap 含有未翻译文章 /en/writing/${post.slug}`);
+    }
   }
   return failures;
 }

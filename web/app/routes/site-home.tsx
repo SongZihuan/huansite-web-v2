@@ -101,7 +101,9 @@ export function loader({ request }: Route.LoaderArgs) {
   };
 }
 
-export const meta = () => staticPageMeta('/');
+export function meta({ location }: Route.MetaArgs) {
+  return staticPageMeta(location.pathname);
+}
 
 export default function SiteHome({ loaderData }: Route.ComponentProps) {
   const locale = localeFromPathname(useLocation().pathname);

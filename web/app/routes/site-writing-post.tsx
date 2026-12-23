@@ -26,8 +26,6 @@ import {
   tableOfContents,
   toPostSummary,
 } from '#/lib/post-model.ts';
-import { siteIdentity } from '#/lib/site-identity.ts';
-import { DEFAULT_OG_IMAGE } from '#/lib/site-meta.ts';
 import {
   articleStructuredData,
   type BreadcrumbEntry,
@@ -51,11 +49,18 @@ export function loader({ params, request }: Route.LoaderArgs) {
     };
   }
   const { prev, next } = postNeighborsFor(post.slug, locale);
-  const crumbs: readonly BreadcrumbEntry[] = [
-    { label: siteText.crumbHome, to: '/' },
-    { label: siteText.crumbWriting, to: '/writing' },
-    { label: post.title, to: postPath(post) },
-  ];
+  const crumbs: readonly BreadcrumbEntry[] =
+    locale === 'en'
+      ? [
+          { label: 'Home', to: '/en' },
+          { label: 'Writing', to: '/en/writing' },
+          { label: post.title, to: localizePathname(postPath(post), 'en') },
+        ]
+      : [
+          { label: siteText.crumbHome, to: '/' },
+          { label: siteText.crumbWriting, to: '/writing' },
+          { label: post.title, to: postPath(post) },
+        ];
   return {
     post,
     crumbs,
@@ -63,31 +68,34 @@ export function loader({ params, request }: Route.LoaderArgs) {
     prev: prev ? toPostSummary(prev) : null,
     next: next ? toPostSummary(next) : null,
     structuredData: [
-      articleStructuredData(post),
+      articleStructuredData(post, locale),
       breadcrumbStructuredData(crumbs),
     ],
   };
 }
 
-export function meta({ loaderData }: Route.MetaArgs) {
+export function meta({ loaderData, location }: Route.MetaArgs) {
   const post = loaderData?.post;
+  const locale = localeFromPathname(location.pathname);
+  const identity = identityFor(locale);
+  const text = siteTextFor(locale);
   if (!post) {
     return pageMeta({
-      title: `404 ${siteText.notFoundTitle} - ${siteIdentity.name}`,
-      description: siteText.notFoundSummary,
+      title: `404 ${text.notFoundTitle} - ${identity.name}`,
+      description: text.notFoundSummary,
       path: '/404',
       index: false,
     });
   }
   return pageMeta({
-    title: postDocumentTitle(post, siteIdentity.name),
+    title: postDocumentTitle(post, identity.name),
     description: post.metaDescription,
     shortDescription: post.shortDescription,
-    path: postPath(post),
+    path: localizePathname(postPath(post), locale),
     type: 'article',
-    image: DEFAULT_OG_IMAGE,
     article: articleTimes(post),
     structuredData: loaderData.structuredData ?? undefined,
+    englishAvailable: post.enAvailable === true,
   });
 }
 

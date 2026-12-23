@@ -91,7 +91,23 @@ function extractInPage(): Extracted {
       text: text(h2),
       inArticle: h2.closest('article') !== null,
     }));
-  return { title: doc.title, metas, h1s, h2s };
+  const html = doc.querySelector('html');
+  const canonical = doc.querySelector('link[rel="canonical"]');
+  const hreflangs = [...doc.querySelectorAll('link[rel="alternate"]')]
+    .map((link) => ({
+      hrefLang: link.getAttribute('hreflang') ?? '',
+      href: link.getAttribute('href') ?? '',
+    }))
+    .filter((link) => link.hrefLang);
+  return {
+    title: doc.title,
+    metas,
+    h1s,
+    h2s,
+    lang: html?.getAttribute('lang') ?? '',
+    canonical: canonical?.getAttribute('href') ?? '',
+    hreflangs,
+  };
 }
 
 /** 等办公室离开加载态（关掉 WebGL 后会走静态入口），官网页面立即返回。 */

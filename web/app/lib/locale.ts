@@ -38,15 +38,23 @@ function pathOnly(href: string): string {
   return normalizePathname(splitHref(href).pathname);
 }
 
+/** 预渲染与 meta 用的页面路径：去掉 React Router 的 .data / _.data 与尾斜杠。 */
+export function pagePathname(href: string): string {
+  let path = pathOnly(href);
+  if (path.endsWith('.data')) path = path.slice(0, -'.data'.length) || '/';
+  if (path === '/_' || path.endsWith('/_')) path = path.slice(0, -2) || '/';
+  return normalizePathname(path);
+}
+
 /** 从路径判断语言：/en 与 /en/... 为 en，其余为 zh。 */
 export function localeFromPathname(href: string): Locale {
-  const path = pathOnly(href);
+  const path = pagePathname(href);
   return path === EN_PREFIX || path.startsWith(`${EN_PREFIX}/`) ? 'en' : 'zh';
 }
 
 /** 去掉 /en 前缀后的中文站路径。 */
 export function zhPathFromPathname(href: string): string {
-  const path = pathOnly(href);
+  const path = pagePathname(href);
   if (path === EN_PREFIX) return '/';
   if (path.startsWith(`${EN_PREFIX}/`)) return path.slice(EN_PREFIX.length);
   return path;

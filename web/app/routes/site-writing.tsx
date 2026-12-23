@@ -40,14 +40,21 @@ export function loader({ request }: Route.LoaderArgs) {
     categories: postCategorySummaries(posts),
     quickLinks: codehuanFor(locale).quickLinks,
     structuredData: [
-      writingStructuredData(posts),
-      breadcrumbStructuredData(crumbs),
+      writingStructuredData(posts, locale),
+      breadcrumbStructuredData(
+        locale === 'en'
+          ? [
+              { label: 'Home', to: '/en' },
+              { label: 'Writing', to: '/en/writing' },
+            ]
+          : crumbs,
+      ),
     ],
   };
 }
 
-export function meta({ loaderData }: Route.MetaArgs) {
-  return staticPageMeta('/writing', {
+export function meta({ loaderData, location }: Route.MetaArgs) {
+  return staticPageMeta(location.pathname, {
     structuredData: loaderData?.structuredData,
   });
 }

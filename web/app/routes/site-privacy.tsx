@@ -11,6 +11,7 @@ import {
   breadcrumbStructuredData,
   webPageStructuredData,
 } from '#/lib/structured-data.ts';
+import type { Route } from './+types/site-privacy';
 import { siteTextFor } from './site-copy.ts';
 import { siteText } from './site-text.ts';
 
@@ -19,11 +20,19 @@ const crumbs: readonly BreadcrumbEntry[] = [
   { label: siteText.crumbPrivacy, to: '/privacy' },
 ];
 
-export function meta() {
-  return staticPageMeta('/privacy', {
+export function meta({ location }: Route.MetaArgs) {
+  const english = localeFromPathname(location.pathname) === 'en';
+  return staticPageMeta(location.pathname, {
     structuredData: [
-      webPageStructuredData('/privacy'),
-      breadcrumbStructuredData(crumbs),
+      webPageStructuredData('/privacy', english ? 'en' : 'zh'),
+      breadcrumbStructuredData(
+        english
+          ? [
+              { label: 'Home', to: '/en' },
+              { label: 'Privacy Policy', to: '/en/privacy' },
+            ]
+          : crumbs,
+      ),
     ],
   });
 }

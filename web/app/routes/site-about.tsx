@@ -41,12 +41,22 @@ export function loader({ request }: Route.LoaderArgs) {
     receptionistIntro: codehuan.receptionist.intro,
     contacts: codehuan.contacts,
     quickLinks: codehuan.quickLinks,
-    structuredData: [aboutStructuredData(), breadcrumbStructuredData(crumbs)],
+    structuredData: [
+      aboutStructuredData(locale),
+      breadcrumbStructuredData(
+        locale === 'en'
+          ? [
+              { label: 'Home', to: '/en' },
+              { label: 'About', to: '/en/about' },
+            ]
+          : crumbs,
+      ),
+    ],
   };
 }
 
-export function meta({ loaderData }: Route.MetaArgs) {
-  return staticPageMeta('/about', {
+export function meta({ loaderData, location }: Route.MetaArgs) {
+  return staticPageMeta(location.pathname, {
     structuredData: loaderData?.structuredData,
   });
 }

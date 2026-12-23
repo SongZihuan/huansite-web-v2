@@ -228,6 +228,16 @@ describe('结构化数据', () => {
     ]);
   });
 
+  test('英文首页 WebSite 的 inLanguage 是 en', () => {
+    const [englishWebsite] = siteStructuredData('en')['@graph'];
+    assert.equal(englishWebsite.inLanguage, 'en');
+  });
+
+  test('英文首页 WebSite 的 url 是 /en', () => {
+    const [englishWebsite] = siteStructuredData('en')['@graph'];
+    assert.equal(englishWebsite.url, 'https://song-zh.com/en');
+  });
+
   test('所有 JSON-LD 序列化后是合法 JSON，@context 是 https://schema.org', () => {
     const post = posts[0];
     assert.ok(post);

@@ -12,6 +12,8 @@
 import type { Business } from './businesses.ts';
 import type { CatalogItem } from './catalog-utils.ts';
 import { BUILD_DATE } from './date.ts';
+import { type Locale, localizePathname } from './locale.ts';
+import { identityFor } from './locale-data.ts';
 import {
   type Post,
   type PostSummary,
@@ -19,81 +21,104 @@ import {
   postPath,
   postSeoTitle,
 } from './post-model.ts';
-import { siteIdentity } from './site-identity.ts';
 import {
   absoluteUrl,
   canonical,
   DEFAULT_OG_IMAGE,
   requireStaticPage,
 } from './site-meta.ts';
+import { requireEnglishStaticPage } from './site-meta-en.ts';
 
 export type JsonLdDocument = Readonly<Record<string, unknown>>;
 
 const SCHEMA_CONTEXT = 'https://schema.org';
 
-function homeId(fragment: 'website' | 'organization' | 'person'): string {
-  return `${canonical('/')}#${fragment}`;
+function homePath(locale: Locale): string {
+  return locale === 'en' ? '/en' : '/';
 }
 
-/** Person 的名字是法定名，别名依次是对外称呼与站名。 */
-const PERSON_NAME = siteIdentity.legalName;
-const PERSON_ALTERNATE_NAMES = [siteIdentity.person, siteIdentity.name];
-const PERSON_SAME_AS = [siteIdentity.x, siteIdentity.github];
+function pageUrl(path: string, locale: Locale): string {
+  return canonical(localizePathname(path, locale));
+}
+
+function homeId(
+  fragment: 'website' | 'organization' | 'person',
+  locale: Locale = 'zh',
+): string {
+  return `${canonical(homePath(locale))}#${fragment}`;
+}
+
+function schemaLanguage(locale: Locale): 'en' | 'zh-CN' {
+  return locale === 'en' ? 'en' : 'zh-CN';
+}
+
+function pageMetaFor(path: string, locale: Locale) {
+  return locale === 'en'
+    ? requireEnglishStaticPage(localizePathname(path, 'en'))
+    : requireStaticPage(path);
+}
 
 /** Article 的作者：与首页 Person 同一个 @id、名字、别名与外链。 */
-function personReference() {
+function personReference(locale: Locale = 'zh') {
+  const identity = identityFor(locale);
   return {
     '@type': 'Person' as const,
-    '@id': homeId('person'),
-    name: PERSON_NAME,
-    alternateName: PERSON_ALTERNATE_NAMES,
-    url: canonical('/'),
-    sameAs: PERSON_SAME_AS,
+    '@id': homeId('person', locale),
+    name: identity.legalName,
+    alternateName: [identity.person, identity.name],
+    url: canonical(homePath(locale)),
+    sameAs: [identity.x, identity.github],
   };
 }
 
-function personStructuredData() {
-  const url = canonical('/');
+function personStructuredData(locale: Locale = 'zh') {
+  const identity = identityFor(locale);
+  const url = canonical(homePath(locale));
   const logo = absoluteUrl('/icon-512.png');
+  const description =
+    locale === 'en'
+      ? `${identity.legalName} (${identity.person}), lead of ${identity.name}, ${identity.role}, independent developer in ${identity.location}, mainly using Go, TypeScript, Python and C.`
+      : `${identity.legalName}（${identity.person}），「${identity.name}」的负责人，${identity.role}，在${identity.location}做独立开发与开源项目，主要使用 Go、TypeScript、Python 与 C。`;
   return {
     '@type': 'Person' as const,
     '@id': `${url}#person`,
-    name: PERSON_NAME,
-    alternateName: PERSON_ALTERNATE_NAMES,
-    jobTitle: siteIdentity.role,
-    description: `${siteIdentity.legalName}（${siteIdentity.person}），「${siteIdentity.name}」的负责人，${siteIdentity.role}，在${siteIdentity.location}做独立开发与开源项目，主要使用 Go、TypeScript、Python 与 C。`,
+    name: identity.legalName,
+    alternateName: [identity.person, identity.name],
+    jobTitle: identity.role,
+    description,
     homeLocation: {
       '@type': 'Place' as const,
-      name: siteIdentity.location,
+      name: identity.location,
     },
     url,
     image: logo,
-    sameAs: PERSON_SAME_AS,
+    sameAs: [identity.x, identity.github],
   };
 }
 
-export function siteStructuredData() {
-  const url = canonical('/');
+export function siteStructuredData(locale: Locale = 'zh') {
+  const identity = identityFor(locale);
+  const url = canonical(homePath(locale));
   const logo = absoluteUrl('/icon-512.png');
   const websiteId = `${url}#website`;
   const organizationId = `${url}#organization`;
-  const person = personStructuredData();
+  const person = personStructuredData(locale);
   return {
     '@context': 'https://schema.org' as const,
     '@graph': [
       {
         '@type': 'WebSite' as const,
         '@id': websiteId,
-        name: siteIdentity.name,
+        name: identity.name,
         url,
-        inLanguage: 'zh-CN' as const,
-        description: requireStaticPage('/').description,
+        inLanguage: schemaLanguage(locale),
+        description: pageMetaFor('/', locale).description,
         publisher: { '@id': organizationId },
       },
       {
         '@type': 'Organization' as const,
         '@id': organizationId,
-        name: siteIdentity.name,
+        name: identity.name,
         url,
         logo,
         founder: { '@id': person['@id'] },
@@ -103,31 +128,40 @@ export function siteStructuredData() {
   } as const;
 }
 
-export function aboutStructuredData(): JsonLdDocument {
+export function aboutStructuredData(locale: Locale = 'zh'): JsonLdDocument {
+  const identity = identityFor(locale);
   return {
     '@context': 'https://schema.org',
     '@type': 'ProfilePage',
-    name: `关于 - ${siteIdentity.name}`,
-    url: canonical('/about'),
-    mainEntity: personStructuredData(),
+    name:
+      locale === 'en' ? `About - ${identity.name}` : `关于 - ${identity.name}`,
+    url: pageUrl('/about', locale),
+    inLanguage: schemaLanguage(locale),
+    mainEntity: personStructuredData(locale),
   };
 }
 
 export function writingStructuredData(
   posts: readonly Pick<PostSummary, 'slug' | 'title'>[],
+  locale: Locale = 'zh',
 ): JsonLdDocument {
-  const url = canonical('/writing');
+  const identity = identityFor(locale);
+  const url = pageUrl('/writing', locale);
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: `文章 - ${siteIdentity.name}`,
+    name:
+      locale === 'en'
+        ? `Writing - ${identity.name}`
+        : `文章 - ${identity.name}`,
     url,
+    inLanguage: schemaLanguage(locale),
     numberOfItems: posts.length,
     itemListElement: posts.map((post, index) => ({
       '@type': 'ListItem',
       position: index + 1,
       name: post.title,
-      url: canonical(postPath(post)),
+      url: canonical(localizePathname(postPath(post), locale)),
     })),
   };
 }
@@ -141,10 +175,16 @@ export function articleStructuredData(
     | 'metaDescription'
     | 'publishedAt'
     | 'updatedAt'
+    | 'enAvailable'
   >,
+  locale: Locale = 'zh',
 ): JsonLdDocument {
-  const homeUrl = canonical('/');
-  const articleUrl = canonical(postPath(post));
+  const identity = identityFor(locale);
+  const homeUrl = canonical(homePath(locale));
+  const untranslated = locale === 'en' && post.enAvailable === false;
+  const articleUrl = untranslated
+    ? canonical(postPath(post))
+    : canonical(localizePathname(postPath(post), locale));
   const imageUrl = absoluteUrl(DEFAULT_OG_IMAGE.path);
   const datePublished = post.publishedAt ?? BUILD_DATE;
   const dateModified = postModifiedAt(post) ?? BUILD_DATE;
@@ -158,7 +198,7 @@ export function articleStructuredData(
       '@type': 'WebPage',
       '@id': articleUrl,
     },
-    inLanguage: 'zh-CN',
+    inLanguage: untranslated ? 'zh-CN' : schemaLanguage(locale),
     datePublished,
     dateModified,
     license: 'https://creativecommons.org/licenses/by/4.0/',
@@ -168,11 +208,11 @@ export function articleStructuredData(
       width: 1200,
       height: 630,
     },
-    author: personReference(),
+    author: personReference(locale),
     publisher: {
       '@type': 'Organization',
-      '@id': homeId('organization'),
-      name: siteIdentity.name,
+      '@id': homeId('organization', locale),
+      name: identity.name,
       url: homeUrl,
       logo: {
         '@type': 'ImageObject',
@@ -184,13 +224,19 @@ export function articleStructuredData(
 
 export function businessesStructuredData(
   items: readonly Pick<Business, 'name' | 'description' | 'url'>[],
+  locale: Locale = 'zh',
 ): JsonLdDocument {
-  const url = canonical('/businesses');
+  const identity = identityFor(locale);
+  const url = pageUrl('/businesses', locale);
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: `业务 - ${siteIdentity.name}`,
+    name:
+      locale === 'en'
+        ? `Products - ${identity.name}`
+        : `业务 - ${identity.name}`,
     url,
+    inLanguage: schemaLanguage(locale),
     numberOfItems: items.length,
     itemListElement: items.map((item, index) => ({
       '@type': 'ListItem',
@@ -204,13 +250,19 @@ export function businessesStructuredData(
 
 export function projectsStructuredData(
   items: readonly CatalogItem[],
+  locale: Locale = 'zh',
 ): JsonLdDocument {
-  const url = canonical('/projects');
+  const identity = identityFor(locale);
+  const url = pageUrl('/projects', locale);
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: `项目 - ${siteIdentity.name}`,
+    name:
+      locale === 'en'
+        ? `Projects - ${identity.name}`
+        : `项目 - ${identity.name}`,
     url,
+    inLanguage: schemaLanguage(locale),
     numberOfItems: items.length,
     itemListElement: items.map((item, index) => ({
       '@type': 'ListItem',
@@ -226,8 +278,12 @@ export function projectsStructuredData(
  * 普通页面（隐私政策、办公室、前台对话）的 WebPage：名称、地址与描述取自静态页清单，
  * 只用 @id 引用首页的 WebSite 与 Organization，不重复定义实体。
  */
-export function webPageStructuredData(path: string): JsonLdDocument {
-  const page = requireStaticPage(path);
+export function webPageStructuredData(
+  path: string,
+  locale: Locale = 'zh',
+): JsonLdDocument {
+  const page =
+    locale === 'en' ? pageMetaFor(path, locale) : requireStaticPage(path);
   const url = canonical(page.canonicalPath ?? page.path);
   return {
     '@context': SCHEMA_CONTEXT,
@@ -236,10 +292,10 @@ export function webPageStructuredData(path: string): JsonLdDocument {
     name: page.title,
     url,
     description: page.description,
-    inLanguage: 'zh-CN',
-    isPartOf: { '@id': homeId('website') },
-    about: { '@id': homeId('organization') },
-    publisher: { '@id': homeId('organization') },
+    inLanguage: schemaLanguage(locale),
+    isPartOf: { '@id': homeId('website', locale) },
+    about: { '@id': homeId('organization', locale) },
+    publisher: { '@id': homeId('organization', locale) },
   };
 }
 

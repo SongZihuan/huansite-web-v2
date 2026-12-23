@@ -74,7 +74,7 @@ describe('页面清单', () => {
     );
   });
 
-  test('sitemap 包含官网页、全部文章、/office 与 /office/chat 且使用文章发布日期作为 lastmod，不含 404 与重复 3D 页', () => {
+  test('sitemap 包含官网页、全部文章、英文静态页、/office 与 /office/chat 且使用文章发布日期作为 lastmod，不含 404 与重复 3D 页', () => {
     const xml = sitemapXml();
     assert.equal(xml.includes('<loc>https://song-zh.com/</loc>'), true);
     assert.equal(xml.includes('<loc>https://song-zh.com/about</loc>'), true);
@@ -115,7 +115,44 @@ describe('页面清单', () => {
     assert.equal(xml.includes('/office/projects'), false);
     assert.equal(xml.includes('/office/floor'), false);
     assert.equal(xml.includes('/office/writing/'), false);
-    assert.equal(sitemapPages().length, 8 + posts.length);
+    assert.equal(xml.includes('/en/office'), false);
+    const englishArticles = posts.filter((post) => post.enAvailable === true);
+    assert.equal(
+      sitemapPages().length,
+      8 + posts.length + 6 + englishArticles.length,
+    );
+  });
+
+  test('sitemap 收录英文静态页', () => {
+    const xml = sitemapXml();
+    for (const path of [
+      '/en',
+      '/en/about',
+      '/en/businesses',
+      '/en/projects',
+      '/en/writing',
+      '/en/privacy',
+    ]) {
+      assert.equal(xml.includes(`<loc>https://song-zh.com${path}</loc>`), true);
+    }
+  });
+
+  test('有英文稿的文章进入英文 sitemap', () => {
+    const xml = sitemapXml();
+    for (const post of posts.filter((item) => item.enAvailable === true)) {
+      assert.equal(
+        xml.includes(`<loc>https://song-zh.com/en/writing/${post.slug}</loc>`),
+        true,
+        post.slug,
+      );
+    }
+  });
+
+  test('缺少英文稿的文章不进入英文 sitemap', () => {
+    const xml = sitemapXml();
+    for (const post of posts.filter((item) => item.enAvailable !== true)) {
+      assert.equal(xml.includes(`/en/writing/${post.slug}`), false, post.slug);
+    }
   });
 
   test('官网主导航是首页、关于、业务、项目、文章、办公室', () => {

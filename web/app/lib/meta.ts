@@ -1,12 +1,18 @@
 /**
- * 依赖输入：site-identity.ts、site-meta.ts（静态页元信息、canonical 与 OG 图）、structured-data.ts（JSON-LD）、
+ * 依赖输入：locale 与站点身份、site-meta.ts / site-meta-en.ts、hreflang.ts、structured-data.ts、
  *   site-url.ts（构建期 SITE_NOINDEX：开启时全部页面的 robots 都是 noindex）。
  * 目标输出：React Router route `meta()` 使用的完整标签数组：title、长描述 description、author、
- *   唯一的 robots、canonical、Open Graph（短描述）、文章发布与修改时间、Twitter Card（短描述）、JSON-LD。
+ *   唯一的 robots、canonical、hreflang、Open Graph（短描述与 locale）、文章发布与修改时间、Twitter Card、JSON-LD。
  * 任务边界：纯函数，不访问 DOM 或运行时路由状态。
  */
+import { hreflangLinks, isUntranslatedEnglishArticle } from './hreflang.ts';
+import {
+  localeFromPathname,
+  pagePathname,
+  zhPathFromPathname,
+} from './locale.ts';
+import { identityFor } from './locale-data.ts';
 import { type PostSummary, postModifiedAt } from './post-model.ts';
-import { siteIdentity } from './site-identity.ts';
 import {
   absoluteUrl,
   canonical,
@@ -14,6 +20,7 @@ import {
   type OgImage,
   requireStaticPage,
 } from './site-meta.ts';
+import { ENGLISH_OG_IMAGE, requireEnglishStaticPage } from './site-meta-en.ts';
 import { siteNoindex } from './site-url.ts';
 import { type JsonLdDocument, siteStructuredData } from './structured-data.ts';
 
@@ -25,13 +32,18 @@ export const INDEX_ROBOTS =
   'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 /** 404、index=false 页面与 SITE_NOINDEX 构建下全部页面的 robots 值。 */
 export const NOINDEX_ROBOTS = 'noindex';
+/** 缺英文稿的英文文章页：不收录，但允许顺着链接发现中文原文。 */
+export const NOINDEX_FOLLOW_ROBOTS = 'noindex, follow';
 
 /** 页面的 robots 值：全站禁止收录或本页 index=false 时是 noindex，否则是完整的 index 指令。 */
 export function robotsContent(
   index: boolean | undefined,
   noindexSite: boolean = siteNoindex,
+  follow = false,
 ): string {
-  return noindexSite || index === false ? NOINDEX_ROBOTS : INDEX_ROBOTS;
+  if (noindexSite) return NOINDEX_ROBOTS;
+  if (index === false) return follow ? NOINDEX_FOLLOW_ROBOTS : NOINDEX_ROBOTS;
+  return INDEX_ROBOTS;
 }
 
 export type MetaDescriptor =
@@ -39,6 +51,12 @@ export type MetaDescriptor =
   | { name: string; content: string }
   | { property: string; content: string }
   | { tagName: 'link'; rel: 'canonical'; href: string }
+  | {
+      tagName: 'link';
+      rel: 'alternate';
+      hrefLang: string;
+      href: string;
+    }
   | { 'script:ld+json': JsonLdDocument };
 
 export type ArticleTimes = {
@@ -73,6 +91,8 @@ export type PageMetaInput = {
   readonly index?: boolean;
   readonly article?: ArticleTimes;
   readonly structuredData?: JsonLdDocument | readonly JsonLdDocument[];
+  /** 文章是否有英文稿。静态双语页可省略。 */
+  readonly englishAvailable?: boolean;
 };
 
 function structuredDataList(input: PageMetaInput): readonly JsonLdDocument[] {
@@ -81,23 +101,53 @@ function structuredDataList(input: PageMetaInput): readonly JsonLdDocument[] {
       ? input.structuredData
       : [input.structuredData as JsonLdDocument];
   }
-  if (input.path === '/') return [siteStructuredData()];
+  const path = pagePathname(input.path);
+  if (path === '/' || path === '/en') {
+    return [siteStructuredData(localeFromPathname(path))];
+  }
   return [];
 }
 
+function canonicalPathFor(
+  input: PageMetaInput,
+  path: string,
+  untranslated: boolean,
+): string {
+  if (untranslated) return zhPathFromPathname(path);
+  return input.canonicalPath ?? path;
+}
+
+function defaultOgImage(locale: 'zh' | 'en', image: OgImage | undefined) {
+  if (image) return image;
+  return locale === 'en' ? ENGLISH_OG_IMAGE : DEFAULT_OG_IMAGE;
+}
+
 export function pageMeta(input: PageMetaInput): MetaDescriptor[] {
-  const canonicalUrl = canonical(input.canonicalPath ?? input.path);
-  const image = input.image ?? DEFAULT_OG_IMAGE;
+  const path = pagePathname(input.path);
+  const locale = localeFromPathname(path);
+  const untranslated = isUntranslatedEnglishArticle(
+    path,
+    input.englishAvailable,
+  );
+  const canonicalUrl = canonical(canonicalPathFor(input, path, untranslated));
+  const image = defaultOgImage(locale, input.image);
   const imageUrl = absoluteUrl(image.path);
   const imageAlt = image.alt;
   const ogType = input.type ?? 'website';
   const shortDescription = input.shortDescription ?? input.description;
-  const robots = robotsContent(input.index);
+  const robots = robotsContent(
+    untranslated ? false : input.index,
+    siteNoindex,
+    untranslated,
+  );
+  const identity = identityFor(locale);
+  const ogLocale = locale === 'en' ? 'en_US' : 'zh_CN';
+  const alternateLocale = locale === 'en' ? 'zh_CN' : 'en_US';
 
   const tags: MetaDescriptor[] = [
     { title: input.title },
     { name: 'description', content: input.description },
-    { name: 'author', content: siteIdentity.legalName },
+    { name: 'author', content: identity.legalName },
     { name: 'robots', content: robots },
     { tagName: 'link', rel: 'canonical', href: canonicalUrl },
     { property: 'og:title', content: input.title },
@@ -108,9 +158,22 @@ export function pageMeta(input: PageMetaInput): MetaDescriptor[] {
     { property: 'og:image:width', content: OG_IMAGE_WIDTH },
     { property: 'og:image:height', content: OG_IMAGE_HEIGHT },
     { property: 'og:image:alt', content: imageAlt },
-    { property: 'og:site_name', content: siteIdentity.name },
-    { property: 'og:locale', content: 'zh_CN' },
+    { property: 'og:site_name', content: identity.name },
+    { property: 'og:locale', content: ogLocale },
   ];
+
+  const alternates = hreflangLinks(path, input.englishAvailable);
+  for (const link of alternates) {
+    tags.push({
+      tagName: 'link',
+      rel: 'alternate',
+      hrefLang: link.hrefLang,
+      href: link.href,
+    });
+  }
+  if (alternates.some((link) => link.hrefLang === 'en')) {
+    tags.push({ property: 'og:locale:alternate', content: alternateLocale });
+  }
 
   if (input.article) {
     tags.push(
@@ -140,12 +203,18 @@ export function pageMeta(input: PageMetaInput): MetaDescriptor[] {
   return tags;
 }
 
-/** 静态页（site-meta.ts 的 staticPages）的完整 meta：标题、长短描述、canonical 与 OG 图都取自清单。 */
+/** 静态页完整 meta：中文取 site-meta.ts，英文取 site-meta-en.ts；path 可以是 /en 路径。 */
 export function staticPageMeta(
   path: string,
   extra: Pick<PageMetaInput, 'structuredData'> = {},
 ): MetaDescriptor[] {
-  const page = requireStaticPage(path);
+  const pagePath = pagePathname(path);
+  const locale = localeFromPathname(pagePath);
+  const zhPath = zhPathFromPathname(pagePath);
+  const page =
+    locale === 'en'
+      ? requireEnglishStaticPage(pagePath === '/en' ? '/en' : `/en${zhPath}`)
+      : requireStaticPage(zhPath);
   return pageMeta({
     title: page.title,
     description: page.description,
