@@ -232,6 +232,22 @@ describe('工作流', () => {
     assert.equal('tags' in push, false);
   });
 
+  test('main-preview.yml 只在 main 上跑检查和上传', () => {
+    const jobs = record(workflow('main-preview.yml').jobs);
+    assert.equal(record(jobs.test).if, "github.ref == 'refs/heads/main'");
+    assert.equal(record(jobs.upload).if, "github.ref == 'refs/heads/main'");
+  });
+
+  test('main-preview.yml 的代码检出 ref 是 main', () => {
+    const checkout = jobSteps(workflow('main-preview.yml'), 'upload').find(
+      (step) =>
+        String(step.uses ?? '').startsWith('actions/checkout') &&
+        !record(step.with ?? {}).repository,
+    );
+    assert.ok(checkout);
+    assert.equal(record(checkout.with).ref, 'main');
+  });
+
   test('main-preview.yml 先复用 test.yml，再执行 versions upload 并带 --preview-alias main', () => {
     const doc = workflow('main-preview.yml');
     const jobs = record(doc.jobs);

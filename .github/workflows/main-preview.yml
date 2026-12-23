@@ -1,6 +1,7 @@
-# 推送到 main 或手动/外部 workflow_dispatch 时先跑测试与构建检查，通过后仅上传
+# 推送到 main 或在 main 上 workflow_dispatch 时先跑测试与构建检查，通过后仅上传
 # Worker 版本并绑定固定预览别名 main
 # （main-huansite-web-v2.songzihuan.workers.dev），不部署生产流量。
+# 非 main 的 dispatch 不跑作业，避免把其他分支上传到固定预览别名。
 # 检出内容仓 main；找不到或拉取失败则失败。
 # 生产发布只走推送 v* tag 触发的 release.yml。
 name: 主分支预览版本
@@ -29,17 +30,20 @@ defaults:
 jobs:
   test:
     name: 代码检查和测试
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/test.yml
     secrets: inherit
 
   upload:
     name: 上传主分支预览版本
     needs: test
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: 检出代码仓库
         uses: actions/checkout@v7
         with:
+          ref: main
           persist-credentials: false
       - name: 确认内容仓密钥
         env:

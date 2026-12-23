@@ -777,15 +777,16 @@ secret `secrets.CLOUDFLARE_API_TOKEN`。生产发布与 D1 迁移在 `release.ym
   `wrangler preview` 步骤设 `SITE_URL` 为
   `https://pr-<PR 号>-huansite-web-v2.songzihuan.workers.dev`、`SITE_NOINDEX` 为
   `1`。部署作业拉取内容仓最新 `v*` tag。
-- **主分支预览（`main-preview.yml`）**：推送到 `main` 或 `workflow_dispatch`
-  时先复用 `test.yml`，通过后
+- **主分支预览（`main-preview.yml`）**：推送到 `main` 或在 `main` 上
+  `workflow_dispatch` 时先复用 `test.yml`，通过后
   执行 `wrangler versions upload --env="" --preview-alias main` 上传新版本到固定
   预览地址 `main-huansite-web-v2.songzihuan.workers.dev`（不部署生产流量），并在
   job summary 写出预览地址。`wrangler versions upload` 不会主动同步
   `preview_urls` 设置，依赖 Worker 在 Cloudflare 侧已开启
   `preview_urls: true`（保持 `workers_dev: false`）。上传步骤设 `SITE_URL` 为
   `https://main-huansite-web-v2.songzihuan.workers.dev`、`SITE_NOINDEX` 为 `1`。
-  上传作业检出内容仓 `main`，并在 summary 写出内容仓短提交。
+  非 `main` 的 dispatch 不跑作业。上传作业检出本仓库 `main` 与内容仓 `main`，
+  并在 summary 写出内容仓短提交。
 - **发布（`release.yml`）**：推送 `v*` tag 后，先确认该提交在 `origin/main`
   历史上，再复用 `test.yml`，然后先执行
   `wrangler d1 migrations apply DB_CHAT --remote --env=""` 迁移生产库，成功后才
