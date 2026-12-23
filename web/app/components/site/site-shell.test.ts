@@ -72,6 +72,15 @@ describe('官网语言切换布局', () => {
     assert.equal(langSwitch.includes('copy.switchToEn'), true);
   });
 
+  test('品牌栏语言切换链接本身不声明 lang', () => {
+    const masthead = sliceBetween(
+      langSwitch,
+      'function MastheadLangSwitch',
+      'function FooterLangSwitch',
+    );
+    assert.equal(masthead.includes('\n      lang='), false);
+  });
+
   test('品牌栏使用左右对齐的 flex', () => {
     const block = readRuleBlock(appCss, '.retro-masthead');
     assert.equal(block.includes('justify-content: space-between'), true);
