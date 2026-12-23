@@ -3611,6 +3611,7 @@ ul.article-list,
 .retro-mainnav ul {
   display: flex;
   flex-wrap: wrap;
+  align-items: stretch;
 }
 
 .retro-mainnav li {
@@ -4589,6 +4590,61 @@ table.retro-dl .retro-gh {
   color: #e8f0fb;
 }
 
+.retro-lang {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  font-size: 14px;
+}
+
+.retro-lang-nav {
+  padding: 9px 16px;
+  color: #ffffff;
+  font-weight: bold;
+  font-size: 16px;
+}
+
+.retro-site .retro-lang a,
+.retro-site .retro-lang a:visited {
+  color: inherit;
+  text-decoration: none;
+}
+
+.retro-site .retro-mainnav .retro-lang a,
+.retro-site .retro-mainnav .retro-lang a:visited {
+  display: inline;
+  padding: 0;
+  color: #ffffff;
+}
+
+.retro-site .retro-lang a:hover {
+  text-decoration: underline;
+}
+
+.retro-lang-nav-item {
+  margin-left: auto;
+  border-right: 0;
+}
+
+.retro-footer .retro-lang {
+  margin: 0 0 8px;
+}
+
+.retro-article-tips {
+  margin: 12px 0 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--retro-line);
+  background: var(--retro-panel);
+}
+
+.retro-article-tip {
+  margin: 0;
+}
+
+.retro-article-tip + .retro-article-tip {
+  margin-top: 6px;
+}
+
 .retro-footer .retro-footer-filings {
   display: flex;
   flex-wrap: wrap;
@@ -4724,6 +4780,11 @@ table.retro-dl .retro-gh {
 
   .retro-mainnav li:nth-child(2n) {
     border-right: 0;
+  }
+
+  .retro-lang-nav-item {
+    margin-left: 0;
+    grid-column: 1 / -1;
   }
 
   .site-nav a {

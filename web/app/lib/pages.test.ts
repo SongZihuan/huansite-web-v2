@@ -34,6 +34,8 @@ describe('页面清单', () => {
       '/office/chat',
       '/office/projects',
       '/404',
+      '/en',
+      '/en/about',
     ]) {
       assert.equal(paths.includes(expected), true, expected);
     }

@@ -11,7 +11,7 @@ const story = entries.find((entry) => entry.file === 'routes/story.tsx');
 describe('路由', () => {
   test('首页、关于、业务、项目、文章列表、文章和隐私政策都在官网 site 布局路由之下', () => {
     const files = (site?.children ?? []).map((entry) => entry.file);
-    assert.deepEqual(files.sort(), [
+    for (const file of [
       'routes/site-about.tsx',
       'routes/site-businesses.tsx',
       'routes/site-home.tsx',
@@ -19,7 +19,9 @@ describe('路由', () => {
       'routes/site-projects.tsx',
       'routes/site-writing-post.tsx',
       'routes/site-writing.tsx',
-    ]);
+    ]) {
+      assert.equal(files.includes(file), true, file);
+    }
   });
 
   test('3D 体验全部挂在 /office 前缀并共用 story 布局路由', () => {
@@ -31,6 +33,14 @@ describe('路由', () => {
       'office/projects',
       'office/writing/:slug',
     ]);
+  });
+
+  test('英文官网路径挂在同一 site 布局下，且不注册 /en/office', () => {
+    const paths = (site?.children ?? []).map((entry) => entry.path);
+    assert.equal(paths.includes('en'), true);
+    assert.equal(paths.includes('en/about'), true);
+    assert.equal(paths.includes('en/writing/:slug'), true);
+    assert.equal(paths.includes('en/office'), false);
   });
 
   test('官网文章路径是 writing 和 writing/:slug', () => {

@@ -131,7 +131,11 @@ export function pageByPath(path: string): Page | undefined {
 }
 
 export function prerenderPaths(): string[] {
-  return [...pages.map((page) => page.path), '/404'];
+  const zhPaths = pages.map((page) => page.path);
+  const enPaths = zhPaths
+    .filter((path) => path !== '/office' && !path.startsWith('/office/'))
+    .map((path) => (path === '/' ? '/en' : `/en${path}`));
+  return [...zhPaths, ...enPaths, '/404'];
 }
 
 export function sitemapXml(): string {

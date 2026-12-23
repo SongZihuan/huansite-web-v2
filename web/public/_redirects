@@ -2,6 +2,8 @@
 # 规范地址不带尾斜杠：/index.html 与带尾斜杠的路径 301 到无尾斜杠地址，查询参数原样保留。
 # 占位符只匹配一级路径，层级覆盖到现有路由的最深一层（/office/writing/:slug）。
 /index.html /         301
+/en/office  /office   302
 /:a/        /:a       301
 /:a/:b/     /:a/:b    301
 /:a/:b/:c/  /:a/:b/:c 301
+/en/office/* /office  302
