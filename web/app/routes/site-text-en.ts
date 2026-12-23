@@ -51,6 +51,7 @@ export const siteTextEn = {
   crumbProjects: 'Projects',
   crumbWriting: 'Writing',
   crumbPrivacy: 'Privacy Policy',
+  privacyUpdatedPrefix: 'Updated ',
   crumbNotFound: 'Page not found',
 
   aboutHeading: 'About',
@@ -89,6 +90,7 @@ export const siteTextEn = {
   writingSidebarLabel: 'Quick links',
   writingCategoryHeading: 'Categories',
   writingCategoryAll: 'All',
+  chineseOnly: 'Chinese only',
   articlePublishedPrefix: ' published on ',
   articleLicensePrefix: 'This article is licensed under ',
   articleLicenseSuffix: '',

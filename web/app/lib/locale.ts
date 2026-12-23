@@ -77,3 +77,22 @@ export function switchLocaleHref(href: string): string {
   const locale = localeFromPathname(href);
   return localizeHref(href, locale === 'zh' ? 'en' : 'zh');
 }
+
+/** 预渲染 html lang：英文页 en，其余 zh-CN。 */
+export function htmlLang(locale: Locale): 'en' | 'zh-CN' {
+  return locale === 'en' ? 'en' : 'zh-CN';
+}
+
+/**
+ * 官网站内链接：中文保持原地址；英文把官网路径加上 /en。
+ * /office 一期仍指向中文 3D 办公室。
+ */
+export function siteHref(href: string, locale: Locale): string {
+  if (locale !== 'en' || !href.startsWith('/') || href.startsWith('//')) {
+    return href;
+  }
+  const path = normalizePathname(splitHref(href).pathname);
+  if (path === '/office' || path.startsWith('/office/')) return href;
+  if (path === '/en' || path.startsWith('/en/')) return href;
+  return localizeHref(href, 'en');
+}

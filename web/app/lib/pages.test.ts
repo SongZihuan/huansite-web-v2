@@ -36,11 +36,16 @@ describe('页面清单', () => {
       '/404',
       '/en',
       '/en/about',
+      '/en/businesses',
+      '/en/projects',
+      '/en/writing',
+      '/en/privacy',
     ]) {
       assert.equal(paths.includes(expected), true, expected);
     }
     for (const post of posts) {
       assert.equal(paths.includes(`/writing/${post.slug}`), true, post.slug);
+      assert.equal(paths.includes(`/en/writing/${post.slug}`), true, post.slug);
       assert.equal(
         paths.includes(`/office/writing/${post.slug}`),
         true,

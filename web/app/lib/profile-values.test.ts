@@ -7,6 +7,13 @@ describe('关于页价值观展示', () => {
     assert.equal(displayValueTitle('优雅胜于优化'), '优雅胜于优化。');
   });
 
+  test('英文标题不补中文句号', () => {
+    assert.equal(
+      displayValueTitle('Elegance over optimization', 'en'),
+      'Elegance over optimization',
+    );
+  });
+
   test('detail 与 title 相同时不重复展示', () => {
     assert.equal(
       shouldShowValueDetail('内容开放共享', '内容开放共享。'),

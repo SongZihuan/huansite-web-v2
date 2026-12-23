@@ -40,6 +40,7 @@ export const categoryLabelEn = {
   编程与开发: 'Software Development',
   网络与运维: 'Networking & DevOps',
   计算机基础与科普: 'CS Fundamentals & Explainers',
+  未分类: 'Uncategorized',
 } as const;
 
 export const catalogCopyEn = {

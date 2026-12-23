@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
+import { localeFromPathname, siteHref } from '#/lib/locale.ts';
 
 /** 站内无锚点路径用路由 Link，外链、邮件、办公室与带锚点地址用普通 a。 */
 export function RetroSiteLink(props: {
@@ -8,7 +9,7 @@ export function RetroSiteLink(props: {
   className?: string;
   title?: string;
 }) {
-  const href = props.href;
+  const href = siteHref(props.href, localeFromPathname(useLocation().pathname));
   const native =
     /^(https?:|mailto:)/.test(href) ||
     href.startsWith('/office') ||

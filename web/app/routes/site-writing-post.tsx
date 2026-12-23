@@ -6,17 +6,26 @@ import {
   RetroArticleBody,
   RetroArticleToc,
 } from '#/components/site/retro-article.tsx';
-import { codehuan } from '#/lib/codehuan.ts';
 import { formatChineseDate } from '#/lib/date.ts';
-import { localeFromPathname, localizePathname } from '#/lib/locale.ts';
-import { articleTimes, pageMeta } from '#/lib/meta.ts';
-import { postDocumentTitle, postPath } from '#/lib/post-model.ts';
 import {
-  findPost,
-  postNeighbors,
+  localeFromPathname,
+  localizePathname,
+  siteHref,
+} from '#/lib/locale.ts';
+import {
+  codehuanFor,
+  findPostFor,
+  identityFor,
+  localeFromRequest,
+  postNeighborsFor,
+} from '#/lib/locale-data.ts';
+import { articleTimes, pageMeta } from '#/lib/meta.ts';
+import {
+  postDocumentTitle,
+  postPath,
   tableOfContents,
   toPostSummary,
-} from '#/lib/posts.ts';
+} from '#/lib/post-model.ts';
 import { siteIdentity } from '#/lib/site-identity.ts';
 import { DEFAULT_OG_IMAGE } from '#/lib/site-meta.ts';
 import {
@@ -25,10 +34,12 @@ import {
   breadcrumbStructuredData,
 } from '#/lib/structured-data.ts';
 import type { Route } from './+types/site-writing-post';
+import { siteTextFor } from './site-copy.ts';
 import { siteText } from './site-text.ts';
 
-export function loader({ params }: Route.LoaderArgs) {
-  const post = findPost(params.slug);
+export function loader({ params, request }: Route.LoaderArgs) {
+  const locale = localeFromRequest(request);
+  const post = findPostFor(params.slug, locale);
   if (!post) {
     return {
       post: null,
@@ -39,7 +50,7 @@ export function loader({ params }: Route.LoaderArgs) {
       structuredData: null,
     };
   }
-  const { prev, next } = postNeighbors(post.slug);
+  const { prev, next } = postNeighborsFor(post.slug, locale);
   const crumbs: readonly BreadcrumbEntry[] = [
     { label: siteText.crumbHome, to: '/' },
     { label: siteText.crumbWriting, to: '/writing' },
@@ -81,15 +92,18 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function SiteWritingPost({ loaderData }: Route.ComponentProps) {
-  const { post, crumbs, toc, prev, next } = loaderData;
+  const { post, toc, prev, next } = loaderData;
   const locale = localeFromPathname(useLocation().pathname);
+  const siteText = siteTextFor(locale);
+  const identity = identityFor(locale);
+  const codehuan = codehuanFor(locale);
   if (!post) {
     return (
       <main id="content" tabIndex={-1} className="retro-main retro-notfound">
         <RetroBreadcrumb
           items={[
-            { label: siteText.crumbHome, to: '/' },
-            { label: siteText.crumbWriting, to: '/writing' },
+            { label: siteText.crumbHome, to: siteHref('/', locale) },
+            { label: siteText.crumbWriting, to: siteHref('/writing', locale) },
             { label: siteText.crumbNotFound },
           ]}
         />
@@ -101,10 +115,12 @@ export default function SiteWritingPost({ loaderData }: Route.ComponentProps) {
           <p>{siteText.notFoundSummary}</p>
           <ul className="retro-nf-links">
             <li>
-              <Link to="/writing">{siteText.articleBackList}</Link>
+              <Link to={siteHref('/writing', locale)}>
+                {siteText.articleBackList}
+              </Link>
             </li>
             <li>
-              <Link to="/">{siteText.notFoundHome}</Link>
+              <Link to={siteHref('/', locale)}>{siteText.notFoundHome}</Link>
             </li>
           </ul>
         </div>
@@ -112,7 +128,13 @@ export default function SiteWritingPost({ loaderData }: Route.ComponentProps) {
     );
   }
 
-  const publishedDisplay = formatChineseDate(post.publishedAt);
+  const crumbs: readonly BreadcrumbEntry[] = [
+    { label: siteText.crumbHome, to: siteHref('/', locale) },
+    { label: siteText.crumbWriting, to: siteHref('/writing', locale) },
+    { label: post.title, to: siteHref(postPath(post), locale) },
+  ];
+  const publishedDisplay =
+    locale === 'en' ? post.publishedAt : formatChineseDate(post.publishedAt);
 
   return (
     <div className="retro-cols retro-cols-article">
@@ -124,7 +146,7 @@ export default function SiteWritingPost({ loaderData }: Route.ComponentProps) {
           </h1>
           <p className="retro-artmeta">
             <span>
-              {siteIdentity.legalName}
+              {identity.legalName}
               {post.publishedAt && publishedDisplay ? (
                 <>
                   {siteText.articlePublishedPrefix}
@@ -159,7 +181,7 @@ export default function SiteWritingPost({ loaderData }: Route.ComponentProps) {
               <span className="retro-postnav-lbl">
                 {siteText.articlePrevLabel}
               </span>
-              <Link to={postPath(prev)}>{prev.title}</Link>
+              <Link to={siteHref(postPath(prev), locale)}>{prev.title}</Link>
             </p>
           ) : null}
           {next ? (
@@ -167,17 +189,20 @@ export default function SiteWritingPost({ loaderData }: Route.ComponentProps) {
               <span className="retro-postnav-lbl">
                 {siteText.articleNextLabel}
               </span>
-              <Link to={postPath(next)}>{next.title}</Link>
+              <Link to={siteHref(postPath(next), locale)}>{next.title}</Link>
             </p>
           ) : null}
           <p>
-            <Link to="/writing">{siteText.articleBackList}</Link>
+            <Link to={siteHref('/writing', locale)}>
+              {siteText.articleBackList}
+            </Link>
           </p>
         </div>
       </main>
 
       <RetroArticleToc
         entries={toc}
+        locale={locale}
         extra={
           <RetroQuickLinks
             heading={siteText.quickLinksHeading}

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { MarkdownView } from '#/components/article/markdown-view.tsx';
+import type { Locale } from '#/lib/locale.ts';
 import type { PostSection, TocEntry } from '#/lib/post-model.ts';
-import { text } from './text.ts';
+import { siteUiCopy } from './copy.ts';
 
 /** 官网文章正文：导语、h2 大节与 h3 小节（div.retro-subsec 避免重名地标）。 */
 export function RetroArticleBody(props: {
@@ -45,7 +46,9 @@ export function RetroArticleBody(props: {
 export function RetroArticleToc(props: {
   entries: readonly TocEntry[];
   extra?: ReactNode;
+  locale?: Locale;
 }) {
+  const text = siteUiCopy(props.locale ?? 'zh');
   return (
     <aside className="retro-left retro-toc" aria-labelledby="toc-h">
       <div id="toc-h" className="retro-box-title">

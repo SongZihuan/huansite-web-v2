@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
+  htmlLang,
   localeFromPathname,
   localizeHref,
   localizePathname,
+  siteHref,
   switchLocaleHref,
   zhPathFromPathname,
 } from './locale.ts';
@@ -120,5 +122,29 @@ describe('zhPathFromPathname', () => {
       zhPathFromPathname('/en/writing/hello-world'),
       '/writing/hello-world',
     );
+  });
+});
+
+describe('htmlLang', () => {
+  test('en 的 html lang 是 en', () => {
+    assert.equal(htmlLang('en'), 'en');
+  });
+
+  test('zh 的 html lang 是 zh-CN', () => {
+    assert.equal(htmlLang('zh'), 'zh-CN');
+  });
+});
+
+describe('siteHref', () => {
+  test('中文站内路径保持原样', () => {
+    assert.equal(siteHref('/about', 'zh'), '/about');
+  });
+
+  test('英文把 /about 映射到 /en/about', () => {
+    assert.equal(siteHref('/about', 'en'), '/en/about');
+  });
+
+  test('英文页的 /office 仍指向 /office', () => {
+    assert.equal(siteHref('/office', 'en'), '/office');
   });
 });
