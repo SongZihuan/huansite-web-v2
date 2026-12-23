@@ -95,8 +95,8 @@ describe('首页手写横幅图片', () => {
     assert.equal(enHandwriting.includes('width: 1280'), true);
   });
 
-  test('en 手写图高度是 607', () => {
-    assert.equal(enHandwriting.includes('height: 607'), true);
+  test('en 手写图高度是 632', () => {
+    assert.equal(enHandwriting.includes('height: 632'), true);
   });
 
   test('横幅按 locale 选取手写图', () => {
