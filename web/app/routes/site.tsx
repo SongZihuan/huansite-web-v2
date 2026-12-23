@@ -14,7 +14,10 @@ export default function SiteLayout() {
   const pathname = normalizePath(location.pathname);
 
   return (
-    <RetroSiteShell currentPath={pathname}>
+    <RetroSiteShell
+      currentPath={pathname}
+      currentHref={`${pathname}${location.search}${location.hash}`}
+    >
       <Outlet />
     </RetroSiteShell>
   );

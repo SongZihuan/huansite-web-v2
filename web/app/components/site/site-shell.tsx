@@ -41,6 +41,7 @@ const siteRecord = websiteByDomain('song-zh.com');
  */
 export function RetroSiteShell(props: {
   currentPath: string;
+  currentHref?: string;
   children: ReactNode;
 }) {
   const locale = localeFromPathname(props.currentPath);
@@ -134,7 +135,7 @@ export function RetroSiteShell(props: {
               <li className="retro-lang-nav-item">
                 <LangSwitch
                   locale={locale}
-                  currentPath={props.currentPath}
+                  currentPath={props.currentHref ?? props.currentPath}
                   variant="nav"
                 />
               </li>
@@ -147,7 +148,7 @@ export function RetroSiteShell(props: {
         <footer className="retro-footer">
           <LangSwitch
             locale={locale}
-            currentPath={props.currentPath}
+            currentPath={props.currentHref ?? props.currentPath}
             variant="footer"
           />
           <ul>

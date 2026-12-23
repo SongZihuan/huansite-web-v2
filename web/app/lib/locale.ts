@@ -59,6 +59,7 @@ function isOfficePath(path: string): boolean {
 /** 把路径映射到目标语言。/office 切英文时落到 /en。 */
 export function localizePathname(href: string, locale: Locale): string {
   const zhPath = zhPathFromPathname(href);
+  if (zhPath === '/404') return locale === 'en' ? EN_PREFIX : '/';
   if (locale === 'zh') return zhPath;
   if (isOfficePath(zhPath)) return EN_PREFIX;
   if (zhPath === '/') return EN_PREFIX;

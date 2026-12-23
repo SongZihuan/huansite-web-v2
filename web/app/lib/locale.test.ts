@@ -78,6 +78,14 @@ describe('localizePathname', () => {
     assert.equal(localizePathname('/office/chat', 'en'), '/en');
   });
 
+  test('/404 切英文落到 /en', () => {
+    assert.equal(localizePathname('/404', 'en'), '/en');
+  });
+
+  test('/en/404 切回中文落到 /', () => {
+    assert.equal(localizePathname('/en/404', 'zh'), '/');
+  });
+
   test('尾斜杠 /about/ 映射到 /en/about', () => {
     assert.equal(localizePathname('/about/', 'en'), '/en/about');
   });
