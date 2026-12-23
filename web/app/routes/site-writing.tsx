@@ -22,9 +22,8 @@ import {
   breadcrumbStructuredData,
   writingStructuredData,
 } from '#/lib/structured-data.ts';
-import { categoryLabelFor } from '#/lib/ui-copy.ts';
 import type { Route } from './+types/site-writing';
-import { siteTextFor } from './site-copy.ts';
+import { categoryLabelFor, siteTextFor } from './site-copy.ts';
 import { siteText } from './site-text.ts';
 
 const crumbs: readonly BreadcrumbEntry[] = [
