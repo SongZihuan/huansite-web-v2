@@ -38,8 +38,9 @@
 内容仓根目录的中文文件保持原样。英文为可选增量：
 
 - `en/profile.yml`、`en/codehuan.yml`、`en/website.yml`、`en/business.yml`、
-  `en/projects.yml`：存在则按与中文相同的规则解析，写入
-  `content-generated/en.json`；
+  `en/projects.yml`：存在则解析后写入 `content-generated/en.json`。字段规则与
+  中文相同；`en/business.yml` 的 `status` 使用英文枚举
+  `Live`、`In development`、`Discontinued`；`en/website.yml` 可以省略 `filing`；
   缺失时对应字段为 `null`，不阻断同步。
 - `posts/<slug>/index.en.md`：存在且非草稿则进入 `en.json` 的 `posts`，中文
   `posts.json` 里该篇 `enAvailable` 为 `true`；缺失或为草稿则记入

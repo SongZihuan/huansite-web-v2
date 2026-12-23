@@ -110,8 +110,12 @@ function loadEnglish(
   return {
     profile: parseOptional(contentDir, 'en/profile.yml', parseProfile),
     codehuan: parseOptional(contentDir, 'en/codehuan.yml', parseCodehuan),
-    business: parseOptional(contentDir, 'en/business.yml', parseBusiness),
-    website: parseOptional(contentDir, 'en/website.yml', parseWebsite),
+    business: parseOptional(contentDir, 'en/business.yml', (source) =>
+      parseBusiness(source, 'en/business.yml'),
+    ),
+    website: parseOptional(contentDir, 'en/website.yml', (source) =>
+      parseWebsite(source, 'en/website.yml'),
+    ),
     projects: parseOptional(contentDir, 'en/projects.yml', parseProjectsYaml),
     posts: englishPosts,
     missingPosts,

@@ -5,7 +5,8 @@
  * 目标输出：文章（含 featured、可选 tips 与 aiTranslated）、个人档案、品牌资料、
  *   业务（含 featured）、站点备案、项目白名单、对话背景与对话人设。
  * 任务边界：只做纯解析与校验，不读盘、不拉仓库、不渲染。draft: true 由 parsePublishedPosts 过滤。
- *   英文 YAML 与中文共用同一套校验。
+ *   英文 YAML 与中文共用同一套字段校验；business.yml 的 status 按语言区分合法值。
+ *   en/website.yml 的 filing 可省略，中文 website.yml 仍必填。
  */
 import { parse as parseYaml } from 'yaml';
 
@@ -25,7 +26,12 @@ const PROJECT_ITEM_KEYS = [
 ] as const;
 const REPO_NAME = /^[A-Za-z0-9._-]+$/;
 const BUSINESS_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const BUSINESS_STATUSES = ['已上线', '开发中', '已下线'] as const;
+const BUSINESS_STATUSES_ZH = ['已上线', '开发中', '已下线'] as const;
+const BUSINESS_STATUSES_EN = [
+  'Live',
+  'In development',
+  'Discontinued',
+] as const;
 const DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const SITE_LINK = /^(\/|https?:\/\/|mailto:)/;
 const CONTACT_LINK = /^(https?:\/\/|mailto:)/;
@@ -163,7 +169,7 @@ export type BusinessItem = {
 export type BusinessCatalog = { readonly businesses: readonly BusinessItem[] };
 export type WebsiteSite = {
   readonly copyright: { readonly name: string; readonly startYear: number };
-  readonly filing: {
+  readonly filing?: {
     readonly icp: { readonly number: string; readonly url: string };
     readonly publicSecurity: { readonly number: string; readonly url: string };
   };
@@ -704,16 +710,23 @@ const BUSINESS_ITEM_KEYS = [
   'featured',
 ] as const;
 
-function parseBusinessItem(item: unknown, index: number): BusinessItem {
-  const label = `business.yml 第 ${index + 1} 项`;
+function businessStatuses(file: string): readonly string[] {
+  return file.startsWith('en/') ? BUSINESS_STATUSES_EN : BUSINESS_STATUSES_ZH;
+}
+
+function parseBusinessItem(
+  item: unknown,
+  index: number,
+  file: string,
+): BusinessItem {
+  const label = `${file} 第 ${index + 1} 项`;
   if (!isRecord(item)) fail(`${label} 必须是映射`);
   rejectUnknown(item, BUSINESS_ITEM_KEYS, label);
   const id = requiredText(item, 'id', label);
   if (!BUSINESS_ID.test(id))
     fail(`${label} 的 id 只能含小写字母、数字和连字符`);
   const status = requiredText(item, 'status', label);
-  if (!BUSINESS_STATUSES.includes(status as (typeof BUSINESS_STATUSES)[number]))
-    fail(`${label} 的 status 无效`);
+  if (!businessStatuses(file).includes(status)) fail(`${label} 的 status 无效`);
   const tags = requiredList(item.tags, `${label} 的 tags`).map(
     (tag, tagIndex) =>
       nonEmptyText(tag, `${label} 的 tags[${tagIndex}]`).trim(),
@@ -736,15 +749,17 @@ function parseBusinessItem(item: unknown, index: number): BusinessItem {
   };
 }
 
-export function parseBusiness(source: string): BusinessCatalog {
-  const data = parseYamlMap(source, 'business.yml');
-  rejectUnknown(data, ['businesses'], 'business.yml');
-  const businesses = requiredList(
-    data.businesses,
-    'business.yml 的 businesses',
-  ).map(parseBusinessItem);
+export function parseBusiness(
+  source: string,
+  file = 'business.yml',
+): BusinessCatalog {
+  const data = parseYamlMap(source, file);
+  rejectUnknown(data, ['businesses'], file);
+  const businesses = requiredList(data.businesses, `${file} 的 businesses`).map(
+    (item, index) => parseBusinessItem(item, index, file),
+  );
   if (new Set(businesses.map((item) => item.id)).size !== businesses.length)
-    fail('business.yml 的 id 不能重复');
+    fail(`${file} 的 id 不能重复`);
   return { businesses };
 }
 
@@ -757,55 +772,71 @@ function parseFilingLink(value: unknown, label: string) {
   };
 }
 
-export function parseWebsite(source: string): WebsiteCatalog {
-  const data = parseYamlMap(source, 'website.yml');
+function parseWebsiteFiling(
+  value: unknown,
+  domain: string,
+  file: string,
+): WebsiteSite['filing'] {
+  if (value == null) {
+    if (file.startsWith('en/')) return undefined;
+    fail(`${file} 的 ${domain} 缺少 filing`);
+  }
+  if (!isRecord(value)) fail(`${file} 的 ${domain} 缺少 filing`);
+  rejectUnknown(
+    value,
+    ['icp', 'publicSecurity'],
+    `${file} 的 ${domain} filing`,
+  );
+  return {
+    icp: parseFilingLink(value.icp, `${file} 的 ${domain} icp`),
+    publicSecurity: parseFilingLink(
+      value.publicSecurity,
+      `${file} 的 ${domain} publicSecurity`,
+    ),
+  };
+}
+
+function parseWebsiteSite(
+  domain: string,
+  value: unknown,
+  file: string,
+): WebsiteSite {
+  if (!DOMAIN.test(domain)) fail(`${file} 的域名无效：${domain}`);
+  if (!isRecord(value)) fail(`${file} 的 ${domain} 必须是映射`);
+  rejectUnknown(value, ['copyright', 'filing'], `${file} 的 ${domain}`);
+  const copyright = requiredMap(value, 'copyright', `${file} 的 ${domain}`);
+  rejectUnknown(
+    copyright,
+    ['name', 'startYear'],
+    `${file} 的 ${domain} copyright`,
+  );
+  if (
+    typeof copyright.startYear !== 'number' ||
+    !Number.isInteger(copyright.startYear) ||
+    copyright.startYear < 1900
+  ) {
+    fail(`${file} 的 ${domain} startYear 必须是年份`);
+  }
+  const filing = parseWebsiteFiling(value.filing, domain, file);
+  return {
+    copyright: {
+      name: requiredText(copyright, 'name', `${file} 的 ${domain} copyright`),
+      startYear: copyright.startYear,
+    },
+    ...(filing ? { filing } : {}),
+  };
+}
+
+export function parseWebsite(
+  source: string,
+  file = 'website.yml',
+): WebsiteCatalog {
+  const data = parseYamlMap(source, file);
   const sites: Record<string, WebsiteSite> = {};
   for (const [domain, value] of Object.entries(data)) {
-    if (!DOMAIN.test(domain)) fail(`website.yml 的域名无效：${domain}`);
-    if (!isRecord(value)) fail(`website.yml 的 ${domain} 必须是映射`);
-    rejectUnknown(value, ['copyright', 'filing'], `website.yml 的 ${domain}`);
-    const copyright = requiredMap(
-      value,
-      'copyright',
-      `website.yml 的 ${domain}`,
-    );
-    rejectUnknown(
-      copyright,
-      ['name', 'startYear'],
-      `website.yml 的 ${domain} copyright`,
-    );
-    if (
-      typeof copyright.startYear !== 'number' ||
-      !Number.isInteger(copyright.startYear) ||
-      copyright.startYear < 1900
-    ) {
-      fail(`website.yml 的 ${domain} startYear 必须是年份`);
-    }
-    const filing = requiredMap(value, 'filing', `website.yml 的 ${domain}`);
-    rejectUnknown(
-      filing,
-      ['icp', 'publicSecurity'],
-      `website.yml 的 ${domain} filing`,
-    );
-    sites[domain] = {
-      copyright: {
-        name: requiredText(
-          copyright,
-          'name',
-          `website.yml 的 ${domain} copyright`,
-        ),
-        startYear: copyright.startYear,
-      },
-      filing: {
-        icp: parseFilingLink(filing.icp, `website.yml 的 ${domain} icp`),
-        publicSecurity: parseFilingLink(
-          filing.publicSecurity,
-          `website.yml 的 ${domain} publicSecurity`,
-        ),
-      },
-    };
+    sites[domain] = parseWebsiteSite(domain, value, file);
   }
-  if (Object.keys(sites).length === 0) fail('website.yml 至少 1 个站点');
+  if (Object.keys(sites).length === 0) fail(`${file} 至少 1 个站点`);
   return sites;
 }
 

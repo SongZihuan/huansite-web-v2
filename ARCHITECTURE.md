@@ -395,10 +395,12 @@ GitHub 统计从 `content-generated/github.json` 经由 `#github-stats`
 必需中文文件时，脚本输出中文错误并以非 0 退出。内容仓根目录中文文件保持原样；
 可选 `en/profile.yml`、`en/codehuan.yml`、`en/website.yml`、`en/business.yml`、
 `en/projects.yml` 与 `posts/<slug>/index.en.md` 缺失时不报错，`en.json` 对应
-YAML 为 `null`，无英文稿的已发布文章进入 `missingPosts`。CI 用
-`secrets.CONTENT_DEPLOY_KEY` 通过 `actions/checkout` 把
-`SongZihuan/huansite-content` 检到工作区 `huansite-content/`（已忽略），并设置
-`HUANSITE_CONTENT_DIR`。代码检查
+YAML 为 `null`，无英文稿的已发布文章进入 `missingPosts`。`business.yml` 的
+`status` 只接受 `已上线`、`开发中`、`已下线`；`en/business.yml` 的 `status`
+只接受 `Live`、`In development`、`Discontinued`。`en/website.yml` 可以省略
+`filing`，中文 `website.yml` 仍必填备案。CI 用 `secrets.CONTENT_DEPLOY_KEY` 通过
+`actions/checkout` 把 `SongZihuan/huansite-content` 检到工作区
+`huansite-content/`（已忽略），并设置 `HUANSITE_CONTENT_DIR`。代码检查
 （`test.yml`）检出内容仓 `main`。预览（`preview.yml`、`main-preview.yml`）、
 生产发布（`release.yml`）与每日刷新（`daily-refresh.yml`）检出内容仓后，由
 `.github/scripts/checkout-content-v-tag.sh` 按语义版本取最新的 `v*` tag，确认
