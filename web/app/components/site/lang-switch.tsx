@@ -27,9 +27,10 @@ function MastheadLangSwitch(props: { locale: Locale; currentPath: string }) {
       className="retro-lang retro-lang-masthead"
       href={toEnglish ? enHref : zhHref}
       hrefLang={toEnglish ? 'en' : 'zh-CN'}
-      lang={toEnglish ? 'en' : 'zh-CN'}
     >
-      {toEnglish ? copy.langEn : copy.langZh}
+      <span lang={toEnglish ? 'en' : 'zh-CN'}>
+        {toEnglish ? copy.langEn : copy.langZh}
+      </span>
       <span className="retro-sr-only">
         {toEnglish ? copy.switchToEn : copy.switchToZh}
       </span>
