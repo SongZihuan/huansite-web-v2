@@ -2,7 +2,7 @@
  * 首页办公室横幅：深色卡片与倾斜透视办公室实景，整块是一个链接，直达 /office。
  * 标题处显示子桓的手写原稿图片（黑字转暖白、蓝字保持蓝色、透明底），原文仍以真实文字
  * 放在视觉隐藏的 span 里（不是标题），供读屏和爬虫读取，同时作为链接的可访问名称。
- * 中文首页用中文手写图（1280×594），英文首页用英文手写图（1280×607）。
+ * 中文首页用中文手写图（1280×594），英文首页用英文手写图（1280×632）。
  */
 import type { Locale } from '#/lib/locale.ts';
 
@@ -23,7 +23,7 @@ const HANDWRITING_BY_LOCALE = {
     pngSrcSet:
       '/banner/home-handwriting-en-640.png 640w, /banner/home-handwriting-en-1280.png 1280w',
     width: 1280,
-    height: 607,
+    height: 632,
   },
 } as const;
 
