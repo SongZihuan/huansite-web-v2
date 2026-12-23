@@ -1,0 +1,14 @@
+owner: "example-author"
+projects:
+  - repo: "sample-notes"
+    name: "Sample Notes Repo"
+    summary: "Public repository for sample notes and sample documents."
+    category: "Sample tools"
+    language: "TypeScript"
+    featured: true
+  - repo: "sample-cli"
+    name: "Sample CLI"
+    summary: "A small command-line tool that generates a sample list."
+    category: "Sample tools"
+    language: "Go"
+    featured: false

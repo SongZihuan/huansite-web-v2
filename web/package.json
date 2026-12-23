@@ -15,7 +15,8 @@
     "#website": "@huansite/content/stubs/website.json",
     "#github-stats": "@huansite/content/stubs/github.json",
     "#chat-context": "@huansite/content/stubs/chat-context.json",
-    "#chat-persona": "@huansite/content/stubs/chat-persona.json"
+    "#chat-persona": "@huansite/content/stubs/chat-persona.json",
+    "#en": "@huansite/content/stubs/en.json"
   },
   "scripts": {
     "typegen": "react-router typegen",

@@ -1,0 +1,55 @@
+name: "Sample Space"
+type: "Digital space"
+owner: "Sample Author (Sample)"
+location: "Sample City"
+intro: |-
+  This is the digital space of Sample Author (Sample): Sample Space.
+
+  Sample Space shows sample projects, sample businesses, and sample articles.
+  The receptionist is Sample Assistant.
+receptionist:
+  name: "Sample Assistant"
+  role: "Receptionist"
+  intro: "Sample Assistant greets visitors and introduces the author, businesses, and projects."
+licensing:
+  articles: "CC BY 4.0"
+  code: "See each repository LICENSE"
+contacts:
+  items:
+    - name: "Email"
+      value: "author@example.com"
+      link: "mailto:author@example.com"
+    - name: "GitHub"
+      value: "example-author"
+      link: "https://github.com/example-author"
+    - name: "X"
+      value: "@example_author"
+      link: "https://x.com/example_author"
+  tips: "For collaboration or corrections, email Sample Author."
+  impersonationNote: "Accounts not listed here are not Sample Author."
+announcements:
+  - text: "Sample Space is showing sanitized sample content."
+quickLinks:
+  - label: "Ask the receptionist"
+    url: "/office/chat"
+    badge: "New"
+  - label: "About the owner"
+    url: "/about"
+  - label: "Browse all projects"
+    url: "/projects"
+  - label: "Read articles"
+    url: "/writing"
+headerLinks:
+  - label: "GitHub"
+    url: "https://github.com/example-author"
+  - label: "X"
+    url: "https://x.com/example_author"
+  - label: "Contact"
+    url: "/about#contact"
+footerLinks:
+  - label: "GitHub"
+    url: "https://github.com/example-author"
+  - label: "X"
+    url: "https://x.com/example_author"
+  - label: "Email"
+    url: "mailto:author@example.com"

@@ -1,0 +1,17 @@
+businesses:
+  - id: "sample-notes"
+    name: "Sample Notes"
+    tagline: "Write sample steps as reproducible notes"
+    summary: "Collect install, run, and acceptance steps for sample projects."
+    url: "https://notes.example.com"
+    status: "已上线"
+    tags:
+      - "Documentation"
+  - id: "sample-tools"
+    name: "Sample Tools"
+    tagline: "Try sample tools in the browser"
+    summary: "Offer formatting and preview. Data stays on the current page."
+    url: "https://tools.example.com"
+    status: "已上线"
+    tags:
+      - "Online tools"

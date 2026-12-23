@@ -295,6 +295,147 @@ description: "旧文件"
   });
 });
 
+describe('双语内容仓同步', () => {
+  test('示例内容仓同步后 en.json 的 profile.person.location 是 Sample City', () => {
+    const webRoot = writeWebRoot();
+    syncSample(webRoot, sampleContent);
+    const english = readGenerated(webRoot, 'en.json') as {
+      profile: { person: { location: string } } | null;
+    };
+    assert.equal(english.profile?.person.location, 'Sample City');
+  });
+
+  test('示例内容仓同步后 en.json 的 posts 含 sample-article', () => {
+    const webRoot = writeWebRoot();
+    syncSample(webRoot, sampleContent);
+    const english = readGenerated(webRoot, 'en.json') as {
+      posts: { slug: string }[];
+    };
+    assert.equal(
+      english.posts.some((post) => post.slug === 'sample-article'),
+      true,
+    );
+  });
+
+  test('示例内容仓同步后 sample-article 英文 tips 去掉空白项', () => {
+    const webRoot = writeWebRoot();
+    syncSample(webRoot, sampleContent);
+    const english = readGenerated(webRoot, 'en.json') as {
+      posts: { slug: string; tips?: string[] }[];
+    };
+    assert.deepEqual(
+      english.posts.find((post) => post.slug === 'sample-article')?.tips,
+      ['This sample article describes the local workflow.'],
+    );
+  });
+
+  test('示例内容仓同步后 sample-article 的 aiTranslated 是 true', () => {
+    const webRoot = writeWebRoot();
+    syncSample(webRoot, sampleContent);
+    const english = readGenerated(webRoot, 'en.json') as {
+      posts: { slug: string; aiTranslated?: boolean }[];
+    };
+    assert.equal(
+      english.posts.find((post) => post.slug === 'sample-article')
+        ?.aiTranslated,
+      true,
+    );
+  });
+
+  test('示例内容仓同步后 posts.json 的 sample-article enAvailable 是 true', () => {
+    const webRoot = writeWebRoot();
+    syncSample(webRoot, sampleContent);
+    const posts = readGenerated(webRoot, 'posts.json') as {
+      posts: { slug: string; enAvailable: boolean }[];
+    };
+    assert.equal(
+      posts.posts.find((post) => post.slug === 'sample-article')?.enAvailable,
+      true,
+    );
+  });
+
+  test('示例内容仓同步后 en.json 的 codehuan.name 是 Sample Space', () => {
+    const webRoot = writeWebRoot();
+    syncSample(webRoot, sampleContent);
+    const english = readGenerated(webRoot, 'en.json') as {
+      codehuan: { name: string } | null;
+    };
+    assert.equal(english.codehuan?.name, 'Sample Space');
+  });
+
+  test('仅有中文内容仓时同步不抛错', () => {
+    const webRoot = writeWebRoot();
+    const contentDir = writeContentRepo();
+    rmSync(join(contentDir, 'en'), { recursive: true, force: true });
+    rmSync(join(contentDir, 'posts/sample-article/index.en.md'), {
+      force: true,
+    });
+    syncSample(webRoot, contentDir);
+    const posts = readGenerated(webRoot, 'posts.json') as {
+      posts: { slug: string }[];
+    };
+    assert.equal(
+      posts.posts.some((post) => post.slug === 'sample-article'),
+      true,
+    );
+  });
+
+  test('仅有中文内容仓时 en.json 的 profile 是 null', () => {
+    const webRoot = writeWebRoot();
+    const contentDir = writeContentRepo();
+    rmSync(join(contentDir, 'en'), { recursive: true, force: true });
+    rmSync(join(contentDir, 'posts/sample-article/index.en.md'), {
+      force: true,
+    });
+    syncSample(webRoot, contentDir);
+    const english = readGenerated(webRoot, 'en.json') as {
+      profile: unknown;
+    };
+    assert.equal(english.profile, null);
+  });
+
+  test('仅有中文内容仓时 missingPosts 含 sample-article', () => {
+    const webRoot = writeWebRoot();
+    const contentDir = writeContentRepo();
+    rmSync(join(contentDir, 'en'), { recursive: true, force: true });
+    rmSync(join(contentDir, 'posts/sample-article/index.en.md'), {
+      force: true,
+    });
+    syncSample(webRoot, contentDir);
+    const english = readGenerated(webRoot, 'en.json') as {
+      missingPosts: string[];
+    };
+    assert.equal(english.missingPosts.includes('sample-article'), true);
+  });
+
+  test('仅有中文内容仓时 posts.json 的 sample-article enAvailable 是 false', () => {
+    const webRoot = writeWebRoot();
+    const contentDir = writeContentRepo();
+    rmSync(join(contentDir, 'en'), { recursive: true, force: true });
+    rmSync(join(contentDir, 'posts/sample-article/index.en.md'), {
+      force: true,
+    });
+    syncSample(webRoot, contentDir);
+    const posts = readGenerated(webRoot, 'posts.json') as {
+      posts: { slug: string; enAvailable: boolean }[];
+    };
+    assert.equal(
+      posts.posts.find((post) => post.slug === 'sample-article')?.enAvailable,
+      false,
+    );
+  });
+
+  test('en/profile.yml 无法解析时同步失败', () => {
+    const webRoot = writeWebRoot();
+    const contentDir = writeContentRepo();
+    writeFileSync(join(contentDir, 'en/profile.yml'), 'person: [\n');
+    assert.throws(
+      () => syncSample(webRoot, contentDir),
+      /profile.yml 无法解析/,
+    );
+  });
+});
+
 describe('并发内容同步', () => {
   test('两个同步进程同时完成后 posts.json 仍可解析', async () => {
     const webRoot = writeWebRoot();
