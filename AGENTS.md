@@ -249,14 +249,14 @@ api/src/health/
 - `preview.yml` 只为同仓库、非草稿、目标分支为 `main` 的 PR 发布预览（只走
   `pull_request`）。关闭或转回草稿时删除；关闭另由 `pull_request_target`
   触发下线，该作业不检出、不运行 PR 代码。
-- `main-preview.yml` 在合入 `main` 时先复用 `test.yml`，通过后执行
-  `wrangler versions upload --env="" --preview-alias main` 上传新版本到固定预览
-  地址（不部署生产）。
+- `main-preview.yml` 在合入 `main` 或 `workflow_dispatch` 时先复用 `test.yml`，
+  通过后执行 `wrangler versions upload --env="" --preview-alias main` 上传新版本
+  到固定预览地址（不部署生产）。上传作业检出内容仓 `main`。
 - 推送 `v*` tag 且该提交已经在 `main` 历史上，才由 `release.yml`
   部署生产。部署前
   先执行 `wrangler d1 migrations apply DB_CHAT --remote --env=""`，迁移失败就不
-  部署。打 tag 前须维护者同意。预览、生产发布与每日刷新拉取内容仓最新的 `v*`
-  tag；`test.yml` 仍拉内容仓 `main`。
+  部署。打 tag 前须维护者同意。PR 预览、生产发布与每日刷新拉取内容仓最新的 `v*`
+  tag；`test.yml` 与 `main-preview.yml` 拉内容仓 `main`。
 - 需要回滚生产时由维护者手动执行 `wrangler rollback`，仓库不再提供回滚工作流。
 - 预览构建（`preview.yml` 的 `wrangler preview`、`main-preview.yml` 的
   `versions upload`）设 `SITE_URL` 为各自的预览地址、`SITE_NOINDEX` 为 `1`。

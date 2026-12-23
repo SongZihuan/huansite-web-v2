@@ -223,10 +223,10 @@ describe('工作流', () => {
     );
   });
 
-  test('main-preview.yml 只在推送到 main 时触发', () => {
+  test('main-preview.yml 在推送到 main 或 workflow_dispatch 时触发', () => {
     const doc = workflow('main-preview.yml');
     const on = record(doc.on);
-    assert.deepEqual(Object.keys(on), ['push']);
+    assert.deepEqual(Object.keys(on).sort(), ['push', 'workflow_dispatch']);
     const push = record(on.push);
     assert.deepEqual(push.branches, ['main']);
     assert.equal('tags' in push, false);
@@ -329,7 +329,6 @@ describe('内容仓检出', () => {
 
   const taggedContentJobs = [
     ['preview.yml', 'deploy'],
-    ['main-preview.yml', 'upload'],
     ['release.yml', 'deploy'],
     ['daily-refresh.yml', 'test'],
     ['daily-refresh.yml', 'deploy'],
@@ -349,6 +348,22 @@ describe('内容仓检出', () => {
   test('test.yml 的内容仓检出 ref 是 main', () => {
     const checkout = contentCheckout(workflow('test.yml'), 'test');
     assert.equal(record(checkout.with).ref, 'main');
+  });
+
+  test('main-preview.yml 的内容仓检出 ref 是 main', () => {
+    const checkout = contentCheckout(workflow('main-preview.yml'), 'upload');
+    assert.equal(record(checkout.with).ref, 'main');
+  });
+
+  test('main-preview.yml 不切内容仓 v* tag', () => {
+    const source = read('main-preview.yml');
+    assert.equal(source.includes('checkout-content-v-tag.sh'), false);
+  });
+
+  test('main-preview.yml 的 summary 写出内容仓短提交', () => {
+    const source = read('main-preview.yml');
+    assert.equal(source.includes('CONTENT_SHA'), true);
+    assert.equal(source.includes('CONTENT_TAG'), false);
   });
 
   test('预览与生产工作流的内容仓检出不写死 ref', () => {

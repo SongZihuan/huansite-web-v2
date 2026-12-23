@@ -411,11 +411,11 @@ YAML 为 `null`，无英文稿的已发布文章进入 `missingPosts`。`busines
 `filing`，中文 `website.yml` 仍必填备案。CI 用 `secrets.CONTENT_DEPLOY_KEY` 通过
 `actions/checkout` 把 `SongZihuan/huansite-content` 检到工作区
 `huansite-content/`（已忽略），并设置 `HUANSITE_CONTENT_DIR`。代码检查
-（`test.yml`）检出内容仓 `main`。预览（`preview.yml`、`main-preview.yml`）、
-生产发布（`release.yml`）与每日刷新（`daily-refresh.yml`）检出内容仓后，由
-`.github/scripts/checkout-content-v-tag.sh` 按语义版本取最新的 `v*` tag，确认
-该 tag 指向的提交在内容仓 `origin/main` 历史上，再切到该 tag；找不到 `v*` tag
-或不在历史上时失败。预览
+（`test.yml`）与主分支预览（`main-preview.yml`）检出内容仓 `main`。PR 预览
+（`preview.yml`）、生产发布（`release.yml`）与每日刷新（`daily-refresh.yml`）
+检出内容仓后，由 `.github/scripts/checkout-content-v-tag.sh` 按语义版本取最新的
+`v*` tag，确认该 tag 指向的提交在内容仓 `origin/main` 历史上，再切到该 tag；
+找不到 `v*` tag 或不在历史上时失败。预览
 （`preview.yml`、`main-preview.yml`）和生产发布（`release.yml`、
 `daily-refresh.yml`）缺少 `CONTENT_DEPLOY_KEY` 或拉取失败时直接失败。代码检查与
 测试工作流（`test.yml`）在未配置 `CONTENT_DEPLOY_KEY`（例如外部 fork PR）时自动
@@ -777,15 +777,15 @@ secret `secrets.CLOUDFLARE_API_TOKEN`。生产发布与 D1 迁移在 `release.ym
   `wrangler preview` 步骤设 `SITE_URL` 为
   `https://pr-<PR 号>-huansite-web-v2.songzihuan.workers.dev`、`SITE_NOINDEX` 为
   `1`。部署作业拉取内容仓最新 `v*` tag。
-- **主分支预览（`main-preview.yml`）**：推送到 `main` 时先复用
-  `test.yml`，通过后
+- **主分支预览（`main-preview.yml`）**：推送到 `main` 或 `workflow_dispatch`
+  时先复用 `test.yml`，通过后
   执行 `wrangler versions upload --env="" --preview-alias main` 上传新版本到固定
   预览地址 `main-huansite-web-v2.songzihuan.workers.dev`（不部署生产流量），并在
   job summary 写出预览地址。`wrangler versions upload` 不会主动同步
   `preview_urls` 设置，依赖 Worker 在 Cloudflare 侧已开启
   `preview_urls: true`（保持 `workers_dev: false`）。上传步骤设 `SITE_URL` 为
   `https://main-huansite-web-v2.songzihuan.workers.dev`、`SITE_NOINDEX` 为 `1`。
-  上传作业拉取内容仓最新 `v*` tag。
+  上传作业检出内容仓 `main`，并在 summary 写出内容仓短提交。
 - **发布（`release.yml`）**：推送 `v*` tag 后，先确认该提交在 `origin/main`
   历史上，再复用 `test.yml`，然后先执行
   `wrangler d1 migrations apply DB_CHAT --remote --env=""` 迁移生产库，成功后才
