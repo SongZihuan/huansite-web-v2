@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router';
 import { type Locale, localizeHref } from '#/lib/locale.ts';
 import { siteUiCopy } from './copy.ts';
 
@@ -8,8 +10,16 @@ export function LangSwitch(props: {
   variant: 'nav' | 'footer';
 }) {
   const copy = siteUiCopy(props.locale);
-  const zhHref = localizeHref(props.currentPath, 'zh');
-  const enHref = localizeHref(props.currentPath, 'en');
+  const location = useLocation();
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
+  const href = hydrated
+    ? `${props.currentPath}${location.search}${location.hash}`
+    : props.currentPath;
+  const zhHref = localizeHref(href, 'zh');
+  const enHref = localizeHref(href, 'en');
   const className =
     props.variant === 'nav' ? 'retro-lang retro-lang-nav' : 'retro-lang';
   return (
