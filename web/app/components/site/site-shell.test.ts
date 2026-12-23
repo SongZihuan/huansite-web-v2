@@ -61,8 +61,15 @@ describe('官网语言切换布局', () => {
     assert.equal(footer.includes('LangSwitch'), false);
   });
 
-  test('语言切换根节点是 span', () => {
-    assert.equal(langSwitch.includes('<span className={className}>'), true);
+  test('页脚语言切换根节点是 span', () => {
+    assert.equal(
+      langSwitch.includes('<span className="retro-lang retro-lang-footer">'),
+      true,
+    );
+  });
+
+  test('品牌栏语言切换源码含切换语言读屏文案', () => {
+    assert.equal(langSwitch.includes('copy.switchToEn'), true);
   });
 
   test('品牌栏使用左右对齐的 flex', () => {
@@ -79,12 +86,19 @@ describe('官网语言切换布局', () => {
     assert.equal(appCss.includes('retro-lang-nav-item'), false);
   });
 
-  test('品牌栏当前语言使用白色高亮底', () => {
+  test('品牌栏语言切换使用浅蓝描边', () => {
     const block = readRuleBlock(
       appCss,
-      '.retro-masthead .retro-lang [aria-current="true"]',
+      '.retro-site .retro-masthead .retro-lang-masthead',
     );
-    assert.equal(block.includes('background: #ffffff'), true);
+    assert.equal(block.includes('border: 1px solid var(--retro-line)'), true);
+  });
+
+  test('品牌栏语言切换不含白色高亮底规则', () => {
+    assert.equal(
+      appCss.includes('.retro-masthead .retro-lang [aria-current="true"]'),
+      false,
+    );
   });
 
   test('页脚当前语言使用加粗纯白', () => {
