@@ -5,7 +5,7 @@ import { formatChineseDate } from '#/lib/date.ts';
 import { localeFromPathname, siteHref } from '#/lib/locale.ts';
 import { codehuanFor, identityFor } from '#/lib/locale-data.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
-import { privacy } from '#/lib/privacy.ts';
+import { privacyFor } from '#/lib/privacy.ts';
 import {
   type BreadcrumbEntry,
   breadcrumbStructuredData,
@@ -40,6 +40,7 @@ export function meta({ location }: Route.MetaArgs) {
 export default function SitePrivacy() {
   const locale = localeFromPathname(useLocation().pathname);
   const siteText = siteTextFor(locale);
+  const privacy = privacyFor(locale);
   const { email } = identityFor(locale);
   const codehuan = codehuanFor(locale);
   const pageCrumbs: readonly BreadcrumbEntry[] = [
@@ -53,15 +54,11 @@ export default function SitePrivacy() {
     <div className="retro-cols retro-cols-2">
       <main id="content" tabIndex={-1} className="retro-main">
         <RetroBreadcrumb items={pageCrumbs} />
-        <h1 className="retro-pagetitle">
-          {locale === 'en' ? siteText.crumbPrivacy : privacy.heading}
-        </h1>
+        <h1 className="retro-pagetitle">{privacy.heading}</h1>
         {updatedDisplay ? (
           <p className="retro-artmeta">
             <time dateTime={privacy.updatedAt}>
-              {locale === 'en'
-                ? siteText.privacyUpdatedPrefix
-                : privacy.updatedPrefix}
+              {privacy.updatedPrefix}
               {updatedDisplay}
             </time>
           </p>
