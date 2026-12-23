@@ -1,4 +1,5 @@
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
+import { ArticleTips } from '#/components/article/article-tips.tsx';
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
 import {
@@ -7,6 +8,7 @@ import {
 } from '#/components/site/retro-article.tsx';
 import { codehuan } from '#/lib/codehuan.ts';
 import { formatChineseDate } from '#/lib/date.ts';
+import { localeFromPathname, localizePathname } from '#/lib/locale.ts';
 import { articleTimes, pageMeta } from '#/lib/meta.ts';
 import { postDocumentTitle, postPath } from '#/lib/post-model.ts';
 import {
@@ -80,6 +82,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 export default function SiteWritingPost({ loaderData }: Route.ComponentProps) {
   const { post, crumbs, toc, prev, next } = loaderData;
+  const locale = localeFromPathname(useLocation().pathname);
   if (!post) {
     return (
       <main id="content" tabIndex={-1} className="retro-main retro-notfound">
@@ -131,6 +134,13 @@ export default function SiteWritingPost({ loaderData }: Route.ComponentProps) {
             </span>
           </p>
           <p className="retro-lead">{post.description}</p>
+          <ArticleTips
+            locale={locale}
+            tips={post.tips}
+            aiTranslated={post.aiTranslated}
+            untranslatedFallback={locale === 'en' && post.enAvailable === false}
+            chineseHref={localizePathname(postPath(post), 'zh')}
+          />
           <RetroArticleBody
             slug={post.slug}
             lead={post.lead}

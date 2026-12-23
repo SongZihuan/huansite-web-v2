@@ -13,7 +13,9 @@ function bypassPath(pathname) {
     pathname === '/hz' ||
     pathname.startsWith('/hz/') ||
     pathname === '/cdn-cgi' ||
-    pathname.startsWith('/cdn-cgi/')
+    pathname.startsWith('/cdn-cgi/') ||
+    pathname === '/en/office' ||
+    pathname.startsWith('/en/office/')
   );
 }
 

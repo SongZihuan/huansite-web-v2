@@ -19,6 +19,13 @@ export default [
     route('writing', 'routes/site-writing.tsx'),
     route('writing/:slug', 'routes/site-writing-post.tsx'),
     route('privacy', 'routes/site-privacy.tsx'),
+    route('en', 'routes/en-home.tsx'),
+    route('en/about', 'routes/en-about.tsx'),
+    route('en/businesses', 'routes/en-businesses.tsx'),
+    route('en/projects', 'routes/en-projects.tsx'),
+    route('en/writing', 'routes/en-writing.tsx'),
+    route('en/writing/:slug', 'routes/en-writing-post.tsx'),
+    route('en/privacy', 'routes/en-privacy.tsx'),
   ]),
   layout('routes/story.tsx', [
     route('office', 'routes/office-desk.tsx'),

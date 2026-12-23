@@ -284,6 +284,16 @@ describe('Service Worker 请求分流', () => {
     assert.equal(response, undefined);
   });
 
+  test('/en/office 请求不拦截，以便返回 302', async () => {
+    const runtime = loadWorker({ source: sourceWithVersion('testhash1234') });
+    const response = await dispatchFetch(runtime, {
+      method: 'GET',
+      url: 'https://song-zh.com/en/office',
+      mode: 'navigate',
+    });
+    assert.equal(response, undefined);
+  });
+
   test('/hz 请求不拦截', async () => {
     const runtime = loadWorker({ source: sourceWithVersion('testhash1234') });
     const response = await dispatchFetch(runtime, {

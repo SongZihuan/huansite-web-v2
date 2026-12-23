@@ -1,0 +1,20 @@
+/** 官网壳层英文界面文案，键与 text.ts 对齐。 */
+export const textEn = {
+  skip: 'Skip to content',
+  stripUpdateSuffix: ' updated',
+  mainNavLabel: 'Main navigation',
+  privacy: 'Privacy Policy',
+  footerCopyrightSymbol: '© ',
+  colName: 'Name',
+  colSummary: 'Summary',
+  colCategory: 'Category',
+  colLanguage: 'Language',
+  colDate: 'Last commit',
+  colGithub: 'GitHub',
+  catJumpLabel: 'Jump by category: ',
+  tocHeading: 'Contents',
+  unknownValue: 'N/A',
+  langZh: '中文',
+  langEn: 'EN',
+  languageNav: 'Language',
+} as const;

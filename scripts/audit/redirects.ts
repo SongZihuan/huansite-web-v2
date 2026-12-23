@@ -3,7 +3,8 @@
  * 目标输出：规则解析与语法问题列表；按 Workers Static Assets 的匹配方式算出某个地址的去向
  *   （交给 Worker、301 到哪里、或不跳转），供审计与 tests/redirects.test.ts 使用。
  * 任务边界：纯函数，不读文件、不发请求。只覆盖本站用到的语法：静态路径与 `:name`
- *   占位符（匹配一级路径），不实现 `*` 通配、跨域名规则与 200 改写。
+ *   占位符（匹配一级路径）与末尾 `*` 通配，不实现跨域名规则与 200 改写。
+ *   规范地址跳转用 301；`/en/office` 与 `/en/office/*` 用 302。
  */
 
 export type RedirectRule = {
@@ -16,6 +17,7 @@ export type RedirectRule = {
 /** Cloudflare 对 _redirects 的上限：占位符规则最多 100 条。 */
 const MAX_DYNAMIC_RULES = 100;
 const PERMANENT = 301;
+const TEMPORARY = 302;
 const PLACEHOLDER = /:([A-Za-z]\w*)/g;
 
 function isDynamic(from: string): boolean {
@@ -37,15 +39,15 @@ function parseLine(
   return { from, to, status: Number(statusText), line };
 }
 
-/** 单条规则自身的问题：站内路径、301。 */
+/** 单条规则自身的问题：站内路径、301 或 302。 */
 function ruleProblems(rule: RedirectRule): string[] {
   const problems: string[] = [];
   if (!rule.from.startsWith('/') || !rule.to.startsWith('/')) {
     problems.push(`_redirects 第 ${rule.line} 行的来源和目标都应是站内路径`);
   }
-  if (rule.status !== PERMANENT) {
+  if (rule.status !== PERMANENT && rule.status !== TEMPORARY) {
     problems.push(
-      `_redirects 第 ${rule.line} 行状态码是 ${rule.status}，应为 301`,
+      `_redirects 第 ${rule.line} 行状态码是 ${rule.status}，应为 301 或 302`,
     );
   }
   return problems;
@@ -91,6 +93,10 @@ export function parseRedirects(text: string): {
 }
 
 function ruleRegExp(from: string): RegExp {
+  if (from.endsWith('/*')) {
+    const prefix = from.slice(0, -1).replace(/[-/\\^$+?.()|[\]{}]/g, '\\$&');
+    return new RegExp(`^${prefix}.*$`);
+  }
   const escaped = from.replace(/[-/\\^$+?.()|[\]{}]/g, '\\$&');
   return new RegExp(`^${escaped.replace(PLACEHOLDER, '(?<$1>[^/]+)')}$`);
 }

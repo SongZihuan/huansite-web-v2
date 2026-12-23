@@ -34,6 +34,12 @@ export type Post = PostSummary & {
   readonly lead?: string;
   readonly featured: boolean;
   readonly sections: readonly PostSection[];
+  /** 人工提示，如文章过时提醒。 */
+  readonly tips?: readonly string[];
+  /** 英文稿是否由模型辅助翻译。 */
+  readonly aiTranslated?: boolean;
+  /** 是否已有英文稿。 */
+  readonly enAvailable?: boolean;
 };
 
 export type TocEntry = {

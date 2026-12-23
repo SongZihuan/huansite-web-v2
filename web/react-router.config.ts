@@ -21,7 +21,13 @@ function articlePrerenderPaths(): string[] {
     posts?: readonly { slug?: string }[];
   };
   return (data.posts ?? []).flatMap((post) =>
-    post.slug ? [`/writing/${post.slug}`, `/office/writing/${post.slug}`] : [],
+    post.slug
+      ? [
+          `/writing/${post.slug}`,
+          `/en/writing/${post.slug}`,
+          `/office/writing/${post.slug}`,
+        ]
+      : [],
   );
 }
 
