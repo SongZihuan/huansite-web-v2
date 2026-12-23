@@ -1,4 +1,4 @@
-/** 按 locale 返回官网壳层文案；zh 时与既有 text.ts 一致，并补上语言切换标签。英文品牌名、版权与导航显示名也在这里。 */
+/** 按 locale 返回官网壳层文案；zh 时与既有 text.ts 一致，并补上语言切换标签。英文品牌名、版权名与导航显示名也在这里。 */
 import type { Locale } from '#/lib/locale.ts';
 import { text } from './text.ts';
 import { textEn } from './text-en.ts';
@@ -14,7 +14,7 @@ const textZh = {
 
 export const brandCopyEn = {
   siteName: 'CodeHuan',
-  copyright: '© Zihuan Song',
+  copyrightName: 'Zihuan Song',
 } as const;
 
 export const navLabelEn = {

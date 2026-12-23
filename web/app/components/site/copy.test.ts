@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { navLabelFor, siteUiCopy } from './copy.ts';
+import { brandCopyEn, navLabelFor, siteUiCopy } from './copy.ts';
 import { text as siteUiText } from './text.ts';
 
 describe('siteUiCopy', () => {
@@ -10,6 +10,12 @@ describe('siteUiCopy', () => {
 
   test('en 时 privacy 是 Privacy Policy', () => {
     assert.equal(siteUiCopy('en').privacy, 'Privacy Policy');
+  });
+});
+
+describe('brandCopyEn', () => {
+  test('copyrightName 是 Zihuan Song', () => {
+    assert.equal(brandCopyEn.copyrightName, 'Zihuan Song');
   });
 });
 
