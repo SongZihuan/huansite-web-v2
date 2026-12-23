@@ -7,6 +7,8 @@ import {
   displayWidth,
   h1Problems,
   h2Problems,
+  hreflangProblems,
+  langProblems,
   lengthProblems,
   type PageRules,
   type RenderedPage,
@@ -231,6 +233,39 @@ describe('作者与文章日期规则', () => {
 
   test('文章页缺少 article:published_time 与 article:modified_time 各失败一条', () => {
     assert.equal(authorProblems(page(), articleRules, values).length, 2);
+  });
+});
+
+describe('英文页 lang 与 hreflang', () => {
+  test('lang 不是 en 时失败', () => {
+    assert.equal(
+      langProblems(page({ lang: 'zh-CN' }), { ...siteRules, lang: 'en' })
+        .length,
+      1,
+    );
+  });
+
+  test('成对 hreflang 缺少 en 时失败', () => {
+    assert.equal(
+      hreflangProblems(
+        page({ hreflangs: [{ hrefLang: 'zh-CN', href: '/' }] }),
+        {
+          ...siteRules,
+          hreflang: 'pair',
+        },
+      ).length > 0,
+      true,
+    );
+  });
+
+  test('zh-only 页面出现 en 时失败', () => {
+    assert.equal(
+      hreflangProblems(
+        page({ hreflangs: [{ hrefLang: 'en', href: '/en/writing/x' }] }),
+        { ...siteRules, hreflang: 'zh-only' },
+      ).length,
+      1,
+    );
   });
 });
 

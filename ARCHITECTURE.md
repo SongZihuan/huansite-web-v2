@@ -296,9 +296,16 @@ Stars 与近一年 GitHub 贡献热力图（`lib/contributions.ts` 按周分组�
 - 文章页另有 `article:published_time` 与 `article:modified_time`（取
   `publishedAt`、`updatedAt`；没有 `updatedAt` 时等于发布日期）。
 - `canonical`、`og:url`、`og:type`、`og:image`（含宽/高）、`og:site_name`、
-  `og:locale=zh_CN`、`twitter:card=summary_large_image`。
+  `og:locale`（中文 `zh_CN`，英文
+  `en_US`）、`twitter:card=summary_large_image`。
+  有英文对照时另附 `og:locale:alternate`。
 - `og:image` 与 `twitter:image` 指向同一张图，`og:image:alt` 与
-  `twitter:image:alt` 是这张图的中文描述。
+  `twitter:image:alt` 是这张图的描述（中文页中文，英文页英文）。
+- 官网常规路由与有 `index.en.md` 的文章输出双向 `hreflang`（`zh-CN`、`en`、
+  `x-default` 指向中文页），并各自自引用 `canonical`。缺英文稿的中文文章不输出
+  `en`；对应 `/en/writing/:slug` 为 `noindex, follow`，`canonical`
+  指向中文原文，
+  也不输出 `en`。`/office` 保持中文单语，不输出 `en`。
 
 分享图是两张手工制作的 1200×630 静态 PNG，位于 `web/public/og/`，随提交入库，
 构建只原样复制，不生成也不改写。路径和替代文本在 `site-meta.ts` 的
@@ -329,7 +336,9 @@ X 与 GitHub）、关于页 `ProfilePage`（`mainEntity` 复用首页 `Person`�
 404 页带 `noindex`，不进入 sitemap。
 
 构建结束时写入 `web/build/client/sitemap.xml`（包含官网页、全部文章、`/office`
-与 `/office/chat`，带 `<lastmod>`）、`web/build/client/llms.txt` 和
+与 `/office/chat`，以及 `/en` 等英文静态页和有英文稿的 `/en/writing/:slug`，
+不含缺译英文文章与 `/en/office`，带 `<lastmod>`）、`web/build/client/llms.txt`
+（含英文站入口说明）和
 `web/build/client/robots.txt`（`web/scripts/build/robots.ts`；`web/public/`
 下没有 robots.txt）。默认构建的 robots.txt 是：
 

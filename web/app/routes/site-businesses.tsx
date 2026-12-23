@@ -44,14 +44,21 @@ export function loader({ request }: Route.LoaderArgs) {
     tags: businessTagSummaries(orderedBusinesses),
     quickLinks: codehuanFor(locale).quickLinks,
     structuredData: [
-      businessesStructuredData(orderedBusinesses),
-      breadcrumbStructuredData(crumbs),
+      businessesStructuredData(orderedBusinesses, locale),
+      breadcrumbStructuredData(
+        locale === 'en'
+          ? [
+              { label: 'Home', to: '/en' },
+              { label: 'Products', to: '/en/businesses' },
+            ]
+          : crumbs,
+      ),
     ],
   };
 }
 
-export function meta({ loaderData }: Route.MetaArgs) {
-  return staticPageMeta('/businesses', {
+export function meta({ loaderData, location }: Route.MetaArgs) {
+  return staticPageMeta(location.pathname, {
     structuredData: loaderData?.structuredData,
   });
 }

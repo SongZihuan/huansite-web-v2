@@ -52,6 +52,11 @@ export type RenderedH2 = {
   readonly inArticle: boolean;
 };
 
+export type RenderedHreflang = {
+  readonly hrefLang: string;
+  readonly href: string;
+};
+
 export type RenderedPage = {
   /** 失败信息里的页面标识，例如「/about（运行后）」。 */
   readonly label: string;
@@ -59,6 +64,9 @@ export type RenderedPage = {
   readonly metas: readonly RenderedMeta[];
   readonly h1s: readonly RenderedH1[];
   readonly h2s: readonly RenderedH2[];
+  readonly lang?: string;
+  readonly canonical?: string;
+  readonly hreflangs?: readonly RenderedHreflang[];
 };
 
 export type PageRules = {
@@ -68,11 +76,24 @@ export type PageRules = {
   readonly article: boolean;
   /** 官网（非 3D）页面的 h1 还必须视觉可见。 */
   readonly visibleH1: boolean;
+  /** 期望的 html lang。 */
+  readonly lang?: 'en' | 'zh-CN';
+  /** pair：zh-CN/en/x-default；zh-only：不出现 en；none：不检查。 */
+  readonly hreflang?: 'pair' | 'zh-only' | 'none';
+  /** 期望的 canonical 绝对地址。 */
+  readonly canonical?: string;
+  /** 缺译英文文章使用 noindex, follow。 */
+  readonly noindexFollow?: boolean;
+  /** 英文页 h2 上限，缺省用 MAX_H2_CHARS。 */
+  readonly maxH2Chars?: number;
+  /** 覆盖默认 author。 */
+  readonly author?: string;
 };
 
 export type RuleValues = {
   readonly indexRobots: string;
   readonly noindexRobots: string;
+  readonly noindexFollowRobots?: string;
   readonly author: string;
 };
 
@@ -112,13 +133,16 @@ export function h1Problems(page: RenderedPage, rules: PageRules): string[] {
 }
 
 /** 文章正文（article 内）的超长 h2 来自文章内容，只警告；其余超长 h2 失败。 */
-export function h2Problems(page: RenderedPage): RuleResult {
+export function h2Problems(
+  page: RenderedPage,
+  maxChars: number = MAX_H2_CHARS,
+): RuleResult {
   const failures: string[] = [];
   const warnings: string[] = [];
   for (const h2 of page.h2s) {
     const count = charCount(h2.text);
-    if (count <= MAX_H2_CHARS) continue;
-    const message = `${page.label} [h2 长度] 「${h2.text}」${count} 字，超过 ${MAX_H2_CHARS}`;
+    if (count <= maxChars) continue;
+    const message = `${page.label} [h2 长度] 「${h2.text}」${count} 字，超过 ${maxChars}`;
     if (h2.inArticle) warnings.push(`${message}（文章正文，只警告）`);
     else failures.push(message);
   }
@@ -174,7 +198,11 @@ export function robotsProblems(
   values: RuleValues,
 ): string[] {
   const robots = metaValues(page, 'robots');
-  const expected = rules.indexable ? values.indexRobots : values.noindexRobots;
+  const expected = rules.indexable
+    ? values.indexRobots
+    : rules.noindexFollow
+      ? (values.noindexFollowRobots ?? values.noindexRobots)
+      : values.noindexRobots;
   if (robots.length !== 1) {
     return [
       `${page.label} [robots] 应恰好一个 robots meta，实际 ${robots.length} 个`,
@@ -192,10 +220,11 @@ export function authorProblems(
   values: RuleValues,
 ): string[] {
   const problems: string[] = [];
+  const expectedAuthor = rules.author ?? values.author;
   const authors = metaValues(page, 'author');
-  if (authors.length !== 1 || authors[0] !== values.author) {
+  if (authors.length !== 1 || authors[0] !== expectedAuthor) {
     problems.push(
-      `${page.label} [author] 应有一个 meta author「${values.author}」，实际 ${JSON.stringify(authors)}`,
+      `${page.label} [author] 应有一个 meta author「${expectedAuthor}」，实际 ${JSON.stringify(authors)}`,
     );
   }
   if (rules.article) {
@@ -209,12 +238,47 @@ export function authorProblems(
   return problems;
 }
 
+export function langProblems(page: RenderedPage, rules: PageRules): string[] {
+  if (!rules.lang) return [];
+  if (page.lang === rules.lang) return [];
+  return [
+    `${page.label} [lang] 是「${page.lang ?? ''}」，应为「${rules.lang}」`,
+  ];
+}
+
+export function canonicalProblems(
+  page: RenderedPage,
+  rules: PageRules,
+): string[] {
+  if (!rules.canonical) return [];
+  if (page.canonical === rules.canonical) return [];
+  return [
+    `${page.label} [canonical] 是「${page.canonical ?? ''}」，应为「${rules.canonical}」`,
+  ];
+}
+
+export function hreflangProblems(
+  page: RenderedPage,
+  rules: PageRules,
+): string[] {
+  if (!rules.hreflang || rules.hreflang === 'none') return [];
+  const links = page.hreflangs ?? [];
+  const langs = links.map((link) => link.hrefLang);
+  if (rules.hreflang === 'zh-only') {
+    return langs.includes('en') ? [`${page.label} [hreflang] 不应输出 en`] : [];
+  }
+  const missing = ['zh-CN', 'en', 'x-default'].filter(
+    (lang) => !langs.includes(lang),
+  );
+  return missing.map((lang) => `${page.label} [hreflang] 缺少 ${lang}`);
+}
+
 export function checkRenderedPage(
   page: RenderedPage,
   rules: PageRules,
   values: RuleValues,
 ): RuleResult {
-  const h2 = h2Problems(page);
+  const h2 = h2Problems(page, rules.maxH2Chars);
   return {
     failures: [
       ...h1Problems(page, rules),
@@ -223,6 +287,9 @@ export function checkRenderedPage(
       ...separatorProblems(page),
       ...robotsProblems(page, rules, values),
       ...authorProblems(page, rules, values),
+      ...langProblems(page, rules),
+      ...canonicalProblems(page, rules),
+      ...hreflangProblems(page, rules),
     ],
     warnings: h2.warnings,
   };

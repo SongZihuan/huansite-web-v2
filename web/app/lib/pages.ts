@@ -1,8 +1,8 @@
 /**
- * 依赖输入：site-meta.ts（静态页清单与规范地址）、catalog.ts（项目最新提交日期）、
- *   posts.ts（文章清单与发布日期）、date.ts（构建日期）。
+ * 依赖输入：site-meta.ts 与 site-meta-en.ts（静态页清单与规范地址）、catalog.ts（项目最新提交日期）、
+ *   posts.ts 与 locale-data.ts（文章清单、英文稿是否可用与发布日期）、date.ts（构建日期）。
  * 目标输出：全站预渲染页面清单、官网导航与办公室导航清单、规范地址 canonical、每页的 OG 分享图、
- *   以及带 lastmod 的 sitemap.xml 正文。
+ *   以及带 lastmod 的 sitemap.xml 正文（含英文静态页与有英文稿的文章，不含 /en/office 与缺译文章）。
  * 任务边界：只做页面元信息与清单计算，不读写文件、不渲染界面。
  */
 import {
@@ -12,6 +12,8 @@ import {
   latestCommitDate,
 } from './catalog.ts';
 import { BUILD_DATE } from './date.ts';
+import { localizePathname } from './locale.ts';
+import { identityFor, sortedPostsFor } from './locale-data.ts';
 import {
   latestPostDate,
   officePostPath,
@@ -34,6 +36,7 @@ import {
   siteUrl,
   staticPages,
 } from './site-meta.ts';
+import { englishStaticPages } from './site-meta-en.ts';
 
 export {
   absoluteUrl,
@@ -122,8 +125,38 @@ export function navPages(): Page[] {
   return pages.filter((page) => page.navLabel);
 }
 
+function englishArticlePages(): Page[] {
+  const siteName = identityFor('en').name;
+  return sortedPostsFor('en')
+    .filter((post) => post.enAvailable === true)
+    .map(
+      (post): Page => ({
+        path: localizePathname(postPath(post), 'en'),
+        title: postDocumentTitle(post, siteName),
+        description: post.metaDescription,
+        shortDescription: post.shortDescription,
+        inSitemap: true,
+        lastmod: postModifiedAt(post) ?? defaultLastmod,
+        ogType: 'article',
+        ogImage: DEFAULT_OG_IMAGE,
+      }),
+    );
+}
+
+function englishSitemapPages(): Page[] {
+  return [
+    ...englishStaticPages.map((page) => ({
+      ...page,
+      lastmod: lastmodForStaticPage(
+        page.path === '/en' ? '/' : page.path.slice('/en'.length),
+      ),
+    })),
+    ...englishArticlePages(),
+  ];
+}
+
 export function sitemapPages(): Page[] {
-  return pages.filter((page) => page.inSitemap);
+  return [...pages.filter((page) => page.inSitemap), ...englishSitemapPages()];
 }
 
 export function pageByPath(path: string): Page | undefined {

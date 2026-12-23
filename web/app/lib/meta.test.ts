@@ -78,6 +78,7 @@ describe('页面 meta', () => {
     assert.equal(propContent(tags, 'og:image:height'), OG_IMAGE_HEIGHT);
     assert.equal(propContent(tags, 'og:site_name'), siteIdentity.name);
     assert.equal(propContent(tags, 'og:locale'), 'zh_CN');
+    assert.equal(propContent(tags, 'og:locale:alternate'), 'en_US');
     assert.equal(nameContent(tags, 'twitter:card'), 'summary_large_image');
     assert.equal(nameContent(tags, 'twitter:title'), page?.title);
     assert.equal(
@@ -279,6 +280,50 @@ describe('页面 meta', () => {
 
   test('没有发布日期时不输出 article 时间', () => {
     assert.equal(articleTimes({}), undefined);
+  });
+
+  test('/en 的 title 取英文首页标题', () => {
+    const tags = staticPageMeta('/en');
+    const title = tags.find((tag) => 'title' in tag);
+    assert.equal(
+      title && 'title' in title
+        ? title.title.includes('Independent developer')
+        : false,
+      true,
+    );
+  });
+
+  test('/en 的 og:locale 是 en_US', () => {
+    assert.equal(propContent(staticPageMeta('/en'), 'og:locale'), 'en_US');
+  });
+
+  test('/en 的 canonical 指向 /en', () => {
+    assert.equal(
+      canonicalHref(staticPageMeta('/en')),
+      'https://song-zh.com/en',
+    );
+  });
+
+  test('缺英文稿的英文文章 robots 是 noindex, follow', () => {
+    const tags = pageMeta({
+      title: 'Article',
+      description: 'Summary text for the untranslated article page.',
+      path: '/en/writing/missing-en',
+      type: 'article',
+      englishAvailable: false,
+    });
+    assert.deepEqual(nameContents(tags, 'robots'), ['noindex, follow']);
+  });
+
+  test('缺英文稿的英文文章 canonical 指向中文原文', () => {
+    const tags = pageMeta({
+      title: 'Article',
+      description: 'Summary text for the untranslated article page.',
+      path: '/en/writing/missing-en',
+      type: 'article',
+      englishAvailable: false,
+    });
+    assert.equal(canonicalHref(tags), 'https://song-zh.com/writing/missing-en');
   });
 
   test('非文章页没有 article:published_time', () => {

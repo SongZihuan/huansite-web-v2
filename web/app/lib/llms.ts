@@ -6,10 +6,13 @@
  *   角色、所在地与前台接待员都取自 site-identity。
  */
 import { businesses } from './businesses.ts';
+import { localizePathname } from './locale.ts';
+import { identityFor, sortedPostsFor } from './locale-data.ts';
 import { canonical } from './pages.ts';
 import { postPath, postSeoTitle, sortedPosts } from './posts.ts';
 import { siteIdentity } from './site-identity.ts';
 import { staticPages } from './site-meta.ts';
+import { englishStaticPages } from './site-meta-en.ts';
 
 function stripTrailingPeriod(value: string): string {
   return value.replace(/。+$/u, '');
@@ -66,6 +69,21 @@ export function llmsTxt(): string {
       const dateSuffix = post.publishedAt ? ` (${post.publishedAt})` : '';
       return `- [${postSeoTitle(post)}](${canonical(postPath(post))})${dateSuffix}: ${post.metaDescription}`;
     }),
+    '',
+    '## English',
+    '',
+    `> English edition of ${identityFor('en').name}, the personal site of ${identityFor('en').legalName}. Core pages and articles that have an English version are listed below.`,
+    '',
+    ...englishStaticPages.map(
+      (page) =>
+        `- [${page.title}](${canonical(page.path)}): ${page.description}`,
+    ),
+    ...sortedPostsFor('en')
+      .filter((post) => post.enAvailable === true)
+      .map((post) => {
+        const dateSuffix = post.publishedAt ? ` (${post.publishedAt})` : '';
+        return `- [${postSeoTitle(post)}](${canonical(localizePathname(postPath(post), 'en'))})${dateSuffix}: ${post.metaDescription}`;
+      }),
     '',
     '## 已上线产品',
     '',

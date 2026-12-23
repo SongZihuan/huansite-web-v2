@@ -38,14 +38,21 @@ export function loader({ request }: Route.LoaderArgs) {
     github: identity.github,
     githubOwner: identity.githubOwner,
     structuredData: [
-      projectsStructuredData(items),
-      breadcrumbStructuredData(crumbs),
+      projectsStructuredData(items, locale),
+      breadcrumbStructuredData(
+        locale === 'en'
+          ? [
+              { label: 'Home', to: '/en' },
+              { label: 'Projects', to: '/en/projects' },
+            ]
+          : crumbs,
+      ),
     ],
   };
 }
 
-export function meta({ loaderData }: Route.MetaArgs) {
-  return staticPageMeta('/projects', {
+export function meta({ loaderData, location }: Route.MetaArgs) {
+  return staticPageMeta(location.pathname, {
     structuredData: loaderData?.structuredData,
   });
 }
