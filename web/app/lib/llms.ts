@@ -10,6 +10,7 @@ import { localizePathname } from './locale.ts';
 import { identityFor, sortedPostsFor } from './locale-data.ts';
 import { canonical } from './pages.ts';
 import { postPath, postSeoTitle, sortedPosts } from './posts.ts';
+import { clipDisplayWidth } from './seo-text.ts';
 import { siteIdentity } from './site-identity.ts';
 import { staticPages } from './site-meta.ts';
 import { englishStaticPages } from './site-meta-en.ts';
@@ -82,7 +83,7 @@ export function llmsTxt(): string {
       .filter((post) => post.enAvailable === true)
       .map((post) => {
         const dateSuffix = post.publishedAt ? ` (${post.publishedAt})` : '';
-        return `- [${postSeoTitle(post)}](${canonical(localizePathname(postPath(post), 'en'))})${dateSuffix}: ${post.metaDescription}`;
+        return `- [${postSeoTitle(post)}](${canonical(localizePathname(postPath(post), 'en'))})${dateSuffix}: ${clipDisplayWidth(post.metaDescription, 160)}`;
       }),
     '',
     '## 已上线产品',

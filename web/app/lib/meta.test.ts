@@ -315,6 +315,17 @@ describe('页面 meta', () => {
     assert.deepEqual(nameContents(tags, 'robots'), ['noindex, follow']);
   });
 
+  test('英文 404 显式 locale 时 og:locale 是 en_US', () => {
+    const tags = pageMeta({
+      title: '404 Page not found - CodeHuan',
+      description: 'This address does not exist.',
+      path: '/404',
+      index: false,
+      locale: 'en',
+    });
+    assert.equal(propContent(tags, 'og:locale'), 'en_US');
+  });
+
   test('缺英文稿的英文文章 canonical 指向中文原文', () => {
     const tags = pageMeta({
       title: 'Article',

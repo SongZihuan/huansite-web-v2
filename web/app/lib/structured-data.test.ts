@@ -169,6 +169,23 @@ describe('结构化数据', () => {
     assert.equal(articleStructuredData(post).description, post.metaDescription);
   });
 
+  test('未翻译英文文章 JSON-LD 的 author @id 指向中文首页 Person', () => {
+    const post = posts[0];
+    assert.ok(post);
+    const ld = articleStructuredData({ ...post, enAvailable: false }, 'en');
+    assert.equal(
+      (ld.author as { '@id': string })['@id'],
+      `${canonical('/')}#person`,
+    );
+  });
+
+  test('未翻译英文文章 JSON-LD 的 publisher url 是中文首页', () => {
+    const post = posts[0];
+    assert.ok(post);
+    const ld = articleStructuredData({ ...post, enAvailable: false }, 'en');
+    assert.equal((ld.publisher as { url: string }).url, canonical('/'));
+  });
+
   test('有 seoTitle 的文章 Article headline 用 seoTitle', () => {
     const post = posts.find((item) => item.seoTitle);
     assert.ok(post?.seoTitle);
