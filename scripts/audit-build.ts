@@ -186,6 +186,18 @@ async function checkPages(origin: string): Promise<string[]> {
   return failures;
 }
 
+/** 预渲染会把属性里的 & < > " ' 写成实体，审计按原文或实体两种形式匹配。 */
+function htmlHasText(html: string, text: string): boolean {
+  if (html.includes(text)) return true;
+  const escaped = text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#x27;');
+  return html.includes(escaped);
+}
+
 function pageProblems(
   page: (typeof pages)[number],
   status: number,
@@ -197,13 +209,13 @@ function pageProblems(
   if (!html.includes(english ? 'lang="en"' : 'lang="zh-CN"')) {
     failures.push(`${page.path} 缺少 lang`);
   }
-  if (!html.includes(`<title>${page.title}</title>`)) {
+  if (!htmlHasText(html, `<title>${page.title}</title>`)) {
     failures.push(`${page.path} 标题不是 ${page.title}`);
   }
   if (!html.includes(pageCanonical(page))) {
     failures.push(`${page.path} 缺少 canonical`);
   }
-  if (!html.includes(page.description)) {
+  if (!htmlHasText(html, page.description)) {
     failures.push(`${page.path} 缺少 description`);
   }
   failures.push(
