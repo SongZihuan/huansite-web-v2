@@ -1,22 +1,30 @@
 /**
  * 依赖输入：HUANSITE_CONTENT_DIR 或 --content-dir 指向的内容仓目录。
- * 目标输出：仓库根级 content-generated 的内容 JSON，以及 web/public/writing/<slug>/ 配图。
- * 任务边界：只做构建期同步；目录缺失或内容仓文件不齐时抛错，不回退仓库内快照。
+ * 目标输出：仓库根级 content-generated 的中文内容 JSON 与 en.json，以及
+ *   web/public/writing/<slug>/ 配图。
+ * 任务边界：只做构建期同步；中文必填文件缺失时抛错。可选 en/*.yml 与
+ *   posts/<slug>/index.en.md 缺失时不报错，写入未配置或缺失英文版状态。
  */
 import { randomBytes } from 'node:crypto';
 import * as fs from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  type BusinessCatalog,
+  type Codehuan,
   type ContentPost,
+  type ContentProjects,
+  type Profile,
   parseBusiness,
   parseChatContext,
   parseChatPersona,
   parseCodehuan,
+  parsePost,
   parseProfile,
   parseProjectsYaml,
   parsePublishedPosts,
   parseWebsite,
+  type WebsiteCatalog,
 } from './content-parser.ts';
 
 const IMAGE = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
@@ -50,6 +58,78 @@ function fail(message: string): never {
 function readText(path: string, label: string): string {
   if (!fs.existsSync(path)) fail(`${label} 不存在`);
   return fs.readFileSync(path, 'utf8');
+}
+
+function readOptionalText(path: string): string | undefined {
+  return fs.existsSync(path) ? fs.readFileSync(path, 'utf8') : undefined;
+}
+
+function parseOptional<T>(
+  contentDir: string,
+  relativePath: string,
+  parse: (source: string) => T,
+): T | null {
+  const source = readOptionalText(join(contentDir, relativePath));
+  return source == null ? null : parse(source);
+}
+
+export type EnglishBundle = {
+  readonly profile: Profile | null;
+  readonly codehuan: Codehuan | null;
+  readonly business: BusinessCatalog | null;
+  readonly website: WebsiteCatalog | null;
+  readonly projects: ContentProjects | null;
+  readonly posts: readonly ContentPost[];
+  readonly missingPosts: readonly string[];
+};
+
+function loadEnglishPost(
+  contentDir: string,
+  slug: string,
+): ContentPost | undefined {
+  const source = readOptionalText(
+    join(contentDir, 'posts', slug, 'index.en.md'),
+  );
+  if (source == null) return undefined;
+  rejectEscapingImages(source);
+  const post = parsePost(source, slug);
+  return post.draft ? undefined : post;
+}
+
+function loadEnglish(
+  contentDir: string,
+  posts: readonly ContentPost[],
+): EnglishBundle {
+  const englishPosts: ContentPost[] = [];
+  const missingPosts: string[] = [];
+  for (const post of posts) {
+    const english = loadEnglishPost(contentDir, post.slug);
+    if (english) englishPosts.push(english);
+    else missingPosts.push(post.slug);
+  }
+  return {
+    profile: parseOptional(contentDir, 'en/profile.yml', parseProfile),
+    codehuan: parseOptional(contentDir, 'en/codehuan.yml', parseCodehuan),
+    business: parseOptional(contentDir, 'en/business.yml', parseBusiness),
+    website: parseOptional(contentDir, 'en/website.yml', parseWebsite),
+    projects: parseOptional(contentDir, 'en/projects.yml', parseProjectsYaml),
+    posts: englishPosts,
+    missingPosts,
+  };
+}
+
+function postsForImages(
+  posts: readonly ContentPost[],
+  english: readonly ContentPost[],
+): ContentPost[] {
+  return posts.map((post) => {
+    const extra = english.find((item) => item.slug === post.slug)?.images ?? [];
+    const images = [...post.images];
+    for (const src of extra) {
+      if (!images.includes(src)) images.push(src);
+    }
+    return { ...post, images };
+  });
 }
 
 export function resolveContentDir(
@@ -258,10 +338,15 @@ function loadContent(contentDir: string) {
     });
   for (const item of sources) rejectEscapingImages(item.source);
   const posts = parsePublishedPosts(sources);
+  const english = loadEnglish(contentDir, posts);
+  const published = posts.map((post) => ({
+    ...post,
+    enAvailable: !english.missingPosts.includes(post.slug),
+  }));
   return {
-    posts,
+    posts: postsForImages(published, english.posts),
     bundle: {
-      posts: { posts },
+      posts: { posts: published },
       profile: parseProfile(
         readText(join(contentDir, 'profile.yml'), 'profile.yml'),
       ),
@@ -284,6 +369,7 @@ function loadContent(contentDir: string) {
         readText(join(contentDir, 'projects.yml'), 'projects.yml'),
       ),
       github: emptyGithub,
+      en: english,
     },
   };
 }
@@ -325,6 +411,7 @@ export function syncContent(paths: SyncPaths) {
       writeJson(join(staging, 'chat-persona.json'), bundle?.chatPersona);
       writeJson(join(staging, 'projects.json'), bundle?.projects);
       writeJson(join(staging, 'github.json'), bundle?.github);
+      writeJson(join(staging, 'en.json'), bundle?.en);
     });
   });
   if (!bundle) fail('内容同步失败');

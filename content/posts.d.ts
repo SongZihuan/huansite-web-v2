@@ -19,6 +19,9 @@ declare const data: {
     readonly featured?: boolean;
     readonly category?: string;
     readonly tags?: readonly string[];
+    readonly tips?: readonly string[];
+    readonly aiTranslated?: boolean;
+    readonly enAvailable?: boolean;
     readonly sections: readonly ContentSection[];
   }[];
 };

@@ -1,0 +1,31 @@
+person:
+  legalName: "Sample Author"
+  nickname: "Sample"
+  role: "Sample developer"
+  location: "Sample City"
+bio:
+  intro: "Sample Author leads Sample Space and works as a sample developer."
+  focus: |-
+    Sample Author writes sample programs and sample documents.
+
+    The interest is writing sample steps clearly so others can reproduce them.
+timeline:
+  - period: "2020-2022"
+    summary: "Started sample projects and kept development notes."
+  - period: "2023-present"
+    summary: "Maintains the sample site and publishes sample articles."
+values:
+  - title: "Write clearly first"
+    detail: "Write the sample steps clearly before optimizing."
+  - title: "Public and reproducible"
+    detail: "Sample content should be reproducible with the same steps."
+accounts:
+  email:
+    value: author@example.com
+    link: mailto:author@example.com
+  github:
+    value: example-author
+    link: https://github.com/example-author
+  x:
+    value: "@example_author"
+    link: "https://x.com/example_author"

@@ -29,7 +29,8 @@
       "#website": ["../content/website.d.ts"],
       "#github-stats": ["../content/github-stats.d.ts"],
       "#chat-context": ["../content/chat-context.d.ts"],
-      "#chat-persona": ["../content/chat-persona.d.ts"]
+      "#chat-persona": ["../content/chat-persona.d.ts"],
+      "#en": ["../content/en.d.ts"]
     }
   }
 }

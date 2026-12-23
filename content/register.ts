@@ -19,6 +19,7 @@ const MODULES: Readonly<Record<string, string>> = {
   '#github-stats': 'github.json',
   '#chat-context': 'chat-context.json',
   '#chat-persona': 'chat-persona.json',
+  '#en': 'en.json',
 };
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));

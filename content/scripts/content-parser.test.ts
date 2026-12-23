@@ -295,6 +295,58 @@ describe('内容仓文章解析', () => {
       /文章 slug 与目录名不一致/,
     );
   });
+
+  test('未写 tips 时不输出 tips', () => {
+    assert.equal('tips' in parsePost(postSource), false);
+  });
+
+  test('tips 解析为去掉空白后的提示数组', () => {
+    assert.deepEqual(
+      parsePost(
+        postSource.replace(
+          'draft: false',
+          'draft: false\ntips:\n  - "文章已过时"\n  - "  "\n  - "请看新版本"',
+        ),
+      ).tips,
+      ['文章已过时', '请看新版本'],
+    );
+  });
+
+  test('tips 不是字符串数组时解析失败', () => {
+    assert.throws(
+      () =>
+        parsePost(
+          postSource.replace('draft: false', 'draft: false\ntips: "过时"'),
+        ),
+      /tips 必须是字符串数组/,
+    );
+  });
+
+  test('未写 aiTranslated 时不输出 aiTranslated', () => {
+    assert.equal('aiTranslated' in parsePost(postSource), false);
+  });
+
+  test('aiTranslated: true 时解析为 true', () => {
+    assert.equal(
+      parsePost(
+        postSource.replace('draft: false', 'draft: false\naiTranslated: true'),
+      ).aiTranslated,
+      true,
+    );
+  });
+
+  test('aiTranslated 不是布尔值时解析失败', () => {
+    assert.throws(
+      () =>
+        parsePost(
+          postSource.replace(
+            'draft: false',
+            'draft: false\naiTranslated: "yes"',
+          ),
+        ),
+      /aiTranslated 必须是布尔值/,
+    );
+  });
 });
 
 describe('内容仓 projects.yml', () => {

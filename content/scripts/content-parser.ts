@@ -1,9 +1,11 @@
 /**
- * 依赖输入：独立内容仓的文本：posts/<slug>/index.md、profile.yml、codehuan.yml、
- *   business.yml、website.yml、projects.yml、chat/context.md、chat/persona.yml。
- * 目标输出：文章（含 featured）、个人档案、品牌资料、业务（含 featured）、站点备案、项目白名单、
- *   对话背景与对话人设。
+ * 依赖输入：独立内容仓的文本：posts/<slug>/index.md、可选 posts/<slug>/index.en.md、
+ *   profile.yml、codehuan.yml、business.yml、website.yml、projects.yml、
+ *   可选 en/*.yml、chat/context.md、chat/persona.yml。
+ * 目标输出：文章（含 featured、可选 tips 与 aiTranslated）、个人档案、品牌资料、
+ *   业务（含 featured）、站点备案、项目白名单、对话背景与对话人设。
  * 任务边界：只做纯解析与校验，不读盘、不拉仓库、不渲染。draft: true 由 parsePublishedPosts 过滤。
+ *   英文 YAML 与中文共用同一套校验。
  */
 import { parse as parseYaml } from 'yaml';
 
@@ -50,6 +52,8 @@ export type ContentPost = {
   readonly draft: boolean;
   readonly featured: boolean;
   readonly category?: string;
+  readonly tips?: readonly string[];
+  readonly aiTranslated?: boolean;
   readonly lead?: string;
   readonly sections: readonly ContentSection[];
   readonly images: readonly string[];
@@ -261,6 +265,20 @@ function parseTags(value: unknown): readonly string[] {
   }
   return value.map((item) => item.trim()).filter(Boolean);
 }
+function parseTips(value: unknown): readonly string[] | undefined {
+  if (value == null) return undefined;
+  if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
+    fail('文章 的 tips 必须是字符串数组');
+  }
+  const tips = value.map((item) => item.trim()).filter(Boolean);
+  return tips.length ? tips : undefined;
+}
+function parseAiTranslated(data: MapData): boolean | undefined {
+  if (data.aiTranslated == null) return undefined;
+  if (typeof data.aiTranslated !== 'boolean')
+    fail('文章 的 aiTranslated 必须是布尔值');
+  return data.aiTranslated;
+}
 
 export function collectRelativeImages(markdown: string): string[] {
   const found: string[] = [];
@@ -388,31 +406,42 @@ function consumeChunk(chunk: string, state: BodyWalk) {
   });
 }
 
+function optionalPostFields(data: MapData) {
+  const updatedAt =
+    data.updatedAt == null ? undefined : parseDate(data.updatedAt, 'updatedAt');
+  if (data.draft != null && typeof data.draft !== 'boolean')
+    fail('文章 的 draft 必须是布尔值');
+  return {
+    updatedAt,
+    seoTitle: optionalText(data, 'seoTitle', '文章'),
+    category: optionalText(data, 'category', '文章')?.trim(),
+    tips: parseTips(data.tips),
+    aiTranslated: parseAiTranslated(data),
+  };
+}
+
 export function parsePost(source: string, expectedSlug?: string): ContentPost {
   const { data, body } = splitFrontmatter(source, '文章');
   const slug = requiredText(data, 'slug', '文章');
   if (expectedSlug && slug !== expectedSlug)
     fail(`文章 slug 与目录名不一致：${expectedSlug}`);
-  const updatedAt =
-    data.updatedAt == null ? undefined : parseDate(data.updatedAt, 'updatedAt');
-  if (data.draft != null && typeof data.draft !== 'boolean')
-    fail('文章 的 draft 必须是布尔值');
-  const seoTitle = optionalText(data, 'seoTitle', '文章');
-  const category = optionalText(data, 'category', '文章')?.trim();
+  const extra = optionalPostFields(data);
   const parsed = parseBody(body, slug);
   return {
     slug,
     title: requiredText(data, 'title', '文章'),
     description: requiredText(data, 'description', '文章'),
     publishedAt: parseDate(data.publishedAt, 'publishedAt'),
-    ...(updatedAt ? { updatedAt } : {}),
-    ...(seoTitle ? { seoTitle } : {}),
+    ...(extra.updatedAt ? { updatedAt: extra.updatedAt } : {}),
+    ...(extra.seoTitle ? { seoTitle: extra.seoTitle } : {}),
     metaDescription: requiredText(data, 'metaDescription', '文章'),
     shortDescription: requiredText(data, 'shortDescription', '文章'),
     tags: parseTags(data.tags),
     draft: data.draft === true,
     featured: optionalBool(data, 'featured', '文章'),
-    ...(category ? { category } : {}),
+    ...(extra.category ? { category: extra.category } : {}),
+    ...(extra.tips ? { tips: extra.tips } : {}),
+    ...(extra.aiTranslated != null ? { aiTranslated: extra.aiTranslated } : {}),
     ...(parsed.lead ? { lead: parsed.lead } : {}),
     sections: parsed.sections,
     images: collectRelativeImages(parsed.masked),

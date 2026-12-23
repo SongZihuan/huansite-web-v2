@@ -30,4 +30,20 @@
   GitHub 统计由 `web/scripts/fetch-data.ts` 在构建前抓取。
 - `scripts/content-sync.ts`：同步实现，经由 `@huansite/content/content-sync`
   导出给 `web/scripts/fetch-data.ts`。
-- `scripts/content-parser.ts`：内容仓文件的解析与校验。
+- `scripts/content-parser.ts`：内容仓文件的解析与校验。文章 frontmatter 可选
+  `tips`（字符串数组，空白项丢弃）与 `aiTranslated`（布尔值）。
+
+## 双语内容
+
+内容仓根目录的中文文件保持原样。英文为可选增量：
+
+- `en/profile.yml`、`en/codehuan.yml`、`en/website.yml`、`en/business.yml`、
+  `en/projects.yml`：存在则按与中文相同的规则解析，写入
+  `content-generated/en.json`；
+  缺失时对应字段为 `null`，不阻断同步。
+- `posts/<slug>/index.en.md`：存在且非草稿则进入 `en.json` 的 `posts`，中文
+  `posts.json` 里该篇 `enAvailable` 为 `true`；缺失或为草稿则记入
+  `missingPosts`，`enAvailable` 为 `false`。后续英文文章页据此展示中文原文与缺译
+  提示，并排除出英文 sitemap 与 hreflang。
+
+`huansite-content v0.1.0` 这类只有中文的内容仓可以照常同步。

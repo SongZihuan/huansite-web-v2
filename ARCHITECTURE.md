@@ -82,9 +82,9 @@ Worker：
 `web/app/lib/profile.ts` 读取）。每篇长文是 `slug`、`title`、
 `description` 和分节 `sections: [{ id, heading, markdown, subsections? }]`，可选
 `lead`、`publishedAt`、`updatedAt`。`lead` 是第一个标题之前的
-Markdown，不进目录。
-`heading` 渲染成 h2，`subsections` 渲染成 h3；导语与分节 Markdown 由
-`lib/markdown.ts`
+Markdown，不进目录。可选 `tips`（人工提示）与 `aiTranslated`（是否为 AI
+翻译）。`enAvailable` 标记该篇是否有可用英文版。`heading` 渲染成 h2，
+`subsections` 渲染成 h3；导语与分节 Markdown 由 `lib/markdown.ts`
 渲染成段落、列表、引用、代码与配图。官网首页、关于页、页头页脚与侧栏快捷入口分别读取
 `codehuan`、`profile`、`business`、`website`、`projects`（`featured`）、`posts`（`featured`）、
 `featuredBusinesses` 与 `stats`。
@@ -367,17 +367,18 @@ Sitemap: https://song-zh.com/sitemap.xml
 Vite 插件与 Node 解析钩子在运行时把别名指到生成物；
 `react-router typegen` 若生成目录还不存在，则改用 `content/stubs/` 的空壳 JSON：
 
-| 文件                                  | 别名            | 内容                                               |
-| ------------------------------------- | --------------- | -------------------------------------------------- |
-| `content-generated/projects.json`     | `#projects`     | 同步后的公开仓库白名单                             |
-| `content-generated/posts.json`        | `#posts`        | 同步后的长文（导语与分节 Markdown）                |
-| `content-generated/profile.json`      | `#profile`      | 个人档案（身份、简介、时间线、价值观、账号）       |
-| `content-generated/codehuan.json`     | `#codehuan`     | 「代码小桓」品牌资料                               |
-| `content-generated/business.json`     | `#business`     | 业务与已上线产品                                   |
-| `content-generated/website.json`      | `#website`      | 按域名索引的版权与备案                             |
-| `content-generated/github.json`       | `#github-stats` | 构建时抓取的 GitHub 统计（失败时回退缓存或空状态） |
-| `content-generated/chat-context.json` | `#chat-context` | 前台助手的对话背景补充资料                         |
-| `content-generated/chat-persona.json` | `#chat-persona` | 前台助手的角色名、人设与对话规则                   |
+| 文件                                  | 别名            | 内容                                                   |
+| ------------------------------------- | --------------- | ------------------------------------------------------ |
+| `content-generated/projects.json`     | `#projects`     | 同步后的公开仓库白名单                                 |
+| `content-generated/posts.json`        | `#posts`        | 同步后的长文（导语与分节 Markdown）                    |
+| `content-generated/profile.json`      | `#profile`      | 个人档案（身份、简介、时间线、价值观、账号）           |
+| `content-generated/codehuan.json`     | `#codehuan`     | 「代码小桓」品牌资料                                   |
+| `content-generated/business.json`     | `#business`     | 业务与已上线产品                                       |
+| `content-generated/website.json`      | `#website`      | 按域名索引的版权与备案                                 |
+| `content-generated/github.json`       | `#github-stats` | 构建时抓取的 GitHub 统计（失败时回退缓存或空状态）     |
+| `content-generated/chat-context.json` | `#chat-context` | 前台助手的对话背景补充资料                             |
+| `content-generated/chat-persona.json` | `#chat-persona` | 前台助手的角色名、人设与对话规则                       |
+| `content-generated/en.json`           | `#en`           | 可选英文内容：已配置的 `en/*.yml`、英文文章、缺译 slug |
 
 GitHub 统计从 `content-generated/github.json` 经由 `#github-stats`
 读取。数据形状由 `web/app/lib/github-data.ts`
@@ -391,9 +392,13 @@ GitHub 统计从 `content-generated/github.json` 经由 `#github-stats`
 构建前由 `content/scripts/sync-content.ts` 同步内容，必须设置
 `HUANSITE_CONTENT_DIR`（或传入 `--content-dir`）。本地可指向私有内容仓，也可指向
 仓库内脱敏示例目录 `tests/fixtures/sample-content`。未设置、目录不存在或缺少
-必需文件时，脚本输出中文错误并以非 0 退出。CI 用 `secrets.CONTENT_DEPLOY_KEY`
-通过 `actions/checkout` 把 `SongZihuan/huansite-content` 检到工作区
-`huansite-content/`（已忽略），并设置 `HUANSITE_CONTENT_DIR`。代码检查
+必需中文文件时，脚本输出中文错误并以非 0 退出。内容仓根目录中文文件保持原样；
+可选 `en/profile.yml`、`en/codehuan.yml`、`en/website.yml`、`en/business.yml`、
+`en/projects.yml` 与 `posts/<slug>/index.en.md` 缺失时不报错，`en.json` 对应
+YAML 为 `null`，无英文稿的已发布文章进入 `missingPosts`。CI 用
+`secrets.CONTENT_DEPLOY_KEY` 通过 `actions/checkout` 把
+`SongZihuan/huansite-content` 检到工作区 `huansite-content/`（已忽略），并设置
+`HUANSITE_CONTENT_DIR`。代码检查
 （`test.yml`）检出内容仓 `main`。预览（`preview.yml`、`main-preview.yml`）、
 生产发布（`release.yml`）与每日刷新（`daily-refresh.yml`）检出内容仓后，由
 `.github/scripts/checkout-content-v-tag.sh` 按语义版本取最新的 `v*` tag，确认
