@@ -1,51 +1,67 @@
 import { Fragment, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { RetroContributionHeatmap } from '#/components/site/contribution-heatmap.tsx';
 import { RetroHeroBanner } from '#/components/site/hero-banner.tsx';
 import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
 import { RetroSiteLink } from '#/components/site/site-link.tsx';
-import { businessCatalog } from '#/lib/business.ts';
 import { businessAnchorId } from '#/lib/business-utils.ts';
-import { featuredBusinesses } from '#/lib/businesses.ts';
 import { projectAnchorId } from '#/lib/catalog-utils.ts';
-import { codehuan } from '#/lib/codehuan.ts';
 import {
   buildContributionHeatmap,
   HOME_HEAT_WEEKS,
 } from '#/lib/contributions.ts';
+import { localeFromPathname, siteHref } from '#/lib/locale.ts';
+import {
+  businessCatalogFor,
+  codehuanFor,
+  featuredBusinessesFor,
+  featuredPostsFor,
+  featuredProjectsFor,
+  identityFor,
+  localeFromRequest,
+  sortedPostSummariesFor,
+} from '#/lib/locale-data.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
 import { splitParagraphs } from '#/lib/paragraphs.ts';
 import { postPath } from '#/lib/post-model.ts';
-import { featuredPosts, sortedPostSummaries } from '#/lib/posts.ts';
-import { featuredProjects } from '#/lib/projects.ts';
 import { homeBusinessUrl } from '#/lib/referral-url.ts';
-import { siteIdentity } from '#/lib/site-identity.ts';
 import { githubStats } from '#/lib/stats.ts';
 import type { Route } from './+types/site-home';
-import { siteText } from './site-text.ts';
+import { siteTextFor } from './site-copy.ts';
+import { siteTextEn } from './site-text-en.ts';
 
-function formatHeatmapAriaLabel(rangeLabel: string): string {
-  if (!rangeLabel) return siteText.recentHeatmapLabel;
-  const rangeText = rangeLabel.replace(' — ', ` ${siteText.recentHeatmapTo} `);
-  return `${siteText.recentHeatmapLabel}${siteText.recentHeatmapComma}${rangeText}`;
+function formatHeatmapAriaLabel(
+  rangeLabel: string,
+  text: ReturnType<typeof siteTextFor>,
+): string {
+  if (!rangeLabel) return text.recentHeatmapLabel;
+  const rangeText = rangeLabel.replace(' — ', ` ${text.recentHeatmapTo} `);
+  return `${text.recentHeatmapLabel}${text.recentHeatmapComma}${rangeText}`;
 }
 
 /** 公告链接：站内路径沿用站内链接规则（办公室整页跳转），外链在新窗口打开。 */
-function AnnouncementLink(props: { href: string; children: ReactNode }) {
+function AnnouncementLink(props: {
+  href: string;
+  children: ReactNode;
+  newWindowLabel: string;
+}) {
   if (/^https?:\/\//.test(props.href)) {
     return (
       <a href={props.href} target="_blank" rel="noopener noreferrer">
         {props.children}
-        <span className="retro-sr-only">{siteText.externalNewWindow}</span>
+        <span className="retro-sr-only">{props.newWindowLabel}</span>
       </a>
     );
   }
   return <RetroSiteLink href={props.href}>{props.children}</RetroSiteLink>;
 }
 
-export function loader() {
+export function loader({ request }: Route.LoaderArgs) {
+  const locale = localeFromRequest(request);
+  const codehuan = codehuanFor(locale);
   const contributions = githubStats.contributions;
   return {
+    locale,
     introParagraphs: splitParagraphs(codehuan.intro),
     facts: {
       space: codehuan.name,
@@ -53,24 +69,24 @@ export function loader() {
       receptionist: codehuan.receptionist.name,
       location: codehuan.location,
     },
-    businesses: businessCatalog.map((item) => ({
+    businesses: businessCatalogFor(locale).map((item) => ({
       id: item.id,
       name: item.name,
       tagline: item.tagline,
       url: homeBusinessUrl(item.id, item.url),
     })),
-    posts: sortedPostSummaries,
-    featuredProjects: featuredProjects.map((item) => ({
+    posts: sortedPostSummariesFor(locale),
+    featuredProjects: featuredProjectsFor(locale).map((item) => ({
       repo: item.repo,
       name: item.name,
       summary: item.summary,
     })),
-    featuredBusinesses: featuredBusinesses.map((item) => ({
+    featuredBusinesses: featuredBusinessesFor(locale).map((item) => ({
       id: item.id,
       name: item.name,
       tagline: item.tagline,
     })),
-    featuredPosts: featuredPosts.map((post) => ({
+    featuredPosts: featuredPostsFor(locale).map((post) => ({
       slug: post.slug,
       title: post.title,
     })),
@@ -88,6 +104,10 @@ export function loader() {
 export const meta = () => staticPageMeta('/');
 
 export default function SiteHome({ loaderData }: Route.ComponentProps) {
+  const locale = localeFromPathname(useLocation().pathname);
+  const siteText = siteTextFor(locale);
+  const identity = identityFor(locale);
+  const href = (path: string) => siteHref(path, locale);
   const {
     introParagraphs,
     facts,
@@ -106,7 +126,9 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
     <div className="retro-cols">
       <main id="content" tabIndex={-1} className="retro-main">
         <h1 className="retro-home-title">
-          {`${siteIdentity.legalName}${siteText.homeHeadingSuffix}`}
+          {locale === 'en'
+            ? siteTextEn.homeHeading
+            : `${identity.legalName}${siteText.homeHeadingSuffix}`}
         </h1>
 
         <RetroHeroBanner
@@ -175,7 +197,7 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
             {posts.map((post, index) => (
               <li key={post.slug}>
                 <div className="retro-news-head">
-                  <Link className="retro-news-t" to={postPath(post)}>
+                  <Link className="retro-news-t" to={href(postPath(post))}>
                     {post.title}
                   </Link>
                   {index === 0 ? (
@@ -195,7 +217,7 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
             ))}
           </ul>
           <p className="retro-more">
-            <Link to="/writing">
+            <Link to={href('/writing')}>
               <strong>{siteText.allWritingMore}</strong>
             </Link>
           </p>
@@ -211,7 +233,7 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
             {businessesFeatured.map((item) => (
               <li key={item.id}>
                 <Link
-                  to={`/businesses#${businessAnchorId(item.id)}`}
+                  to={href(`/businesses#${businessAnchorId(item.id)}`)}
                   title={item.tagline}
                 >
                   {item.name}
@@ -220,7 +242,7 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
             ))}
           </ul>
           <p className="retro-more">
-            <Link to="/businesses">{siteText.allBusinessesMore}</Link>
+            <Link to={href('/businesses')}>{siteText.allBusinessesMore}</Link>
           </p>
         </section>
 
@@ -232,7 +254,7 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
             {projects.map((item) => (
               <li key={item.repo}>
                 <Link
-                  to={`/projects#${projectAnchorId(item.repo)}`}
+                  to={href(`/projects#${projectAnchorId(item.repo)}`)}
                   title={item.summary}
                 >
                   {item.name}
@@ -241,7 +263,7 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
             ))}
           </ul>
           <p className="retro-more">
-            <Link to="/projects">{siteText.allProjectsMore}</Link>
+            <Link to={href('/projects')}>{siteText.allProjectsMore}</Link>
           </p>
         </section>
 
@@ -252,12 +274,12 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
           <ul>
             {postsFeatured.map((post) => (
               <li key={post.slug}>
-                <Link to={postPath(post)}>{post.title}</Link>
+                <Link to={href(postPath(post))}>{post.title}</Link>
               </li>
             ))}
           </ul>
           <p className="retro-more">
-            <Link to="/writing">{siteText.allWritingMore}</Link>
+            <Link to={href('/writing')}>{siteText.allWritingMore}</Link>
           </p>
         </section>
       </aside>
@@ -275,12 +297,18 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
                     item.linkLabel ? (
                       <>
                         {item.text}{' '}
-                        <AnnouncementLink href={item.url}>
+                        <AnnouncementLink
+                          href={item.url}
+                          newWindowLabel={siteText.externalNewWindow}
+                        >
                           {item.linkLabel}
                         </AnnouncementLink>
                       </>
                     ) : (
-                      <AnnouncementLink href={item.url}>
+                      <AnnouncementLink
+                        href={item.url}
+                        newWindowLabel={siteText.externalNewWindow}
+                      >
                         {item.text}
                       </AnnouncementLink>
                     )
@@ -317,7 +345,10 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
             {recent.heatmap ? (
               <RetroContributionHeatmap
                 heatmap={recent.heatmap}
-                ariaLabel={formatHeatmapAriaLabel(recent.heatmap.rangeLabel)}
+                ariaLabel={formatHeatmapAriaLabel(
+                  recent.heatmap.rangeLabel,
+                  siteText,
+                )}
               />
             ) : null}
           </div>

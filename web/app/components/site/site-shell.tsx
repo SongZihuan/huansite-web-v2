@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { codehuan } from '#/lib/codehuan.ts';
 import {
   BUILD_DATE,
   formatChineseDate,
   formatCopyrightYears,
 } from '#/lib/date.ts';
 import { localeFromPathname, localizePathname } from '#/lib/locale.ts';
+import { codehuanFor, identityFor } from '#/lib/locale-data.ts';
 import { footerLinkUrl } from '#/lib/referral-url.ts';
 import { siteIdentity } from '#/lib/site-identity.ts';
 import { siteNavItems } from '#/lib/site-meta.ts';
@@ -45,10 +45,16 @@ export function RetroSiteShell(props: {
 }) {
   const locale = localeFromPathname(props.currentPath);
   const text = siteUiCopy(locale);
+  const codehuan = codehuanFor(locale);
+  const identity = identityFor(locale);
   const { name } = siteIdentity;
   const nav = siteNavItems;
-  const updatedDate = formatChineseDate(BUILD_DATE);
-  const copyrightName = siteRecord?.copyright.name ?? siteIdentity.legalName;
+  const updatedDate =
+    locale === 'en' ? BUILD_DATE : formatChineseDate(BUILD_DATE);
+  const copyrightName =
+    locale === 'en'
+      ? identity.legalName
+      : (siteRecord?.copyright.name ?? siteIdentity.legalName);
   const copyrightYears = formatCopyrightYears(
     BUILD_DATE,
     siteRecord?.copyright.startYear,

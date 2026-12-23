@@ -277,9 +277,9 @@ Stars 与近一年 GitHub 贡献热力图（`lib/contributions.ts` 按周分组�
 - `install` 调用 `skipWaiting()`，`activate` 删除旧的 `huansite-` 缓存并
   `clients.claim()`，随后在后台把当前窗口页面写入缓存，发版后不停留在旧缓存。
 
-`html` 的 `lang` 是 `zh-CN`。每个预渲染页面的 meta 由 `lib/meta.ts` 的
-`pageMeta()` 统一输出（静态页用 `staticPageMeta(path)` 直接取 `site-meta.ts`
-的清单）：
+`html` 的 `lang` 按路径取值：`/en` 与 `/en/...` 为 `en`，其余为
+`zh-CN`。每个预渲染页面的 meta 由 `lib/meta.ts` 的 `pageMeta()`
+统一输出（静态页用 `staticPageMeta(path)` 直接取 `site-meta.ts` 的清单）：
 
 - `title`，与 `og:title`、`twitter:title` 相同。分隔只用「 - 」，
   不用「·」或「|」。

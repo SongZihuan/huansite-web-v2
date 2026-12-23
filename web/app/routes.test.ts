@@ -40,6 +40,9 @@ describe('路由', () => {
     assert.equal(paths.includes('en'), true);
     assert.equal(paths.includes('en/about'), true);
     assert.equal(paths.includes('en/writing/:slug'), true);
+    assert.equal(paths.includes('en/businesses'), true);
+    assert.equal(paths.includes('en/projects'), true);
+    assert.equal(paths.includes('en/privacy'), true);
     assert.equal(paths.includes('en/office'), false);
   });
 

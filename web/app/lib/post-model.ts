@@ -21,6 +21,8 @@ export type PostSummary = {
   readonly updatedAt?: string;
   /** 可选分类，用于 /writing 分类目录。 */
   readonly category?: string;
+  /** 英文列表用来标记暂无英文稿。 */
+  readonly enAvailable?: boolean;
 };
 
 export type Post = PostSummary & {
@@ -56,6 +58,7 @@ export function toPostSummary(post: PostSummary): PostSummary {
     ...(post.publishedAt ? { publishedAt: post.publishedAt } : {}),
     ...(post.updatedAt ? { updatedAt: post.updatedAt } : {}),
     ...(post.category ? { category: post.category } : {}),
+    ...(post.enAvailable === false ? { enAvailable: false } : {}),
   };
 }
 

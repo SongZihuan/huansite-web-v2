@@ -1,15 +1,17 @@
+import { useLocation } from 'react-router';
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
-import { codehuan } from '#/lib/codehuan.ts';
 import { formatChineseDate } from '#/lib/date.ts';
+import { localeFromPathname, siteHref } from '#/lib/locale.ts';
+import { codehuanFor, identityFor } from '#/lib/locale-data.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
 import { privacy } from '#/lib/privacy.ts';
-import { siteIdentity } from '#/lib/site-identity.ts';
 import {
   type BreadcrumbEntry,
   breadcrumbStructuredData,
   webPageStructuredData,
 } from '#/lib/structured-data.ts';
+import { siteTextFor } from './site-copy.ts';
 import { siteText } from './site-text.ts';
 
 const crumbs: readonly BreadcrumbEntry[] = [
@@ -27,18 +29,30 @@ export function meta() {
 }
 
 export default function SitePrivacy() {
-  const { email } = siteIdentity;
-  const updatedDisplay = formatChineseDate(privacy.updatedAt);
+  const locale = localeFromPathname(useLocation().pathname);
+  const siteText = siteTextFor(locale);
+  const { email } = identityFor(locale);
+  const codehuan = codehuanFor(locale);
+  const pageCrumbs: readonly BreadcrumbEntry[] = [
+    { label: siteText.crumbHome, to: siteHref('/', locale) },
+    { label: siteText.crumbPrivacy, to: siteHref('/privacy', locale) },
+  ];
+  const updatedDisplay =
+    locale === 'en' ? privacy.updatedAt : formatChineseDate(privacy.updatedAt);
 
   return (
     <div className="retro-cols retro-cols-2">
       <main id="content" tabIndex={-1} className="retro-main">
-        <RetroBreadcrumb items={crumbs} />
-        <h1 className="retro-pagetitle">{privacy.heading}</h1>
+        <RetroBreadcrumb items={pageCrumbs} />
+        <h1 className="retro-pagetitle">
+          {locale === 'en' ? siteText.crumbPrivacy : privacy.heading}
+        </h1>
         {updatedDisplay ? (
           <p className="retro-artmeta">
             <time dateTime={privacy.updatedAt}>
-              {privacy.updatedPrefix}
+              {locale === 'en'
+                ? siteText.privacyUpdatedPrefix
+                : privacy.updatedPrefix}
               {updatedDisplay}
             </time>
           </p>

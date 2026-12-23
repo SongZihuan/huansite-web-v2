@@ -1,10 +1,16 @@
+import { useLocation } from 'react-router';
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
 import { businessVisibleCopy } from '#/lib/business-copy.ts';
 import { businessAnchorId, businessTagAnchorId } from '#/lib/business-utils.ts';
-import { businesses, businessTagSummaries } from '#/lib/businesses.ts';
-import { codehuan } from '#/lib/codehuan.ts';
+import { businessTagSummaries } from '#/lib/businesses.ts';
 import { featuredFirst } from '#/lib/featured-order.ts';
+import { localeFromPathname, siteHref } from '#/lib/locale.ts';
+import {
+  businessesFor,
+  codehuanFor,
+  localeFromRequest,
+} from '#/lib/locale-data.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
 import {
   type BreadcrumbEntry,
@@ -12,6 +18,7 @@ import {
   businessesStructuredData,
 } from '#/lib/structured-data.ts';
 import type { Route } from './+types/site-businesses';
+import { siteTextFor } from './site-copy.ts';
 import { siteText } from './site-text.ts';
 
 const crumbs: readonly BreadcrumbEntry[] = [
@@ -19,9 +26,9 @@ const crumbs: readonly BreadcrumbEntry[] = [
   { label: siteText.crumbBusinesses, to: '/businesses' },
 ];
 
-const orderedBusinesses = featuredFirst(businesses);
-
-export function loader() {
+export function loader({ request }: Route.LoaderArgs) {
+  const locale = localeFromRequest(request);
+  const orderedBusinesses = featuredFirst(businessesFor(locale));
   return {
     businesses: orderedBusinesses.map((item) => ({
       id: item.id,
@@ -35,7 +42,7 @@ export function loader() {
       ...(item.note ? { note: item.note } : {}),
     })),
     tags: businessTagSummaries(orderedBusinesses),
-    quickLinks: codehuan.quickLinks,
+    quickLinks: codehuanFor(locale).quickLinks,
     structuredData: [
       businessesStructuredData(orderedBusinesses),
       breadcrumbStructuredData(crumbs),
@@ -50,13 +57,19 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function SiteBusinesses({ loaderData }: Route.ComponentProps) {
+  const locale = localeFromPathname(useLocation().pathname);
+  const siteText = siteTextFor(locale);
+  const pageCrumbs: readonly BreadcrumbEntry[] = [
+    { label: siteText.crumbHome, to: siteHref('/', locale) },
+    { label: siteText.crumbBusinesses, to: siteHref('/businesses', locale) },
+  ];
   const { businesses: items, tags, quickLinks } = loaderData;
   const firstIdByTag = new Map(tags.map((item) => [item.tag, item.firstId]));
 
   return (
     <div className="retro-cols retro-cols-2 retro-wide-main">
       <main id="content" tabIndex={-1} className="retro-main">
-        <RetroBreadcrumb items={crumbs} />
+        <RetroBreadcrumb items={pageCrumbs} />
         <h1 className="retro-pagetitle">{siteText.businessesHeading}</h1>
 
         <div className="retro-catbar">
@@ -104,7 +117,9 @@ export default function SiteBusinesses({ loaderData }: Route.ComponentProps) {
                 </div>
                 <span className="retro-news-d">{copy.lead}</span>
                 {copy.detail ? <p>{copy.detail}</p> : null}
-                <p className="retro-biz-tags">{item.tags.join('、')}</p>
+                <p className="retro-biz-tags">
+                  {item.tags.join(locale === 'en' ? ', ' : '、')}
+                </p>
                 {item.pricing ? (
                   <p>
                     {siteText.businessesPricingPrefix}

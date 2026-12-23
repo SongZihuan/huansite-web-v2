@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
-import { codehuan } from '#/lib/codehuan.ts';
+import { localeFromPathname, siteHref } from '#/lib/locale.ts';
+import {
+  codehuanFor,
+  localeFromRequest,
+  sortedPostSummariesFor,
+} from '#/lib/locale-data.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
 import {
   activeWritingCategory,
@@ -12,13 +17,14 @@ import {
   postPath,
   writingCategoryPath,
 } from '#/lib/post-model.ts';
-import { sortedPostSummaries } from '#/lib/posts.ts';
 import {
   type BreadcrumbEntry,
   breadcrumbStructuredData,
   writingStructuredData,
 } from '#/lib/structured-data.ts';
+import { categoryLabelFor } from '#/lib/ui-copy.ts';
 import type { Route } from './+types/site-writing';
+import { siteTextFor } from './site-copy.ts';
 import { siteText } from './site-text.ts';
 
 const crumbs: readonly BreadcrumbEntry[] = [
@@ -26,13 +32,15 @@ const crumbs: readonly BreadcrumbEntry[] = [
   { label: siteText.crumbWriting, to: '/writing' },
 ];
 
-export function loader() {
+export function loader({ request }: Route.LoaderArgs) {
+  const locale = localeFromRequest(request);
+  const posts = sortedPostSummariesFor(locale);
   return {
-    posts: sortedPostSummaries,
-    categories: postCategorySummaries(sortedPostSummaries),
-    quickLinks: codehuan.quickLinks,
+    posts,
+    categories: postCategorySummaries(posts),
+    quickLinks: codehuanFor(locale).quickLinks,
     structuredData: [
-      writingStructuredData(sortedPostSummaries),
+      writingStructuredData(posts),
       breadcrumbStructuredData(crumbs),
     ],
   };
@@ -49,16 +57,18 @@ function CategoryLinks(props: {
   categories: readonly PostCategorySummary[];
   total: number;
   current: string | null;
+  locale: 'zh' | 'en';
+  allLabel: string;
 }) {
   const entries = [
     {
       category: null,
-      label: siteText.writingCategoryAll,
+      label: props.allLabel,
       count: props.total,
     },
     ...props.categories.map((item) => ({
       category: item.category as string | null,
-      label: item.category,
+      label: categoryLabelFor(props.locale, item.category),
       count: item.count,
     })),
   ];
@@ -67,12 +77,14 @@ function CategoryLinks(props: {
       {entries.map((entry) => (
         <li key={entry.label}>
           <Link
-            to={writingCategoryPath(entry.category)}
+            to={siteHref(writingCategoryPath(entry.category), props.locale)}
             aria-current={entry.category === props.current ? 'page' : undefined}
           >
             {entry.label}
           </Link>{' '}
-          <span className="retro-count">（{entry.count}）</span>
+          <span className="retro-count">
+            {props.locale === 'en' ? `(${entry.count})` : `（${entry.count}）`}
+          </span>
         </li>
       ))}
     </ul>
@@ -80,6 +92,12 @@ function CategoryLinks(props: {
 }
 
 export default function SiteWriting({ loaderData }: Route.ComponentProps) {
+  const locale = localeFromPathname(useLocation().pathname);
+  const siteText = siteTextFor(locale);
+  const pageCrumbs: readonly BreadcrumbEntry[] = [
+    { label: siteText.crumbHome, to: siteHref('/', locale) },
+    { label: siteText.crumbWriting, to: siteHref('/writing', locale) },
+  ];
   const { posts, categories, quickLinks } = loaderData;
   const [searchParams] = useSearchParams();
   // /writing 预渲染时没有查询参数，首次水合前保持「全部」，挂载后再应用 ?category=。
@@ -98,7 +116,7 @@ export default function SiteWriting({ loaderData }: Route.ComponentProps) {
   return (
     <div className="retro-cols retro-cols-2">
       <main id="content" tabIndex={-1} className="retro-main">
-        <RetroBreadcrumb items={crumbs} />
+        <RetroBreadcrumb items={pageCrumbs} />
         <h1 className="retro-pagetitle">{siteText.writingHeading}</h1>
 
         {showCategories ? (
@@ -113,6 +131,8 @@ export default function SiteWriting({ loaderData }: Route.ComponentProps) {
               categories={categories}
               total={posts.length}
               current={current}
+              locale={locale}
+              allLabel={siteText.writingCategoryAll}
             />
           </nav>
         ) : null}
@@ -121,9 +141,15 @@ export default function SiteWriting({ loaderData }: Route.ComponentProps) {
           {visible.map((post) => (
             <li key={post.slug}>
               <div className="retro-postlist-head">
-                <Link className="retro-postlist-t" to={postPath(post)}>
+                <Link
+                  className="retro-postlist-t"
+                  to={siteHref(postPath(post), locale)}
+                >
                   {post.title}
                 </Link>
+                {locale === 'en' && post.enAvailable === false ? (
+                  <span className="retro-badge">{siteText.chineseOnly}</span>
+                ) : null}
                 {post.publishedAt ? (
                   <time
                     className="retro-postlist-date"
@@ -149,6 +175,8 @@ export default function SiteWriting({ loaderData }: Route.ComponentProps) {
               categories={categories}
               total={posts.length}
               current={current}
+              locale={locale}
+              allLabel={siteText.writingCategoryAll}
             />
           </section>
         ) : null}

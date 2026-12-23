@@ -1,10 +1,15 @@
+import { useLocation } from 'react-router';
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
 import { RetroSiteLink } from '#/components/site/site-link.tsx';
-import { codehuan } from '#/lib/codehuan.ts';
+import { localeFromPathname, siteHref } from '#/lib/locale.ts';
+import {
+  codehuanFor,
+  localeFromRequest,
+  profileFor,
+} from '#/lib/locale-data.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
 import { splitParagraphs } from '#/lib/paragraphs.ts';
-import { profile } from '#/lib/profile.ts';
 import {
   displayValueTitle,
   shouldShowValueDetail,
@@ -15,6 +20,7 @@ import {
   breadcrumbStructuredData,
 } from '#/lib/structured-data.ts';
 import type { Route } from './+types/site-about';
+import { siteTextFor } from './site-copy.ts';
 import { siteText } from './site-text.ts';
 
 const crumbs: readonly BreadcrumbEntry[] = [
@@ -22,7 +28,10 @@ const crumbs: readonly BreadcrumbEntry[] = [
   { label: siteText.crumbAbout, to: '/about' },
 ];
 
-export function loader() {
+export function loader({ request }: Route.LoaderArgs) {
+  const locale = localeFromRequest(request);
+  const profile = profileFor(locale);
+  const codehuan = codehuanFor(locale);
   return {
     introParagraphs: splitParagraphs(profile.bio.intro),
     focusParagraphs: splitParagraphs(profile.bio.focus),
@@ -43,6 +52,12 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function SiteAbout({ loaderData }: Route.ComponentProps) {
+  const locale = localeFromPathname(useLocation().pathname);
+  const siteText = siteTextFor(locale);
+  const pageCrumbs: readonly BreadcrumbEntry[] = [
+    { label: siteText.crumbHome, to: siteHref('/', locale) },
+    { label: siteText.crumbAbout, to: siteHref('/about', locale) },
+  ];
   const {
     introParagraphs,
     focusParagraphs,
@@ -57,7 +72,7 @@ export default function SiteAbout({ loaderData }: Route.ComponentProps) {
   return (
     <div className="retro-cols retro-cols-2">
       <main id="content" tabIndex={-1} className="retro-main">
-        <RetroBreadcrumb items={crumbs} />
+        <RetroBreadcrumb items={pageCrumbs} />
         <h1 className="retro-pagetitle">{siteText.aboutHeading}</h1>
 
         <section className="retro-sec" id="who" aria-labelledby="who-h">
@@ -95,7 +110,7 @@ export default function SiteAbout({ loaderData }: Route.ComponentProps) {
           <ul className="retro-bul">
             {values.map((item) => (
               <li key={item.title}>
-                <strong>{displayValueTitle(item.title)}</strong>
+                <strong>{displayValueTitle(item.title, locale)}</strong>
                 {shouldShowValueDetail(item.title, item.detail)
                   ? item.detail
                   : null}

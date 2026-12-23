@@ -5,14 +5,17 @@ import {
   formatDate,
   projectAnchorId,
 } from '#/lib/catalog-utils.ts';
-import { text } from './text.ts';
+import type { Locale } from '#/lib/locale.ts';
+import { siteUiCopy } from './copy.ts';
 
 /** 项目页：分类跳转条与下载中心式表格。无 JS 即可锚点定位和浏览全部项目。 */
 export function RetroProjectTable(props: {
   items: readonly CatalogItem[];
   categories: readonly CatalogCategorySummary[];
   caption: string;
+  locale?: Locale;
 }) {
+  const text = siteUiCopy(props.locale ?? 'zh');
   const firstRepoByCategory = new Map<string, string>(
     props.categories.map((cat) => [cat.firstRepo, cat.category]),
   );

@@ -51,6 +51,7 @@ export const siteText = {
   crumbProjects: '项目',
   crumbWriting: '文章',
   crumbPrivacy: '隐私政策',
+  privacyUpdatedPrefix: '更新于 ',
   crumbNotFound: '找不到页面',
 
   aboutHeading: '关于',
@@ -89,6 +90,7 @@ export const siteText = {
   writingSidebarLabel: '快捷入口',
   writingCategoryHeading: '分类目录',
   writingCategoryAll: '全部',
+  chineseOnly: '',
   // 前导空格把署名与「发布于」隔开：「宋子桓 发布于 2026 年 11 月 30 日」。
   articlePublishedPrefix: ' 发布于 ',
   articleLicensePrefix: '本文采用 ',

@@ -1,11 +1,19 @@
 import config from '@huansite/config' with { type: 'json' };
 import { useEffect } from 'react';
-import { Links, Meta, Outlet, Scripts, useMatches } from 'react-router';
+import {
+  Links,
+  Meta,
+  Outlet,
+  Scripts,
+  useLocation,
+  useMatches,
+} from 'react-router';
 import { scheduleGoogleAnalytics } from '#/lib/analytics.ts';
 import {
   documentSurfaceMeta,
   resolveDocumentSurface,
 } from '#/lib/document-surface.ts';
+import { htmlLang, localeFromPathname } from '#/lib/locale.ts';
 import { registerServiceWorker } from '#/lib/register-sw.ts';
 import { SiteVerificationMetas } from '#/lib/site-verification.ts';
 import './app.css';
@@ -28,13 +36,14 @@ export default function Root() {
     registerServiceWorker();
   }, []);
   const matches = useMatches();
+  const locale = localeFromPathname(useLocation().pathname);
   const { surface, colorScheme, themeColor } = documentSurfaceMeta(
     resolveDocumentSurface(matches),
   );
 
   return (
     <html
-      lang="zh-CN"
+      lang={htmlLang(locale)}
       data-surface={surface === 'office' ? 'office' : undefined}
     >
       <head>

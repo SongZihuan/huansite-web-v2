@@ -1,32 +1,42 @@
+import { useLocation } from 'react-router';
 import { RetroBreadcrumb } from '#/components/site/breadcrumb.tsx';
 import { RetroProjectTable } from '#/components/site/project-table.tsx';
 import { RetroQuickLinks } from '#/components/site/quick-links.tsx';
-import { catalog, catalogCategories } from '#/lib/catalog.ts';
+import { catalogCategories } from '#/lib/catalog.ts';
 import { categoryAnchorId } from '#/lib/catalog-utils.ts';
-import { codehuan } from '#/lib/codehuan.ts';
 import { featuredFirst } from '#/lib/featured-order.ts';
+import { localeFromPathname, siteHref } from '#/lib/locale.ts';
+import {
+  catalogFor,
+  codehuanFor,
+  identityFor,
+  localeFromRequest,
+} from '#/lib/locale-data.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
-import { siteIdentity } from '#/lib/site-identity.ts';
 import {
   type BreadcrumbEntry,
   breadcrumbStructuredData,
   projectsStructuredData,
 } from '#/lib/structured-data.ts';
 import type { Route } from './+types/site-projects';
+import { siteTextFor } from './site-copy.ts';
 import { siteText } from './site-text.ts';
 
 const crumbs: readonly BreadcrumbEntry[] = [
   { label: siteText.crumbHome, to: '/' },
   { label: siteText.crumbProjects, to: '/projects' },
 ];
-const githubOwner = siteIdentity.githubOwner;
 
-export function loader() {
-  const items = featuredFirst(catalog);
+export function loader({ request }: Route.LoaderArgs) {
+  const locale = localeFromRequest(request);
+  const items = featuredFirst(catalogFor(locale));
+  const identity = identityFor(locale);
   return {
     catalog: items,
     categories: catalogCategories(items),
-    quickLinks: codehuan.quickLinks,
+    quickLinks: codehuanFor(locale).quickLinks,
+    github: identity.github,
+    githubOwner: identity.githubOwner,
     structuredData: [
       projectsStructuredData(items),
       breadcrumbStructuredData(crumbs),
@@ -41,18 +51,31 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function SiteProjects({ loaderData }: Route.ComponentProps) {
-  const { catalog: items, categories, quickLinks } = loaderData;
+  const locale = localeFromPathname(useLocation().pathname);
+  const siteText = siteTextFor(locale);
+  const pageCrumbs: readonly BreadcrumbEntry[] = [
+    { label: siteText.crumbHome, to: siteHref('/', locale) },
+    { label: siteText.crumbProjects, to: siteHref('/projects', locale) },
+  ];
+  const {
+    catalog: items,
+    categories,
+    quickLinks,
+    github,
+    githubOwner,
+  } = loaderData;
 
   return (
     <div className="retro-cols retro-cols-2 retro-wide-main">
       <main id="content" tabIndex={-1} className="retro-main">
-        <RetroBreadcrumb items={crumbs} />
+        <RetroBreadcrumb items={pageCrumbs} />
         <h1 className="retro-pagetitle">{siteText.projectsHeading}</h1>
 
         <RetroProjectTable
           items={items}
           categories={categories}
           caption={siteText.projectsCaption}
+          locale={locale}
         />
       </main>
 
@@ -78,7 +101,7 @@ export default function SiteProjects({ loaderData }: Route.ComponentProps) {
           </div>
           <p>
             {siteText.projectsGithubAll}
-            <a href={siteIdentity.github}>{githubOwner}</a>
+            <a href={github}>{githubOwner}</a>
           </p>
         </section>
         <RetroQuickLinks
