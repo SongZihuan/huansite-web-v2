@@ -10,9 +10,8 @@ import { codehuanFor, identityFor } from '#/lib/locale-data.ts';
 import { footerLinkUrl } from '#/lib/referral-url.ts';
 import { siteIdentity } from '#/lib/site-identity.ts';
 import { siteNavItems } from '#/lib/site-meta.ts';
-import { brandCopyEn, navLabelFor } from '#/lib/ui-copy.ts';
 import { websiteByDomain } from '#/lib/website.ts';
-import { siteUiCopy } from './copy.ts';
+import { brandCopyEn, navLabelFor, siteUiCopy } from './copy.ts';
 import { LangSwitch } from './lang-switch.tsx';
 import { RetroSiteLink } from './site-link.tsx';
 
