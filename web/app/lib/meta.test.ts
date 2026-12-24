@@ -157,6 +157,20 @@ describe('页面 meta', () => {
     );
   });
 
+  test('/office 的 title、og:title 与 twitter:title 一致', () => {
+    const tags = staticPageMeta('/office');
+    const titleTag = tags.find((tag) => 'title' in tag);
+    const expected = requireStaticPage('/office').title;
+    assert.deepEqual(
+      {
+        title: titleTag && 'title' in titleTag ? titleTag.title : undefined,
+        ogTitle: propContent(tags, 'og:title'),
+        twitterTitle: nameContent(tags, 'twitter:title'),
+      },
+      { title: expected, ogTitle: expected, twitterTitle: expected },
+    );
+  });
+
   test('/office/chat 的 twitter:image 是办公室室内图', () => {
     assert.equal(
       nameContent(staticPageMeta('/office/chat'), 'twitter:image'),

@@ -44,11 +44,19 @@ describe('轻量页面元信息与文章摘要一致性', () => {
     assert.throws(() => requireStaticPage('/unknown'));
   });
 
-  test('/office 的 title 是「办公室 - 站名」', () => {
+  test('/office 的 title 插值前台接待员与站名', () => {
     assert.equal(
       requireStaticPage('/office').title,
-      `办公室 - ${siteIdentity.name}`,
+      `线上 3D 办公室与${siteIdentity.receptionist}前台 - ${siteIdentity.name}`,
     );
+  });
+
+  test('/office 的 title 不少于 15 个字符', () => {
+    assert.equal(requireStaticPage('/office').title.length >= 15, true);
+  });
+
+  test('/office 的 title 不含 AI 字样', () => {
+    assert.equal(requireStaticPage('/office').title.includes('AI'), false);
   });
 
   test('关于页 title 插值对外称呼与站名', () => {
