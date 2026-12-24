@@ -266,7 +266,8 @@ Stars 与近一年 GitHub 贡献热力图（`lib/contributions.ts` 按周分组�
   仅当浏览器支持 Service Worker 且主机名不是 `localhost`、`127.0.0.1` 或 `::1`
   时注册；失败静默忽略。不写内联脚本。
 - Service Worker 跳过非 GET、跨源、`/api/*`、`/hz/*`、`/cdn-cgi/*`，以及
-  `/en/office` 与 `/en/office/*`（交给 Static Assets 做 302）。
+  `/en/office`、`/en/office/*` 与旧版官网遗留重定向路径（交给 Static Assets 做
+  302 / 301）。
 - `/_h/*` 使用 Cache First：命中直接返回，未命中拉取并写入当前版本缓存。
 - 页面导航、无扩展名页面路径与 React Router 的 `.data` 请求使用 Network First：
   优先取网络并更新缓存；断网时回退该页缓存；该页从未缓存则返回不含脚本的离线提示页。
@@ -682,7 +683,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  └─ lib/                   # 页面清单、日期与构建时间、结构化数据、业务、项目目录、GitHub 数据、文章、对话、meta、locale 路径、3D 与场景纯函数
 │  ├─ public/
 │  │  ├─ og/                    # 两张手工制作的 1200×630 分享图：default.png（书桌）、office.png（办公室室内）
-│  │  ├─ _redirects             # Static Assets 重定向：/index.html 与尾斜杠 301；/en/office 与子路径 302 到 /office
+│  │  ├─ _redirects             # Static Assets 重定向：/index.html 与尾斜杠 301；旧版官网遗留路径 301；/en/office 与子路径 302 到 /office
 │  │  ├─ sw.js                  # 轻量 Service Worker，构建时注入版本
 │  │  └─ favicon.ico、图标、site.webmanifest、brand/、banner/
 │  ├─ scripts/
@@ -729,7 +730,11 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 （原样复制到构建产物根目录，由 Static Assets 在查找文件前处理）把 `/index.html`
 301 到 `/`，把一到三级带尾斜杠的路径 301 到无尾斜杠地址，查询参数保留；`/`
 不跳转。`/en/office` 与 `/en/office/*` 以 302 转到 `/office`（一期不做 3D
-办公室英文版）。`/api/*` 与 `/hz/*` 先进 Worker，不经过它。规范地址、sitemap
+办公室英文版）。旧版官网遗留路径 `/opensource`、`/opensource/faq`、
+`/opensource/security-policy`、`/opensource/mit-license` 301 到 `/projects`，
+`/contact` 与 `/info/contact` 301 到 `/about`（均含各自带尾斜杠形式，单跳直达；
+不使用 `/opensource/*` 通配，确保 `.md` 路径保持 404）。`/api/*` 与 `/hz/*` 先进
+Worker，不经过它。规范地址、sitemap
 和页内链接都使用无尾斜杠。`not_found_handling` 是
 `404-page`：没有对应文件的路径返回 `404.html`，状态码 404，不回退到首页。
 `workers_dev` 为 false，`preview_urls` 为 true。`ratelimits` 不从顶层继承：顶层
@@ -847,8 +852,8 @@ Assets 的 404 页一致：文件和 `index.html` 返回 200，其他路径返�
   静态规则在占位符规则之前；构建产物根目录有
   `_redirects`，与源文件逐字节相同。单测按 Static Assets
   的匹配方式核对每个预渲染页面加尾斜杠后 301 到自身、查询参数保留、
-  `/` 不跳转、`/en/office` 与子路径 302 到 `/office`、`/api/*` 与 `/hz/*` 由
-  Worker 处理。
+  `/` 不跳转、`/en/office` 与子路径 302 到 `/office`、旧版官网遗留路径 301 到
+  目标页且 `.md` 与非目标前缀路径不跳转、`/api/*` 与 `/hz/*` 由 Worker 处理。
 - **构建模式**（`scripts/audit/site-mode.ts` 的纯函数，单测在
   `tests/site-mode.test.ts`）：每个预渲染页面和 404 恰好一个 `robots`，值与
   `meta.ts` 的 `robotsContent` 一致；canonical、`og:url`、`og:image`、

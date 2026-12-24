@@ -75,6 +75,61 @@ describe('web/public/_redirects', () => {
     });
   });
 
+  for (const [from, to] of [
+    ['/opensource', '/projects'],
+    ['/opensource/', '/projects'],
+    ['/opensource/faq', '/projects'],
+    ['/opensource/faq/', '/projects'],
+    ['/opensource/security-policy', '/projects'],
+    ['/opensource/security-policy/', '/projects'],
+    ['/opensource/mit-license', '/projects'],
+    ['/opensource/mit-license/', '/projects'],
+    ['/contact', '/about'],
+    ['/contact/', '/about'],
+    ['/info/contact', '/about'],
+    ['/info/contact/', '/about'],
+  ] as const) {
+    test(`${from} 301 到 ${to}`, () => {
+      assert.deepEqual(outcome(from), {
+        kind: 'redirect',
+        status: 301,
+        location: to,
+      });
+    });
+  }
+
+  test('/opensource/faq 301 跳转时保留查询参数', () => {
+    assert.deepEqual(outcome('/opensource/faq?from=search'), {
+      kind: 'redirect',
+      status: 301,
+      location: '/projects?from=search',
+    });
+  });
+
+  test('/contact 301 跳转时保留查询参数', () => {
+    assert.deepEqual(outcome('/contact?from=legacy'), {
+      kind: 'redirect',
+      status: 301,
+      location: '/about?from=legacy',
+    });
+  });
+
+  for (const url of [
+    '/contact.md',
+    '/info/contact.md',
+    '/opensource.md',
+    '/opensource/faq.md',
+    '/opensource/security-policy.md',
+    '/opensource/mit-license.md',
+    '/opensource/readme.md',
+    '/opensource-xxx',
+    '/contact-us',
+  ]) {
+    test(`${url} 不重定向，交由静态资源返回 404`, () => {
+      assert.deepEqual(outcome(url), { kind: 'none' });
+    });
+  }
+
   test('无尾斜杠的页面地址不跳转', () => {
     const redirected = pages
       .filter((page) => page.path !== '/')
