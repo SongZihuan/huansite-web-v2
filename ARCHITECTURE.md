@@ -482,7 +482,8 @@ YAML 为 `null`，无英文稿的已发布文章进入 `missingPosts`。`busines
 - `app/lib/`：站点基准地址与是否禁止收录（`site-url.ts`）、内容仓个人与品牌字段（`site-identity.ts`）、静态页元信息（`site-meta.ts`）、页面清单（`pages.ts`）、日期与构建时间（`date.ts`，Asia/Shanghai）、生产域名
   GA4 空闲加载调度（`analytics.ts`）、Service Worker
   注册（`register-sw.ts`）、全站 PostHog
-  访问与关键点击上报（`site-analytics.ts`）、办公室事件上报器与 posthog-js
+  访问与关键点击上报（`site-analytics.ts`）、PostHog 加载前跨页暂存与离站 beacon
+  兜底（`posthog-fallback.ts`）、办公室事件上报器与 posthog-js
   配置（`office-analytics.ts`）、posthog-js
   的懒加载入口（`posthog-loader.ts`）、业务读取（`businesses.ts`）与无数据纯函数（`business-utils.ts`）、项目目录数据（`catalog.ts`）与无数据纯函数（`catalog-utils.ts`）、GitHub
   数据校验（`github-data.ts`）、贡献热力图分组与色阶（`contributions.ts`）、文章数据（`posts.ts`）与无数据纯函数（`post-model.ts`）、文章
@@ -513,8 +514,12 @@ YAML 为 `null`，无英文稿的已发布文章进入 `missingPosts`。`busines
   去重与加载前内存队列（上限 50
   条）、公共属性（`locale`、`page_group`）、三个全站自定义事件（`outbound_clicked`、`office_entry_clicked`、`locale_switched`）、站外链接去
   query/hash 与 `mailto:` 等特殊协议脱敏、以及 `load`
-  后浏览器空闲调度。浏览器接线在 `routes/site-analytics.ts`，由 `root.tsx`
-  挂载；全站与 `/office` 共享同一份懒加载客户端实例。
+  后浏览器空闲调度。加载完成前若发生同源整页跳转，队列暂存 `sessionStorage`
+  （上限 50 条、5 分钟过期）由下一页补发；站外跳转或离站卸载时经
+  `lib/posthog-fallback.ts` 通过 `navigator.sendBeacon`（降级 `apiFetch`
+  `keepalive`）向 `/hz/batch/` 兜底发送并防重复。浏览器接线在
+  `routes/site-analytics.ts`，由 `root.tsx` 挂载；全站与 `/office`
+  共享同一份懒加载客户端实例（失败后自动清缓存以允许重试）。
 - 办公室上报器在 `lib/office-analytics.ts`：事件名与属性类型、公共属性
   （`office_stage`、`control_mode`、`render_mode`、`input_type`）、加载前的内存队列
   （上限 50 条）、可见时长累计、posthog-js 初始化配置和菜单链接标识。接线在

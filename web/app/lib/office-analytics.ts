@@ -134,8 +134,11 @@ export function isOfficeAnalyticsEnabled(
  * web 实验，不请求 feature flag，不从外部加载扩展脚本。
  * 存储用 Cookie 加 localStorage。匿名访客不建人员档案。
  */
-export function buildPosthogConfig(origin: string): Partial<PostHogConfig> {
-  return {
+export function buildPosthogConfig(
+  origin: string,
+  options: { readonly bootstrapDistinctId?: string } = {},
+): Partial<PostHogConfig> {
+  const base: Partial<PostHogConfig> = {
     api_host: `${origin}${POSTHOG_PROXY_PATH}`,
     ui_host: POSTHOG_UI_HOST,
     autocapture: false,
@@ -154,6 +157,13 @@ export function buildPosthogConfig(origin: string): Partial<PostHogConfig> {
     persistence: 'localStorage+cookie',
     person_profiles: 'identified_only',
   };
+  if (options.bootstrapDistinctId) {
+    base.bootstrap = {
+      distinctID: options.bootstrapDistinctId,
+      isIdentifiedID: false,
+    };
+  }
+  return base;
 }
 
 export function createOfficeAnalytics(
@@ -214,6 +224,7 @@ export function createOfficeAnalytics(
             for (const event of pending) send(event);
           })
           .catch(() => {
+            started = false;
             queue = [];
           });
       });

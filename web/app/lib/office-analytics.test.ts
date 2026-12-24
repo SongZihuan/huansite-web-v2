@@ -131,6 +131,16 @@ describe('buildPosthogConfig', () => {
   test('存储用 Cookie 加 localStorage', () => {
     assert.equal(posthogConfig.persistence, 'localStorage+cookie');
   });
+
+  test('传入 bootstrapDistinctId 时以匿名态衔接访客标识', () => {
+    const bootstrapped = buildPosthogConfig('https://song-zh.com', {
+      bootstrapDistinctId: 'anon-123',
+    });
+    assert.deepEqual(bootstrapped.bootstrap, {
+      distinctID: 'anon-123',
+      isIdentifiedID: false,
+    });
+  });
 });
 
 describe('createOfficeAnalytics', () => {
@@ -243,15 +253,43 @@ describe('createOfficeAnalytics', () => {
     assert.equal(captured[0]?.properties.cups, 5);
   });
 
-  test('SDK 加载失败后不抛错，也不再上报', async () => {
-    const { analytics, captured, flush } = setup('song-zh.com', {
-      failLoad: true,
+  test('SDK 加载失败后不抛错，再次 start 可重新加载并恢复上报', async () => {
+    let fail = true;
+    const captured: Captured[] = [];
+    const scheduled: Array<() => void> = [];
+    let loads = 0;
+    const analytics = createOfficeAnalytics({
+      token: 'phc_test',
+      hostname: 'song-zh.com',
+      load: async () => {
+        loads += 1;
+        if (fail) throw new Error('load failed');
+        return {
+          capture: (event, properties, timestamp) =>
+            captured.push({ event, properties, timestamp }),
+        };
+      },
+      schedule: (run) => scheduled.push(run),
     });
+    const flush = async () => {
+      for (const run of scheduled.splice(0)) run();
+      await Promise.resolve();
+      await Promise.resolve();
+    };
+
     analytics.track('office_3d_ready', { load_ms: 1 });
     analytics.start();
     await flush();
-    analytics.track('office_3d_ready', { load_ms: 2 });
+    assert.equal(loads, 1);
     assert.equal(captured.length, 0);
+
+    fail = false;
+    analytics.start();
+    await flush();
+    assert.equal(loads, 2);
+    analytics.track('office_coffee_poured', { cups: 1 });
+    assert.equal(captured.length, 1);
+    assert.equal(captured[0]?.event, 'office_coffee_poured');
   });
 });
 
