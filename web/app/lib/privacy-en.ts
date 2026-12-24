@@ -6,11 +6,11 @@
 
 export const privacyEn = {
   heading: 'Privacy Policy',
-  updatedAt: '2026-12-10',
+  updatedAt: '2026-12-24',
   updatedPrefix: 'Updated ',
   analytics: {
     heading: 'Analytics',
-    body: 'This site uses Cloudflare Web Analytics and Google Analytics 4 to understand visits. The 3D office (/office) also uses PostHog to understand how visitors interact in the scene.',
+    body: 'This site uses Cloudflare Web Analytics, Google Analytics 4, and PostHog to understand anonymous sitewide visits, key link clicks, and interactions in the 3D office (/office).',
   },
   collect: {
     heading: 'What GA4 collects',
@@ -26,13 +26,13 @@ export const privacyEn = {
   posthog: {
     heading: 'What PostHog collects',
     items: [
-      'Which area of the 3D office was entered, and for how long',
-      'Which interactive objects, projects, and menu links were clicked',
-      'Whether AI chat was used, and the number of turns and characters asked',
-      'Whether the 3D scene loaded successfully, and how long it took to load',
-      'Touch, or keyboard and mouse',
+      'Pages visited across the site, page group, language version, and page leave events',
+      'Key link clicks (outbound link targets with stripped URLs, 3D office entry points, and language switches)',
+      'Which area of the 3D office was entered, for how long, and which interactive objects, projects, and menu links were clicked',
+      'Whether AI chat in the 3D office was used, and the number of turns and characters asked',
+      'Whether the 3D scene loaded successfully, how long it took to load, and whether touch or keyboard and mouse was used',
     ],
-    note: 'PostHog is used only on /office pages. Data is stored in PostHog Cloud US and forwarded through this site on the same domain. Visitor IP addresses are not stored, and country or city is not inferred from IP. The original AI chat text and any input content are not collected. PostHog writes a first-party cookie and a localStorage entry in the browser to distinguish visitors.',
+    note: 'PostHog covers anonymous sitewide visits and key link click analytics (including 3D office interactions). Data is stored in PostHog Cloud US and forwarded through this site on the same domain. No personally identifiable information is collected, visitor IP addresses are not stored, and country or city is not inferred from IP. Session recording, heatmaps, and autocapture are disabled; the original AI chat text and any input content are not collected, nor are outbound URL query parameters or email addresses. PostHog writes a first-party cookie and a localStorage entry in the browser to distinguish visitors.',
   },
   purpose: {
     heading: 'Purpose',

@@ -25,8 +25,13 @@ describe('隐私政策中的 PostHog 说明', () => {
     assert.equal(privacy.analytics.body.includes('PostHog'), true);
   });
 
-  test('PostHog 说明写明只用于 /office', () => {
-    assert.equal(privacy.posthog.note.includes('/office'), true);
+  test('PostHog 说明写明覆盖全站匿名访问与关键链接点击，不再写只用于 /office', () => {
+    assert.equal(privacy.posthog.note.includes('全站匿名访问'), true);
+    assert.equal(privacy.posthog.note.includes('关键链接点击'), true);
+    assert.equal(privacy.posthog.note.includes('不收集个人身份信息'), true);
+    assert.equal(privacy.posthog.note.includes('session recording'), true);
+    assert.equal(privacy.posthog.note.includes('热图'), true);
+    assert.equal(privacy.posthog.note.includes('只用于 /office'), false);
   });
 });
 
@@ -127,8 +132,14 @@ describe('privacyFor', () => {
     );
   });
 
-  test('en 时 PostHog 说明写明只用于 /office', () => {
-    assert.equal(privacyFor('en').posthog.note.includes('/office'), true);
+  test('en 时 PostHog 说明写明覆盖全站匿名访问与关键链接点击，不再写 only on /office', () => {
+    const note = privacyFor('en').posthog.note;
+    assert.equal(note.includes('anonymous sitewide visits'), true);
+    assert.equal(note.includes('key link click'), true);
+    assert.equal(note.includes('No personally identifiable information'), true);
+    assert.equal(note.includes('Session recording'), true);
+    assert.equal(note.includes('heatmaps'), true);
+    assert.equal(note.includes('only on /office'), false);
   });
 
   test('en 时 PostHog 说明写明不收集 AI 问答原文', () => {

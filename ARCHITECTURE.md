@@ -481,7 +481,8 @@ YAML 为 `null`，无英文稿的已发布文章进入 `missingPosts`。`busines
   （`context-loss-watcher.tsx`，不从 `index.ts` 导出）。
 - `app/lib/`：站点基准地址与是否禁止收录（`site-url.ts`）、内容仓个人与品牌字段（`site-identity.ts`）、静态页元信息（`site-meta.ts`）、页面清单（`pages.ts`）、日期与构建时间（`date.ts`，Asia/Shanghai）、生产域名
   GA4 空闲加载调度（`analytics.ts`）、Service Worker
-  注册（`register-sw.ts`）、办公室事件上报器与 posthog-js
+  注册（`register-sw.ts`）、全站 PostHog
+  访问与关键点击上报（`site-analytics.ts`）、办公室事件上报器与 posthog-js
   配置（`office-analytics.ts`）、posthog-js
   的懒加载入口（`posthog-loader.ts`）、业务读取（`businesses.ts`）与无数据纯函数（`business-utils.ts`）、项目目录数据（`catalog.ts`）与无数据纯函数（`catalog-utils.ts`）、GitHub
   数据校验（`github-data.ts`）、贡献热力图分组与色阶（`contributions.ts`）、文章数据（`posts.ts`）与无数据纯函数（`post-model.ts`）、文章
@@ -501,28 +502,38 @@ YAML 为 `null`，无英文稿的已发布文章进入 `missingPosts`。`busines
   数据与降级（`github-data.ts`，只导出函数）。
 - `scripts/fetch-data.ts`：构建前由 `node` 直接执行的数据入口。
 
-### 办公室事件统计（PostHog）
+### 全站与办公室访问统计（PostHog）
 
-目的：只记 `/office` 里不改变地址的场景内行为（钻屏、切机位与操控模式、点物件、
-Finder 选项目与筛选、和小码对话、停留、3D
-就绪或降级、菜单链接）。页面浏览、来源和
-停留归 GA4，不在这里重复。
+目的：全站通过本站同域 `/hz/*` 代理做匿名访问与关键链接点击统计（GA4
+暂时保留作为对照），同时继续记录 `/office`
+里不改变地址的场景内行为（钻屏、切机位与操控模式、点物件、Finder
+选项目与筛选、和小码对话、停留、3D 就绪或降级、菜单链接）。
 
-- 上报器在 `lib/office-analytics.ts`：事件名与属性类型、公共属性
+- 全站上报器在 `lib/site-analytics.ts`：路由 `$pageview`
+  去重与加载前内存队列（上限 50
+  条）、公共属性（`locale`、`page_group`）、三个全站自定义事件（`outbound_clicked`、`office_entry_clicked`、`locale_switched`）、站外链接去
+  query/hash 与 `mailto:` 等特殊协议脱敏、以及 `load`
+  后浏览器空闲调度。浏览器接线在 `routes/site-analytics.ts`，由 `root.tsx`
+  挂载；全站与 `/office` 共享同一份懒加载客户端实例。
+- 办公室上报器在 `lib/office-analytics.ts`：事件名与属性类型、公共属性
   （`office_stage`、`control_mode`、`render_mode`、`input_type`）、加载前的内存队列
-  （上限 50 条）、可见时长累计、posthog-js 初始化配置。接线在
+  （上限 50 条）、可见时长累计、posthog-js 初始化配置和菜单链接标识。接线在
   `routes/story-analytics.ts`；各面板在交互回调里调用 `trackOffice`。
-- 只在 `song-zh.com` 与 `www.song-zh.com` 上报，预览域名、本地和预渲染不发请求，
+- 只在 `song-zh.com` 与
+  `www.song-zh.com`（默认端口）上报，预览域名、带端口本地访问和预渲染不发请求，
   不加载 SDK。项目 token（`phc_` 开头，前端公开）在 `config/config.json` 的
   `site.posthogKey`。
 - 懒加载：SDK 用精简构建 `posthog-js/dist/module.slim.no-external.js`，由
-  `lib/posthog-loader.ts` 动态 `import()`，不进官网和 `/office` 首包。3D 首帧
-  或降级之后、浏览器空闲时才加载；3D 迟迟不就绪时最迟 8 秒后也加载。
-- 配置：`api_host` 是站点源加 `/hz`，`ui_host` 是 `https://us.posthog.com`。关闭
-  autocapture、页面浏览与离开、session replay、热图、死点击、异常采集、问卷、
+  `lib/posthog-loader.ts` 动态 `import()`，不进首包。页面 `load`
+  之后、浏览器空闲时通过 `requestIdleCallback`（带 `setTimeout`
+  降级）异步加载；空闲加载完成前发生的浏览与点击留在内存队列里按发生时刻补发。
+- 配置：`api_host` 是站点源加 `/hz`，`ui_host` 是 `https://us.posthog.com`。开启
+  `capture_pageleave: true`，`$pageview` 由路由钩子手动上报并去重；关闭
+  autocapture、session replay、热图、死点击、异常采集、问卷、
   feature flag 请求和外部脚本加载。存储是 Cookie 加 localStorage，不弹提示条，
-  匿名访客不建人员档案。
-- 不采集 AI 问答原文和任何输入内容，对话只记字数。走动与镜头数据不逐帧上报。
+  匿名访客不建人员档案（`person_profiles: 'identified_only'`）。
+- 不采集个人身份信息、AI 问答原文、任何输入内容、站外链接 query/hash
+  或邮箱地址，对话只记字数，走动与镜头数据不逐帧上报。
 - PostHog 项目侧：丢弃客户端 IP、关闭 GeoIP 转换、关闭 session replay 与
   autocapture。
 

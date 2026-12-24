@@ -75,13 +75,14 @@ export type OfficeEventMap = {
 
 export type OfficeEventName = keyof OfficeEventMap;
 
-/** 加载完成的 PostHog 客户端里，本站只用到的一个方法。 */
+/** 加载完成的 PostHog 客户端里，本站用到的两个方法。 */
 export type OfficeCaptureClient = {
   capture: (
     event: string,
     properties: Record<string, unknown>,
     timestamp: Date,
   ) => void;
+  registerForSession?: (properties: Record<string, unknown>) => void;
 };
 
 export type OfficeAnalyticsDeps = {
@@ -128,9 +129,9 @@ export function isOfficeAnalyticsEnabled(
 }
 
 /**
- * posthog-js 初始化配置：只发手动调用的事件。
- * 关闭 autocapture、页面浏览与离开、session replay、热图、死点击、异常采集、问卷、
- * 对话、产品导览和 web 实验，不请求 feature flag，不从外部加载扩展脚本。
+ * posthog-js 初始化配置：开启页面离开自动采集，$pageview 由路由钩子手动上报。
+ * 关闭 autocapture、session replay、热图、死点击、异常采集、问卷、对话、产品导览和
+ * web 实验，不请求 feature flag，不从外部加载扩展脚本。
  * 存储用 Cookie 加 localStorage。匿名访客不建人员档案。
  */
 export function buildPosthogConfig(origin: string): Partial<PostHogConfig> {
@@ -139,7 +140,7 @@ export function buildPosthogConfig(origin: string): Partial<PostHogConfig> {
     ui_host: POSTHOG_UI_HOST,
     autocapture: false,
     capture_pageview: false,
-    capture_pageleave: false,
+    capture_pageleave: true,
     capture_dead_clicks: false,
     capture_heatmaps: false,
     capture_exceptions: false,

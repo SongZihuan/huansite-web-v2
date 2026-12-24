@@ -111,13 +111,16 @@ describe('buildPosthogConfig', () => {
     assert.equal(posthogConfig.autocapture, false);
   });
 
-  test('不自动记页面浏览和离开', () => {
+  test('关闭自动 pageview，开启自动 pageleave', () => {
     assert.equal(posthogConfig.capture_pageview, false);
-    assert.equal(posthogConfig.capture_pageleave, false);
+    assert.equal(posthogConfig.capture_pageleave, true);
   });
 
-  test('session replay 关闭', () => {
+  test('session replay、热图、死点击关闭，且 person_profiles 为 identified_only', () => {
     assert.equal(posthogConfig.disable_session_recording, true);
+    assert.equal(posthogConfig.capture_heatmaps, false);
+    assert.equal(posthogConfig.capture_dead_clicks, false);
+    assert.equal(posthogConfig.person_profiles, 'identified_only');
   });
 
   test('不请求 feature flag，不从外部加载脚本', () => {

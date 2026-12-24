@@ -1,10 +1,10 @@
 {
   "heading": "隐私政策",
-  "updatedAt": "2026-12-10",
+  "updatedAt": "2026-12-24",
   "updatedPrefix": "更新于 ",
   "analytics": {
     "heading": "访问统计",
-    "body": "本站使用 Cloudflare Web Analytics 和 Google Analytics 4 了解访问情况。3D 办公室（/office）另外使用 PostHog 了解访客在场景里的互动。"
+    "body": "本站使用 Cloudflare Web Analytics、Google Analytics 4 和 PostHog 了解全站匿名访问情况、关键链接点击以及 3D 办公室（/office）里的场景互动。"
   },
   "collect": {
     "heading": "GA4 收集什么",
@@ -20,13 +20,13 @@
   "posthog": {
     "heading": "PostHog 收集什么",
     "items": [
-      "在 3D 办公室里进入了哪个区域、停留多久",
-      "点了哪些可互动的物件、项目和菜单链接",
-      "是否使用 AI 问答、提问的轮数和字数",
-      "3D 场景是否加载成功、加载耗时",
-      "触屏还是键鼠"
+      "全站访问的页面路径、页面分组、语言版本以及页面离开情况",
+      "关键链接点击（站外链接目标与去参地址、进入 3D 办公室的入口、中英文切换）",
+      "在 3D 办公室里进入了哪个区域、停留多久，以及点了哪些可互动的物件、项目和菜单链接",
+      "在 3D 办公室里是否使用 AI 问答、提问的轮数和字数",
+      "3D 场景是否加载成功、加载耗时，以及触屏还是键鼠"
     ],
-    "note": "PostHog 只用于 /office 页面。数据存储在 PostHog Cloud US，经本站同域转发。不存访客的 IP 地址，也不根据 IP 推算国家或城市。不收集 AI 问答的原文和任何输入内容。PostHog 会在浏览器里写一个第一方 Cookie 和 localStorage 条目来区分访客。"
+    "note": "PostHog 覆盖全站匿名访问与关键链接点击统计（含 3D 办公室互动），数据存储在 PostHog Cloud US，经本站同域转发。不收集个人身份信息，不存访客的 IP 地址，也不根据 IP 推算国家或城市；关闭会话录屏（session recording）、热图和自动点击捕获，不收集 AI 问答的原文、任何输入内容或站外链接的查询参数与邮箱地址。PostHog 会在浏览器里写一个第一方 Cookie 和 localStorage 条目来区分访客。"
   },
   "purpose": {
     "heading": "用途",
