@@ -6,6 +6,21 @@ function cacheName() {
   return CACHE;
 }
 
+const LEGACY_REDIRECT_PATHS = new Set([
+  '/opensource',
+  '/opensource/',
+  '/opensource/faq',
+  '/opensource/faq/',
+  '/opensource/security-policy',
+  '/opensource/security-policy/',
+  '/opensource/mit-license',
+  '/opensource/mit-license/',
+  '/contact',
+  '/contact/',
+  '/info/contact',
+  '/info/contact/',
+]);
+
 function bypassPath(pathname) {
   return (
     pathname === '/api' ||
@@ -15,7 +30,8 @@ function bypassPath(pathname) {
     pathname === '/cdn-cgi' ||
     pathname.startsWith('/cdn-cgi/') ||
     pathname === '/en/office' ||
-    pathname.startsWith('/en/office/')
+    pathname.startsWith('/en/office/') ||
+    LEGACY_REDIRECT_PATHS.has(pathname)
   );
 }
 
