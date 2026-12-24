@@ -1,8 +1,8 @@
 /**
  * 依赖输入：站点 PostHog 项目 token、当前主机名、路由路径、链接点击信息，以及由调用方注入的
- *   客户端加载函数与空闲调度函数。
- * 目标输出：全站 PostHog 上报器（$pageview 路由去重、加载前内存队列、会话公共属性同步）、
- *   page_group 映射、站外链接地址脱敏、站外目标识别、点击事件分类与 load 后空闲调度器。
+ *   客户端加载函数、空闲调度函数、跨页 sessionStorage 与兜底 beacon 传输器。
+ * 目标输出：全站 PostHog 上报器（$pageview 路由去重、加载前内存队列与跨页补发、离站 beacon
+ *   兜底、会话公共属性同步）、可重试加载器、page_group 映射、站外链接地址脱敏与点击事件分类。
  * 任务边界：纯逻辑，只在生产域名启用，不直接 import posthog-js 运行时代码，也不依赖浏览器全局。
  */
 import {
@@ -16,9 +16,22 @@ import {
   OFFICE_QUEUE_LIMIT,
   type OfficeCaptureClient,
 } from './office-analytics.ts';
+import {
+  type BeaconTransport,
+  buildPosthogBatchPayload,
+  mergePendingEvents,
+  type PendingSiteEvent,
+  POSTHOG_BEACON_PATH,
+  readPendingEvents,
+  removePendingEvents,
+  SITE_PENDING_TTL_MS,
+  type StorageLike,
+  writePendingEvents,
+} from './posthog-fallback.ts';
 
 export const SITE_IDLE_TIMEOUT_MS = 3000;
 export const SITE_QUEUE_LIMIT = OFFICE_QUEUE_LIMIT;
+export const SITE_SAME_ORIGIN_NAV_WINDOW_MS = 2000;
 
 export type PageGroup =
   | 'home'
@@ -102,6 +115,10 @@ export type SiteAnalyticsDeps = {
   readonly load: () => Promise<OfficeCaptureClient>;
   readonly schedule: (run: () => void) => (() => void) | undefined;
   readonly now?: () => Date;
+  readonly storage?: StorageLike | null;
+  readonly storageTtlMs?: number;
+  readonly beacon?: BeaconTransport;
+  readonly getDistinctId?: () => string;
 };
 
 export type SiteAnalytics = {
@@ -117,6 +134,9 @@ export type SiteAnalytics = {
     props: SiteEventMap[K],
     occurredAt?: Date,
   ) => void;
+  prepareSameOriginNavigation: () => boolean;
+  flushBeacon: () => boolean | Promise<boolean>;
+  handlePageHide: () => void;
   start: () => () => void;
 };
 
@@ -269,6 +289,47 @@ export function classifyLinkClick(
   );
 }
 
+/** 判断链接是否指向同源的另一页面（排除页内锚点、站外链接与特殊协议）。 */
+export function isSameOriginPageHref(
+  rawHref: string,
+  origin: string,
+  currentPath: string,
+  currentSearch = '',
+): boolean {
+  const trimmed = rawHref.trim();
+  if (!trimmed || trimmed.startsWith('#')) return false;
+  const url = parseUrl(trimmed, origin);
+  if (!url) return false;
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+  if (url.origin !== origin) return false;
+  const sameDocument =
+    normalizePathname(url.pathname) === normalizePathname(currentPath) &&
+    url.search === currentSearch;
+  return !sameDocument;
+}
+
+/**
+ * 缓存异步加载 Promise：成功或进行中时复用同一份引用；
+ * 一旦失败则只清掉本次失败对应的引用，允许后续调用重新加载。
+ */
+export function createRetriableLoader<T>(
+  load: () => Promise<T>,
+): () => Promise<T> {
+  let pending: Promise<T> | null = null;
+  return () => {
+    if (!pending) {
+      const current = Promise.resolve()
+        .then(load)
+        .catch((error: unknown) => {
+          if (pending === current) pending = null;
+          throw error;
+        });
+      pending = current;
+    }
+    return pending;
+  };
+}
+
 /** 等待页面 load 完成后，在浏览器空闲时执行回调（不支持 requestIdleCallback 时降级 setTimeout）。 */
 export function scheduleIdleAfterLoad(
   win: IdleScheduleWindow,
@@ -325,11 +386,10 @@ export function scheduleIdleAfterLoad(
   };
 }
 
-type Pending = {
-  name: string;
-  properties: Record<string, unknown>;
-  at: Date;
-};
+function nextEventId(at: Date, seq: number): string {
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `${at.getTime().toString(36)}-${seq.toString(36)}-${rand}`;
+}
 
 export function createSiteAnalytics(deps: SiteAnalyticsDeps): SiteAnalytics {
   const enabled = isOfficeAnalyticsEnabled(
@@ -337,11 +397,16 @@ export function createSiteAnalytics(deps: SiteAnalyticsDeps): SiteAnalytics {
     deps.token,
     deps.port,
   );
+  const now = () => (deps.now ?? (() => new Date()))();
+  const ttlMs = deps.storageTtlMs ?? SITE_PENDING_TTL_MS;
   let context: SiteContext | null = null;
   let lastPageKey: string | null = null;
   let client: OfficeCaptureClient | null = null;
   let started = false;
-  let queue: Pending[] = [];
+  let seq = 0;
+  let queue: PendingSiteEvent[] = [];
+  let sameOriginNavAt: number | null = null;
+  const inFlightIds = new Set<string>();
 
   const registerSession = (next: SiteContext) => {
     try {
@@ -351,7 +416,7 @@ export function createSiteAnalytics(deps: SiteAnalyticsDeps): SiteAnalytics {
     }
   };
 
-  const send = (event: Pending) => {
+  const send = (event: PendingSiteEvent) => {
     try {
       client?.capture(event.name, event.properties, event.at);
     } catch {
@@ -359,13 +424,149 @@ export function createSiteAnalytics(deps: SiteAnalyticsDeps): SiteAnalytics {
     }
   };
 
-  const enqueue = (event: Pending) => {
+  const enqueue = (
+    name: string,
+    properties: Record<string, unknown>,
+    at: Date,
+  ) => {
+    seq += 1;
+    const event: PendingSiteEvent = {
+      id: nextEventId(at, seq),
+      name,
+      properties,
+      at,
+    };
     if (client) {
       send(event);
       return;
     }
     queue.push(event);
     if (queue.length > SITE_QUEUE_LIMIT) queue.shift();
+  };
+
+  const persistPending = (): boolean => {
+    if (!enabled || client || !deps.storage) return false;
+    const stored = readPendingEvents(
+      deps.storage,
+      now().getTime(),
+      SITE_QUEUE_LIMIT,
+      ttlMs,
+    );
+    const merged = mergePendingEvents(stored, queue, SITE_QUEUE_LIMIT);
+    return writePendingEvents(deps.storage, merged, SITE_QUEUE_LIMIT);
+  };
+
+  const clearDelivered = (ids: ReadonlySet<string>) => {
+    queue = queue.filter((event) => !ids.has(event.id));
+    removePendingEvents(
+      deps.storage,
+      ids,
+      now().getTime(),
+      SITE_QUEUE_LIMIT,
+      ttlMs,
+    );
+  };
+
+  const settleAsyncBeacon = (
+    events: readonly PendingSiteEvent[],
+    ids: ReadonlySet<string>,
+    ok: boolean,
+  ) => {
+    for (const id of ids) inFlightIds.delete(id);
+    if (ok) {
+      clearDelivered(ids);
+      return;
+    }
+    if (client) {
+      for (const event of events) send(event);
+      clearDelivered(ids);
+      return;
+    }
+    persistPending();
+  };
+
+  const collectUnsent = (): PendingSiteEvent[] => {
+    const stored = readPendingEvents(
+      deps.storage,
+      now().getTime(),
+      SITE_QUEUE_LIMIT,
+      ttlMs,
+    );
+    return mergePendingEvents(stored, queue, SITE_QUEUE_LIMIT).filter(
+      (event) => !inFlightIds.has(event.id),
+    );
+  };
+
+  const trackBeaconResult = (
+    unsent: readonly PendingSiteEvent[],
+    ids: ReadonlySet<string>,
+    result: boolean | Promise<boolean>,
+  ): boolean | Promise<boolean> => {
+    if (result === true) {
+      clearDelivered(ids);
+      return true;
+    }
+    if (result === false) {
+      persistPending();
+      return false;
+    }
+    for (const id of ids) inFlightIds.add(id);
+    return result.then(
+      (ok) => {
+        settleAsyncBeacon(unsent, ids, ok);
+        return ok;
+      },
+      () => {
+        settleAsyncBeacon(unsent, ids, false);
+        return false;
+      },
+    );
+  };
+
+  const flushBeacon = (): boolean | Promise<boolean> => {
+    if (!enabled || client) return false;
+    const unsent = collectUnsent();
+    if (unsent.length === 0) return false;
+    if (!deps.beacon) {
+      persistPending();
+      return false;
+    }
+    const distinctId = deps.getDistinctId?.() ?? 'anonymous';
+    const body = buildPosthogBatchPayload(deps.token, distinctId, unsent);
+    const ids = new Set(unsent.map((event) => event.id));
+    try {
+      return trackBeaconResult(
+        unsent,
+        ids,
+        deps.beacon(POSTHOG_BEACON_PATH, body),
+      );
+    } catch {
+      persistPending();
+      return false;
+    }
+  };
+
+  const replayOnReady = (loaded: OfficeCaptureClient) => {
+    client = loaded;
+    const stored = readPendingEvents(
+      deps.storage,
+      now().getTime(),
+      SITE_QUEUE_LIMIT,
+      ttlMs,
+    ).filter((event) => !inFlightIds.has(event.id));
+    const storedIds = new Set(stored.map((event) => event.id));
+    removePendingEvents(
+      deps.storage,
+      storedIds,
+      now().getTime(),
+      SITE_QUEUE_LIMIT,
+      ttlMs,
+    );
+    const local = queue.filter((event) => !inFlightIds.has(event.id));
+    queue = queue.filter((event) => inFlightIds.has(event.id));
+    const replay = mergePendingEvents(stored, local, SITE_QUEUE_LIMIT);
+    for (const event of replay) send(event);
+    if (context) registerSession(context);
   };
 
   return {
@@ -382,24 +583,39 @@ export function createSiteAnalytics(deps: SiteAnalyticsDeps): SiteAnalytics {
       };
       context = nextContext;
       registerSession(nextContext);
-      enqueue({
-        name: '$pageview',
-        properties: {
+      enqueue(
+        '$pageview',
+        {
           ...nextContext,
           $current_url: `${origin}${normalized}${search}`,
           $pathname: normalized,
         },
-        at: occurredAt ?? (deps.now ?? (() => new Date()))(),
-      });
+        occurredAt ?? now(),
+      );
       return true;
     },
     track(name, props, occurredAt) {
       if (!enabled) return;
-      enqueue({
-        name,
-        properties: { ...(context ?? {}), ...props },
-        at: occurredAt ?? (deps.now ?? (() => new Date()))(),
-      });
+      enqueue(name, { ...(context ?? {}), ...props }, occurredAt ?? now());
+    },
+    prepareSameOriginNavigation() {
+      if (!enabled || client) return false;
+      sameOriginNavAt = now().getTime();
+      return persistPending();
+    },
+    flushBeacon,
+    handlePageHide() {
+      if (!enabled || client) return;
+      const navAt = sameOriginNavAt;
+      sameOriginNavAt = null;
+      const isSameOrigin =
+        navAt !== null &&
+        now().getTime() - navAt <= SITE_SAME_ORIGIN_NAV_WINDOW_MS;
+      if (isSameOrigin && persistPending()) {
+        queue = [];
+        return;
+      }
+      flushBeacon();
     },
     start() {
       if (!enabled || started) return () => {};
@@ -409,14 +625,9 @@ export function createSiteAnalytics(deps: SiteAnalyticsDeps): SiteAnalytics {
         settled = true;
         deps
           .load()
-          .then((loaded) => {
-            client = loaded;
-            if (context) registerSession(context);
-            const pending = queue;
-            queue = [];
-            for (const event of pending) send(event);
-          })
+          .then(replayOnReady)
           .catch(() => {
+            started = false;
             queue = [];
           });
       });

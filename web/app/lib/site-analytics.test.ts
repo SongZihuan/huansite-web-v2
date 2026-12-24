@@ -3,10 +3,24 @@ import { describe, test } from 'node:test';
 import { localeFromPathname } from './locale.ts';
 import type { OfficeCaptureClient } from './office-analytics.ts';
 import {
+  type BeaconTransport,
+  createBeaconTransport,
+  createDistinctIdResolver,
+  POSTHOG_ANON_ID_STORAGE_KEY,
+  POSTHOG_BEACON_PATH,
+  posthogPersistenceKey,
+  readBootstrapDistinctId,
+  readSdkDistinctId,
+  SITE_PENDING_STORAGE_KEY,
+  type StorageLike,
+} from './posthog-fallback.ts';
+import {
   classifyLinkClick,
   classifyOutboundTarget,
+  createRetriableLoader,
   createSiteAnalytics,
   type IdleScheduleWindow,
+  isSameOriginPageHref,
   pageGroupFromPathname,
   SITE_IDLE_TIMEOUT_MS,
   SITE_QUEUE_LIMIT,
@@ -20,11 +34,36 @@ type Captured = {
   timestamp: Date;
 };
 
+function createMemoryStorage(): StorageLike & {
+  data: Map<string, string>;
+} {
+  const data = new Map<string, string>();
+  return {
+    data,
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => {
+      data.set(key, value);
+    },
+    removeItem: (key) => {
+      data.delete(key);
+    },
+  };
+}
+
 function setup(
   hostname: string,
-  options: { failLoad?: boolean; port?: string } = {},
+  options: {
+    failLoad?: boolean;
+    port?: string;
+    storage?: StorageLike | null;
+    storageTtlMs?: number;
+    beacon?: BeaconTransport;
+    getDistinctId?: () => string;
+    startClock?: number;
+  } = {},
 ) {
-  let clock = 1_000;
+  let clock = options.startClock ?? 1_000;
+  let failLoad = options.failLoad ?? false;
   const captured: Captured[] = [];
   const registered: Array<Record<string, unknown>> = [];
   const scheduled: Array<() => void> = [];
@@ -40,9 +79,13 @@ function setup(
     token: 'phc_test',
     hostname,
     port: options.port,
+    storage: options.storage,
+    storageTtlMs: options.storageTtlMs,
+    beacon: options.beacon,
+    getDistinctId: options.getDistinctId,
     load: async () => {
       loads += 1;
-      if (options.failLoad) throw new Error('load failed');
+      if (failLoad) throw new Error('load failed');
       return client;
     },
     schedule: (run) => {
@@ -61,7 +104,19 @@ function setup(
     await Promise.resolve();
   };
 
-  return { analytics, captured, registered, flush, loads: () => loads };
+  return {
+    analytics,
+    captured,
+    registered,
+    flush,
+    loads: () => loads,
+    setFailLoad: (value: boolean) => {
+      failLoad = value;
+    },
+    advanceClock: (ms: number) => {
+      clock += ms;
+    },
+  };
 }
 
 describe('locale 与 page_group 映射', () => {
@@ -138,11 +193,11 @@ describe('sanitizeOutboundHref', () => {
 
   test('mailto 与 tel 等特殊协议脱敏处理，不泄露邮箱或号码', () => {
     assert.equal(
-      sanitizeOutboundHref('mailto:songzh0630@gmail.com?subject=hi', origin),
+      sanitizeOutboundHref('mailto:test@example.com?subject=hi', origin),
       'mailto:redacted',
     );
     assert.equal(
-      sanitizeOutboundHref('MAILTO:SongZH0630@gmail.com', origin),
+      sanitizeOutboundHref('MAILTO:Test@example.com', origin),
       'mailto:redacted',
     );
     assert.equal(
@@ -242,7 +297,7 @@ describe('classifyOutboundTarget 与三个全站自定义事件', () => {
 
   test('mailto 点击返回 outbound_clicked 且 href 不含邮箱地址', () => {
     const res = classifyLinkClick({
-      href: 'mailto:songzh0630@gmail.com?subject=hello',
+      href: 'mailto:test@example.com?subject=hello',
       origin,
       currentPath: '/about',
       placement: 'footer',
@@ -657,5 +712,511 @@ describe('scheduleIdleAfterLoad', () => {
     assert.equal(fake.idleCallbacks.size, 0);
     fake.fireIdle();
     assert.equal(ran, 0);
+  });
+});
+
+describe('createRetriableLoader 与加载失败重试', () => {
+  test('首次加载失败后不缓存失败 Promise，再次调用重新加载并成功缓存', async () => {
+    let attempts = 0;
+    const load = createRetriableLoader(async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('chunk failed');
+      return { id: attempts };
+    });
+
+    await assert.rejects(() => load(), /chunk failed/);
+    const firstSuccess = await load();
+    const cachedSuccess = await load();
+    assert.equal(attempts, 2);
+    assert.equal(firstSuccess, cachedSuccess);
+    assert.deepEqual(firstSuccess, { id: 2 });
+  });
+
+  test('并发调用共享同一次加载 Promise，失败后同步释放缓存', async () => {
+    let attempts = 0;
+    const load = createRetriableLoader(async () => {
+      attempts += 1;
+      await Promise.resolve();
+      if (attempts === 1) throw new Error('network error');
+      return 'ready';
+    });
+
+    const p1 = load();
+    const p2 = load();
+    assert.equal(p1, p2);
+    await assert.rejects(() => p1, /network error/);
+    assert.equal(attempts, 1);
+
+    const value = await load();
+    assert.equal(value, 'ready');
+    assert.equal(attempts, 2);
+  });
+
+  test('createSiteAnalytics 在首次加载失败后再次 start 可重试并成功上报', async () => {
+    const { analytics, captured, flush, loads, setFailLoad } = setup(
+      'song-zh.com',
+      { failLoad: true },
+    );
+    analytics.trackPageview('/', '', 'https://song-zh.com');
+    analytics.start();
+    await flush();
+    assert.equal(loads(), 1);
+    assert.equal(captured.length, 0);
+
+    setFailLoad(false);
+    analytics.start();
+    await flush();
+    assert.equal(loads(), 2);
+
+    analytics.trackPageview('/about', '', 'https://song-zh.com');
+    assert.equal(captured.length, 1);
+    assert.equal(captured[0]?.properties.$pathname, '/about');
+  });
+});
+
+describe('isSameOriginPageHref', () => {
+  const origin = 'https://song-zh.com';
+
+  test('同源其他路径返回 true，页内锚点、当前页与站外链接返回 false', () => {
+    assert.equal(isSameOriginPageHref('/office', origin, '/'), true);
+    assert.equal(isSameOriginPageHref('/en/about', origin, '/about'), true);
+    assert.equal(
+      isSameOriginPageHref('/writing?category=tech', origin, '/writing', ''),
+      true,
+    );
+    assert.equal(isSameOriginPageHref('#contact', origin, '/about'), false);
+    assert.equal(isSameOriginPageHref('/about#who', origin, '/about'), false);
+    assert.equal(
+      isSameOriginPageHref('https://github.com/SongZihuan', origin, '/'),
+      false,
+    );
+    assert.equal(
+      isSameOriginPageHref('mailto:test@example.com', origin, '/'),
+      false,
+    );
+    assert.equal(
+      isSameOriginPageHref('javascript:void(0)', origin, '/'),
+      false,
+    );
+  });
+});
+
+describe('跨页 sessionStorage 补发、防重复与存储容错', () => {
+  test('同源整页跳转暂存队列到 sessionStorage，下一页按原始 timestamp 补发后清空', async () => {
+    const storage = createMemoryStorage();
+    const beaconCalls: Array<{ url: string; body: string }> = [];
+    const page1 = setup('song-zh.com', {
+      storage,
+      beacon: (url, body) => {
+        beaconCalls.push({ url, body });
+        return true;
+      },
+      startClock: 10_000,
+    });
+
+    page1.analytics.trackPageview('/', '', 'https://song-zh.com');
+    page1.analytics.track('office_entry_clicked', {
+      from_path: '/',
+      placement: 'home_hero',
+      locale: 'zh',
+    });
+    assert.equal(page1.analytics.prepareSameOriginNavigation(), true);
+    page1.analytics.handlePageHide();
+    assert.equal(beaconCalls.length, 0);
+    assert.equal(storage.data.has(SITE_PENDING_STORAGE_KEY), true);
+
+    const page2 = setup('song-zh.com', {
+      storage,
+      startClock: 20_000,
+    });
+    page2.analytics.trackPageview('/office', '', 'https://song-zh.com');
+    page2.analytics.start();
+    await page2.flush();
+
+    assert.deepEqual(
+      page2.captured.map((item) => [item.event, item.timestamp.getTime()]),
+      [
+        ['$pageview', 10_000],
+        ['office_entry_clicked', 10_001],
+        ['$pageview', 20_000],
+      ],
+    );
+    assert.equal(page2.captured[0]?.properties.$pathname, '/');
+    assert.equal(page2.captured[1]?.properties.page_group, 'home');
+    assert.equal(page2.captured[2]?.properties.$pathname, '/office');
+    assert.equal(storage.data.has(SITE_PENDING_STORAGE_KEY), false);
+  });
+
+  test('过期或格式非法的 sessionStorage 条目会被丢弃，不影响合法条目补发', async () => {
+    const storage = createMemoryStorage();
+    storage.setItem(
+      SITE_PENDING_STORAGE_KEY,
+      JSON.stringify([
+        {
+          id: 'expired-1',
+          name: 'locale_switched',
+          properties: { from_locale: 'zh', to_locale: 'en', path: '/' },
+          at: 1_000,
+        },
+        { bad: true },
+        {
+          id: 'fresh-1',
+          name: 'locale_switched',
+          properties: {
+            locale: 'zh',
+            page_group: 'projects',
+            from_locale: 'zh',
+            to_locale: 'en',
+            path: '/projects',
+          },
+          at: 400_000,
+        },
+      ]),
+    );
+
+    const page2 = setup('song-zh.com', {
+      storage,
+      storageTtlMs: 300_000,
+      startClock: 500_000,
+    });
+    page2.analytics.trackPageview('/en/projects', '', 'https://song-zh.com');
+    page2.analytics.start();
+    await page2.flush();
+
+    assert.deepEqual(
+      page2.captured.map((item) => [item.event, item.timestamp.getTime()]),
+      [
+        ['locale_switched', 400_000],
+        ['$pageview', 500_000],
+      ],
+    );
+    assert.equal(storage.data.has(SITE_PENDING_STORAGE_KEY), false);
+  });
+
+  test('sessionStorage 内容不是合法 JSON 时安全忽略并清理', async () => {
+    const storage = createMemoryStorage();
+    storage.setItem(SITE_PENDING_STORAGE_KEY, '{not-json');
+    const page = setup('song-zh.com', { storage, startClock: 10_000 });
+    page.analytics.trackPageview('/', '', 'https://song-zh.com');
+    page.analytics.start();
+    await page.flush();
+
+    assert.equal(page.captured.length, 1);
+    assert.equal(storage.data.has(SITE_PENDING_STORAGE_KEY), false);
+  });
+
+  test('防重复：点击同源链接暂存后未离页（SPA），本页 SDK 加载只上报一次', async () => {
+    const storage = createMemoryStorage();
+    const page = setup('song-zh.com', { storage, startClock: 10_000 });
+    page.analytics.trackPageview('/', '', 'https://song-zh.com');
+    page.analytics.track('locale_switched', {
+      from_locale: 'zh',
+      to_locale: 'en',
+      path: '/',
+    });
+    page.analytics.prepareSameOriginNavigation();
+    page.analytics.trackPageview('/en', '', 'https://song-zh.com');
+
+    page.analytics.start();
+    await page.flush();
+
+    assert.deepEqual(
+      page.captured.map((item) => item.event),
+      ['$pageview', 'locale_switched', '$pageview'],
+    );
+    assert.equal(storage.data.has(SITE_PENDING_STORAGE_KEY), false);
+  });
+
+  test('防重复：SDK 已消费队列后卸载不再写 sessionStorage 也不发 beacon', async () => {
+    const storage = createMemoryStorage();
+    let beaconCount = 0;
+    const page = setup('song-zh.com', {
+      storage,
+      beacon: () => {
+        beaconCount += 1;
+        return true;
+      },
+    });
+    page.analytics.trackPageview('/', '', 'https://song-zh.com');
+    page.analytics.start();
+    await page.flush();
+    assert.equal(page.captured.length, 1);
+
+    assert.equal(page.analytics.prepareSameOriginNavigation(), false);
+    assert.equal(page.analytics.flushBeacon(), false);
+    page.analytics.handlePageHide();
+
+    assert.equal(beaconCount, 0);
+    assert.equal(storage.data.has(SITE_PENDING_STORAGE_KEY), false);
+  });
+
+  test('存储读写全部抛错时不崩溃，内存队列仍可补发，离页自动降级 beacon', async () => {
+    const brokenStorage: StorageLike = {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('quota');
+      },
+      removeItem: () => {
+        throw new Error('blocked');
+      },
+    };
+    const beaconCalls: string[] = [];
+    const page1 = setup('song-zh.com', {
+      storage: brokenStorage,
+      beacon: (url) => {
+        beaconCalls.push(url);
+        return true;
+      },
+      getDistinctId: () => 'anon-1',
+    });
+
+    page1.analytics.trackPageview('/', '', 'https://song-zh.com');
+    assert.equal(page1.analytics.prepareSameOriginNavigation(), false);
+    page1.analytics.handlePageHide();
+    assert.deepEqual(beaconCalls, [POSTHOG_BEACON_PATH]);
+
+    const page2 = setup('song-zh.com', { storage: brokenStorage });
+    page2.analytics.trackPageview('/about', '', 'https://song-zh.com');
+    page2.analytics.start();
+    await page2.flush();
+    assert.equal(page2.captured.length, 1);
+  });
+});
+
+describe('sendBeacon 兜底发送、fetch keepalive 回退与 distinct_id', () => {
+  test('离站点击或 pagehide 通过 /hz/batch/ 发送完整字段并清空 sessionStorage 防重复', () => {
+    const storage = createMemoryStorage();
+    const sent: Array<{ url: string; body: string }> = [];
+    const page = setup('song-zh.com', {
+      storage,
+      beacon: (url, body) => {
+        sent.push({ url, body });
+        return true;
+      },
+      getDistinctId: () => 'anon-visitor-1',
+      startClock: 1_700_000_000_000,
+    });
+
+    page.analytics.trackPageview('/about', '', 'https://song-zh.com');
+    page.analytics.track('outbound_clicked', {
+      target: 'github_profile',
+      placement: 'footer',
+      href: 'https://github.com/SongZihuan',
+      locale: 'zh',
+    });
+    assert.equal(page.analytics.flushBeacon(), true);
+    // 紧接着文档卸载触发 pagehide，不应重复发送
+    page.analytics.handlePageHide();
+
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0]?.url, POSTHOG_BEACON_PATH);
+    const payload = JSON.parse(sent[0]?.body ?? '{}') as {
+      api_key: string;
+      batch: Array<{
+        event: string;
+        distinct_id: string;
+        timestamp: string;
+        properties: Record<string, unknown>;
+      }>;
+    };
+    assert.equal(payload.api_key, 'phc_test');
+    assert.equal(payload.batch.length, 2);
+    assert.equal(payload.batch[0]?.event, '$pageview');
+    assert.equal(payload.batch[0]?.distinct_id, 'anon-visitor-1');
+    assert.equal(
+      payload.batch[0]?.timestamp,
+      new Date(1_700_000_000_000).toISOString(),
+    );
+    assert.equal(payload.batch[0]?.properties.$process_person_profile, false);
+    assert.equal(payload.batch[0]?.properties.locale, 'zh');
+    assert.equal(payload.batch[0]?.properties.page_group, 'about');
+    assert.equal(payload.batch[1]?.event, 'outbound_clicked');
+    assert.equal(payload.batch[1]?.properties.target, 'github_profile');
+    assert.equal(storage.data.has(SITE_PENDING_STORAGE_KEY), false);
+  });
+
+  test('sendBeacon 不可用或返回 false 时回退到 keepalive fetch，且使用 text/plain', async () => {
+    const beaconPayloads: Array<{
+      url: string;
+      data: BodyInit | null | undefined;
+    }> = [];
+    const fetchCalls: Array<{ url: string; init: RequestInit | undefined }> =
+      [];
+
+    const transport1 = createBeaconTransport(
+      {
+        sendBeacon: (url, data) => {
+          beaconPayloads.push({ url, data });
+          return true;
+        },
+      },
+      async () => ({ ok: true }),
+    );
+    assert.equal(transport1('/hz/batch/', '{"ok":1}'), true);
+    assert.equal(beaconPayloads.length, 1);
+    const beaconBlob = beaconPayloads[0]?.data;
+    assert.equal(
+      beaconBlob instanceof Blob && beaconBlob.type.startsWith('text/plain'),
+      true,
+    );
+
+    const transport2 = createBeaconTransport(
+      { sendBeacon: () => false },
+      async (url, init) => {
+        fetchCalls.push({ url, init });
+        return { ok: true };
+      },
+    );
+    const result = await transport2('/hz/batch/', '{"batch":[]}');
+    assert.equal(result, true);
+    assert.equal(fetchCalls.length, 1);
+    assert.equal(fetchCalls[0]?.url, '/hz/batch/');
+    assert.equal(fetchCalls[0]?.init?.method, 'POST');
+    assert.equal(fetchCalls[0]?.init?.keepalive, true);
+    assert.deepEqual(fetchCalls[0]?.init?.headers, {
+      'Content-Type': 'text/plain',
+    });
+
+    const transport3 = createBeaconTransport(undefined, async () => {
+      throw new Error('offline');
+    });
+    assert.equal(await transport3('/hz/batch/', '{}'), false);
+  });
+
+  test('sendBeacon 与 keepalive fetch 失败时不误清 sessionStorage，保留事件供下一页补发', async () => {
+    const storage = createMemoryStorage();
+    const page1 = setup('song-zh.com', {
+      storage,
+      beacon: () => false,
+      getDistinctId: () => 'anon-2',
+      startClock: 50_000,
+    });
+    page1.analytics.trackPageview('/', '', 'https://song-zh.com');
+    assert.equal(page1.analytics.flushBeacon(), false);
+    assert.equal(storage.data.has(SITE_PENDING_STORAGE_KEY), true);
+
+    // 异步 keepalive fetch 返回 false 也不误清
+    const pageAsync = setup('song-zh.com', {
+      storage,
+      beacon: async () => false,
+      getDistinctId: () => 'anon-2',
+      startClock: 51_000,
+    });
+    pageAsync.analytics.track('outbound_clicked', {
+      target: 'x',
+      placement: 'footer',
+      href: 'https://x.com/songzihuan0630',
+      locale: 'zh',
+    });
+    assert.equal(await pageAsync.analytics.flushBeacon(), false);
+    assert.equal(storage.data.has(SITE_PENDING_STORAGE_KEY), true);
+
+    const page2 = setup('song-zh.com', { storage, startClock: 60_000 });
+    page2.analytics.start();
+    await page2.flush();
+    assert.deepEqual(
+      page2.captured.map((item) => item.event),
+      ['$pageview', 'outbound_clicked'],
+    );
+    assert.equal(storage.data.has(SITE_PENDING_STORAGE_KEY), false);
+  });
+
+  test('异步 keepalive fetch 成功前再次 pagehide 或加载 SDK 不重复发送，成功后清理存储', async () => {
+    const storage = createMemoryStorage();
+    let resolveFetch!: (ok: boolean) => void;
+    let beaconCalls = 0;
+    const page = setup('song-zh.com', {
+      storage,
+      beacon: () => {
+        beaconCalls += 1;
+        return new Promise<boolean>((resolve) => {
+          resolveFetch = resolve;
+        });
+      },
+      getDistinctId: () => 'anon-3',
+      startClock: 70_000,
+    });
+
+    page.analytics.trackPageview('/', '', 'https://song-zh.com');
+    page.analytics.prepareSameOriginNavigation();
+    const inFlight = page.analytics.flushBeacon();
+    page.analytics.handlePageHide();
+    assert.equal(beaconCalls, 1);
+
+    page.analytics.start();
+    await page.flush();
+    assert.equal(page.captured.length, 0);
+
+    resolveFetch(true);
+    assert.equal(await inFlight, true);
+    assert.equal(storage.data.has(SITE_PENDING_STORAGE_KEY), false);
+  });
+
+  test('distinct_id 优先读 SDK 的 localStorage 与 cookie，缺失时生成并持久化兜底匿名 ID', () => {
+    const token = 'phc_abc+1/2=';
+    const key = posthogPersistenceKey(token);
+    assert.equal(key, 'ph_phc_abcPL1SL2EQ_posthog');
+
+    const localStorage = createMemoryStorage();
+    localStorage.setItem(key, JSON.stringify({ distinct_id: 'sdk-ls-id' }));
+    assert.equal(readSdkDistinctId(token, { localStorage }), 'sdk-ls-id');
+    assert.equal(readBootstrapDistinctId(token, { localStorage }), null);
+
+    const emptyStorage = createMemoryStorage();
+    const cookie = `other=1; ${key}=${encodeURIComponent(
+      JSON.stringify({ distinct_id: 'sdk-cookie-id' }),
+    )}`;
+    assert.equal(
+      readSdkDistinctId(token, {
+        localStorage: emptyStorage,
+        getCookie: () => cookie,
+      }),
+      'sdk-cookie-id',
+    );
+
+    let mints = 0;
+    const resolver = createDistinctIdResolver(token, {
+      localStorage: emptyStorage,
+      getCookie: () => '',
+      randomId: () => `anon-generated-${++mints}`,
+    });
+    assert.equal(resolver(), 'anon-generated-1');
+    assert.equal(resolver(), 'anon-generated-1');
+    assert.equal(mints, 1);
+    assert.equal(
+      emptyStorage.getItem(POSTHOG_ANON_ID_STORAGE_KEY),
+      'anon-generated-1',
+    );
+    assert.equal(
+      readBootstrapDistinctId(token, { localStorage: emptyStorage }),
+      'anon-generated-1',
+    );
+  });
+
+  test('非生产域名与带端口访问既不写 sessionStorage 也不调用 beacon', () => {
+    for (const [hostname, port] of [
+      ['localhost', ''],
+      ['pr-150-huansite-web-v2.songzihuan.workers.dev', ''],
+      ['song-zh.com', '8799'],
+    ] as const) {
+      const storage = createMemoryStorage();
+      let beaconCalls = 0;
+      const { analytics } = setup(hostname, {
+        port,
+        storage,
+        beacon: () => {
+          beaconCalls += 1;
+          return true;
+        },
+      });
+      analytics.trackPageview('/', '', `https://${hostname}`);
+      assert.equal(analytics.prepareSameOriginNavigation(), false);
+      assert.equal(analytics.flushBeacon(), false);
+      analytics.handlePageHide();
+      assert.equal(storage.data.size, 0);
+      assert.equal(beaconCalls, 0);
+    }
   });
 });

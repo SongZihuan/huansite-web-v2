@@ -9,15 +9,33 @@ import {
   buildPosthogConfig,
   type OfficeCaptureClient,
 } from './office-analytics.ts';
+import { readBootstrapDistinctId } from './posthog-fallback.ts';
 
 let cachedClient: OfficeCaptureClient | null = null;
+
+function browserBootstrapDistinctId(token: string): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  let localStorage: Storage | null = null;
+  try {
+    localStorage = window.localStorage;
+  } catch {
+    localStorage = null;
+  }
+  return (
+    readBootstrapDistinctId(token, {
+      localStorage,
+      getCookie: () => (typeof document !== 'undefined' ? document.cookie : ''),
+    }) ?? undefined
+  );
+}
 
 export function loadPosthogClient(
   token: string,
   origin: string,
 ): OfficeCaptureClient {
   if (!cachedClient) {
-    posthog.init(token, buildPosthogConfig(origin));
+    const bootstrapDistinctId = browserBootstrapDistinctId(token);
+    posthog.init(token, buildPosthogConfig(origin, { bootstrapDistinctId }));
     cachedClient = {
       capture: (event, properties, timestamp) => {
         posthog.capture(event, properties, { timestamp });
