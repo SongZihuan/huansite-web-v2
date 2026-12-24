@@ -115,10 +115,13 @@ _下列目录都是约定位置。空目录不会入库（除非放
 - 前端的技术与统计配置在
   `config/config.json`，严禁混入代码。个人与品牌字段从内容仓读取。隐私政策全文在
   `config/privacy.json`。
-- 办公室埋点（PostHog）：事件名用 `office_` 前缀加 snake_case，类型写在
-  `lib/office-analytics.ts` 的 `OfficeEventMap`；不记输入内容和 AI
-  问答原文，不逐帧上报；
-  只在生产域名发；不开 autocapture、页面浏览和 session replay；SDK 只能动态
+- 全站与办公室埋点（PostHog）：全站公共属性（`locale`、`page_group`）、`$pageview`
+  路由上报与三个全站自定义事件在 `lib/site-analytics.ts`（接线在
+  `routes/site-analytics.ts`）；办公室事件名用 `office_` 前缀加
+  snake_case，类型写在 `lib/office-analytics.ts` 的
+  `OfficeEventMap`；不记输入内容、AI 问答原文、站外链接 query/hash
+  或邮箱地址，不逐帧上报；只在生产域名发；不开 autocapture、session
+  replay、热图与死点击，`person_profiles` 为 `identified_only`；SDK 只能动态
   `import()`。
 
 ## 后端

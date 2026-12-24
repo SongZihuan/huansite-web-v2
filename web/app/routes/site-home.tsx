@@ -168,7 +168,7 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
         </section>
 
         {businesses.length > 0 ? (
-          <section className="retro-news">
+          <section className="retro-news" data-analytics-placement="businesses">
             <h2 id="biz-h">{siteText.businessHeading}</h2>
             <ul>
               {businesses.map((item) => (
@@ -179,6 +179,7 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
                       href={item.url}
                       target="_blank"
                       rel="noopener noreferrer"
+                      data-analytics-target={item.id}
                     >
                       {item.name}
                       <span aria-hidden="true"> ↗</span>

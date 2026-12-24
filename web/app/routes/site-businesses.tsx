@@ -113,6 +113,7 @@ export default function SiteBusinesses({ loaderData }: Route.ComponentProps) {
                     href={item.href}
                     target="_blank"
                     rel="noopener noreferrer"
+                    data-analytics-target={item.id}
                   >
                     {item.name}
                     <span aria-hidden="true"> ↗</span>

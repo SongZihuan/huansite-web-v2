@@ -23,6 +23,7 @@ import {
   detectWebGLCapability,
   prefersReducedMotion,
 } from '#/lib/scene-runtime.ts';
+import { loadSharedPosthogClient } from './site-analytics.ts';
 
 /** 3D 层一直没就绪时，最迟这么久之后也开始加载 SDK。 */
 const START_FALLBACK_MS = 8000;
@@ -80,11 +81,16 @@ function officeAnalytics(): OfficeAnalytics {
       hostname: browser ? window.location.hostname : '',
       port: browser ? window.location.port : '',
       load: async () => {
-        const { loadPosthogClient } = await import('#/lib/posthog-loader.ts');
-        return loadPosthogClient(
-          config.site.posthogKey,
-          window.location.origin,
-        );
+        const client = await loadSharedPosthogClient();
+        return {
+          capture: (event, properties, timestamp) => {
+            client.capture(
+              event,
+              { locale: 'zh', page_group: 'office', ...properties },
+              timestamp,
+            );
+          },
+        };
       },
       schedule: scheduleIdle,
     });

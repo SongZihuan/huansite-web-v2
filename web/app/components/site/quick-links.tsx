@@ -15,7 +15,11 @@ export function RetroQuickLinks(props: {
   const headingId = props.headingId ?? 'quick-h';
   if (props.links.length === 0) return null;
   return (
-    <section className="retro-box" aria-labelledby={headingId}>
+    <section
+      className="retro-box"
+      aria-labelledby={headingId}
+      data-analytics-placement="quick_links"
+    >
       <div id={headingId} className="retro-box-title">
         {props.heading}
       </div>

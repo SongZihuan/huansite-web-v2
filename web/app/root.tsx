@@ -16,6 +16,7 @@ import {
 import { htmlLang, localeFromPathname } from '#/lib/locale.ts';
 import { registerServiceWorker } from '#/lib/register-sw.ts';
 import { SiteVerificationMetas } from '#/lib/site-verification.ts';
+import { useSiteAnalytics } from '#/routes/site-analytics.ts';
 import './app.css';
 
 export const links = () => [
@@ -31,12 +32,14 @@ export const links = () => [
 ];
 
 export default function Root() {
+  const location = useLocation();
   useEffect(() => {
     scheduleGoogleAnalytics(config.site.gaMeasurementId);
     registerServiceWorker();
   }, []);
+  useSiteAnalytics(location.pathname, location.search);
   const matches = useMatches();
-  const locale = localeFromPathname(useLocation().pathname);
+  const locale = localeFromPathname(location.pathname);
   const { surface, colorScheme, themeColor } = documentSurfaceMeta(
     resolveDocumentSurface(matches),
   );
