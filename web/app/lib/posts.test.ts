@@ -3,10 +3,13 @@ import { describe, test } from 'node:test';
 import {
   featuredPosts,
   findPost,
+  HOME_LATEST_POSTS_LIMIT,
   latestPostDate,
+  type PostSummary,
   postNeighbors,
   postPath,
   posts,
+  selectHomeLatestPosts,
   sortedPosts,
   tableOfContents,
 } from './posts.ts';
@@ -94,6 +97,60 @@ describe('文章', () => {
         ['a', ['a-1']],
         ['b', []],
       ],
+    );
+  });
+
+  test('HOME_LATEST_POSTS_LIMIT 是 3', () => {
+    assert.equal(HOME_LATEST_POSTS_LIMIT, 3);
+  });
+
+  test('selectHomeLatestPosts 在超过上限时按发布日期降序只保留最新 3 篇', () => {
+    const items: PostSummary[] = [
+      {
+        slug: 'p-2024',
+        title: '2024',
+        description: 'd',
+        publishedAt: '2024-01-01',
+      },
+      {
+        slug: 'p-2026-b',
+        title: '2026b',
+        description: 'd',
+        publishedAt: '2026-06-01',
+      },
+      {
+        slug: 'p-2023',
+        title: '2023',
+        description: 'd',
+        publishedAt: '2023-05-01',
+      },
+      {
+        slug: 'p-2026-a',
+        title: '2026a',
+        description: 'd',
+        publishedAt: '2026-11-01',
+      },
+      {
+        slug: 'p-2025',
+        title: '2025',
+        description: 'd',
+        publishedAt: '2025-03-01',
+      },
+    ];
+    assert.deepEqual(
+      selectHomeLatestPosts(items).map((item) => item.slug),
+      ['p-2026-a', 'p-2026-b', 'p-2025'],
+    );
+  });
+
+  test('selectHomeLatestPosts 在文章少于上限时保留全部篇数', () => {
+    const items: PostSummary[] = [
+      { slug: 'p-1', title: '1', description: 'd', publishedAt: '2026-01-01' },
+      { slug: 'p-2', title: '2', description: 'd', publishedAt: '2026-02-01' },
+    ];
+    assert.deepEqual(
+      selectHomeLatestPosts(items).map((item) => item.slug),
+      ['p-2', 'p-1'],
     );
   });
 });
