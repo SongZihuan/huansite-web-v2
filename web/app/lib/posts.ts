@@ -13,6 +13,7 @@ import {
 } from './post-model.ts';
 
 export {
+  HOME_LATEST_POSTS_LIMIT,
   latestPostDate,
   officePostPath,
   type Post,
@@ -22,6 +23,7 @@ export {
   postModifiedAt,
   postPath,
   postSeoTitle,
+  selectHomeLatestPosts,
   sortPostsByDate,
   type TocEntry,
   tableOfContents,

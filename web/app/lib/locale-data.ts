@@ -14,7 +14,12 @@ import { catalog } from './catalog.ts';
 import type { CatalogItem } from './catalog-utils.ts';
 import { type Codehuan, codehuan } from './codehuan.ts';
 import { type Locale, localeFromPathname } from './locale.ts';
-import { type Post, sortPostsByDate, toPostSummary } from './post-model.ts';
+import {
+  type Post,
+  selectHomeLatestPosts,
+  sortPostsByDate,
+  toPostSummary,
+} from './post-model.ts';
 import { posts } from './posts.ts';
 import { type Profile, profile } from './profile.ts';
 import { featuredProjects, type Project, projects } from './projects.ts';
@@ -157,6 +162,10 @@ export function sortedPostSummariesFor(locale: Locale) {
     ...toPostSummary(post),
     ...(post.enAvailable === false ? { enAvailable: false } : {}),
   }));
+}
+
+export function homeLatestPostSummariesFor(locale: Locale) {
+  return selectHomeLatestPosts(sortedPostSummariesFor(locale));
 }
 
 export function featuredPostsFor(locale: Locale): readonly Post[] {

@@ -1,6 +1,6 @@
 /**
  * 依赖输入：无数据文件依赖；由调用方传入文章对象或列表。
- * 目标输出：文章与文章摘要的类型定义、摘要提取、按发布日期排序、路径计算、页面标题与修改日期、
+ * 目标输出：文章与文章摘要的类型定义、摘要提取、按发布日期排序、首页最新文章截取、路径计算、页面标题与修改日期、
  *   最新日期与页内目录纯函数。
  * 任务边界：纯逻辑与类型模块，不导入 #posts，供客户端路由与组件复用。
  */
@@ -62,6 +62,9 @@ export function toPostSummary(post: PostSummary): PostSummary {
   };
 }
 
+/** 官网首页「最新文章」区块展示的篇数上限。 */
+export const HOME_LATEST_POSTS_LIMIT = 3;
+
 /** 按发布日期降序排列文章（无日期排在后面，同日期保持原顺序）。 */
 export function sortPostsByDate<T extends PostSummary>(
   items: readonly T[],
@@ -75,6 +78,14 @@ export function sortPostsByDate<T extends PostSummary>(
       return bDate.localeCompare(aDate);
     })
     .map((entry) => entry.post);
+}
+
+/** 按发布日期降序截取首页「最新文章」展示列表。 */
+export function selectHomeLatestPosts<T extends PostSummary>(
+  items: readonly T[],
+  limit = HOME_LATEST_POSTS_LIMIT,
+): T[] {
+  return sortPostsByDate(items).slice(0, limit);
 }
 
 /** 所有文章中最新的更新或发布日期（YYYY-MM-DD），无有效日期时返回 null。 */

@@ -2,13 +2,18 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
   findPostFor,
+  homeLatestPostSummariesFor,
   localeFromRequest,
   mergeEnglishPosts,
   pickLocalized,
   postsFor,
   profileFor,
 } from './locale-data.ts';
-import type { Post } from './post-model.ts';
+import {
+  HOME_LATEST_POSTS_LIMIT,
+  type Post,
+  selectHomeLatestPosts,
+} from './post-model.ts';
 import { posts } from './posts.ts';
 import { profile } from './profile.ts';
 
@@ -117,5 +122,53 @@ describe('postsFor', () => {
         );
       }
     }
+  });
+});
+
+describe('homeLatestPostSummariesFor', () => {
+  test('zh 首页最新文章数量不超过 HOME_LATEST_POSTS_LIMIT', () => {
+    assert.equal(
+      homeLatestPostSummariesFor('zh').length <= HOME_LATEST_POSTS_LIMIT,
+      true,
+    );
+  });
+
+  test('en 首页最新文章数量不超过 HOME_LATEST_POSTS_LIMIT', () => {
+    assert.equal(
+      homeLatestPostSummariesFor('en').length <= HOME_LATEST_POSTS_LIMIT,
+      true,
+    );
+  });
+
+  test('zh 与 en 首页最新文章的 slug 顺序一致', () => {
+    assert.deepEqual(
+      homeLatestPostSummariesFor('en').map((post) => post.slug),
+      homeLatestPostSummariesFor('zh').map((post) => post.slug),
+    );
+  });
+
+  test('超过上限时中英文合并结果使用同一上限且 slug 顺序一致', () => {
+    const zhList: Post[] = [1, 2, 3, 4, 5].map((n) => ({
+      ...zhPost,
+      slug: `post-${n}`,
+      title: `中文 ${n}`,
+      publishedAt: `2026-0${n}-01`,
+    }));
+    const enList: Post[] = [2, 4, 5].map((n) => ({
+      ...enPost,
+      slug: `post-${n}`,
+      title: `English ${n}`,
+      publishedAt: `2026-0${n}-01`,
+    }));
+    const zhLatest = selectHomeLatestPosts(zhList);
+    const enLatest = selectHomeLatestPosts(mergeEnglishPosts(zhList, enList));
+    assert.deepEqual(
+      enLatest.map((post) => post.slug),
+      ['post-5', 'post-4', 'post-3'],
+    );
+    assert.deepEqual(
+      enLatest.map((post) => post.slug),
+      zhLatest.map((post) => post.slug),
+    );
   });
 });

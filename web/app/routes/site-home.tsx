@@ -17,9 +17,9 @@ import {
   featuredBusinessesFor,
   featuredPostsFor,
   featuredProjectsFor,
+  homeLatestPostSummariesFor,
   identityFor,
   localeFromRequest,
-  sortedPostSummariesFor,
 } from '#/lib/locale-data.ts';
 import { staticPageMeta } from '#/lib/meta.ts';
 import { splitParagraphs } from '#/lib/paragraphs.ts';
@@ -75,7 +75,7 @@ export function loader({ request }: Route.LoaderArgs) {
       tagline: item.tagline,
       url: homeBusinessUrl(item.id, item.url),
     })),
-    posts: sortedPostSummariesFor(locale),
+    posts: homeLatestPostSummariesFor(locale),
     featuredProjects: featuredProjectsFor(locale).map((item) => ({
       repo: item.repo,
       name: item.name,
