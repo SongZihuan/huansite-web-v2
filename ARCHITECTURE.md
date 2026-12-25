@@ -308,14 +308,18 @@ Stars 与近一年 GitHub 贡献热力图（`lib/contributions.ts` 按周分组�
   指向中文原文，
   也不输出 `en`。`/office` 保持中文单语，不输出 `en`。
 
-分享图是两张手工制作的 1200×630 静态 PNG，位于 `web/public/og/`，随提交入库，
+分享图是三张手工制作的 1200×630 静态 PNG，位于 `web/public/og/`，随提交入库，
 构建只原样复制，不生成也不改写。路径和替代文本在 `site-meta.ts` 的
-`DEFAULT_OG_IMAGE`、`OFFICE_OG_IMAGE`：
+`DEFAULT_OG_IMAGE`、`OFFICE_OG_IMAGE` 与 `site-meta-en.ts` 的
+`ENGLISH_OG_IMAGE`，完整清单 `OG_IMAGES` 由 `pages.ts` 导出：
 
-- `default.png`（书桌图，「代码小桓的夜间书桌与显示器」）：`/`、`/about`、
-  `/businesses`、`/projects`、`/writing`、全部文章页（含
-  `/office/writing/:slug`）、`/privacy`、
-  404 与 `/office`。文章页 `Article` JSON-LD 的 `image` 也是它。
+- `default.png`（中文书桌图，「代码小桓的夜间书桌与显示器」）：`/`、`/about`、
+  `/businesses`、`/projects`、`/writing`、中文文章页（含
+  `/office/writing/:slug`）、`/privacy`、404 与
+  `/office`。中文文章页与缺译英文文章页 `Article` JSON-LD 的 `image` 也是它。
+- `default-en.png`（英文书桌图，`Night desk and monitor of CodeHuan`）：`/en`
+  常规官网页与英文文章页。有英文稿的英文文章页 `Article` JSON-LD 的 `image`
+  也是它。
 - `office.png`（办公室室内图，「代码小桓的 3D 线上办公室室内」）：`/office` 下的
   其余 3D 子页，即 `/office/floor`、`/office/projects`、`/office/chat`。
 
@@ -698,7 +702,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  │  └─ scene-host/         # 3D 视口暂停与降级控制
 │  │  └─ lib/                   # 页面清单、日期与构建时间、结构化数据、业务、项目目录、GitHub 数据、文章、对话、meta、locale 路径、3D 与场景纯函数
 │  ├─ public/
-│  │  ├─ og/                    # 两张手工制作的 1200×630 分享图：default.png（书桌）、office.png（办公室室内）
+│  │  ├─ og/                    # 三张手工制作的 1200×630 分享图：default.png（中文书桌）、default-en.png（英文书桌）、office.png（办公室室内）
 │  │  ├─ _redirects             # Static Assets 重定向：/index.html 与尾斜杠 301；旧版官网遗留路径 301；/en/office 与子路径 302 到 /office
 │  │  ├─ sw.js                  # 轻量 Service Worker，构建时注入版本
 │  │  └─ favicon.ico、图标、site.webmanifest、brand/、banner/
@@ -859,9 +863,10 @@ Assets 的 404 页一致：文件和 `index.html` 返回 200，其他路径返�
   `lang`、title、description、canonical、robots.txt 和 sitemap。
 - **OG 图**（`scripts/audit/og.ts` 的纯函数，单测在
   `tests/og-images.test.ts`）：
-  `/og/default.png` 与 `/og/office.png` 返回 200，PNG 头里的宽高是 1200×630；
-  构建产物的 `og/` 目录只有这两个文件；每个预渲染页面和 404 的 `og:image`、
-  `twitter:image` 各一个，按上面的映射指向对应的图。
+  `/og/default.png`、`/og/default-en.png` 与 `/og/office.png` 返回 200，PNG
+  头里的宽高是 1200×630；构建产物的 `og/` 目录只有这三个文件；每个预渲染页面和
+  404 的 `og:image`、`twitter:image`、`og:image:alt`、`twitter:image:alt`
+  各一个，按上面的映射指向对应的图与替代文本。
 - **重定向**（`scripts/audit/redirects.ts` 的纯函数，单测在
   `tests/redirects.test.ts`）：`web/public/_redirects`
   每条规则是三列、站内路径、301 或 302，

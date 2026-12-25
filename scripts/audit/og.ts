@@ -1,6 +1,6 @@
 /**
- * 依赖输入：OG 图的字节内容、og/ 目录的文件名清单、页面 HTML 与该页应使用的 OG 图绝对地址。
- * 目标输出：PNG 头里的宽高，以及 OG 图尺寸、og/ 目录内容、og:image 与 twitter:image 指向的失败文字。
+ * 依赖输入：OG 图的字节内容、og/ 目录的文件名清单、页面 HTML 与该页应使用的 OG 图绝对地址及可选替代文本。
+ * 目标输出：PNG 头里的宽高，以及 OG 图尺寸、og/ 目录内容、og:image / twitter:image 与可选 alt 指向的失败文字。
  * 任务边界：纯函数，不读文件、不发请求。约定的尺寸和图片清单由调用方传入。
  */
 
@@ -61,23 +61,67 @@ function metaContent(
   return [...html.matchAll(pattern)].map((match) => match[1] ?? '');
 }
 
-/** 页面的 og:image 与 twitter:image 各只有一个，且都指向该页应使用的 OG 图。 */
+function escapeHtmlAttr(text: string): string {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#x27;');
+}
+
+function metaPairProblems(
+  label: string,
+  html: string,
+  pairs: readonly (readonly ['property' | 'name', string])[],
+  expected: string,
+  altExpected?: string,
+): string[] {
+  const failures: string[] = [];
+  for (const [attr, key] of pairs) {
+    const values = metaContent(html, attr, key);
+    const matched =
+      values.length === 1 &&
+      (values[0] === expected ||
+        (altExpected !== undefined && values[0] === altExpected));
+    if (!matched) {
+      failures.push(
+        `${label} ${key} 是 ${values.join('、') || '空'}，应为 ${expected}`,
+      );
+    }
+  }
+  return failures;
+}
+
+/** 页面的 og:image 与 twitter:image 各只有一个，且都指向该页应使用的 OG 图；传入 expectedAlt 时同步校验 alt。 */
 export function ogMetaProblems(
   label: string,
   html: string,
   expectedUrl: string,
+  expectedAlt?: string,
 ): string[] {
-  const failures: string[] = [];
-  for (const [attr, key] of [
-    ['property', 'og:image'],
-    ['name', 'twitter:image'],
-  ] as const) {
-    const values = metaContent(html, attr, key);
-    if (values.length !== 1 || values[0] !== expectedUrl) {
-      failures.push(
-        `${label} ${key} 是 ${values.join('、') || '空'}，应为 ${expectedUrl}`,
-      );
-    }
+  const failures = metaPairProblems(
+    label,
+    html,
+    [
+      ['property', 'og:image'],
+      ['name', 'twitter:image'],
+    ],
+    expectedUrl,
+  );
+  if (expectedAlt !== undefined) {
+    failures.push(
+      ...metaPairProblems(
+        label,
+        html,
+        [
+          ['property', 'og:image:alt'],
+          ['name', 'twitter:image:alt'],
+        ],
+        expectedAlt,
+        escapeHtmlAttr(expectedAlt),
+      ),
+    );
   }
   return failures;
 }

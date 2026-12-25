@@ -17,6 +17,7 @@ import {
   absoluteUrl,
   canonical,
   DEFAULT_OG_IMAGE,
+  ENGLISH_OG_IMAGE,
   OG_IMAGES,
   pageCanonical,
   pages,
@@ -225,7 +226,12 @@ function pageProblems(
     failures.push(`${page.path} 缺少 description`);
   }
   failures.push(
-    ...ogMetaProblems(page.path, html, absoluteUrl(page.ogImage.path)),
+    ...ogMetaProblems(
+      page.path,
+      html,
+      absoluteUrl(page.ogImage.path),
+      page.ogImage.alt,
+    ),
     ...robotsMetaProblems(page.path, html, robotsContent(true)),
     ...siteUrlProblems(page.path, html, siteUrl),
     ...defaultUrlLeakProblems(page.path, html, siteUrl, config.site.url),
@@ -278,6 +284,12 @@ function untranslatedArticleProblems(
     failures.push(`${path} 不应输出 en hreflang`);
   }
   failures.push(
+    ...ogMetaProblems(
+      path,
+      html,
+      absoluteUrl(ENGLISH_OG_IMAGE.path),
+      ENGLISH_OG_IMAGE.alt,
+    ),
     ...robotsMetaProblems(
       path,
       html,
@@ -308,7 +320,12 @@ async function checkExtras(origin: string): Promise<string[]> {
       llmsText,
     ),
     ...serviceWorkerProblems(sw.status, swText),
-    ...ogMetaProblems('404', missingHtml, absoluteUrl(DEFAULT_OG_IMAGE.path)),
+    ...ogMetaProblems(
+      '404',
+      missingHtml,
+      absoluteUrl(DEFAULT_OG_IMAGE.path),
+      DEFAULT_OG_IMAGE.alt,
+    ),
     ...robotsMetaProblems('404', missingHtml, NOINDEX_ROBOTS),
     ...siteUrlProblems('404', missingHtml, siteUrl),
     ...Object.entries({
@@ -341,7 +358,7 @@ async function redirectsProblems(): Promise<string[]> {
   ];
 }
 
-/** 两张静态 OG 图：可访问、是 1200×630 PNG，构建产物的 og/ 目录里没有别的文件。 */
+/** 静态 OG 图：可访问、是 1200×630 PNG，构建产物的 og/ 目录里没有别的文件。 */
 async function ogImageProblems(origin: string): Promise<string[]> {
   const failures: string[] = [];
   const expected = {

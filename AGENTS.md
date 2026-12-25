@@ -104,11 +104,13 @@ _下列目录都是约定位置。空目录不会入库（除非放
   生产域名判断写死 `song-zh.com`，不跟随 `SITE_URL`。
 - 新页面要同时改三处：`routes.ts`、`lib/pages.ts`（预渲染、title、description、sitemap）、对应的
   route 文件。404 不进 sitemap。
-- OG 分享图只有 `web/public/og/` 下两张手工制作的 1200×630 PNG：
-  `default.png`（书桌图）和 `office.png`（办公室室内图）。不写生成脚本，
-  不按页面另做图，替换时原样放入文件。`/office/floor`、`/office/projects`、`/office/chat`
-  用 `office.png`，其余页面（含 `/office`、文章页和 404）用
-  `default.png`；映射在 `lib/site-meta.ts`。
+- OG 分享图只有 `web/public/og/` 下三张手工制作的 1200×630 PNG：
+  `default.png`（中文书桌图）、`default-en.png`（英文书桌图）和
+  `office.png`（办公室室内图）。不写生成脚本，不按页面另做图，替换时原样放入文件。
+  `/en` 常规官网页与英文文章页用 `default-en.png`，`/office/floor`、
+  `/office/projects`、`/office/chat` 用 `office.png`，其余页面（含 `/office`、
+  中文文章页和 404）用 `default.png`；映射在 `lib/site-meta.ts`、
+  `lib/site-meta-en.ts` 与 `lib/pages.ts`。
 - `components` 必须用二级目录区分，严禁平铺。
 - 严禁直接在 `web/app` 顶层新增逻辑文件。
 - 组件的基础文案在目录的 `text.ts`，严禁混入代码。
