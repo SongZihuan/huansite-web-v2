@@ -2,10 +2,10 @@
  * 依赖输入：site-identity.ts（内容仓的站名、法定名、对外称呼与前台接待员）、
  *   site-url.ts（构建期解析出的站点基准地址）。
  * 目标输出：零大数据依赖的静态页面元信息（标题、长描述、短描述）、官网与办公室导航清单、
- *   规范地址 canonical 与两张静态 OG 分享图（书桌图、办公室室内图）的路径和替代文本。
+ *   规范地址 canonical 与两张中文静态 OG 分享图（书桌图、办公室室内图）的路径和替代文本。
  * 任务边界：页面级 title / description 模板留在本文件，只插值站点身份字段；
- *   不导入文章正文、项目白名单或 GitHub 快照，供运行时路由与共享外壳轻量引用；
- *   带 lastmod 的完整页面清单与 sitemap 生成仍在 pages.ts。
+ *   不导入文章正文、项目白名单、英文内容或 GitHub 快照，供运行时路由与共享外壳轻量引用；
+ *   带 lastmod 的完整页面清单、全部 OG 图清单与 sitemap 生成仍在 pages.ts。
  */
 import { siteIdentity } from './site-identity.ts';
 import { siteUrl } from './site-url.ts';
@@ -35,12 +35,6 @@ export const OFFICE_OG_IMAGE: OgImage = {
   path: '/og/office.png',
   alt: `${siteName}的 3D 线上办公室室内`,
 };
-
-/** 全部 OG 图，构建产物的 og/ 目录只应包含这些文件。 */
-export const OG_IMAGES: readonly OgImage[] = [
-  DEFAULT_OG_IMAGE,
-  OFFICE_OG_IMAGE,
-];
 
 export type StaticPageMeta = {
   readonly path: string;

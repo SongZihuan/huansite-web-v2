@@ -10,15 +10,15 @@ import {
   robotsContent,
   staticPageMeta,
 } from './meta.ts';
-import { pageByPath, pages } from './pages.ts';
+import { OG_IMAGES, pageByPath, pages, sitemapPages } from './pages.ts';
 import { findPost, posts } from './posts.ts';
 import { siteIdentity } from './site-identity.ts';
 import {
   DEFAULT_OG_IMAGE,
   OFFICE_OG_IMAGE,
-  OG_IMAGES,
   requireStaticPage,
 } from './site-meta.ts';
+import { ENGLISH_OG_IMAGE, englishStaticPages } from './site-meta-en.ts';
 import { articleStructuredData } from './structured-data.ts';
 
 type Tags = ReturnType<typeof pageMeta>;
@@ -316,6 +316,82 @@ describe('页面 meta', () => {
       canonicalHref(staticPageMeta('/en')),
       'https://song-zh.com/en',
     );
+  });
+
+  test('英文静态页的 og:image 与 twitter:image 都指向英文书桌图', () => {
+    for (const page of englishStaticPages) {
+      const tags = staticPageMeta(page.path);
+      assert.equal(
+        propContent(tags, 'og:image'),
+        'https://song-zh.com/og/default-en.png',
+        page.path,
+      );
+      assert.equal(
+        nameContent(tags, 'twitter:image'),
+        'https://song-zh.com/og/default-en.png',
+        page.path,
+      );
+    }
+  });
+
+  test('英文静态页的 og:image:alt 与 twitter:image:alt 都是英文替代文本', () => {
+    for (const page of englishStaticPages) {
+      const tags = staticPageMeta(page.path);
+      assert.equal(
+        propContent(tags, 'og:image:alt'),
+        ENGLISH_OG_IMAGE.alt,
+        page.path,
+      );
+      assert.equal(
+        nameContent(tags, 'twitter:image:alt'),
+        ENGLISH_OG_IMAGE.alt,
+        page.path,
+      );
+    }
+  });
+
+  test('英文 OG 图替代文本符合英文文案规范', () => {
+    assert.equal(
+      /\bAI\b|, China|[·|]/.test(ENGLISH_OG_IMAGE.alt),
+      false,
+      ENGLISH_OG_IMAGE.alt,
+    );
+  });
+
+  test('英文文章页（含缺英文稿）的 og:image 与 twitter:image 指向英文书桌图且 alt 为英文', () => {
+    for (const englishAvailable of [true, false]) {
+      const tags = pageMeta({
+        title: 'Article',
+        description: 'Summary text for the article page.',
+        path: '/en/writing/sample-article',
+        type: 'article',
+        englishAvailable,
+      });
+      assert.equal(
+        propContent(tags, 'og:image'),
+        'https://song-zh.com/og/default-en.png',
+      );
+      assert.equal(
+        nameContent(tags, 'twitter:image'),
+        'https://song-zh.com/og/default-en.png',
+      );
+      assert.equal(propContent(tags, 'og:image:alt'), ENGLISH_OG_IMAGE.alt);
+      assert.equal(
+        nameContent(tags, 'twitter:image:alt'),
+        ENGLISH_OG_IMAGE.alt,
+      );
+    }
+  });
+
+  test('sitemapPages 中英文页用英文书桌图，中文常规页和 /office 用中文书桌图，/office/chat 用室内图', () => {
+    for (const page of sitemapPages()) {
+      const expected = page.path.startsWith('/en')
+        ? ENGLISH_OG_IMAGE
+        : page.path === '/office/chat'
+          ? OFFICE_OG_IMAGE
+          : DEFAULT_OG_IMAGE;
+      assert.equal(page.ogImage, expected, page.path);
+    }
   });
 
   test('缺英文稿的英文文章 robots 是 noindex, follow', () => {

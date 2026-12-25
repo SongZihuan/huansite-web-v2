@@ -1,6 +1,6 @@
 /**
- * 依赖输入：locale-data.ts 的英文站点身份（缺英文内容时回退中文身份）、site-meta.ts 的 OG 图路径。
- * 目标输出：英文官网静态页的 title、长短描述与英文 OG 图替代文本。
+ * 依赖输入：locale-data.ts 的英文站点身份（缺英文内容时回退中文身份）、site-meta.ts 的 OG 图类型。
+ * 目标输出：英文官网静态页的 title、长短描述与英文书桌 OG 图路径和替代文本。
  * 任务边界：只提供英文静态页元信息，不生成 sitemap、不渲染界面。办公室没有英文页。
  */
 import { identityFor } from './locale-data.ts';
@@ -8,9 +8,9 @@ import type { OgImage, StaticPageMeta } from './site-meta.ts';
 
 const identity = identityFor('en');
 
-/** 英文页书桌图替代文本。 */
+/** 英文页书桌图：/en 常规官网页与英文文章页。 */
 export const ENGLISH_OG_IMAGE: OgImage = {
-  path: '/og/default.png',
+  path: '/og/default-en.png',
   alt: `Night desk and monitor of ${identity.name}`,
 };
 

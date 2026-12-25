@@ -7,7 +7,8 @@
  *   的 schema.org JSON-LD。
  * 任务边界：只描述站点、作者、文章、项目列表与面包屑语义，不渲染。
  *   Person 的法定名、称呼、角色、所在地与站名取自 site-identity。
- *   Organization 的 logo 与 Person 的 image 都指向 /icon-512.png，Article 的 image 是书桌图。
+ *   Organization 的 logo 与 Person 的 image 都指向 /icon-512.png，
+ *   Article 的 image 在英文文章页指向英文书桌图，其余情况指向中文书桌图。
  */
 import type { Business } from './businesses.ts';
 import type { CatalogItem } from './catalog-utils.ts';
@@ -27,7 +28,7 @@ import {
   DEFAULT_OG_IMAGE,
   requireStaticPage,
 } from './site-meta.ts';
-import { requireEnglishStaticPage } from './site-meta-en.ts';
+import { ENGLISH_OG_IMAGE, requireEnglishStaticPage } from './site-meta-en.ts';
 
 export type JsonLdDocument = Readonly<Record<string, unknown>>;
 
@@ -186,7 +187,9 @@ export function articleStructuredData(
   const articleUrl = untranslated
     ? canonical(postPath(post))
     : canonical(localizePathname(postPath(post), locale));
-  const imageUrl = absoluteUrl(DEFAULT_OG_IMAGE.path);
+  const imageUrl = absoluteUrl(
+    graphLocale === 'en' ? ENGLISH_OG_IMAGE.path : DEFAULT_OG_IMAGE.path,
+  );
   const datePublished = post.publishedAt ?? BUILD_DATE;
   const dateModified = postModifiedAt(post) ?? BUILD_DATE;
   return {

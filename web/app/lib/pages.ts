@@ -30,22 +30,29 @@ import {
   DEFAULT_OG_IMAGE,
   OFFICE_OG_IMAGE,
   type OfficeNavItem,
-  OG_IMAGES,
+  type OgImage,
   officeNavItems,
   pageCanonical,
   type StaticPageMeta,
   siteUrl,
   staticPages,
 } from './site-meta.ts';
-import { englishStaticPages } from './site-meta-en.ts';
+import { ENGLISH_OG_IMAGE, englishStaticPages } from './site-meta-en.ts';
+
+/** 全部 OG 图，构建产物的 og/ 目录只应包含这些文件。 */
+export const OG_IMAGES: readonly OgImage[] = [
+  DEFAULT_OG_IMAGE,
+  ENGLISH_OG_IMAGE,
+  OFFICE_OG_IMAGE,
+];
 
 export {
   absoluteUrl,
   canonical,
   DEFAULT_OG_IMAGE,
+  ENGLISH_OG_IMAGE,
   OFFICE_OG_IMAGE,
   type OfficeNavItem,
-  OG_IMAGES,
   officeNavItems,
   pageCanonical,
   siteUrl,
@@ -139,7 +146,7 @@ function englishArticlePages(): Page[] {
         inSitemap: true,
         lastmod: postModifiedAt(post) ?? defaultLastmod,
         ogType: 'article',
-        ogImage: DEFAULT_OG_IMAGE,
+        ogImage: ENGLISH_OG_IMAGE,
       }),
     );
 }
