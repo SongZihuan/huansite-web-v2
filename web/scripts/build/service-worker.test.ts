@@ -303,6 +303,8 @@ describe('Service Worker 请求分流', () => {
     '/contact',
     '/contact/',
     '/info/contact',
+    '/profile',
+    '/profile/',
   ]) {
     test(`${path} 请求不拦截，以便返回 301`, async () => {
       const runtime = loadWorker({ source: sourceWithVersion('testhash1234') });

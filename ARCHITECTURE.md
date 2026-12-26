@@ -752,9 +752,10 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 不跳转。`/en/office` 与 `/en/office/*` 以 302 转到 `/office`（一期不做 3D
 办公室英文版）。旧版官网遗留路径 `/opensource`、`/opensource/faq`、
 `/opensource/security-policy`、`/opensource/mit-license` 301 到 `/projects`，
-`/contact` 与 `/info/contact` 301 到 `/about`（均含各自带尾斜杠形式，单跳直达；
-不使用 `/opensource/*` 通配，确保 `.md` 路径保持 404）。`/api/*` 与 `/hz/*` 先进
-Worker，不经过它。规范地址、sitemap
+`/contact`、`/info/contact` 与 `/profile` 301 到
+`/about`（均含各自带尾斜杠形式，
+单跳直达；不使用 `/opensource/*` 通配，确保 `.md` 路径保持 404）。`/api/*` 与
+`/hz/*` 先进 Worker，不经过它。规范地址、sitemap
 和页内链接都使用无尾斜杠。`not_found_handling` 是
 `404-page`：没有对应文件的路径返回 `404.html`，状态码 404，不回退到首页。
 `workers_dev` 为 false，`preview_urls` 为 true。`ratelimits` 不从顶层继承：顶层
