@@ -19,6 +19,8 @@ const LEGACY_REDIRECT_PATHS = new Set([
   '/contact/',
   '/info/contact',
   '/info/contact/',
+  '/profile',
+  '/profile/',
 ]);
 
 function bypassPath(pathname) {

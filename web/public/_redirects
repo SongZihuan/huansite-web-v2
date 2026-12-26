@@ -16,6 +16,8 @@
 /contact/                    /about    301
 /info/contact                /about    301
 /info/contact/               /about    301
+/profile                     /about    301
+/profile/                    /about    301
 /:a/                         /:a       301
 /:a/:b/                      /:a/:b    301
 /:a/:b/:c/                   /:a/:b/:c 301

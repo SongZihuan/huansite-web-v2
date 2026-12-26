@@ -61,8 +61,8 @@ _下列目录都是约定位置。空目录不会入库（除非放
     301 到规范地址，把 `/en/office` 与 `/en/office/*` 以 302 转到
     `/office`，并把旧版官网遗留路径（`/opensource`、`/opensource/faq`、
     `/opensource/security-policy`、`/opensource/mit-license`、`/contact`、
-    `/info/contact` 及其带尾斜杠路径）以 301 转到对应现有页面（`.md` 路径保持
-    404）。不为它写 Worker 代码。
+    `/info/contact`、`/profile` 及其带尾斜杠路径）以 301 转到对应现有页面（`.md`
+    路径保持 404）。不为它写 Worker 代码。
   - `scripts` 只服务于构建、打包和被测试。
 
 模块测试与被测代码放在同一目录。跨页面的路由约束可以放在

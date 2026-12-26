@@ -88,6 +88,8 @@ describe('web/public/_redirects', () => {
     ['/contact/', '/about'],
     ['/info/contact', '/about'],
     ['/info/contact/', '/about'],
+    ['/profile', '/about'],
+    ['/profile/', '/about'],
   ] as const) {
     test(`${from} 301 到 ${to}`, () => {
       assert.deepEqual(outcome(from), {
@@ -114,6 +116,14 @@ describe('web/public/_redirects', () => {
     });
   });
 
+  test('/profile 301 跳转时保留查询参数', () => {
+    assert.deepEqual(outcome('/profile?from=search'), {
+      kind: 'redirect',
+      status: 301,
+      location: '/about?from=search',
+    });
+  });
+
   for (const url of [
     '/contact.md',
     '/info/contact.md',
@@ -124,6 +134,8 @@ describe('web/public/_redirects', () => {
     '/opensource/readme.md',
     '/opensource-xxx',
     '/contact-us',
+    '/profile.md',
+    '/profile-xxx',
   ]) {
     test(`${url} 不重定向，交由静态资源返回 404`, () => {
       assert.deepEqual(outcome(url), { kind: 'none' });
