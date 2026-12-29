@@ -22,6 +22,84 @@ const wrangler = JSON.parse(
 ) as { assets?: { run_worker_first?: string[] } };
 const workerFirst = wrangler.assets?.run_worker_first ?? [];
 
+const legacyBlogPostIds = [
+  '202508211315',
+  '202509071300',
+  '202510191240',
+  '202511021300',
+  '202511301520',
+  '202512281400',
+  '202601111300',
+  '202602081200',
+  '202602271330',
+  '202603151410',
+  '202604041300',
+  '202604260215',
+  '202605061300',
+  '202605231300',
+  '202606011230',
+  '202606141330',
+  '202607021300',
+  '202607181130',
+  '202609031440',
+  '202610051230',
+] as const;
+
+const legacyBlogCategories = [
+  'cloud-native',
+  'code-review',
+  'compilers',
+  'database-design',
+  'engineering-practice',
+  'go',
+  'indie-dev',
+  'linux',
+  'open-source-licensing',
+  'operating-systems',
+  'operations',
+  'productivity-tools',
+  'reading-notes',
+  'site-building',
+  'tech-notes',
+  'thoughts',
+] as const;
+
+const legacyMomentIds = [
+  '202607181200',
+  '202607292345',
+  '202608160720',
+  '202609031510',
+  '202609210300',
+  '202609250100',
+  '202609301300',
+  '202610021030',
+  '202610080200',
+  '202610141405',
+  '202610200115',
+  '202610201340',
+  '202610221130',
+  '202610261200',
+] as const;
+
+const legacyWritingPaths = [
+  '/blog',
+  '/blog/',
+  '/moments',
+  '/moments/',
+  ...legacyBlogPostIds.flatMap((id) => [
+    `/blog/post/${id}`,
+    `/blog/post/${id}/`,
+  ]),
+  ...legacyBlogCategories.flatMap((slug) => [
+    `/blog/category/${slug}`,
+    `/blog/category/${slug}/`,
+  ]),
+  ...legacyMomentIds.flatMap((id) => [
+    `/moments/post/${id}`,
+    `/moments/post/${id}/`,
+  ]),
+];
+
 function outcome(url: string) {
   return redirectOutcome(rules, workerFirst, url);
 }
@@ -90,6 +168,7 @@ describe('web/public/_redirects', () => {
     ['/info/contact/', '/about'],
     ['/profile', '/about'],
     ['/profile/', '/about'],
+    ...legacyWritingPaths.map((from) => [from, '/writing'] as const),
   ] as const) {
     test(`${from} 301 到 ${to}`, () => {
       assert.deepEqual(outcome(from), {
@@ -124,6 +203,20 @@ describe('web/public/_redirects', () => {
     });
   });
 
+  for (const [from, to] of [
+    ['/blog?from=search', '/writing?from=search'],
+    ['/blog/post/202508211315?from=bookmark', '/writing?from=bookmark'],
+    ['/moments/post/202610221130?from=share', '/writing?from=share'],
+  ] as const) {
+    test(`${from} 301 跳转时保留查询参数`, () => {
+      assert.deepEqual(outcome(from), {
+        kind: 'redirect',
+        status: 301,
+        location: to,
+      });
+    });
+  }
+
   for (const url of [
     '/contact.md',
     '/info/contact.md',
@@ -136,6 +229,18 @@ describe('web/public/_redirects', () => {
     '/contact-us',
     '/profile.md',
     '/profile-xxx',
+    '/blog.md',
+    '/moments.md',
+    '/blog/post/202508211315.md',
+    '/blog/post/202605061300.md',
+    '/blog/category/go.md',
+    '/moments/post/202610221130.md',
+    '/moments/post/202610261200.md',
+    '/blog-xxx',
+    '/blogs',
+    '/moments-xxx',
+    '/moment',
+    '/blog/post/unknown',
   ]) {
     test(`${url} 不重定向，交由静态资源返回 404`, () => {
       assert.deepEqual(outcome(url), { kind: 'none' });

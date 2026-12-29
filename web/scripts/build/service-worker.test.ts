@@ -305,6 +305,17 @@ describe('Service Worker 请求分流', () => {
     '/info/contact',
     '/profile',
     '/profile/',
+    '/blog',
+    '/blog/',
+    '/blog/post/202508211315',
+    '/blog/post/202508211315/',
+    '/blog/post/202605061300/',
+    '/blog/category/go',
+    '/blog/category/go/',
+    '/moments',
+    '/moments/',
+    '/moments/post/202610221130',
+    '/moments/post/202610261200/',
   ]) {
     test(`${path} 请求不拦截，以便返回 301`, async () => {
       const runtime = loadWorker({ source: sourceWithVersion('testhash1234') });
@@ -334,6 +345,22 @@ describe('Service Worker 请求分流', () => {
     });
     assert.equal(response, undefined);
   });
+
+  for (const path of ['/blog-xxx', '/moments-xxx']) {
+    test(`${path} 不被旧版重定向放行规则跳过`, async () => {
+      const runtime = loadWorker({
+        source: sourceWithVersion('testhash1234'),
+        fetchImpl: async () => new Response('not-found', { status: 404 }),
+      });
+      const response = await dispatchFetch(runtime, {
+        method: 'GET',
+        url: `https://song-zh.com${path}`,
+        mode: 'navigate',
+      });
+      assert.notEqual(response, undefined);
+      assert.equal(response?.status, 404);
+    });
+  }
 
   test('/_h 资源未命中时拉取网络并写入当前版本缓存', async () => {
     const runtime = loadWorker({
