@@ -33,6 +33,10 @@ function bypassPath(pathname) {
     pathname.startsWith('/cdn-cgi/') ||
     pathname === '/en/office' ||
     pathname.startsWith('/en/office/') ||
+    pathname === '/blog' ||
+    pathname.startsWith('/blog/') ||
+    pathname === '/moments' ||
+    pathname.startsWith('/moments/') ||
     LEGACY_REDIRECT_PATHS.has(pathname)
   );
 }
