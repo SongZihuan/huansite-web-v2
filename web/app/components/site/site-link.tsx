@@ -13,6 +13,7 @@ export function RetroSiteLink(props: {
   const native =
     /^(https?:|mailto:)/.test(href) ||
     href.startsWith('/office') ||
+    href.startsWith('/en/office') ||
     href.includes('#');
   if (native) {
     return (

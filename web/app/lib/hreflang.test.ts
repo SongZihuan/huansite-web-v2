@@ -29,8 +29,18 @@ describe('hreflangLinks', () => {
     );
   });
 
-  test('/office 不输出 hreflang', () => {
-    assert.deepEqual(hreflangLinks('/office'), []);
+  test('/office 输出 zh-CN、en 与 x-default', () => {
+    assert.deepEqual(
+      hreflangLinks('/office').map((link) => link.hrefLang),
+      ['zh-CN', 'en', 'x-default'],
+    );
+  });
+
+  test('/office 的 en 指向 /en/office', () => {
+    assert.equal(
+      hreflangLinks('/office').find((link) => link.hrefLang === 'en')?.href,
+      'https://song-zh.com/en/office',
+    );
   });
 
   test('缺英文稿的中文文章不输出 en', () => {
@@ -67,7 +77,7 @@ describe('未翻译英文文章', () => {
     );
   });
 
-  test('办公室没有英文对照', () => {
-    assert.equal(hasEnglishAlternate('/office'), false);
+  test('办公室有英文对照', () => {
+    assert.equal(hasEnglishAlternate('/office'), true);
   });
 });

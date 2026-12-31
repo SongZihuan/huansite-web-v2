@@ -64,4 +64,16 @@ describe('3D 体验的 URL 与场景（/office 前缀）', () => {
     assert.equal(trimSlash('/office/'), '/office');
     assert.equal(trimSlash('/'), '/');
   });
+
+  test('/en/office 对应 desk', () => {
+    assert.equal(stageForPath('/en/office', knownPostSlugs), 'desk');
+  });
+
+  test('/en/office/chat 对应 chat', () => {
+    assert.equal(stageForPath('/en/office/chat', knownPostSlugs), 'chat');
+  });
+
+  test('pathForStage 在英文办公室路径上保留 /en 前缀', () => {
+    assert.equal(pathForStage('chat', '/en/office/floor'), '/en/office/chat');
+  });
 });

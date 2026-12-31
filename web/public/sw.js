@@ -31,8 +31,6 @@ function bypassPath(pathname) {
     pathname.startsWith('/hz/') ||
     pathname === '/cdn-cgi' ||
     pathname.startsWith('/cdn-cgi/') ||
-    pathname === '/en/office' ||
-    pathname.startsWith('/en/office/') ||
     pathname === '/blog' ||
     pathname.startsWith('/blog/') ||
     pathname === '/moments' ||

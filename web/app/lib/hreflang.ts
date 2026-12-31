@@ -1,7 +1,7 @@
 /**
  * 依赖输入：locale.ts 的路径语言判断与中英路径互转、site-meta.ts 的规范地址。
  * 目标输出：双语页的 hreflang 链接（zh-CN、en、x-default）以及文章是否输出英文对照。
- * 任务边界：纯函数。办公室与 404 不输出 hreflang；缺英文稿的文章不输出 en。
+ * 任务边界：纯函数。404 不输出 hreflang；缺英文稿的文章不输出 en。
  */
 import {
   localeFromPathname,
@@ -18,6 +18,10 @@ const BILINGUAL_STATIC = new Set([
   '/projects',
   '/writing',
   '/privacy',
+  '/office',
+  '/office/floor',
+  '/office/chat',
+  '/office/projects',
 ]);
 
 export type HreflangLink = {
@@ -33,6 +37,7 @@ export function hasEnglishAlternate(
   const zhPath = zhPathFromPathname(pagePathname(path));
   if (BILINGUAL_STATIC.has(zhPath)) return true;
   if (zhPath.startsWith('/writing/')) return englishAvailable === true;
+  if (zhPath.startsWith('/office/writing/')) return englishAvailable === true;
   return false;
 }
 
@@ -56,7 +61,7 @@ export function hreflangLinks(
 ): readonly HreflangLink[] {
   const pagePath = pagePathname(path);
   const zhPath = zhPathFromPathname(pagePath);
-  if (zhPath === '/404' || zhPath.startsWith('/office')) return [];
+  if (zhPath === '/404') return [];
   const zhHref = canonical(zhPath);
   const links: HreflangLink[] = [
     { hrefLang: 'zh-CN', href: zhHref },

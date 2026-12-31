@@ -1,11 +1,10 @@
-import { staticPageMeta } from '#/lib/meta.ts';
-import { webPageStructuredData } from '#/lib/structured-data.ts';
+import type { Route } from './+types/office-desk';
+import { officeStaticMeta } from './office-meta.ts';
 import { text } from './office-text.ts';
 
-export const meta = () =>
-  staticPageMeta('/office', {
-    structuredData: webPageStructuredData('/office'),
-  });
+export function meta({ location }: Route.MetaArgs) {
+  return officeStaticMeta(location.pathname, true);
+}
 
 /**
  * /office 开场。场景、委托信和钻屏都在布局路由里，这里只给出页面标题。

@@ -13,7 +13,7 @@ import { postPath, postSeoTitle, sortedPosts } from './posts.ts';
 import { clipDisplayWidth } from './seo-text.ts';
 import { siteIdentity } from './site-identity.ts';
 import { staticPages } from './site-meta.ts';
-import { englishStaticPages } from './site-meta-en.ts';
+import { englishOfficePages, englishStaticPages } from './site-meta-en.ts';
 
 function stripTrailingPeriod(value: string): string {
   return value.replace(/。+$/u, '');
@@ -79,6 +79,12 @@ export function llmsTxt(): string {
       (page) =>
         `- [${page.title}](${canonical(page.path)}): ${page.description}`,
     ),
+    ...englishOfficePages
+      .filter((page) => page.inSitemap)
+      .map(
+        (page) =>
+          `- [${page.title}](${canonical(page.path)}): ${page.description}`,
+      ),
     ...sortedPostsFor('en')
       .filter((post) => post.enAvailable === true)
       .map((post) => {

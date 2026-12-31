@@ -75,8 +75,8 @@ Worker：
 | 其他路径                | 404              | 官网风格 `404.html`，HTTP 状态码 404                                                                                                                                            |
 
 路由在 `web/app/routes.ts`：前七个地址归 `routes/site.tsx` 布局路由；五个
-`/office*` 地址归 `routes/story.tsx` 布局路由；`*` 的 404 页在布局之外。3D
-地址与场景的对应在 `lib/story-route.ts`。长文数据在
+`/office*` 与对应的 `/en/office*` 地址归 `routes/story.tsx` 布局路由；`*` 的 404
+页在布局之外。3D 地址与场景的对应在 `lib/story-route.ts`。长文数据在
 `content-generated/posts.json`（经由 `#posts` 别名与 `web/app/lib/posts.ts`
 读取），个人档案在 `content-generated/profile.json`（经由 `#profile` 与
 `web/app/lib/profile.ts` 读取）。每篇长文是 `slug`、`title`、
@@ -266,8 +266,7 @@ Stars 与近一年 GitHub 贡献热力图（`lib/contributions.ts` 按周分组�
   仅当浏览器支持 Service Worker 且主机名不是 `localhost`、`127.0.0.1` 或 `::1`
   时注册；失败静默忽略。不写内联脚本。
 - Service Worker 跳过非 GET、跨源、`/api/*`、`/hz/*`、`/cdn-cgi/*`，以及
-  `/en/office`、`/en/office/*` 与旧版官网遗留重定向路径（交给 Static Assets 做
-  302 / 301）。
+  旧版官网遗留重定向路径（交给 Static Assets 做 301）。
 - `/_h/*` 使用 Cache First：命中直接返回，未命中拉取并写入当前版本缓存。
 - 页面导航、无扩展名页面路径与 React Router 的 `.data` 请求使用 Network First：
   优先取网络并更新缓存；断网时回退该页缓存；该页从未缓存则返回不含脚本的离线提示页。
@@ -306,7 +305,7 @@ Stars 与近一年 GitHub 贡献热力图（`lib/contributions.ts` 按周分组�
   `x-default` 指向中文页），并各自自引用 `canonical`。缺英文稿的中文文章不输出
   `en`；对应 `/en/writing/:slug` 为 `noindex, follow`，`canonical`
   指向中文原文，
-  也不输出 `en`。`/office` 保持中文单语，不输出 `en`。
+  也不输出 `en`。`/office` 与 `/en/office` 输出双向 `hreflang`。
 
 分享图是三张手工制作的 1200×630 静态 PNG，位于 `web/public/og/`，随提交入库，
 构建只原样复制，不生成也不改写。路径和替代文本在 `site-meta.ts` 的
@@ -341,8 +340,9 @@ X 与 GitHub）、关于页 `ProfilePage`（`mainEntity` 复用首页 `Person`�
 404 页带 `noindex`，不进入 sitemap。
 
 构建结束时写入 `web/build/client/sitemap.xml`（包含官网页、全部文章、`/office`
-与 `/office/chat`，以及 `/en` 等英文静态页和有英文稿的 `/en/writing/:slug`，
-不含缺译英文文章与 `/en/office`，带 `<lastmod>`）、`web/build/client/llms.txt`
+与 `/office/chat`，以及 `/en` 等英文静态页、`/en/office`、`/en/office/chat`
+和有英文稿的 `/en/writing/:slug`，不含缺译英文文章，带
+`<lastmod>`）、`web/build/client/llms.txt`
 （含英文站入口说明）和
 `web/build/client/robots.txt`（`web/scripts/build/robots.ts`；`web/public/`
 下没有 robots.txt）。默认构建的 robots.txt 是：
@@ -706,7 +706,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 │  │  └─ lib/                   # 页面清单、日期与构建时间、结构化数据、业务、项目目录、GitHub 数据、文章、对话、meta、locale 路径、3D 与场景纯函数
 │  ├─ public/
 │  │  ├─ og/                    # 三张手工制作的 1200×630 分享图：default.png（中文书桌）、default-en.png（英文书桌）、office.png（办公室室内）
-│  │  ├─ _redirects             # Static Assets 重定向：/index.html 与尾斜杠 301；旧版官网遗留路径 301；/en/office 与子路径 302 到 /office
+│  │  ├─ _redirects             # Static Assets 重定向：/index.html 与尾斜杠 301；旧版官网遗留路径 301
 │  │  ├─ sw.js                  # 轻量 Service Worker，构建时注入版本
 │  │  └─ favicon.ico、图标、site.webmanifest、brand/、banner/
 │  ├─ scripts/
@@ -752,8 +752,8 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 `drop-trailing-slash`：目录页以无尾斜杠的地址返回 200。`web/public/_redirects`
 （原样复制到构建产物根目录，由 Static Assets 在查找文件前处理）把 `/index.html`
 301 到 `/`，把一到三级带尾斜杠的路径 301 到无尾斜杠地址，查询参数保留；`/`
-不跳转。`/en/office` 与 `/en/office/*` 以 302 转到 `/office`（一期不做 3D
-办公室英文版）。旧版官网遗留路径 `/opensource`、`/opensource/faq`、
+不跳转。`/en/office` 与子路径是英文 3D 办公室，不再 302 到 `/office`。
+旧版官网遗留路径 `/opensource`、`/opensource/faq`、
 `/opensource/security-policy`、`/opensource/mit-license` 301 到 `/projects`，
 `/contact`、`/info/contact` 与 `/profile` 301 到 `/about`，`/blog`、
 `/blog/post/*`、`/blog/category/*`、`/moments` 与 `/moments/post/*` 精确静态规则
@@ -883,7 +883,7 @@ Assets 的 404 页一致：文件和 `index.html` 返回 200，其他路径返�
   静态规则在占位符规则之前；构建产物根目录有
   `_redirects`，与源文件逐字节相同。单测按 Static Assets
   的匹配方式核对每个预渲染页面加尾斜杠后 301 到自身、查询参数保留、
-  `/` 不跳转、`/en/office` 与子路径 302 到 `/office`、旧版官网遗留路径 301 到
+  `/` 不跳转、`/en/office` 与子路径不跳转、旧版官网遗留路径 301 到
   目标页且 `.md` 与非目标前缀路径不跳转、`/api/*` 与 `/hz/*` 由 Worker 处理。
 - **构建模式**（`scripts/audit/site-mode.ts` 的纯函数，单测在
   `tests/site-mode.test.ts`）：每个预渲染页面和 404 恰好一个 `robots`，值与

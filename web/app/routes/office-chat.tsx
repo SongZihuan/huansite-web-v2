@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import {
   ChatComposer,
   ChatNotice,
@@ -16,9 +17,10 @@ import {
   canRetry,
   MAX_INPUT_CHARS,
 } from '#/lib/chat-format.ts';
-import { staticPageMeta } from '#/lib/meta.ts';
 import { officePostPath, sortPostsByDate } from '#/lib/post-model.ts';
-import { webPageStructuredData } from '#/lib/structured-data.ts';
+import { withOfficeLocale } from '#/lib/story-route.ts';
+import type { Route } from './+types/office-chat';
+import { officeStaticMeta } from './office-meta.ts';
 import { text } from './office-text.ts';
 import { trackOffice } from './story-analytics.ts';
 import { useStoryContext } from './story-context.ts';
@@ -34,10 +36,9 @@ const failureText: Record<ChatFailure, string> = {
   interrupted: text.chatInterrupted,
 };
 
-export const meta = () =>
-  staticPageMeta('/office/chat', {
-    structuredData: webPageStructuredData('/office/chat'),
-  });
+export function meta({ location }: Route.MetaArgs) {
+  return officeStaticMeta(location.pathname, true);
+}
 
 function useFollowBottom(
   scroller: RefObject<HTMLDivElement | null>,
@@ -76,6 +77,7 @@ function useFollowBottom(
 export default function OfficeChat() {
   const { chat, go, panelAutoFocus, postSummaries, layerPhase } =
     useStoryContext();
+  const pathname = useLocation().pathname;
   const [draft, setDraft] = useState('');
   const [ready, setReady] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -84,8 +86,13 @@ export default function OfficeChat() {
   const featuredPost = useMemo(() => {
     const post = sortPostsByDate(postSummaries)[0];
     if (!post) return [];
-    return [{ href: officePostPath(post), title: post.title }];
-  }, [postSummaries]);
+    return [
+      {
+        href: withOfficeLocale(officePostPath(post), pathname),
+        title: post.title,
+      },
+    ];
+  }, [postSummaries, pathname]);
 
   useEffect(() => setReady(true), []);
 
@@ -120,7 +127,7 @@ export default function OfficeChat() {
         autoFocus={panelAutoFocus}
         hidden={isStoryPanelHidden(layerPhase)}
         bodyRef={scroller}
-        onClose={() => go('/office/floor')}
+        onClose={() => go(withOfficeLocale('/office/floor', pathname))}
       >
         <div className={started ? 'chat chat--started' : 'chat'}>
           <div className="chat-intro">

@@ -46,6 +46,7 @@ import {
   pathForStage,
   stageForPath,
   trimSlash,
+  withOfficeLocale,
   writingSlug,
 } from '#/lib/story-route.ts';
 import type { Route } from './+types/story';
@@ -70,30 +71,33 @@ export function loader() {
   return { postSummaries };
 }
 
-function buildStaticLinks(posts: readonly PostSummary[]): StaticLink[] {
+function buildStaticLinks(
+  posts: readonly PostSummary[],
+  currentPath: string,
+): StaticLink[] {
   return [
     {
-      href: '/',
+      href: withOfficeLocale('/', currentPath),
       label: text.staticSiteHome,
       summary: text.staticSiteHomeSummary,
     },
     {
-      href: '/office/floor',
+      href: withOfficeLocale('/office/floor', currentPath),
       label: text.staticOffice,
       summary: text.staticOfficeSummary,
     },
     {
-      href: '/office/chat',
+      href: withOfficeLocale('/office/chat', currentPath),
       label: text.staticChat,
       summary: text.staticChatSummary,
     },
     {
-      href: '/office/projects',
+      href: withOfficeLocale('/office/projects', currentPath),
       label: text.staticProjects,
       summary: text.staticProjectsSummary,
     },
     ...posts.map((post) => ({
-      href: officePostPath(post),
+      href: withOfficeLocale(officePostPath(post), currentPath),
       label: post.title,
       summary: post.description,
     })),
@@ -213,8 +217,8 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
     [loaderData.postSummaries],
   );
   const staticLinks = useMemo(
-    () => buildStaticLinks(loaderData.postSummaries),
-    [loaderData.postSummaries],
+    () => buildStaticLinks(loaderData.postSummaries, pathname),
+    [loaderData.postSummaries, pathname],
   );
 
   const stage: StoryStage =
@@ -289,15 +293,16 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
     (next: StoryStage) => {
       // 文章里按 Esc 先回到对话；项目页退回大厅与关闭按钮共用同一关闭路径（淡出或直达）。
       if (next === 'office' && writingSlug(pathRef.current)) {
-        go('/office/chat');
+        go(withOfficeLocale('/office/chat', pathRef.current));
       } else if (
         next === 'office' &&
-        pathRef.current === '/office/projects' &&
+        pathRef.current ===
+          withOfficeLocale('/office/projects', pathRef.current) &&
         projectsCloseRef.current
       ) {
         projectsCloseRef.current();
       } else {
-        go(pathForStage(next));
+        go(pathForStage(next, pathRef.current));
       }
     },
     [go],

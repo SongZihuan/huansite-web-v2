@@ -40,6 +40,10 @@ describe('页面清单', () => {
       '/en/projects',
       '/en/writing',
       '/en/privacy',
+      '/en/office',
+      '/en/office/floor',
+      '/en/office/chat',
+      '/en/office/projects',
     ]) {
       assert.equal(paths.includes(expected), true, expected);
     }
@@ -48,6 +52,11 @@ describe('页面清单', () => {
       assert.equal(paths.includes(`/en/writing/${post.slug}`), true, post.slug);
       assert.equal(
         paths.includes(`/office/writing/${post.slug}`),
+        true,
+        post.slug,
+      );
+      assert.equal(
+        paths.includes(`/en/office/writing/${post.slug}`),
         true,
         post.slug,
       );
@@ -115,11 +124,20 @@ describe('页面清单', () => {
     assert.equal(xml.includes('/office/projects'), false);
     assert.equal(xml.includes('/office/floor'), false);
     assert.equal(xml.includes('/office/writing/'), false);
-    assert.equal(xml.includes('/en/office'), false);
+    assert.equal(
+      xml.includes('<loc>https://song-zh.com/en/office</loc>'),
+      true,
+    );
+    assert.equal(
+      xml.includes('<loc>https://song-zh.com/en/office/chat</loc>'),
+      true,
+    );
+    assert.equal(xml.includes('/en/office/floor'), false);
+    assert.equal(xml.includes('/en/office/projects'), false);
     const englishArticles = posts.filter((post) => post.enAvailable === true);
     assert.equal(
       sitemapPages().length,
-      8 + posts.length + 6 + englishArticles.length,
+      8 + posts.length + 6 + 2 + englishArticles.length,
     );
   });
 

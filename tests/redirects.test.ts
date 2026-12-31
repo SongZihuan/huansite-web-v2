@@ -121,36 +121,16 @@ describe('web/public/_redirects', () => {
     assert.deepEqual(outcome('/'), { kind: 'none' });
   });
 
-  test('/en/office 302 到 /office', () => {
-    assert.deepEqual(outcome('/en/office'), {
-      kind: 'redirect',
-      status: 302,
-      location: '/office',
-    });
+  test('/en/office 不跳转', () => {
+    assert.deepEqual(outcome('/en/office'), { kind: 'none' });
   });
 
-  test('/en/office/chat 302 到 /office', () => {
-    assert.deepEqual(outcome('/en/office/chat'), {
-      kind: 'redirect',
-      status: 302,
-      location: '/office',
-    });
+  test('/en/office/chat 不跳转', () => {
+    assert.deepEqual(outcome('/en/office/chat'), { kind: 'none' });
   });
 
-  test('/en/office/writing/some-post 302 到 /office', () => {
-    assert.deepEqual(outcome('/en/office/writing/some-post'), {
-      kind: 'redirect',
-      status: 302,
-      location: '/office',
-    });
-  });
-
-  test('/en/office 跳转时保留查询参数', () => {
-    assert.deepEqual(outcome('/en/office?from=nav'), {
-      kind: 'redirect',
-      status: 302,
-      location: '/office?from=nav',
-    });
+  test('/en/office/writing/some-post 不跳转', () => {
+    assert.deepEqual(outcome('/en/office/writing/some-post'), { kind: 'none' });
   });
 
   for (const [from, to] of [

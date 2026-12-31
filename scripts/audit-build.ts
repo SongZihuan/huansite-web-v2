@@ -102,7 +102,6 @@ function hreflangRule(
   path: string,
   article: boolean,
 ): 'pair' | 'zh-only' | 'none' {
-  if (path.startsWith('/office')) return 'none';
   const englishAvailable = article ? articleHasEnglish(path) : undefined;
   return hasEnglishAlternate(path, englishAvailable) ? 'pair' : 'zh-only';
 }
@@ -120,7 +119,8 @@ function sitemapRenderedTarget(
     rules: {
       indexable: !siteNoindex,
       article,
-      visibleH1: !page.path.startsWith('/office'),
+      visibleH1:
+        !page.path.startsWith('/office') && !page.path.startsWith('/en/office'),
       lang: english ? 'en' : 'zh-CN',
       hreflang: hreflangRule(page.path, article),
       canonical: pageCanonical(page),
@@ -255,9 +255,6 @@ function hreflangHtmlProblems(
   englishAvailable?: boolean,
 ): string[] {
   const hasEn = /hreflang="en"/i.test(html);
-  if (path.startsWith('/office')) {
-    return hasEn ? [`${path} 不应输出 en hreflang`] : [];
-  }
   const paired = hasEnglishAlternate(path, englishAvailable);
   if (!paired) {
     return hasEn ? [`${path} 缺英文稿时不应输出 en hreflang`] : [];
@@ -416,7 +413,6 @@ function statusProblems(
 
 function englishSitemapProblems(sitemap: string): string[] {
   const failures: string[] = [];
-  if (sitemap.includes('/en/office')) failures.push('sitemap 含有 /en/office');
   for (const post of posts.filter((item) => item.enAvailable !== true)) {
     if (sitemap.includes(`/en/writing/${post.slug}`)) {
       failures.push(`sitemap 含有未翻译文章 /en/writing/${post.slug}`);

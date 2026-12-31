@@ -1,7 +1,10 @@
-import { staticPageMeta } from '#/lib/meta.ts';
+import type { Route } from './+types/office-floor';
+import { officeStaticMeta } from './office-meta.ts';
 import { text } from './office-text.ts';
 
-export const meta = () => staticPageMeta('/office/floor');
+export function meta({ location }: Route.MetaArgs) {
+  return officeStaticMeta(location.pathname);
+}
 
 /** 开放式办公室（/office/floor）。人偶、业务简介卡和操控都在布局路由里，这里只给出页面标题。 */
 export default function OfficeFloor() {

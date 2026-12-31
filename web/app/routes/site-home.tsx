@@ -137,7 +137,7 @@ export default function SiteHome({ loaderData }: Route.ComponentProps) {
           locale={locale}
           label={siteText.heroHandwriting}
           srSuffix={siteText.heroSrSuffix}
-          href="/office"
+          href={siteHref('/office', locale)}
         />
 
         <section className="retro-intro" aria-labelledby="intro-h">

@@ -284,14 +284,14 @@ describe('Service Worker 请求分流', () => {
     assert.equal(response, undefined);
   });
 
-  test('/en/office 请求不拦截，以便返回 302', async () => {
+  test('/en/office 导航请求由 Service Worker 接管', async () => {
     const runtime = loadWorker({ source: sourceWithVersion('testhash1234') });
     const response = await dispatchFetch(runtime, {
       method: 'GET',
       url: 'https://song-zh.com/en/office',
       mode: 'navigate',
     });
-    assert.equal(response, undefined);
+    assert.notEqual(response, undefined);
   });
 
   for (const path of [

@@ -2,7 +2,7 @@
  * 依赖输入：site-meta.ts 与 site-meta-en.ts（静态页清单与规范地址）、catalog.ts（项目最新提交日期）、
  *   posts.ts 与 locale-data.ts（文章清单、英文稿是否可用与发布日期）、date.ts（构建日期）。
  * 目标输出：全站预渲染页面清单、官网导航与办公室导航清单、规范地址 canonical、每页的 OG 分享图、
- *   以及带 lastmod 的 sitemap.xml 正文（含英文静态页与有英文稿的文章，不含 /en/office 与缺译文章）。
+ *   以及带 lastmod 的 sitemap.xml 正文（含英文静态页、英文办公室入口与有英文稿的文章，不含缺译文章）。
  * 任务边界：只做页面元信息与清单计算，不读写文件、不渲染界面。
  */
 import {
@@ -37,7 +37,11 @@ import {
   siteUrl,
   staticPages,
 } from './site-meta.ts';
-import { ENGLISH_OG_IMAGE, englishStaticPages } from './site-meta-en.ts';
+import {
+  ENGLISH_OG_IMAGE,
+  englishOfficePages,
+  englishStaticPages,
+} from './site-meta-en.ts';
 
 /** 全部 OG 图，构建产物的 og/ 目录只应包含这些文件。 */
 export const OG_IMAGES: readonly OgImage[] = [
@@ -159,6 +163,12 @@ function englishSitemapPages(): Page[] {
         page.path === '/en' ? '/' : page.path.slice('/en'.length),
       ),
     })),
+    ...englishOfficePages
+      .filter((page) => page.inSitemap)
+      .map((page) => ({
+        ...page,
+        lastmod: lastmodForStaticPage(page.path.slice('/en'.length)),
+      })),
     ...englishArticlePages(),
   ];
 }
@@ -173,9 +183,7 @@ export function pageByPath(path: string): Page | undefined {
 
 export function prerenderPaths(): string[] {
   const zhPaths = pages.map((page) => page.path);
-  const enPaths = zhPaths
-    .filter((path) => path !== '/office' && !path.startsWith('/office/'))
-    .map((path) => (path === '/' ? '/en' : `/en${path}`));
+  const enPaths = zhPaths.map((path) => (path === '/' ? '/en' : `/en${path}`));
   return [...zhPaths, ...enPaths, '/404'];
 }
 

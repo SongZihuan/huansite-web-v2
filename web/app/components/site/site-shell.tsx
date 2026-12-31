@@ -24,7 +24,6 @@ function isNavActive(currentPath: string, navPath: string): boolean {
 }
 
 function localizedNavPath(path: string, locale: 'zh' | 'en'): string {
-  if (path === '/office') return '/office';
   return localizePathname(path, locale);
 }
 

@@ -18,7 +18,12 @@ import {
   OFFICE_OG_IMAGE,
   requireStaticPage,
 } from './site-meta.ts';
-import { ENGLISH_OG_IMAGE, englishStaticPages } from './site-meta-en.ts';
+import {
+  ENGLISH_DESK_OG_IMAGE,
+  ENGLISH_OFFICE_OG_IMAGE,
+  ENGLISH_OG_IMAGE,
+  englishStaticPages,
+} from './site-meta-en.ts';
 import { articleStructuredData } from './structured-data.ts';
 
 type Tags = ReturnType<typeof pageMeta>;
@@ -45,6 +50,14 @@ function canonicalHref(tags: Tags): string | undefined {
     (item) => 'tagName' in item && item.rel === 'canonical',
   );
   return tag && 'href' in tag ? tag.href : undefined;
+}
+
+function expectedSitemapOg(path: string) {
+  if (path === '/en/office') return ENGLISH_DESK_OG_IMAGE;
+  if (path === '/en/office/chat') return ENGLISH_OFFICE_OG_IMAGE;
+  if (path.startsWith('/en')) return ENGLISH_OG_IMAGE;
+  if (path === '/office/chat') return OFFICE_OG_IMAGE;
+  return DEFAULT_OG_IMAGE;
 }
 
 function jsonLdCount(tags: Tags): number {
@@ -385,12 +398,7 @@ describe('页面 meta', () => {
 
   test('sitemapPages 中英文页用英文书桌图，中文常规页和 /office 用中文书桌图，/office/chat 用室内图', () => {
     for (const page of sitemapPages()) {
-      const expected = page.path.startsWith('/en')
-        ? ENGLISH_OG_IMAGE
-        : page.path === '/office/chat'
-          ? OFFICE_OG_IMAGE
-          : DEFAULT_OG_IMAGE;
-      assert.equal(page.ogImage, expected, page.path);
+      assert.equal(page.ogImage, expectedSitemapOg(page.path), page.path);
     }
   });
 

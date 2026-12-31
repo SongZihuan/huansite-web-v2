@@ -59,7 +59,8 @@ function documentLoadedFromOffice(): boolean {
   const entry = performance.getEntriesByType('navigation')[0];
   if (!entry) return false;
   try {
-    return new URL(entry.name).pathname.startsWith('/office');
+    const path = new URL(entry.name).pathname;
+    return path.startsWith('/office') || path.startsWith('/en/office');
   } catch {
     return false;
   }

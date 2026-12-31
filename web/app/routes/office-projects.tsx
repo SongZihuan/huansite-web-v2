@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import {
   createFinderInfoState,
   FINDER_COMPACT_MAX_WIDTH,
@@ -13,9 +14,10 @@ import {
 import { StoryPanel } from '#/components/story-hud/story-panel.tsx';
 import { catalog } from '#/lib/catalog.ts';
 import type { CatalogFilter } from '#/lib/catalog-utils.ts';
-import { staticPageMeta } from '#/lib/meta.ts';
 import { isMonitorPanelHidden } from '#/lib/monitor-screen.ts';
+import { withOfficeLocale } from '#/lib/story-route.ts';
 import type { Route } from './+types/office-projects';
+import { officeStaticMeta } from './office-meta.ts';
 import { text } from './office-text.ts';
 import { trackOffice } from './story-analytics.ts';
 import { useStoryContext } from './story-context.ts';
@@ -39,7 +41,9 @@ export function loader() {
   return { catalog };
 }
 
-export const meta = () => staticPageMeta('/office/projects');
+export function meta({ location }: Route.MetaArgs) {
+  return officeStaticMeta(location.pathname);
+}
 
 /** 3D 办公室前台旁的项目电脑：访达窗口嵌入 3D 显示器屏幕，静态降级时回退为常规面板。关闭回到办公室大厅。 */
 export default function OfficeProjects({ loaderData }: Route.ComponentProps) {
@@ -53,6 +57,7 @@ export default function OfficeProjects({ loaderData }: Route.ComponentProps) {
     registerProjectsScreen,
     registerProjectsClose,
   } = useStoryContext();
+  const pathname = useLocation().pathname;
   const [filter, setFilter] = useState<CatalogFilter>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<FinderView>('icons');
@@ -160,16 +165,16 @@ export default function OfficeProjects({ loaderData }: Route.ComponentProps) {
   const handleClose = useCallback(() => {
     if (closeTimerRef.current !== null) return;
     if (isStatic || instantCamera) {
-      go('/office/floor');
+      go(withOfficeLocale('/office/floor', pathname));
       return;
     }
     registerProjectsScreen(null);
     setClosing(true);
     closeTimerRef.current = window.setTimeout(() => {
       closeTimerRef.current = null;
-      go('/office/floor');
+      go(withOfficeLocale('/office/floor', pathname));
     }, CLOSE_FADE_MS);
-  }, [go, isStatic, instantCamera, registerProjectsScreen]);
+  }, [go, isStatic, instantCamera, pathname, registerProjectsScreen]);
 
   useEffect(() => {
     registerProjectsClose(handleClose);
