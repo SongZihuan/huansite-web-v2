@@ -103,8 +103,10 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
-      - name: 切到最新内容仓 v* tag
+      - name: 切到最新内容仓 v* tag（含预发布）
         if: steps.state.outputs.proceed == 'true'
+        env:
+          INCLUDE_PRERELEASE: "1"
         run: bash .github/scripts/checkout-content-v-tag.sh
       - name: 设置内容仓目录
         if: steps.state.outputs.proceed == 'true'

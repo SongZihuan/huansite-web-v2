@@ -344,6 +344,7 @@ describe('内容仓检出', () => {
   ] as const;
 
   const taggedContentJobs = [
+    ['main-preview.yml', 'upload'],
     ['preview.yml', 'deploy'],
     ['release.yml', 'deploy'],
     ['daily-refresh.yml', 'test'],
@@ -366,20 +367,55 @@ describe('内容仓检出', () => {
     assert.equal(record(checkout.with).ref, 'main');
   });
 
-  test('main-preview.yml 的内容仓检出 ref 是 main', () => {
-    const checkout = contentCheckout(workflow('main-preview.yml'), 'upload');
-    assert.equal(record(checkout.with).ref, 'main');
-  });
-
-  test('main-preview.yml 不切内容仓 v* tag', () => {
-    const source = read('main-preview.yml');
-    assert.equal(source.includes('checkout-content-v-tag.sh'), false);
-  });
-
-  test('main-preview.yml 的 summary 写出内容仓短提交', () => {
+  test('main-preview.yml 的 summary 写出内容仓 tag 与短提交', () => {
     const source = read('main-preview.yml');
     assert.equal(source.includes('CONTENT_SHA'), true);
-    assert.equal(source.includes('CONTENT_TAG'), false);
+    assert.equal(source.includes('CONTENT_TAG'), true);
+  });
+
+  test('main-preview.yml 的 workflow_dispatch 有可选输入 content-tag', () => {
+    const dispatch = record(
+      record(workflow('main-preview.yml').on).workflow_dispatch,
+    );
+    const input = record(record(dispatch.inputs)['content-tag']);
+    assert.equal(input.required, false);
+  });
+
+  test('main-preview.yml 经 env 传入 content-tag，并允许预发布', () => {
+    const doc = workflow('main-preview.yml');
+    const run = contentTagCheckoutRun(doc, 'upload');
+    assert.equal(run.includes('inputs.'), false);
+    const env = stepEnv(
+      record(record(doc.jobs).upload),
+      'checkout-content-v-tag.sh',
+    );
+    assert.equal(env.REQUESTED_TAG, '$' + '{{ inputs.content-tag }}');
+    assert.equal(env.INCLUDE_PRERELEASE, '1');
+  });
+
+  test('preview.yml 保持内容仓取最新 v* tag（含预发布）', () => {
+    const env = stepEnv(
+      record(record(workflow('preview.yml').jobs).deploy),
+      'checkout-content-v-tag.sh',
+    );
+    assert.equal(env.INCLUDE_PRERELEASE, '1');
+  });
+
+  test('生产工作流不允许预发布 tag', () => {
+    for (const name of ['release.yml', 'daily-refresh.yml']) {
+      assert.equal(read(name).includes('INCLUDE_PRERELEASE'), false, name);
+      assert.equal(read(name).includes('--prerelease'), false, name);
+    }
+  });
+
+  test('release.yml 遇到非正式版本 tag 时跳过测试与部署', () => {
+    const jobs = record(workflow('release.yml').jobs);
+    assert.equal(
+      record(jobs.test).if,
+      "needs.on-main.outputs.production == 'true'",
+    );
+    assert.equal(record(jobs.deploy).needs, 'test');
+    assert.equal(read('release.yml').includes('不是正式版本'), true);
   });
 
   test('预览与生产工作流的内容仓检出不写死 ref', () => {
@@ -696,11 +732,7 @@ describe('每日刷新生产', () => {
     const latest = jobSteps(doc, 'latest-tag')
       .map((step) => String(step.run ?? ''))
       .join('\n');
-    assert.equal(
-      latest.includes("git tag -l 'v*' --sort=-v:refname | head -n1"),
-      true,
-    );
-    assert.equal(latest.includes('merge-base --is-ancestor'), true);
+    assert.equal(latest.includes('select-v-tag.mjs'), true);
     for (const job of ['test', 'deploy']) {
       const checkout = jobSteps(doc, job).find(
         (step) =>

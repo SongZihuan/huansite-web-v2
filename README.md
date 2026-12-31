@@ -48,8 +48,10 @@ AI 对话需要 `DEEPSEEK_API_KEY`：本地复制 `.dev.vars.example` 为 `.dev.
 PR 预览工作流（`preview.yml`）、生产发布工作流（`release.yml`）
 与每日刷新工作流（`daily-refresh.yml`）必须使用 Actions Secret
 `CONTENT_DEPLOY_KEY` 检出私有内容仓，再切到 `origin/main` 历史上最新的 `v*`
-tag。缺少密钥、拉取失败，或找不到内容仓 `v*` tag 时直接失败。
-主分支预览工作流（`main-preview.yml`）同样必须使用该密钥检出内容仓 `main`；
+tag：生产发布与每日刷新只选正式 tag（`vX.Y.Z`），PR 预览含预发布 tag。
+缺少密钥、拉取失败，或找不到内容仓 tag 时直接失败。
+主分支预览工作流（`main-preview.yml`）同样必须使用该密钥，并取内容仓最新 `v*`
+tag（含预发布）；手动运行时可用输入 `content-tag` 指定内容仓 tag。
 缺少密钥或拉取失败时直接失败。
 代码检查与测试工作流（`test.yml`）未配置 `CONTENT_DEPLOY_KEY` 时
 （例如外部 fork 的 PR）自动回退到仓内示例内容
@@ -85,6 +87,8 @@ pnpm run dev     # 本地前端和 API
 发布。站点内容、文章、品牌名称与图片不在此许可范围内。
 
 发布：Pull Request 可以有预览；合入 `main` 会先跑检查并上传 Worker
-版本到固定预览地址
-（不部署生产）；推送 `v*` tag 且该提交已在 `main` 历史上，才部署生产。打 tag
+版本到固定预览地址（不部署生产）。预览 = 代码 `main` + 内容仓最新 `v*` tag
+（含 `v0.2.4-rc.1` 这类预发布）；内容仓推送 `main` 不会刷新预览。生产 =
+最新正式代码 tag（`vX.Y.Z`）+ 最新正式内容 tag，预发布 tag 不上生产：推送 `v*`
+tag 且该提交已在 `main` 历史上、且是正式版本，才部署生产。打 tag
 前须维护者同意。需要回滚时由维护者手动执行 `wrangler rollback`。
