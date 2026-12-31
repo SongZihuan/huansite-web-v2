@@ -26,6 +26,7 @@ function articlePrerenderPaths(): string[] {
           `/writing/${post.slug}`,
           `/en/writing/${post.slug}`,
           `/office/writing/${post.slug}`,
+          `/en/office/writing/${post.slug}`,
         ]
       : [],
   );

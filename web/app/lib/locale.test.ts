@@ -83,12 +83,12 @@ describe('localizePathname', () => {
     assert.equal(localizePathname('/privacy', 'en'), '/en/privacy');
   });
 
-  test('/office 切英文落到 /en', () => {
-    assert.equal(localizePathname('/office', 'en'), '/en');
+  test('/office 切英文落到 /en/office', () => {
+    assert.equal(localizePathname('/office', 'en'), '/en/office');
   });
 
-  test('/office/chat 切英文落到 /en', () => {
-    assert.equal(localizePathname('/office/chat', 'en'), '/en');
+  test('/office/chat 切英文落到 /en/office/chat', () => {
+    assert.equal(localizePathname('/office/chat', 'en'), '/en/office/chat');
   });
 
   test('/404 切英文落到 /en', () => {
@@ -155,7 +155,7 @@ describe('siteHref', () => {
     assert.equal(siteHref('/about', 'en'), '/en/about');
   });
 
-  test('英文页的 /office 仍指向 /office', () => {
-    assert.equal(siteHref('/office', 'en'), '/office');
+  test('英文页的 /office 指向 /en/office', () => {
+    assert.equal(siteHref('/office', 'en'), '/en/office');
   });
 });

@@ -58,8 +58,7 @@ _下列目录都是约定位置。空目录不会入库（除非放
     - `routes.ts` 路由配置。
   - `public` 不经过 Vite 压缩的资源。`robots.txt` 由构建生成，不放这里。
     `_redirects` 是 Static Assets 重定向文件：把 `/index.html` 与带尾斜杠的路径
-    301 到规范地址，把 `/en/office` 与 `/en/office/*` 以 302 转到
-    `/office`，并把旧版官网遗留路径（`/opensource`、`/opensource/faq`、
+    301 到规范地址，并把旧版官网遗留路径（`/opensource`、`/opensource/faq`、
     `/opensource/security-policy`、`/opensource/mit-license`、`/contact`、
     `/info/contact`、`/profile`、`/blog`、`/blog/post/*`、`/blog/category/*`、
     `/moments`、`/moments/post/*` 及其带尾斜杠路径）以 301
@@ -109,9 +108,11 @@ _下列目录都是约定位置。空目录不会入库（除非放
   `default.png`（中文书桌图）、`default-en.png`（英文书桌图）和
   `office.png`（办公室室内图）。不写生成脚本，不按页面另做图，替换时原样放入文件。
   `/en` 常规官网页与英文文章页用 `default-en.png`，`/office/floor`、
-  `/office/projects`、`/office/chat` 用 `office.png`，其余页面（含 `/office`、
-  中文文章页和 404）用 `default.png`；映射在 `lib/site-meta.ts`、
-  `lib/site-meta-en.ts` 与 `lib/pages.ts`。
+  `/office/projects`、`/office/chat` 与对应的 `/en/office/*` 子页用
+  `office.png`，
+  其余页面（含 `/office`、`/en/office`、中文文章页和 404）用
+  `default.png`；映射在 `lib/site-meta.ts`、`lib/site-meta-en.ts` 与
+  `lib/pages.ts`。
 - `components` 必须用二级目录区分，严禁平铺。
 - 严禁直接在 `web/app` 顶层新增逻辑文件。
 - 组件的基础文案在目录的 `text.ts`，严禁混入代码。

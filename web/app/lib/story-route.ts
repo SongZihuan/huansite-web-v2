@@ -9,6 +9,7 @@
  * /office/chat           → chat（前台接待员小码）
  * /office/writing/:slug  → chat（在前台旁打开文章）
  * /office/projects       → projects（项目电脑）
+ * /en/office 及其子路径与上表同一套阶段，只是带英文前缀。
  */
 import type { StoryStage } from './story-discoverables.ts';
 
@@ -19,8 +20,18 @@ const STAGE_PATH: Readonly<Record<StoryStage, string>> = {
   projects: '/office/projects',
 };
 
-export function pathForStage(stage: StoryStage): string {
-  return STAGE_PATH[stage];
+export function pathForStage(
+  stage: StoryStage,
+  currentPath = '/office',
+): string {
+  return withOfficeLocale(STAGE_PATH[stage], currentPath);
+}
+
+/** 当前若在 /en/office 下，把中文办公室路径换成对应英文路径。 */
+export function withOfficeLocale(zhPath: string, currentPath: string): string {
+  const path = trimSlash(currentPath);
+  if (path !== '/en/office' && !path.startsWith('/en/office/')) return zhPath;
+  return zhPath === '/' ? '/en' : `/en${zhPath}`;
 }
 
 /** 去掉末尾斜杠（预渲染时地址可能带尾斜杠）。 */
@@ -30,7 +41,9 @@ export function trimSlash(pathname: string): string {
 
 /** 3D 体验内的文章 slug；不是 /office/writing/<slug> 形式时为 null。 */
 export function writingSlug(pathname: string): string | null {
-  const match = /^\/office\/writing\/([^/]+)$/.exec(trimSlash(pathname));
+  const match = /^\/(?:en\/)?office\/writing\/([^/]+)$/.exec(
+    trimSlash(pathname),
+  );
   return match?.[1] ? decodeURIComponent(match[1]) : null;
 }
 
@@ -39,7 +52,9 @@ export function stageForPath(
   pathname: string,
   knownPostSlugs?: ReadonlySet<string>,
 ): StoryStage | null {
-  const path = trimSlash(pathname);
+  const raw = trimSlash(pathname);
+  const path =
+    raw === '/en/office' || raw.startsWith('/en/office/') ? raw.slice(3) : raw;
   for (const [stage, stagePath] of Object.entries(STAGE_PATH)) {
     if (stagePath === path) return stage as StoryStage;
   }

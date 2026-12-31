@@ -2,7 +2,6 @@
  * 依赖输入：浏览器或路由给出的 pathname（可带 query / hash）。
  * 目标输出：Locale（zh | en）、从路径解析语言、中文路径与 /en 路径互转。
  * 任务边界：纯函数，不读内容仓、不渲染界面、不注册路由。
- *   /office 一期没有英文页：切到英文时落到 /en；/en/office 由静态 302 回 /office。
  */
 
 export type Locale = 'zh' | 'en';
@@ -60,16 +59,11 @@ export function zhPathFromPathname(href: string): string {
   return path;
 }
 
-function isOfficePath(path: string): boolean {
-  return path === '/office' || path.startsWith('/office/');
-}
-
-/** 把路径映射到目标语言。/office 切英文时落到 /en。 */
+/** 把路径映射到目标语言。/office 与子路径对应 /en/office。 */
 export function localizePathname(href: string, locale: Locale): string {
   const zhPath = zhPathFromPathname(href);
   if (zhPath === '/404') return locale === 'en' ? EN_PREFIX : '/';
   if (locale === 'zh') return zhPath;
-  if (isOfficePath(zhPath)) return EN_PREFIX;
   if (zhPath === '/') return EN_PREFIX;
   return `${EN_PREFIX}${zhPath}`;
 }
@@ -93,14 +87,12 @@ export function htmlLang(locale: Locale): 'en' | 'zh-CN' {
 
 /**
  * 官网站内链接：中文保持原地址；英文把官网路径加上 /en。
- * /office 一期仍指向中文 3D 办公室。
  */
 export function siteHref(href: string, locale: Locale): string {
   if (locale !== 'en' || !href.startsWith('/') || href.startsWith('//')) {
     return href;
   }
   const path = normalizePathname(splitHref(href).pathname);
-  if (path === '/office' || path.startsWith('/office/')) return href;
   if (path === '/en' || path.startsWith('/en/')) return href;
   return localizeHref(href, 'en');
 }

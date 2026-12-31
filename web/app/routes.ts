@@ -33,6 +33,11 @@ export default [
     route('office/chat', 'routes/office-chat.tsx'),
     route('office/projects', 'routes/office-projects.tsx'),
     route('office/writing/:slug', 'routes/office-writing.tsx'),
+    route('en/office', 'routes/en-office-desk.tsx'),
+    route('en/office/floor', 'routes/en-office-floor.tsx'),
+    route('en/office/chat', 'routes/en-office-chat.tsx'),
+    route('en/office/projects', 'routes/en-office-projects.tsx'),
+    route('en/office/writing/:slug', 'routes/en-office-writing.tsx'),
   ]),
   route('*', 'routes/not-found.tsx'),
 ] satisfies RouteConfig;

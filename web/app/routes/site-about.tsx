@@ -134,7 +134,7 @@ export default function SiteAbout({ loaderData }: Route.ComponentProps) {
           <p>{receptionistIntro}</p>
           <p>
             {siteText.aboutXiaomaBeforeLink}
-            <a href="/office">{siteText.aboutXiaomaLink}</a>
+            <a href={siteHref('/office', locale)}>{siteText.aboutXiaomaLink}</a>
             {siteText.aboutXiaomaAfterLink}
           </p>
         </section>

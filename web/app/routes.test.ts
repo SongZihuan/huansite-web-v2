@@ -24,9 +24,14 @@ describe('路由', () => {
     }
   });
 
-  test('3D 体验全部挂在 /office 前缀并共用 story 布局路由', () => {
+  test('3D 体验全部挂在 /office 与 /en/office 前缀并共用 story 布局路由', () => {
     const paths = (story?.children ?? []).map((entry) => entry.path);
     assert.deepEqual(paths.sort(), [
+      'en/office',
+      'en/office/chat',
+      'en/office/floor',
+      'en/office/projects',
+      'en/office/writing/:slug',
       'office',
       'office/chat',
       'office/floor',
@@ -35,7 +40,7 @@ describe('路由', () => {
     ]);
   });
 
-  test('英文官网路径挂在同一 site 布局下，且不注册 /en/office', () => {
+  test('英文官网路径挂在同一 site 布局下', () => {
     const paths = (site?.children ?? []).map((entry) => entry.path);
     assert.equal(paths.includes('en'), true);
     assert.equal(paths.includes('en/about'), true);
@@ -43,7 +48,6 @@ describe('路由', () => {
     assert.equal(paths.includes('en/businesses'), true);
     assert.equal(paths.includes('en/projects'), true);
     assert.equal(paths.includes('en/privacy'), true);
-    assert.equal(paths.includes('en/office'), false);
   });
 
   test('官网文章路径是 writing 和 writing/:slug', () => {

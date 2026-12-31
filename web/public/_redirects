@@ -3,7 +3,6 @@
 # 旧版官网遗留路径使用精确静态规则 301 到现有页面，不使用 /opensource/*、/blog/*、/moments/* 通配，确保 *.md 路径保持 404。
 # 占位符只匹配一级路径，层级覆盖到现有路由的最深一层（/office/writing/:slug）。
 /index.html                  /         301
-/en/office                   /office   302
 /opensource                  /projects 301
 /opensource/                 /projects 301
 /opensource/faq              /projects 301
@@ -125,4 +124,3 @@
 /:a/                         /:a       301
 /:a/:b/                      /:a/:b    301
 /:a/:b/:c/                   /:a/:b/:c 301
-/en/office/*                 /office   302

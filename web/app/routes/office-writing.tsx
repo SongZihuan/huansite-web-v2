@@ -1,13 +1,17 @@
+import { useLocation } from 'react-router';
 import { ArticleBody, ArticleToc } from '#/components/article/index.ts';
 import {
   isStoryPanelHidden,
   StoryPanel,
 } from '#/components/story-hud/story-panel.tsx';
+import { localeFromPathname } from '#/lib/locale.ts';
+import { identityFor } from '#/lib/locale-data.ts';
 import { articleTimes, pageMeta } from '#/lib/meta.ts';
 import { officePostPath, postPath } from '#/lib/post-model.ts';
 import { findPost, tableOfContents } from '#/lib/posts.ts';
 import { siteIdentity } from '#/lib/site-identity.ts';
 import { DEFAULT_OG_IMAGE } from '#/lib/site-meta.ts';
+import { withOfficeLocale } from '#/lib/story-route.ts';
 import type { Route } from './+types/office-writing';
 import { text } from './office-text.ts';
 import { useStoryContext } from './story-context.ts';
@@ -18,8 +22,9 @@ export function loader({ params }: Route.LoaderArgs) {
   return { post, toc: tableOfContents(post) };
 }
 
-export function meta({ loaderData }: Route.MetaArgs) {
+export function meta({ loaderData, location }: Route.MetaArgs) {
   const post = loaderData?.post;
+  const locale = localeFromPathname(location.pathname);
   if (!post) {
     return pageMeta({
       title: `${text.notFoundTitle} - ${siteIdentity.name}`,
@@ -28,15 +33,18 @@ export function meta({ loaderData }: Route.MetaArgs) {
       index: false,
     });
   }
+  const officeLabel = locale === 'en' ? 'Office' : '办公室';
+  const name = locale === 'en' ? identityFor('en').name : siteIdentity.name;
   return pageMeta({
-    title: `${post.title} - 办公室 - ${siteIdentity.name}`,
+    title: `${post.title} - ${officeLabel} - ${name}`,
     description: post.metaDescription,
     shortDescription: post.shortDescription,
-    path: officePostPath(post),
+    path: withOfficeLocale(officePostPath(post), location.pathname),
     canonicalPath: postPath(post),
     type: 'article',
     image: DEFAULT_OG_IMAGE,
     article: articleTimes(post),
+    englishAvailable: post.enAvailable,
   });
 }
 
@@ -45,7 +53,8 @@ export default function OfficeWriting({ loaderData }: Route.ComponentProps) {
   const { go, panelAutoFocus, layerPhase } = useStoryContext();
   const { post, toc } = loaderData;
   const panelHidden = isStoryPanelHidden(layerPhase);
-  const close = () => go('/office/chat');
+  const pathname = useLocation().pathname;
+  const close = () => go(withOfficeLocale('/office/chat', pathname));
   if (!post) {
     return (
       <StoryPanel
@@ -76,7 +85,10 @@ export default function OfficeWriting({ loaderData }: Route.ComponentProps) {
     >
       <article className="article">
         <div className="article-head">
-          <a className="article-back" href="/office/chat">
+          <a
+            className="article-back"
+            href={withOfficeLocale('/office/chat', pathname)}
+          >
             <span aria-hidden="true">←</span> {text.writingBack}
           </a>
           <h1 id="article-title">{post.title}</h1>
