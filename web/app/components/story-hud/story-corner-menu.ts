@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { localeFromPathname, localizePathname } from '#/lib/locale.ts';
 import { siteIdentity } from '#/lib/site-identity.ts';
 import { officeNavItems } from '#/lib/site-meta.ts';
 import {
@@ -34,10 +35,16 @@ export type CornerSocialLink = {
   readonly label: string;
 };
 
-export function getCornerNavLinks(): readonly CornerMenuLink[] {
+export function getCornerNavLinks(
+  currentPath = '/office',
+): readonly CornerMenuLink[] {
+  const locale = localeFromPathname(currentPath);
   return [
-    ...officeNavItems.map((item) => ({ href: item.path, label: item.label })),
-    { href: '/', label: text.officialSite },
+    ...officeNavItems.map((item) => ({
+      href: localizePathname(item.path, locale),
+      label: item.label,
+    })),
+    { href: localizePathname('/', locale), label: text.officialSite },
   ];
 }
 
@@ -96,7 +103,7 @@ export function StoryCornerMenu(props: StoryCornerMenuProps): ReactElement {
     };
   }, [open]);
 
-  const navLinks = getCornerNavLinks();
+  const navLinks = getCornerNavLinks(props.currentPath);
   const socialLinks = getCornerSocialLinks();
 
   return createElement(
