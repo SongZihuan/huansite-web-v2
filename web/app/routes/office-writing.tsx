@@ -68,7 +68,7 @@ export default function OfficeWriting({ loaderData }: Route.ComponentProps) {
           <p className="kicker">{text.notFoundCode}</p>
           <h1 id="not-found-title">{text.notFoundTitle}</h1>
           <p>{text.notFoundSummary}</p>
-          <a className="cta-link" href="/">
+          <a className="cta-link" href={withOfficeLocale('/', pathname)}>
             {text.notFoundHome}
           </a>
         </section>

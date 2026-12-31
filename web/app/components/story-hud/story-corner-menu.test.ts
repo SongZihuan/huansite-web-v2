@@ -78,4 +78,12 @@ describe('StoryCornerMenu 角落圆形导航菜单', () => {
       [siteIdentity.github, siteIdentity.x, siteIdentity.emailLink],
     );
   });
+
+  test('英文办公室路径的角落菜单链接指向 /en/office 与 /en', () => {
+    const html = renderMenu('/en/office/floor', true);
+    assert.equal(html.includes('href="/en/office/floor"'), true);
+    assert.equal(html.includes('href="/en/office/chat"'), true);
+    assert.equal(html.includes('href="/en"'), true);
+    assert.equal(html.includes('href="/office/floor"'), false);
+  });
 });
