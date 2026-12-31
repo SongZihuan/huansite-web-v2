@@ -1,7 +1,8 @@
-# 推送 v* tag 时发布生产：先确认 tag 指向的提交在 origin/main 历史上，再跑测试和构建，
-# 然后 wrangler deploy。不在 main 历史上则失败，不部署。
-# 部署作业检出内容仓后切到最新的 v* tag，并确认该 tag 在内容仓 origin/main 历史上。
-# 找不到内容仓 v* tag 或不在历史上则失败，不部署。
+# 推送 v* tag 时发布生产：先确认 tag 是正式版本 vX.Y.Z，且指向的提交在 origin/main 历史上，
+# 再跑测试和构建，然后 wrangler deploy。含 - 的预发布 tag 不发布生产：校验作业在
+# summary 写明原因并跳过后续作业。不在 main 历史上则失败，不部署。
+# 部署作业检出内容仓后切到最新的正式 tag（不含预发布），并确认该 tag 在内容仓 origin/main 历史上。
+# 找不到内容仓正式 tag 或不在历史上则失败，不部署。
 # 合入 main 不走本工作流。打 tag 前须维护者同意。本工作流不打 tag。
 name: 发布生产
 
@@ -29,13 +30,30 @@ jobs:
   on-main:
     name: 校验 tag 在 main 上
     runs-on: ubuntu-latest
+    outputs:
+      production: ${{ steps.kind.outputs.production }}
     steps:
       - name: 检出代码仓库
         uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: 确认 tag 是正式版本
+        id: kind
+        run: |
+          if [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'production=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'production=false' >> "$GITHUB_OUTPUT"
+            echo "::notice::tag ${GITHUB_REF_NAME} 不是正式版本 vX.Y.Z，不发布生产"
+            {
+              echo '## 已跳过生产发布'
+              echo ''
+              echo "- tag：\`${GITHUB_REF_NAME}\` 不是正式版本 vX.Y.Z（预发布 tag 不发布生产）"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: 确认 tag 提交属于 origin/main
+        if: steps.kind.outputs.production == 'true'
         run: |
           commit="$(git rev-parse "${GITHUB_REF_NAME}^{commit}")"
           if ! git merge-base --is-ancestor "$commit" origin/main; then
@@ -47,6 +65,7 @@ jobs:
   test:
     name: 代码检查和测试
     needs: on-main
+    if: needs.on-main.outputs.production == 'true'
     uses: ./.github/workflows/test.yml
     secrets: inherit
 
@@ -79,7 +98,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
-      - name: 切到最新内容仓 v* tag
+      - name: 切到最新正式内容仓 tag
         run: bash .github/scripts/checkout-content-v-tag.sh
       - name: 设置内容仓目录
         run: |

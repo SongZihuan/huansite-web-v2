@@ -416,11 +416,14 @@ YAML 为 `null`，无英文稿的已发布文章进入 `missingPosts`。`busines
 `filing`，中文 `website.yml` 仍必填备案。CI 用 `secrets.CONTENT_DEPLOY_KEY` 通过
 `actions/checkout` 把 `SongZihuan/huansite-content` 检到工作区
 `huansite-content/`（已忽略），并设置 `HUANSITE_CONTENT_DIR`。代码检查
-（`test.yml`）与主分支预览（`main-preview.yml`）检出内容仓 `main`。PR 预览
-（`preview.yml`）、生产发布（`release.yml`）与每日刷新（`daily-refresh.yml`）
-检出内容仓后，由 `.github/scripts/checkout-content-v-tag.sh` 按语义版本取最新的
-`v*` tag，确认该 tag 指向的提交在内容仓 `origin/main` 历史上，再切到该 tag；
-找不到 `v*` tag 或不在历史上时失败。预览
+（`test.yml`）检出内容仓 `main`。PR 预览（`preview.yml`）、主分支预览
+（`main-preview.yml`）、生产发布（`release.yml`）与每日刷新（`daily-refresh.yml`）
+检出内容仓后，由 `.github/scripts/checkout-content-v-tag.sh` 调用
+`select-v-tag.mjs`，按 SemVer 取最新的 `v*` tag（同版本号正式版高于预发布），
+确认该 tag 指向的提交在内容仓 `origin/main` 历史上，再切到该 tag；找不到 tag 或
+不在历史上时失败。默认只接受正式 tag `vX.Y.Z`，设 `INCLUDE_PRERELEASE=1` 才同时
+接受 `vX.Y.Z-rc.1` 这类预发布 tag：预览（`preview.yml`、`main-preview.yml`）设置
+它，生产（`release.yml`、`daily-refresh.yml`）不得设置。预览
 （`preview.yml`、`main-preview.yml`）和生产发布（`release.yml`、
 `daily-refresh.yml`）缺少 `CONTENT_DEPLOY_KEY` 或拉取失败时直接失败。代码检查与
 测试工作流（`test.yml`）在未配置 `CONTENT_DEPLOY_KEY`（例如外部 fork PR）时自动
@@ -730,7 +733,7 @@ Worker 的 import 链不包含 `node:` 模块。`node.ts` 只在本地进程里�
 ├─ tests/                       # 工作流、wrangler、爬取、渲染后检查规则、OG 图、构建模式检查、_redirects 规则
 │  └─ fixtures/sample-content/  # 脱敏最小示例内容仓，供本地、单测与 test.yml 回退使用
 ├─ .github/workflows/           # test、preview、main-preview、release、daily-refresh
-├─ .github/scripts/             # 工作流共用脚本：切到内容仓最新 v* tag
+├─ .github/scripts/             # 工作流共用脚本：按 SemVer 选 v* tag（select-v-tag.mjs），切到内容仓 tag
 ├─ content/                     # 内容加载层 @huansite/content：内容别名的类型声明、Vite 注入插件、Node 解析钩子与类型检查空壳 JSON；实际内容在独立内容仓
 │  └─ scripts/                  # 构建前同步内容仓的入口、内容解析与同步实现及单测
 ├─ content-generated/           # 构建前同步的内容生成物（git 忽略）
@@ -803,7 +806,7 @@ secret `secrets.CLOUDFLARE_API_TOKEN`。生产发布与 D1 迁移在 `release.ym
   代码，只用固定版本的 wrangler）。预览不存在时删除视为成功。fork 的 PR 不部署。
   `wrangler preview` 步骤设 `SITE_URL` 为
   `https://pr-<PR 号>-huansite-web-v2.songzihuan.workers.dev`、`SITE_NOINDEX` 为
-  `1`。部署作业拉取内容仓最新 `v*` tag。
+  `1`。部署作业拉取内容仓最新 `v*` tag（含预发布）。
 - **主分支预览（`main-preview.yml`）**：推送到 `main` 或在 `main` 上
   `workflow_dispatch` 时先复用 `test.yml`，通过后
   执行 `wrangler versions upload --env="" --preview-alias main` 上传新版本到固定
@@ -812,19 +815,24 @@ secret `secrets.CLOUDFLARE_API_TOKEN`。生产发布与 D1 迁移在 `release.ym
   `preview_urls` 设置，依赖 Worker 在 Cloudflare 侧已开启
   `preview_urls: true`（保持 `workers_dev: false`）。上传步骤设 `SITE_URL` 为
   `https://main-huansite-web-v2.songzihuan.workers.dev`、`SITE_NOINDEX` 为 `1`。
-  非 `main` 的 dispatch 不跑作业。上传作业检出本次触发的提交与内容仓 `main`，
-  并在 summary 写出内容仓短提交。
-- **发布（`release.yml`）**：推送 `v*` tag 后，先确认该提交在 `origin/main`
-  历史上，再复用 `test.yml`，然后先执行
+  非 `main` 的 dispatch 不跑作业。上传作业检出本次触发的提交与内容仓最新 `v*`
+  tag（含预发布），预览 = 代码 `main` + 内容仓最新 `v*`；内容仓推送 `main` 不再
+  刷新预览。`workflow_dispatch` 的可选输入 `content-tag`（经 `env` 传入，须在
+  内容仓 `origin/main` 历史上）可指定内容仓 tag，为空则自动选最新；找不到 tag 时
+  中文报错。summary 写出内容仓 tag 与提交。
+- **发布（`release.yml`）**：推送 `v*` tag 后，先确认 tag 是正式版本
+  `vX.Y.Z`（含 `-` 的预发布 tag 在 summary
+  写明原因后跳过测试与部署，不发布生产），
+  再确认该提交在 `origin/main` 历史上，再复用 `test.yml`，然后先执行
   `wrangler d1 migrations apply DB_CHAT --remote --env=""` 迁移生产库，成功后才
   `wrangler deploy` 部署生产。迁移失败就不部署。已应用的迁移记在库里的
   `d1_migrations` 表，重复运行不会重复执行。迁移 SQL 用 `IF NOT EXISTS`，生产库
   手动建过的 `chat_daily_quota` 表不会让 `0001` 失败。部署作业拉取内容仓最新
-  `v*` tag。需要回滚时由维护者手动执行 `wrangler rollback`，只切回上一版
+  正式 tag。需要回滚时由维护者手动执行 `wrangler rollback`，只切回上一版
   Worker，不撤销已应用的迁移。合入 `main` 不部署生产。打 tag 前须维护者同意。
 - **每日刷新（`daily-refresh.yml`）**：每天定时或手动触发时，检出本仓库最新的
-  `v*` 生产 tag，再拉取内容仓最新的 `v*` tag，检查通过后迁移生产库并
-  `wrangler deploy`。找不到任一侧的 `v*` tag，或该 tag 不在对应仓库的
+  正式 tag，再拉取内容仓最新的正式 tag（都不含预发布），检查通过后迁移生产库并
+  `wrangler deploy`。找不到任一侧的正式 tag，或该 tag 不在对应仓库的
   `origin/main` 历史上时失败。
 - **回滚**：仓库不提供回滚工作流。需要回滚生产时由维护者手动执行
   `wrangler rollback`。

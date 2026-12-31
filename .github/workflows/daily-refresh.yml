@@ -1,9 +1,9 @@
 # 每天重新构建并发布最新的 v* 生产版本，刷新 GitHub 数据与内容仓内容。
 # 定时 cron "17 20 * * *"（UTC 20:17，即 UTC+7 凌晨 03:17）；也可在 Actions 页手动运行。
-# 定时与手动运行都在 main 上触发，但只检出最新的 v* 生产 tag 的代码，
-# 不把 main 上尚未发版的提交带上生产。找不到 v* tag 或该 tag 不在 origin/main 历史上时失败。
-# 检查与部署作业检出内容仓后切到最新的 v* tag，并确认该 tag 在内容仓 origin/main 历史上。
-# 找不到内容仓 v* tag 或不在历史上则失败。
+# 定时与手动运行都在 main 上触发，但只检出最新的正式 tag（vX.Y.Z，不含预发布）的代码，
+# 不把 main 上尚未发版的提交带上生产。找不到正式 tag 或该 tag 不在 origin/main 历史上时失败。
+# 检查与部署作业检出内容仓后切到最新的正式 tag，并确认该 tag 在内容仓 origin/main 历史上。
+# 找不到内容仓正式 tag 或不在历史上则失败。
 # 构建前由构建脚本现抓 GitHub 贡献日历、项目仓库统计与总 Stars，抓取失败时回退。
 # 与 release.yml 共用 release-production 并发组，避免同时改动生产。
 name: 每日刷新生产
@@ -41,19 +41,11 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
-      - name: 取最新 v* tag 并确认在 origin/main 上
+      - name: 取最新正式 tag 并确认在 origin/main 上
         id: latest
         run: |
-          tag="$(git tag -l 'v*' --sort=-v:refname | head -n1)"
-          if [ -z "$tag" ]; then
-            echo '::error::没有找到 v* 生产 tag'
-            exit 1
-          fi
+          tag="$(node .github/scripts/select-v-tag.mjs --label 代码仓)"
           commit="$(git rev-parse "${tag}^{commit}")"
-          if ! git merge-base --is-ancestor "$commit" origin/main; then
-            echo "::error::tag ${tag} 指向的提交 ${commit} 不在 origin/main 历史上"
-            exit 1
-          fi
           echo "最新生产 tag ${tag} 指向 ${commit}，在 origin/main 历史上"
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
 
@@ -70,17 +62,16 @@ jobs:
         with:
           ref: refs/tags/${{ needs.latest-tag.outputs.tag }}
           persist-credentials: false
-      # 生产 tag 可能早于本脚本；切内容仓 tag 的脚本取自本次工作流所在的 main。
+      # 生产 tag 可能早于本脚本；选 tag 的脚本取自本次工作流所在的 main。
       # 取出脚本后删掉嵌套检出，避免 biome check . 扫到 main 上的另一份代码。
       - name: 检出工作流脚本
         uses: actions/checkout@v7
         with:
           persist-credentials: false
           path: workflow-scripts
-      - name: 取出切内容仓 tag 的脚本
+      - name: 取出选 tag 的脚本
         run: |
-          cp workflow-scripts/.github/scripts/checkout-content-v-tag.sh \
-            "$RUNNER_TEMP/checkout-content-v-tag.sh"
+          cp -R workflow-scripts/.github/scripts "$RUNNER_TEMP/scripts"
           rm -rf workflow-scripts
       - name: 确认内容仓密钥
         env:
@@ -100,8 +91,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
-      - name: 切到最新内容仓 v* tag
-        run: bash "$RUNNER_TEMP/checkout-content-v-tag.sh"
+      - name: 切到最新正式内容仓 tag
+        run: bash "$RUNNER_TEMP/scripts/checkout-content-v-tag.sh"
       - name: 设置内容仓目录
         run: |
           if [ ! -d "${GITHUB_WORKSPACE}/huansite-content/posts" ]; then
@@ -147,17 +138,16 @@ jobs:
         with:
           ref: refs/tags/${{ needs.latest-tag.outputs.tag }}
           persist-credentials: false
-      # 生产 tag 可能早于本脚本；切内容仓 tag 的脚本取自本次工作流所在的 main。
+      # 生产 tag 可能早于本脚本；选 tag 的脚本取自本次工作流所在的 main。
       # 取出脚本后删掉嵌套检出，避免工作区留下另一份代码。
       - name: 检出工作流脚本
         uses: actions/checkout@v7
         with:
           persist-credentials: false
           path: workflow-scripts
-      - name: 取出切内容仓 tag 的脚本
+      - name: 取出选 tag 的脚本
         run: |
-          cp workflow-scripts/.github/scripts/checkout-content-v-tag.sh \
-            "$RUNNER_TEMP/checkout-content-v-tag.sh"
+          cp -R workflow-scripts/.github/scripts "$RUNNER_TEMP/scripts"
           rm -rf workflow-scripts
       - name: 确认内容仓密钥
         env:
@@ -177,8 +167,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
-      - name: 切到最新内容仓 v* tag
-        run: bash "$RUNNER_TEMP/checkout-content-v-tag.sh"
+      - name: 切到最新正式内容仓 tag
+        run: bash "$RUNNER_TEMP/scripts/checkout-content-v-tag.sh"
       - name: 设置内容仓目录
         run: |
           if [ ! -d "${GITHUB_WORKSPACE}/huansite-content/posts" ]; then
