@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef } from 'react';
-import { text } from './text.ts';
+import type { Locale } from '#/lib/locale.ts';
+import { storyHudCopy } from './copy.ts';
 
 /**
  * 模态浮层：原生 dialog，打开时焦点留在框内，Esc、关闭按钮或点遮罩关闭。
@@ -10,9 +11,11 @@ export function StoryDialog(props: {
   title: string;
   kicker?: string;
   tone?: 'paper' | 'panel';
+  locale?: Locale;
   onClose: () => void;
   children: ReactNode;
 }) {
+  const text = storyHudCopy(props.locale ?? 'zh');
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = `${props.id}-title`;
 

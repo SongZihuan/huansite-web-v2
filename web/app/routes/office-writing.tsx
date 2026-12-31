@@ -54,6 +54,7 @@ export default function OfficeWriting({ loaderData }: Route.ComponentProps) {
   const { post, toc } = loaderData;
   const panelHidden = isStoryPanelHidden(layerPhase);
   const pathname = useLocation().pathname;
+  const locale = localeFromPathname(pathname);
   const close = () => go(withOfficeLocale('/office/chat', pathname));
   if (!post) {
     return (
@@ -62,6 +63,7 @@ export default function OfficeWriting({ loaderData }: Route.ComponentProps) {
         labelledBy="not-found-title"
         autoFocus={panelAutoFocus}
         hidden={panelHidden}
+        locale={locale}
         onClose={close}
       >
         <section className="not-found">
@@ -81,6 +83,7 @@ export default function OfficeWriting({ loaderData }: Route.ComponentProps) {
       labelledBy="article-title"
       autoFocus={panelAutoFocus}
       hidden={panelHidden}
+      locale={locale}
       onClose={close}
     >
       <article className="article">

@@ -17,6 +17,7 @@ import {
   canRetry,
   MAX_INPUT_CHARS,
 } from '#/lib/chat-format.ts';
+import { localeFromPathname } from '#/lib/locale.ts';
 import { officePostPath, sortPostsByDate } from '#/lib/post-model.ts';
 import { withOfficeLocale } from '#/lib/story-route.ts';
 import type { Route } from './+types/office-chat';
@@ -78,6 +79,7 @@ export default function OfficeChat() {
   const { chat, go, panelAutoFocus, postSummaries, layerPhase } =
     useStoryContext();
   const pathname = useLocation().pathname;
+  const locale = localeFromPathname(pathname);
   const [draft, setDraft] = useState('');
   const [ready, setReady] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -127,6 +129,7 @@ export default function OfficeChat() {
         autoFocus={panelAutoFocus}
         hidden={isStoryPanelHidden(layerPhase)}
         bodyRef={scroller}
+        locale={locale}
         onClose={() => go(withOfficeLocale('/office/floor', pathname))}
       >
         <div className={started ? 'chat chat--started' : 'chat'}>

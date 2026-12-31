@@ -14,6 +14,7 @@ import {
 import { StoryPanel } from '#/components/story-hud/story-panel.tsx';
 import { catalog } from '#/lib/catalog.ts';
 import type { CatalogFilter } from '#/lib/catalog-utils.ts';
+import { localeFromPathname } from '#/lib/locale.ts';
 import { isMonitorPanelHidden } from '#/lib/monitor-screen.ts';
 import { withOfficeLocale } from '#/lib/story-route.ts';
 import type { Route } from './+types/office-projects';
@@ -200,6 +201,7 @@ export default function OfficeProjects({ loaderData }: Route.ComponentProps) {
       labelledBy="finder-title"
       autoFocus={panelAutoFocus}
       hidden={panelHidden}
+      locale={localeFromPathname(pathname)}
       onClose={handleClose}
     >
       <FinderWindow

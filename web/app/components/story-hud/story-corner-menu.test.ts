@@ -79,11 +79,15 @@ describe('StoryCornerMenu 角落圆形导航菜单', () => {
     );
   });
 
-  test('英文办公室路径的角落菜单链接指向 /en/office 与 /en', () => {
+  test('英文路径展开菜单含 Office、Chat、Projects、Site 与中文切换', () => {
     const html = renderMenu('/en/office/floor', true);
     assert.equal(html.includes('href="/en/office/floor"'), true);
+    assert.equal(html.includes('>Office<'), true);
     assert.equal(html.includes('href="/en/office/chat"'), true);
+    assert.equal(html.includes('>Chat<'), true);
     assert.equal(html.includes('href="/en"'), true);
-    assert.equal(html.includes('href="/office/floor"'), false);
+    assert.equal(html.includes('>Site<'), true);
+    assert.equal(html.includes('href="/office/floor"'), true);
+    assert.equal(html.includes('>中文<'), true);
   });
 });

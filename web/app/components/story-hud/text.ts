@@ -11,4 +11,5 @@ export const text = {
   github: 'GitHub',
   x: 'X',
   email: '邮箱',
+  switchToZh: '中文',
 } as const;

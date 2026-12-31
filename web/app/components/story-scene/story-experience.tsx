@@ -23,6 +23,7 @@ import {
 import type { StudioTelemetry } from '#/components/studio-scene/index.ts';
 import type { Business } from '#/lib/businesses.ts';
 import type { Contributions } from '#/lib/github-data.ts';
+import type { Locale } from '#/lib/locale.ts';
 import {
   type OfficeEntrySource,
   PORTAL_SOFTWARE_DURATION_MS,
@@ -52,6 +53,7 @@ import {
   classifyTimeOfDay,
   currentLocalHours,
 } from '#/lib/story-time-phase.ts';
+import { storySceneCopy } from './copy.ts';
 import { type DeskFocusTarget, DeskSrActions } from './desk-sr-actions.ts';
 import type { DeskSubPhase } from './story-desk-scene.tsx';
 import {
@@ -280,7 +282,9 @@ function DeskHudOverlay(props: {
   onStartPortal: () => void;
   onOpenLetter: () => void;
   onDeskFocusChange: (target: DeskFocusTarget) => void;
+  locale: Locale;
 }) {
+  const copy = storySceneCopy(props.locale);
   if (props.subPhase === 'intro') {
     return (
       <div className="story-intro-overlay">
@@ -288,10 +292,10 @@ function DeskHudOverlay(props: {
           <button
             type="button"
             className="story-intro-skip"
-            aria-label={text.introSkipAria}
+            aria-label={copy.introSkipAria}
             onClick={props.onSkipIntro}
           >
-            {text.introSkip}
+            {copy.introSkip}
           </button>
         </div>
       </div>
@@ -314,13 +318,14 @@ function DeskHudOverlay(props: {
           />
         ) : null}
         <span className="sr-only" role="status" aria-live="polite">
-          {text.deskPortalLabel}
+          {copy.deskPortalLabel}
         </span>
       </div>
     );
   }
   return (
     <DeskSrActions
+      locale={props.locale}
       onStartPortal={props.onStartPortal}
       onOpenLetter={props.onOpenLetter}
       onFocusChange={props.onDeskFocusChange}
@@ -332,16 +337,18 @@ function GestureHintOverlay(props: {
   phase: 'hidden' | 'visible' | 'fading';
   controlMode: StoryControlMode;
   isTouch: boolean;
+  locale: Locale;
 }) {
+  const copy = storySceneCopy(props.locale);
   if (props.phase === 'hidden') return null;
   const secondHint =
     props.controlMode === 'free'
       ? props.isTouch
-        ? text.gestureWalkTouch
-        : text.gestureWalkDesktop
+        ? copy.gestureWalkTouch
+        : copy.gestureWalkDesktop
       : props.isTouch
-        ? text.gestureInteractTouch
-        : text.gestureInteractDesktop;
+        ? copy.gestureInteractTouch
+        : copy.gestureInteractDesktop;
 
   return (
     <div
@@ -368,7 +375,7 @@ function GestureHintOverlay(props: {
             d="M4.5 12a7.5 7.5 0 0 1 13.4-4.6M19.5 4.5v3.5h-3.5M19.5 12a7.5 7.5 0 0 1-13.4 4.6M4.5 19.5V16H8"
           />
         </svg>
-        <span>{text.gestureRotate}</span>
+        <span>{copy.gestureRotate}</span>
       </span>
       <span className="story-gesture-item">
         <svg
@@ -436,15 +443,20 @@ function OfficeHudOverlay(props: {
   onPresetChange: (preset: CameraPresetId) => void;
   onInteract: (target: StoryInteractTarget) => void;
   onJoystickChange: (mx: number, mz: number) => void;
+  locale: Locale;
 }) {
+  const copy = storySceneCopy(props.locale);
   return (
     <>
       {props.controlMode === 'free' ? (
-        <StoryJoystick onChange={props.onJoystickChange} />
+        <StoryJoystick
+          locale={props.locale}
+          onChange={props.onJoystickChange}
+        />
       ) : (
         <fieldset
           className="story-preset-bar"
-          aria-label={text.cameraPresetsGroupLabel}
+          aria-label={copy.cameraPresetsGroupLabel}
         >
           {CAMERA_PRESET_IDS.map((id) => (
             <button
@@ -456,10 +468,10 @@ function OfficeHudOverlay(props: {
                   : 'story-preset-btn'
               }
               aria-pressed={props.cameraPreset === id}
-              title={text.cameraPresets[id]}
+              title={copy.cameraPresets[id]}
               onClick={() => props.onPresetChange(id)}
             >
-              {text.cameraPresets[id]}
+              {copy.cameraPresets[id]}
             </button>
           ))}
         </fieldset>
@@ -485,6 +497,7 @@ function OfficeHudOverlay(props: {
         phase={props.gesturePhase}
         controlMode={props.controlMode}
         isTouch={props.isTouch}
+        locale={props.locale}
       />
     </>
   );
@@ -492,6 +505,7 @@ function OfficeHudOverlay(props: {
 
 export type StoryExperienceProps = {
   readonly stage: StoryStage;
+  readonly locale?: Locale;
   readonly businesses: readonly Business[];
   readonly contributions?: Contributions | null;
   readonly totalStars?: number | null;
@@ -520,6 +534,7 @@ export type StoryExperienceProps = {
 export function StoryExperience(props: StoryExperienceProps) {
   const {
     stage,
+    locale = 'zh',
     businesses,
     contributions,
     totalStars,
@@ -743,7 +758,7 @@ export function StoryExperience(props: StoryExperienceProps) {
     <StoryExperienceLayers
       phase={phase}
       mountStage={sceneOn}
-      loadingLabel={text.loadingLabel}
+      loadingLabel={storySceneCopy(locale).loadingLabel}
       fallback={fallback}
     >
       <section
@@ -753,12 +768,12 @@ export function StoryExperience(props: StoryExperienceProps) {
         data-control-mode={effectiveControlMode}
         data-tier={runtimeTier}
         data-time-phase={timePhase}
-        aria-label={text.sceneLabel}
+        aria-label={storySceneCopy(locale).sceneLabel}
       >
         <div
           className="story-canvas-layer"
           role="img"
-          aria-label={text.sceneLabel}
+          aria-label={storySceneCopy(locale).sceneLabel}
           onPointerDown={
             stage === 'desk' && deskSubPhase === 'intro'
               ? handleSkipIntro
@@ -814,6 +829,7 @@ export function StoryExperience(props: StoryExperienceProps) {
             onStartPortal={handleStartPortal}
             onOpenLetter={() => handleInteractTrigger('letter')}
             onDeskFocusChange={setDeskFocusTarget}
+            locale={locale}
           />
         ) : null}
 
@@ -836,6 +852,7 @@ export function StoryExperience(props: StoryExperienceProps) {
             }}
             onInteract={handleInteractTrigger}
             onJoystickChange={handleJoystickChange}
+            locale={locale}
           />
         ) : null}
       </section>

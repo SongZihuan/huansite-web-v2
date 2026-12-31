@@ -4,9 +4,10 @@
  * 任务边界：纯界面（纯 createElement，支持 node --test 直接单测），不显示已发现计数徽章，不持有路由或存储。
  */
 import { createElement, type ReactElement } from 'react';
+import { localeFromPathname } from '#/lib/locale.ts';
+import { storyHudCopy } from './copy.ts';
 import { StoryCornerMenu } from './story-corner-menu.ts';
 import { FollowCameraIcon, OverviewCameraIcon } from './story-icons.ts';
-import { text } from './text.ts';
 
 export type StoryHudProps = {
   readonly currentPath: string;
@@ -21,6 +22,7 @@ export type StoryHudProps = {
  * 聊天与项目面板打开时自动隐藏镜头切换，仅保留菜单入口。
  */
 export function StoryHud(props: StoryHudProps): ReactElement {
+  const text = storyHudCopy(localeFromPathname(props.currentPath));
   const toggleLabel = props.overviewCamera
     ? text.switchToFollow
     : text.switchToOverview;

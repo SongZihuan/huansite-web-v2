@@ -1,11 +1,14 @@
-import { text } from './text.ts';
+import type { Locale } from '#/lib/locale.ts';
+import { storyHudCopy } from './copy.ts';
 
 /** 业务站点外链：新窗口打开，可访问名称带上业务名和新窗口提示。 */
 export function BusinessLink(props: {
   url: string;
   label: string;
   name: string;
+  locale?: Locale;
 }) {
+  const text = storyHudCopy(props.locale ?? 'zh');
   return (
     <a
       className="story-business-link"
@@ -29,11 +32,17 @@ export function BusinessCard(props: {
   url: string;
   name: string;
   linkLabel: string;
+  locale?: Locale;
 }) {
   return (
     <div className="story-business">
       <p className="story-business-desc">{props.description}</p>
-      <BusinessLink url={props.url} name={props.name} label={props.linkLabel} />
+      <BusinessLink
+        url={props.url}
+        name={props.name}
+        label={props.linkLabel}
+        locale={props.locale}
+      />
     </div>
   );
 }

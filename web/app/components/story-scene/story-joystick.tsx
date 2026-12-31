@@ -9,14 +9,17 @@ import {
   useRef,
   useState,
 } from 'react';
-import { text } from './text.ts';
+import type { Locale } from '#/lib/locale.ts';
+import { storySceneCopy } from './copy.ts';
 
 const RADIUS_RATIO = 0.34;
 const MIN_RADIUS_PX = 32;
 
 export function StoryJoystick(props: {
+  locale?: Locale;
   onChange: (moveX: number, moveZ: number) => void;
 }) {
+  const text = storySceneCopy(props.locale ?? 'zh');
   const baseRef = useRef<HTMLDivElement>(null);
   const pointerIdRef = useRef<number | null>(null);
   const [knob, setKnob] = useState({ x: 0, y: 0, active: false });
