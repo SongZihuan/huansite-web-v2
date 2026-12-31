@@ -12,9 +12,14 @@ import {
   useRef,
   useState,
 } from 'react';
-import { localeFromPathname, localizePathname } from '#/lib/locale.ts';
+import {
+  localeFromPathname,
+  localizePathname,
+  switchLocaleHref,
+} from '#/lib/locale.ts';
 import { siteIdentity } from '#/lib/site-identity.ts';
 import { officeNavItems } from '#/lib/site-meta.ts';
+import { storyHudCopy } from './copy.ts';
 import {
   CloseIcon,
   GitHubSvgIcon,
@@ -22,7 +27,6 @@ import {
   MenuIcon,
   XSvgIcon,
 } from './story-icons.ts';
-import { text } from './text.ts';
 
 export type CornerMenuLink = {
   readonly href: string;
@@ -35,20 +39,32 @@ export type CornerSocialLink = {
   readonly label: string;
 };
 
+const officeNavLabelEn = {
+  '/office/floor': 'Office',
+  '/office/chat': 'Chat',
+  '/office/projects': 'Projects',
+} as const;
+
 export function getCornerNavLinks(
-  currentPath = '/office',
+  locale: 'zh' | 'en' = 'zh',
 ): readonly CornerMenuLink[] {
-  const locale = localeFromPathname(currentPath);
+  const text = storyHudCopy(locale);
   return [
     ...officeNavItems.map((item) => ({
       href: localizePathname(item.path, locale),
-      label: item.label,
+      label:
+        locale === 'en'
+          ? officeNavLabelEn[item.path as keyof typeof officeNavLabelEn]
+          : item.label,
     })),
     { href: localizePathname('/', locale), label: text.officialSite },
   ];
 }
 
-export function getCornerSocialLinks(): readonly CornerSocialLink[] {
+export function getCornerSocialLinks(
+  locale: 'zh' | 'en' = 'zh',
+): readonly CornerSocialLink[] {
+  const text = storyHudCopy(locale);
   return [
     { id: 'github', href: siteIdentity.github, label: text.github },
     { id: 'x', href: siteIdentity.x, label: text.x },
@@ -103,8 +119,20 @@ export function StoryCornerMenu(props: StoryCornerMenuProps): ReactElement {
     };
   }, [open]);
 
-  const navLinks = getCornerNavLinks(props.currentPath);
-  const socialLinks = getCornerSocialLinks();
+  const locale = localeFromPathname(props.currentPath);
+  const text = storyHudCopy(locale);
+  const navLinks = getCornerNavLinks(locale);
+  const socialLinks = getCornerSocialLinks(locale);
+  const langHref =
+    locale === 'en'
+      ? switchLocaleHref(
+          `${props.currentPath}${
+            typeof window === 'undefined'
+              ? ''
+              : `${window.location.search}${window.location.hash}`
+          }`,
+        )
+      : null;
 
   return createElement(
     'div',
@@ -151,6 +179,23 @@ export function StoryCornerMenu(props: StoryCornerMenuProps): ReactElement {
                 ),
               ),
             ),
+            langHref
+              ? createElement(
+                  'li',
+                  { key: langHref },
+                  createElement(
+                    'a',
+                    {
+                      href: langHref,
+                      className: 'story-corner-menu-link',
+                      hrefLang: 'zh-CN',
+                      lang: 'zh-CN',
+                      onClick: () => setOpen(false),
+                    },
+                    storyHudCopy('en').switchToZh,
+                  ),
+                )
+              : null,
           ),
           createElement(
             'ul',

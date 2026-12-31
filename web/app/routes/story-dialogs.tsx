@@ -8,6 +8,7 @@ import { CoffeeMachine } from '#/components/story-hud/coffee-machine.tsx';
 import { LetterBody } from '#/components/story-hud/letter-body.tsx';
 import { StoryDialog } from '#/components/story-hud/story-dialog.tsx';
 import { businessForInteractId } from '#/lib/businesses.ts';
+import type { Locale } from '#/lib/locale.ts';
 import { text } from './office-text.ts';
 import { trackOffice } from './story-analytics.ts';
 
@@ -15,6 +16,7 @@ export type DialogTarget = 'letter' | 'coffee' | `business:${string}`;
 
 export default function StoryDialogs(props: {
   target: DialogTarget | null;
+  locale?: Locale;
   onClose: () => void;
 }) {
   if (props.target === 'letter') {
@@ -23,6 +25,7 @@ export default function StoryDialogs(props: {
         id="story-letter"
         tone="paper"
         title={text.letterTitle}
+        locale={props.locale}
         onClose={props.onClose}
       >
         <LetterBody body={text.letter} />
@@ -35,6 +38,7 @@ export default function StoryDialogs(props: {
         id="story-coffee"
         kicker={text.coffeeKicker}
         title={text.coffeeTitle}
+        locale={props.locale}
         onClose={props.onClose}
       >
         <CoffeeMachine
@@ -56,6 +60,7 @@ export default function StoryDialogs(props: {
     <StoryDialog
       id="story-business"
       title={business.name}
+      locale={props.locale}
       onClose={props.onClose}
     >
       <BusinessCard
@@ -63,6 +68,7 @@ export default function StoryDialogs(props: {
         description={business.description}
         url={business.url}
         linkLabel={text.businessGo}
+        locale={props.locale}
       />
     </StoryDialog>
   );

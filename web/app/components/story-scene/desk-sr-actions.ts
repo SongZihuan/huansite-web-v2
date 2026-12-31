@@ -5,15 +5,18 @@
  * 任务边界：纯 DOM 无障碍控件（纯 createElement，支持 node --test 直接单测），不依赖 Three.js。
  */
 import { createElement, type ReactElement } from 'react';
-import { text } from './text.ts';
+import type { Locale } from '#/lib/locale.ts';
+import { storySceneCopy } from './copy.ts';
 
 export type DeskFocusTarget = 'screen' | 'letter' | null;
 
 export function DeskSrActions(props: {
+  readonly locale?: Locale;
   readonly onStartPortal: () => void;
   readonly onOpenLetter: () => void;
   readonly onFocusChange?: (target: DeskFocusTarget) => void;
 }): ReactElement {
+  const text = storySceneCopy(props.locale ?? 'zh');
   return createElement(
     'div',
     { className: 'story-desk-sr-actions' },

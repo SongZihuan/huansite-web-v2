@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { navLabelFor } from '#/components/site/copy.ts';
 import { localeFromPathname, localizePathname } from '#/lib/locale.ts';
 import { siteIdentity } from '#/lib/site-identity.ts';
 import { siteNavItems } from '#/lib/site-meta.ts';
@@ -11,20 +12,22 @@ import {
   shouldRenderSiteChromeBars,
 } from './site-chrome-shell.ts';
 import { text } from './text.ts';
+import { textEn } from './text-en.ts';
 
 /** 3D 体验里回官网的导航：官网主导航里的文字页（首页、关于、业务、项目、文章）加隐私政策。 */
 function officialNavFor(currentPath: string): OfficialNav {
   const locale = localeFromPathname(currentPath);
+  const copy = locale === 'en' ? textEn : text;
   return {
-    label: text.officialNavLabel,
+    label: copy.officialNavLabel,
     links: [
       ...siteNavItems
         .filter((page) => page.path !== '/office')
         .map((page) => ({
           href: localizePathname(page.path, locale),
-          label: page.navLabel ?? page.path,
+          label: navLabelFor(locale, page.path, page.navLabel ?? page.path),
         })),
-      { href: localizePathname('/privacy', locale), label: text.privacy },
+      { href: localizePathname('/privacy', locale), label: copy.privacy },
     ],
   };
 }
@@ -36,10 +39,12 @@ export function SiteChrome(props: {
 }) {
   const variant = props.variant ?? 'default';
   const showBars = shouldRenderSiteChromeBars(variant);
+  const locale = localeFromPathname(props.currentPath);
+  const skipLabel = locale === 'en' ? textEn.skip : text.skip;
   return (
     <SiteChromeShell
       variant={variant}
-      skipLabel={text.skip}
+      skipLabel={skipLabel}
       officialNav={officialNavFor(props.currentPath)}
       header={
         showBars ? (

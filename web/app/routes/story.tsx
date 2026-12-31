@@ -32,6 +32,7 @@ import {
 } from '#/components/story-scene/index.ts';
 import { officeBusinesses as businesses } from '#/lib/businesses.ts';
 import type { RouteSurfaceHandle } from '#/lib/document-surface.ts';
+import { localeFromPathname } from '#/lib/locale.ts';
 import { officePostPath, type PostSummary } from '#/lib/post-model.ts';
 import { postSummaries } from '#/lib/posts.ts';
 import {
@@ -216,6 +217,7 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
     () => new Set(loaderData.postSummaries.map((post) => post.slug)),
     [loaderData.postSummaries],
   );
+  const locale = localeFromPathname(pathname);
   const staticLinks = useMemo(
     () => buildStaticLinks(loaderData.postSummaries, pathname),
     [loaderData.postSummaries, pathname],
@@ -363,6 +365,7 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
         </div>
         <StoryExperience
           stage={stage}
+          locale={locale}
           businesses={businesses}
           onStageRequest={handleStageRequest}
           onInteract={handleInteract}
@@ -390,7 +393,11 @@ export default function StoryLayout({ loaderData }: Route.ComponentProps) {
         <StoryToast message={toast.message} />
         {dialog ? (
           <Suspense fallback={null}>
-            <LazyStoryDialogs target={dialog} onClose={() => setDialog(null)} />
+            <LazyStoryDialogs
+              target={dialog}
+              locale={locale}
+              onClose={() => setDialog(null)}
+            />
           </Suspense>
         ) : null}
       </div>

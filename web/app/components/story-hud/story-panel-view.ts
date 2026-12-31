@@ -14,7 +14,8 @@ import {
   useEffect,
   useRef,
 } from 'react';
-import { text } from './text.ts';
+import type { Locale } from '#/lib/locale.ts';
+import { storyHudCopy } from './copy.ts';
 
 export type StoryPanelLayerPhase = 'loading' | 'live' | 'fallback';
 
@@ -55,6 +56,7 @@ export type StoryPanelProps = {
   readonly panelRef?: Ref<HTMLElement>;
   readonly bodyRef?: Ref<HTMLDivElement>;
   readonly children?: ReactNode;
+  readonly locale?: Locale;
 };
 
 /**
@@ -107,7 +109,7 @@ export function StoryPanel(props: StoryPanelProps): ReactElement {
       {
         type: 'button',
         className: 'story-close story-panel-close',
-        'aria-label': text.close,
+        'aria-label': storyHudCopy(props.locale ?? 'zh').close,
         onClick: props.onClose,
       },
       createElement('span', { 'aria-hidden': true }, '×'),

@@ -54,4 +54,16 @@ describe('StoryHud 右上角圆形图标组', () => {
       true,
     );
   });
+
+  test('英文大厅镜头切换按钮使用英文 aria-label', () => {
+    const html = renderToStaticMarkup(
+      createElement(StoryHud, {
+        currentPath: '/en/office/floor',
+        showModeToggle: true,
+        overviewCamera: false,
+        onToggleMode: () => {},
+      }),
+    );
+    assert.equal(html.includes('aria-label="Switch to overhead view"'), true);
+  });
 });
